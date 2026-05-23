@@ -1,0 +1,142 @@
+import { local } from '@/utils'
+import { createAlova } from 'alova'
+import { createServerTokenAuthentication } from 'alova/client'
+import adapterFetch from 'alova/fetch'
+import VueHook from 'alova/vue'
+import type { VueHookType } from 'alova/vue'
+import { DEFAULT_ALOVA_OPTIONS, DEFAULT_BACKEND_OPTIONS } from './config'
+import {
+  handleBusinessError,
+  handleRefreshToken,
+  handleResponseError,
+  handleServiceResult,
+} from './handle'
+import { useAuthStore } from '@/store'
+
+const { onAuthRequired, onResponseRefreshToken } = createServerTokenAuthentication<VueHookType>({
+  // Server token expiration check
+  refreshTokenOnSuccess: {
+    // Khi server trả về 401, token hết hạn
+    isExpired: async (response, method) => {
+      const res = await response.clone().json()
+      const isExpired = method.meta && method.meta.isExpired
+      return (response.status === 401 || res.code === 401) && !isExpired
+    },
+
+    // Khi token hết hạn, gọi refresh token
+    handler: async (_response, method) => {
+      // Ngăn chặn infinite loop
+      if (!method.meta) method.meta = { isExpired: true }
+      else method.meta.isExpired = true
+
+      await handleRefreshToken()
+    },
+  },
+
+  // Thêm token vào request header
+  assignToken: (method) => {
+    const token = local.get('accessToken')
+    if (token) {
+      method.config.headers.Authorization = `Bearer ${token}`
+    }
+
+    // Thêm role header nếu cần
+    const authStore = useAuthStore()
+    if (authStore.userRole) {
+      method.config.headers['X-User-Role'] = authStore.userRole
+    }
+  },
+})
+
+// docs path of alova.js https://alova.js.org/
+export function createAlovaInstance(
+  alovaConfig: Service.AlovaConfig,
+  backendConfig?: Service.BackendConfig
+) {
+  const _backendConfig = { ...DEFAULT_BACKEND_OPTIONS, ...backendConfig }
+  const _alovaConfig = { ...DEFAULT_ALOVA_OPTIONS, ...alovaConfig }
+
+  return createAlova({
+    statesHook: VueHook,
+    requestAdapter: adapterFetch(),
+    cacheFor: null,
+    baseURL: _alovaConfig.baseURL,
+    timeout: _alovaConfig.timeout,
+
+    beforeRequest: onAuthRequired((method) => {
+      // Form data handling
+      if (method.meta?.isFormPost) {
+        method.config.headers['Content-Type'] = 'application/x-www-form-urlencoded'
+        method.data = new URLSearchParams(method.data as URLSearchParams).toString()
+      }
+
+      // Log request in dev mode
+      if (import.meta.env.DEV) {
+        console.log(`📤 [${method.type}] ${method.url}`, method.data)
+      }
+
+      alovaConfig.beforeRequest?.(method)
+    }),
+
+    responded: onResponseRefreshToken({
+      // Success interceptor
+      onSuccess: async (response, method) => {
+        const { status } = response
+
+        if (status === 200) {
+          // Return blob data
+          if (method.meta?.isBlob) return response.blob()
+
+          // Return JSON data
+          const apiData = await response.json()
+
+          // Log response in dev mode
+          if (import.meta.env.DEV) {
+            console.log(`📥 [${method.type}] ${method.url}`, apiData)
+          }
+
+          // ==========================================
+          // 🚀 FIX LỖI API LOGIN CHO SPRING BOOT
+          // Bọc dữ liệu lại đúng chuẩn để template hiểu
+          // ==========================================
+          if (apiData.token || apiData.accessToken) {
+            const mockStandardResponse = {
+              [_backendConfig.codeKey]: _backendConfig.successCode,
+              data: apiData,
+              message: 'Login Success',
+            }
+            return handleServiceResult(mockStandardResponse)
+          }
+          // ==========================================
+
+          // Request success (Các API bình thường có trả về code)
+          if (
+            apiData[_backendConfig.codeKey] === _backendConfig.successCode ||
+            apiData.success === true ||
+            apiData.isSuccess === true
+          ) {
+            return handleServiceResult(apiData)
+          }
+
+          // Business error
+          const errorResult = handleBusinessError(apiData, _backendConfig)
+          return handleServiceResult(errorResult, false)
+        }
+
+        // HTTP error
+        const errorResult = handleResponseError(response)
+        return handleServiceResult(errorResult, false)
+      },
+
+      onError: (error, method) => {
+        const tip = `[${method.type}] - [${method.url}] - ${error.message}`
+        window.$message?.warning(tip)
+        console.error('Request error:', error)
+      },
+
+      onComplete: async (_method) => {
+        // Request completion handling
+      },
+    }),
+  })
+}

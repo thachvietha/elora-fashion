@@ -1,0 +1,31 @@
+package udpm.hn.server.core.nhantin.service;
+
+import udpm.hn.server.core.common.base.ResponseObject;
+import udpm.hn.server.core.nhantin.request.MarkAsReadRequest;
+import udpm.hn.server.core.nhantin.request.NhanPhienChatRequest;
+import udpm.hn.server.core.nhantin.request.SendMessageRequest;
+import udpm.hn.server.core.nhantin.request.TaoPhienChatRequest;
+import udpm.hn.server.core.nhantin.response.PhienChatResponse;
+import udpm.hn.server.core.nhantin.response.TinNhanResponse;
+
+import java.util.List;
+
+public interface NhanTinService {
+    ResponseObject<TinNhanResponse> sendMessage(SendMessageRequest request);
+
+    ResponseObject<List<TinNhanResponse>> getMessagesByPhienChatID(String phienChatID);
+
+    ResponseObject<Void> nhanPhienChat(NhanPhienChatRequest request);
+
+    ResponseObject<List<PhienChatResponse>> getPhienChatForNhanVien(String nhanVienId);
+
+    ResponseObject<Void> markAsRead(MarkAsReadRequest request);
+
+    ResponseObject<PhienChatResponse> taoPhienChat(TaoPhienChatRequest request);
+
+    ResponseObject<PhienChatResponse> getPhienChatByKhachHangId(String khachHangId);
+
+    ResponseObject<List<PhienChatResponse>> getDanhSachPhienChatChuaNhan();
+
+    ResponseObject<List<PhienChatResponse>> getDanhSachPhienChatChuaNhanTuNhanVien();
+}

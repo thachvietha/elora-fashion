@@ -1,0 +1,35 @@
+package udpm.hn.server.infrastructure.constant;
+
+public final class MappingConstants {
+
+  /* API BASE ROLE */
+  public static final String ADMIN = "/admin";
+
+  public static final String STAFF = "/staff";
+
+  public static final String CUSTOMER = "/customer";
+
+  /* API VERSION PREFIX */
+  public static final String API_VERSION_PREFIX = "/api/v1";
+  public static final String API_ADDRESS_PREFIX = API_VERSION_PREFIX + "/address";
+  public static final String API_CLOUD_PREFIX = API_VERSION_PREFIX + "/cloud";
+  /* AUTHENTICATION */
+  public static final String API_AUTH_PREFIX = API_VERSION_PREFIX + "/auth";
+
+  /* API COMMON */
+  public static final String API_COMMON = API_VERSION_PREFIX + "/common";
+
+  /* API FOR ROLE ADMIN */
+  public static final String API_ADMIN_PREFIX = API_VERSION_PREFIX + ADMIN;
+
+  public static final String API_ADMIN_KHACH_HANG = API_ADMIN_PREFIX + "/khach-hang";
+  public static final String API_ADMIN_CA_LAM= API_ADMIN_PREFIX + "/ca-lam";
+  public static final String API_ADMIN_LICH_LAM= API_ADMIN_PREFIX + "/lich-lam";
+  public static final String API_ADMIN_NHAN_VIEN = API_ADMIN_PREFIX + "/nhan-vien";
+
+  /* API FOR ROLE STAFF */
+  public static final String API_STAFF_PREFIX = API_VERSION_PREFIX + STAFF;
+
+  /* API FOR ROLE CUSTOMER */
+  public static final String API_CUSTOMER_PREFIX = API_VERSION_PREFIX + CUSTOMER;
+}

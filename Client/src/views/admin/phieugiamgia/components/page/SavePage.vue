@@ -1,0 +1,687 @@
+<script setup lang="ts">
+import { ref, reactive, onMounted, computed, watch } from 'vue'
+
+import { useRouter, useRoute } from 'vue-router'
+import {
+  useMessage,
+  useDialog,
+  type FormInst,
+  type FormRules,
+  type DataTableColumns,
+} from 'naive-ui'
+import {
+  createPhieuGiamGia,
+  updatePhieuGiamGia,
+  getDetailPhieuGiamGia,
+} from '@/service/api/admin/phieugiamgia'
+
+import dayjs from 'dayjs'
+
+const toLocalDateTimeString = (timestamp: number | null): string | null => {
+  if (!timestamp) return null
+  const d = new Date(timestamp)
+  const yyyy = d.getFullYear()
+  const MM = String(d.getMonth() + 1).padStart(2, '0')
+  const dd = String(d.getDate()).padStart(2, '0')
+  const HH = String(d.getHours()).padStart(2, '0')
+  const mm = String(d.getMinutes()).padStart(2, '0')
+  const ss = String(d.getSeconds()).padStart(2, '0')
+  return `${yyyy}-${MM}-${dd} ${HH}:${mm}:${ss}`
+}
+
+const router = useRouter()
+const message = useMessage()
+const dialog = useDialog()
+const formRef = ref<FormInst | null>(null)
+
+/* ================= FORM MODEL ================= */
+const formValue = reactive({
+  tenPhieuGiamGia: '',
+  loaiGiamGia: '' as 'PHAN_TRAM' | 'TIEM' | '',
+  doiTuongApDung: 'TAT_CA' as 'TAT_CA' | 'CA_NHAN' | '',
+  giaTriGiam: null as number | null,
+  giamToiDa: null as number | null,
+  thoiGianBatDau: null as number | null,
+  thoiGianKetThuc: null as number | null,
+  giaTriGiamToiThieu: null as number | null,
+  soLuong: null as number | null,
+
+  moTa: '',
+})
+
+/* ================= RULES ================= */
+const rules: FormRules = {
+  tenPhieuGiamGia: [
+    {
+      required: true,
+      trigger: ['blur', 'input'],
+      validator: (_: any, value: string) => {
+        if (!value || value.trim() === '') return new Error('Vui lòng nhập tên phiếu giảm giá')
+        if (value.trim().length < 3) return new Error('Tên phiếu tối thiểu 3 ký tự')
+        if (value.trim().length > 100) return new Error('Tên phiếu không được vượt quá 100 ký tự')
+        return true
+      },
+    },
+  ],
+
+  loaiGiamGia: [
+    {
+      required: true,
+      trigger: 'change',
+      validator: (_: any, value: string) => {
+        if (!value || !['PHAN_TRAM', 'TIEM'].includes(value))
+          return new Error('Vui lòng chọn hình thức giảm')
+        return true
+      },
+    },
+  ],
+
+  giaTriGiam: [
+    {
+      required: true,
+      trigger: ['blur', 'change'],
+      validator: (_: any, value: any) => {
+        if (value === null || value === undefined || value === '')
+          return new Error('Vui lòng nhập giá trị giảm')
+        if (typeof value !== 'number' || isNaN(value)) return new Error('Giá trị giảm phải là số')
+        if (value <= 0) return new Error('Giá trị giảm phải lớn hơn 0')
+        if (formValue.loaiGiamGia === 'PHAN_TRAM' && (value < 1 || value > 100))
+          return new Error('Giảm theo % phải từ 1 đến 100')
+        return true
+      },
+    },
+  ],
+
+  giamToiDa: [
+    {
+      trigger: ['blur', 'change'],
+      validator: (_: any, value: any) => {
+        if (formValue.loaiGiamGia !== 'PHAN_TRAM') return true
+        if (value === null || value === undefined || value === '')
+          return new Error('Vui lòng nhập giảm tối đa khi giảm theo %')
+        if (typeof value !== 'number' || isNaN(value)) return new Error('Giảm tối đa phải là số')
+        if (value <= 0) return new Error('Giảm tối đa phải lớn hơn 0')
+        if (
+          formValue.giaTriGiamToiThieu !== null &&
+          formValue.giaTriGiamToiThieu > 0 &&
+          value > formValue.giaTriGiamToiThieu
+        )
+          return new Error('Giảm tối đa không được lớn hơn hóa đơn tối thiểu')
+        return true
+      },
+    },
+  ],
+
+  giaTriGiamToiThieu: [
+    {
+      required: true,
+      trigger: ['blur', 'change'],
+      validator: (_: any, value: any) => {
+        if (value === null || value === undefined || value === '')
+          return new Error('Vui lòng nhập hóa đơn tối thiểu')
+        if (typeof value !== 'number' || isNaN(value))
+          return new Error('Hóa đơn tối thiểu phải là số')
+        if (value <= 0) return new Error('Hóa đơn tối thiểu phải lớn hơn 0')
+        if (
+          formValue.loaiGiamGia === 'TIEM' &&
+          formValue.giaTriGiam !== null &&
+          formValue.giaTriGiam > value
+        )
+          return new Error('Giá trị giảm không được lớn hơn hóa đơn tối thiểu')
+        if (
+          formValue.loaiGiamGia === 'PHAN_TRAM' &&
+          formValue.giamToiDa !== null &&
+          formValue.giamToiDa > value
+        )
+          return new Error('Giảm tối đa không được lớn hơn hóa đơn tối thiểu')
+        return true
+      },
+    },
+  ],
+
+  soLuong: [
+    {
+      trigger: ['blur', 'change'],
+      validator: (_: any, value: any) => {
+        if (formValue.doiTuongApDung === 'CA_NHAN') return true
+        if (value === null || value === undefined) return true
+        if (typeof value !== 'number' || isNaN(value)) return new Error('Số lượng phải là số')
+        if (value <= 0) return new Error('Số lượng phải lớn hơn 0')
+        return true
+      },
+    },
+  ],
+
+  doiTuongApDung: [
+    {
+      required: true,
+      trigger: 'change',
+      validator: (_: any, value: string) => {
+        if (!value || !['TAT_CA', 'CA_NHAN'].includes(value))
+          return new Error('Vui lòng chọn loại phiếu')
+        return true
+      },
+    },
+  ],
+
+  thoiGianBatDau: [
+    {
+      required: true,
+      trigger: 'change',
+      validator: (_: any, value: any) => {
+        if (!value) return new Error('Vui lòng chọn ngày bắt đầu')
+        const oneMinuteAgo = Date.now() - 60 * 1000
+        if (value < oneMinuteAgo)
+          return new Error('Ngày bắt đầu không được nhỏ hơn thời điểm hiện tại')
+        return true
+      },
+    },
+  ],
+
+  thoiGianKetThuc: [
+    {
+      required: true,
+      trigger: 'change',
+      validator: (_: any, value: any) => {
+        if (!value) return new Error('Vui lòng chọn ngày kết thúc')
+        if (formValue.thoiGianBatDau && value <= formValue.thoiGianBatDau)
+          return new Error('Ngày kết thúc phải lớn hơn ngày bắt đầu')
+        return true
+      },
+    },
+  ],
+
+  moTa: [
+    {
+      trigger: ['blur', 'input'],
+      validator: (_: any, value: string) => {
+        if (value && value.length > 500) return new Error('Mô tả không được vượt quá 500 ký tự')
+        return true
+      },
+    },
+  ],
+}
+
+/* ================= KHÁCH HÀNG ================= */
+interface KhachHang {
+  id: string
+  maKhachHang: string
+  hoVaTen: string
+  email: string
+  soDienThoai: string
+  ngaySinh: string | null
+  ngayMuaGanNhat: string | null
+  soDon: number
+  soTienDaTieu: number
+}
+
+const searchKhachHang = ref('')
+const selectedKhachHang = ref<string[]>([])
+const khachHangList = ref<KhachHang[]>([])
+const khachHangLoading = ref(false)
+const khachHangPage = ref(1)
+const khachHangTotal = ref(0)
+const khachHangPageSize = ref(10)
+const filterType = ref<'thang' | 'nam'>('thang')
+const filterMonth = ref<number | null>(null)
+const filterYear = ref<number | null>(null)
+
+const thangOptions = Array.from({ length: 12 }, (_, i) => ({
+  label: `Tháng ${i + 1}`,
+  value: i + 1,
+}))
+
+const currentYear = new Date().getFullYear()
+const namOptions = Array.from({ length: 6 }, (_, i) => ({
+  label: `${currentYear - i}`,
+  value: currentYear - i,
+}))
+
+const khachHangFiltered = computed(() => {
+  if (!filterMonth.value && !filterYear.value) return khachHangList.value
+  return khachHangList.value.filter((kh) => {
+    if (!kh.ngayMuaGanNhat) return false
+    const d = dayjs(kh.ngayMuaGanNhat)
+    if (filterType.value === 'thang' && filterMonth.value && filterYear.value)
+      return d.month() + 1 === filterMonth.value && d.year() === filterYear.value
+    if (filterType.value === 'nam' && filterYear.value) return d.year() === filterYear.value
+    return true
+  })
+})
+
+let searchTimeout: ReturnType<typeof setTimeout> | null = null
+
+const khachHangColumns: DataTableColumns<KhachHang> = [
+  { type: 'selection', width: 48 },
+
+  { title: 'Mã KH', key: 'maKhachHang', width: 100, align: 'center' },
+  { title: 'Tên KH', key: 'hoVaTen', width: 150, align: 'center' },
+  { title: 'SĐT', key: 'soDienThoai', width: 130, align: 'center' },
+  {
+    title: 'Email',
+    key: 'email',
+    width: 200,
+    align: 'center',
+    ellipsis: { tooltip: true },
+  },
+  {
+    title: 'Ngày sinh',
+    key: 'ngaySinh',
+    width: 120,
+    align: 'center',
+    render: (row) => (row.ngaySinh ? dayjs(row.ngaySinh).format('DD/MM/YYYY') : '-'),
+  },
+  {
+    title: 'Ngày đặt gần nhất',
+    key: 'ngayMuaGanNhat',
+    width: 170,
+    align: 'center',
+    render: (row) => (row.ngayMuaGanNhat ? dayjs(row.ngayMuaGanNhat).format('DD/MM/YYYY') : '-'),
+  },
+  {
+    title: 'Số lần đặt',
+    key: 'soDon',
+    width: 100,
+    align: 'center',
+    render: (row) => row.soDon ?? 0,
+  },
+  {
+    title: 'Tổng tiền đã đặt',
+    key: 'soTienDaTieu',
+    width: 160,
+    align: 'center',
+    render: (row) =>
+      row.soTienDaTieu ? Number(row.soTienDaTieu).toLocaleString('vi-VN') + ' đ' : '0 đ',
+  },
+]
+
+const getAuthHeader = () => {
+  const tokenRaw = localStorage.getItem('accessToken')
+  const token = tokenRaw ? JSON.parse(tokenRaw).value : null
+  return { Authorization: `Bearer ${token}` }
+}
+
+const fetchKhachHang = async () => {
+  khachHangLoading.value = true
+  try {
+    const params = new URLSearchParams()
+    const kw = searchKhachHang.value.trim()
+    if (kw) params.append('keyword', kw)
+    params.append('page', String(khachHangPage.value - 1))
+    params.append('size', String(khachHangPageSize.value))
+    const baseURL = import.meta.env.VITE_BASE_URL_SERVER
+    const res = await fetch(
+      `${baseURL}/api/v1/admin/phieu-giam-gia/danh-sach-khach-hang?${params}`,
+      {
+        headers: getAuthHeader(),
+      }
+    ).then((r) => r.json())
+    khachHangList.value = res.content ?? res.data?.content ?? []
+    khachHangTotal.value = res.totalElements ?? res.data?.totalElements ?? 0
+  } catch {
+    message.error('Không thể tải danh sách khách hàng')
+  } finally {
+    khachHangLoading.value = false
+  }
+}
+
+const handleChonTatCa = () => {
+  const allIds = khachHangFiltered.value.map((kh) => String(kh.id))
+  selectedKhachHang.value = Array.from(new Set([...selectedKhachHang.value, ...allIds]))
+}
+
+watch(filterType, () => {
+  filterMonth.value = null
+  filterYear.value = null
+})
+
+watch(
+  () => formValue.doiTuongApDung,
+  (val) => {
+    if (val === 'CA_NHAN') {
+      fetchKhachHang()
+      formValue.soLuong = selectedKhachHang.value.length || null
+    } else {
+      selectedKhachHang.value = []
+      formValue.soLuong = null
+    }
+  }
+)
+
+watch(
+  selectedKhachHang,
+  (val) => {
+    if (formValue.doiTuongApDung === 'CA_NHAN') formValue.soLuong = val.length || null
+  },
+  { deep: true }
+)
+
+watch(searchKhachHang, () => {
+  if (searchTimeout) clearTimeout(searchTimeout)
+  searchTimeout = setTimeout(() => {
+    khachHangPage.value = 1
+    fetchKhachHang()
+  }, 400)
+})
+
+// Re-validate giamToiDa khi giaTriGiamToiThieu thay đổi
+watch(
+  () => formValue.giaTriGiamToiThieu,
+  () => {
+    if (formValue.loaiGiamGia === 'PHAN_TRAM' && formValue.giamToiDa !== null)
+      formRef.value?.validate(
+        () => {},
+        (rule) => rule.key === 'giamToiDa'
+      )
+  }
+)
+
+// Re-validate giaTriGiamToiThieu khi giamToiDa thay đổi
+watch(
+  () => formValue.giamToiDa,
+  () => {
+    if (formValue.loaiGiamGia === 'PHAN_TRAM' && formValue.giaTriGiamToiThieu !== null)
+      formRef.value?.validate(
+        () => {},
+        (rule) => rule.key === 'giaTriGiamToiThieu'
+      )
+  }
+)
+
+/* ================= SUBMIT ================= */
+const doSave = async () => {
+  const payload = {
+    tenPhieuGiamGia: formValue.tenPhieuGiamGia.trim(),
+    loaiGiamGia: formValue.loaiGiamGia,
+    doiTuongApDung: formValue.doiTuongApDung,
+    giaTriGiam: formValue.giaTriGiam,
+    giamToiDa: formValue.loaiGiamGia === 'PHAN_TRAM' ? formValue.giamToiDa : null,
+    giaTriGiamToiThieu: formValue.giaTriGiamToiThieu,
+    soLuong: formValue.soLuong,
+    moTa: formValue.moTa,
+    danhSachKhachHangId: formValue.doiTuongApDung === 'CA_NHAN' ? selectedKhachHang.value : [],
+    thoiGianBatDau: toLocalDateTimeString(formValue.thoiGianBatDau),
+    thoiGianKetThuc: toLocalDateTimeString(formValue.thoiGianKetThuc),
+  }
+  try {
+    await createPhieuGiamGia(payload)
+    message.success('Thêm mới thành công')
+    router.back()
+  } catch {
+    message.error('Thêm mới thất bại')
+  }
+}
+
+const handleSubmit = () => {
+  formRef.value?.validate((errors) => {
+    if (errors) return
+    if (formValue.doiTuongApDung === 'CA_NHAN' && selectedKhachHang.value.length === 0) {
+      message.error('Vui lòng chọn ít nhất 1 khách hàng cho phiếu cá nhân')
+      return
+    }
+    dialog.info({
+      title: 'Xác nhận',
+      content: 'Bạn có chắc muốn thêm phiếu giảm giá này không?',
+      positiveText: 'Xác nhận',
+      negativeText: 'Hủy',
+      onPositiveClick: doSave,
+    })
+  })
+}
+
+const handleCancel = () => {
+  dialog.warning({
+    title: 'Xác nhận hủy',
+    content: 'Bạn có chắc muốn quay lại? Các thay đổi chưa lưu sẽ bị mất.',
+    positiveText: 'Quay lại',
+    negativeText: 'Tiếp tục',
+    onPositiveClick: () => router.back(),
+  })
+}
+</script>
+
+<template>
+  <div style="display: flex; flex-direction: column; gap: 24px">
+    <n-card title="Thêm mới phiếu giảm giá">
+      <n-form ref="formRef" :model="formValue" :rules="rules" label-placement="top">
+        <n-form-item label="Tên phiếu giảm giá" path="tenPhieuGiamGia">
+          <n-input
+            v-model:value="formValue.tenPhieuGiamGia"
+            placeholder="Nhập tên phiếu giảm giá"
+          />
+        </n-form-item>
+
+        <n-grid :cols="2" :x-gap="24">
+          <n-gi>
+            <n-form-item label="Hình thức giảm" path="loaiGiamGia">
+              <n-radio-group v-model:value="formValue.loaiGiamGia">
+                <n-space>
+                  <n-radio value="PHAN_TRAM">% Phần trăm</n-radio>
+                  <n-radio value="TIEM">VNĐ Tiền mặt</n-radio>
+                </n-space>
+              </n-radio-group>
+            </n-form-item>
+          </n-gi>
+          <n-gi>
+            <n-form-item label="Loại phiếu" path="doiTuongApDung">
+              <n-radio-group v-model:value="formValue.doiTuongApDung">
+                <n-space>
+                  <n-radio value="TAT_CA">Công khai</n-radio>
+                  <n-radio value="CA_NHAN">Cá nhân</n-radio>
+                </n-space>
+              </n-radio-group>
+            </n-form-item>
+          </n-gi>
+        </n-grid>
+
+        <n-grid :cols="2" :x-gap="24">
+          <n-gi>
+            <n-form-item label="Giá trị giảm" path="giaTriGiam">
+              <n-input-number
+                v-model:value="formValue.giaTriGiam"
+                :placeholder="
+                  formValue.loaiGiamGia === 'PHAN_TRAM' ? 'Nhập % (1 - 100)' : 'Nhập số tiền (VNĐ)'
+                "
+                :max="formValue.loaiGiamGia === 'PHAN_TRAM' ? 100 : undefined"
+                :format="
+                  formValue.loaiGiamGia === 'TIEM'
+                    ? (v) => (v !== null ? v.toLocaleString('vi-VN') : '')
+                    : undefined
+                "
+                :parse="
+                  formValue.loaiGiamGia === 'TIEM'
+                    ? (v) => Number(v.replace(/\./g, '').replace(/,/g, '.'))
+                    : undefined
+                "
+                style="width: 100%"
+              />
+            </n-form-item>
+          </n-gi>
+          <n-gi>
+            <n-form-item label="Giảm tối đa (VNĐ)" path="giamToiDa">
+              <n-input-number
+                v-model:value="formValue.giamToiDa"
+                placeholder="Chỉ áp dụng khi giảm theo %"
+                :disabled="formValue.loaiGiamGia !== 'PHAN_TRAM'"
+                :format="(v) => (v !== null ? v.toLocaleString('vi-VN') : '')"
+                :parse="(v) => Number(v.replace(/\./g, '').replace(/,/g, '.'))"
+                style="width: 100%"
+              />
+            </n-form-item>
+          </n-gi>
+        </n-grid>
+
+        <n-grid :cols="2" :x-gap="24">
+          <n-gi>
+            <n-form-item label="Hóa đơn tối thiểu (VNĐ)" path="giaTriGiamToiThieu">
+              <n-input-number
+                v-model:value="formValue.giaTriGiamToiThieu"
+                placeholder="Nhập giá trị tối thiểu của hóa đơn"
+                :format="(v) => (v !== null ? v.toLocaleString('vi-VN') : '')"
+                :parse="(v) => Number(v.replace(/\./g, '').replace(/,/g, '.'))"
+                style="width: 100%"
+              />
+            </n-form-item>
+          </n-gi>
+          <n-gi>
+            <n-form-item path="soLuong">
+              <template #label>
+                <n-space align="center" :size="8">
+                  <span>Số lượng sử dụng</span>
+                  <n-tag
+                    v-if="formValue.doiTuongApDung !== 'CA_NHAN'"
+                    size="small"
+                    :bordered="false"
+                    type="info"
+                    style="cursor: pointer"
+                    @click="formValue.soLuong = null"
+                  >
+                    {{ formValue.soLuong === null ? '✓ Vô hạn' : 'Đặt vô hạn' }}
+                  </n-tag>
+                </n-space>
+              </template>
+              <n-input-number
+                v-model:value="formValue.soLuong"
+                :placeholder="
+                  formValue.doiTuongApDung === 'CA_NHAN'
+                    ? 'Tự động theo số KH chọn'
+                    : formValue.soLuong === null
+                      ? 'Vô hạn'
+                      : 'Nhập số lượng'
+                "
+                :disabled="formValue.doiTuongApDung === 'CA_NHAN'"
+                :min="1"
+                style="width: 100%"
+              />
+            </n-form-item>
+          </n-gi>
+        </n-grid>
+
+        <n-grid :cols="2" :x-gap="24">
+          <n-gi>
+            <n-form-item label="Ngày bắt đầu" path="thoiGianBatDau">
+              <n-date-picker
+                v-model:value="formValue.thoiGianBatDau"
+                type="datetime"
+                placeholder="Chọn ngày bắt đầu"
+                format="dd/MM/yyyy HH:mm:ss"
+                :actions="null"
+                update-value-on-close
+                style="width: 100%"
+              />
+            </n-form-item>
+          </n-gi>
+          <n-gi>
+            <n-form-item label="Ngày kết thúc" path="thoiGianKetThuc">
+              <n-date-picker
+                v-model:value="formValue.thoiGianKetThuc"
+                type="datetime"
+                placeholder="Chọn ngày kết thúc"
+                format="dd/MM/yyyy HH:mm:ss"
+                :actions="null"
+                update-value-on-close
+                style="width: 100%"
+              />
+            </n-form-item>
+          </n-gi>
+        </n-grid>
+
+        <n-form-item label="Mô tả phiếu giảm giá" path="moTa">
+          <n-input
+            v-model:value="formValue.moTa"
+            type="textarea"
+            placeholder="Nhập ghi chú hoặc điều kiện áp dụng phiếu..."
+            :rows="3"
+            :maxlength="500"
+            show-count
+          />
+        </n-form-item>
+      </n-form>
+    </n-card>
+
+    <!-- PANEL CHỌN KHÁCH HÀNG -->
+    <n-card
+      v-if="formValue.doiTuongApDung === 'CA_NHAN'"
+      :bordered="true"
+      :content-style="{ padding: 0 }"
+    >
+      <template #header>
+        <n-flex justify="space-between" align="center" style="flex-wrap: wrap; gap: 8px">
+          <div>
+            <div style="font-weight: 600; font-size: 15px">Danh sách khách hàng nhận phiếu</div>
+            <div style="font-size: 13px; color: #888; margin-top: 2px">
+              Đã chọn: <strong>{{ selectedKhachHang.length }}</strong> khách hàng
+            </div>
+          </div>
+          <n-flex align="center" :size="8">
+            <n-input
+              v-model:value="searchKhachHang"
+              placeholder="Tìm theo mã / tên / SĐT / email..."
+              clearable
+              style="width: 220px"
+            />
+            <n-select
+              v-model:value="filterType"
+              :options="[
+                { label: 'Theo tháng đặt', value: 'thang' },
+                { label: 'Theo năm đặt', value: 'nam' },
+              ]"
+              style="width: 140px"
+            />
+            <n-select
+              v-if="filterType === 'thang'"
+              v-model:value="filterMonth"
+              :options="thangOptions"
+              placeholder="Tháng"
+              clearable
+              style="width: 110px"
+            />
+            <n-select
+              v-model:value="filterYear"
+              :options="namOptions"
+              placeholder="Năm"
+              clearable
+              style="width: 100px"
+            />
+            <n-button type="primary" ghost @click="handleChonTatCa"> Chọn tất cả </n-button>
+          </n-flex>
+        </n-flex>
+      </template>
+      <n-data-table
+        :columns="khachHangColumns"
+        :data="khachHangFiltered"
+        :loading="khachHangLoading"
+        :row-key="(row: KhachHang) => String(row.id)"
+        v-model:checked-row-keys="selectedKhachHang"
+        keep-selection
+        size="small"
+        :bordered="false"
+        :max-height="320"
+        :scroll-x="1000"
+      />
+
+      <n-flex justify="end" style="padding: 12px 16px; border-top: 1px solid #f0f0f0">
+        <n-pagination
+          v-model:page="khachHangPage"
+          :page-size="khachHangPageSize"
+          :item-count="khachHangTotal"
+          show-size-picker
+          :page-sizes="[10, 20, 50]"
+          @update:page="fetchKhachHang"
+          @update:page-size="
+            (size: number) => {
+              khachHangPageSize = size
+              khachHangPage = 1
+              fetchKhachHang()
+            }
+          "
+        />
+      </n-flex>
+    </n-card>
+
+    <n-space justify="end">
+      <n-button @click="handleCancel">Quay lại</n-button>
+      <n-button type="primary" @click="handleSubmit">Thêm phiếu</n-button>
+    </n-space>
+  </div>
+</template>

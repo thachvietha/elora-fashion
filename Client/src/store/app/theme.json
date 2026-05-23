@@ -1,0 +1,39 @@
+{
+  "common": {
+    "primaryColor": "#1E2A44",
+    "primaryColorHover": "#2A3A5C",
+    "primaryColorPressed": "#151E33",
+    "primaryColorSuppl": "#2A3A5C",
+    "infoColor": "#2080f0",
+    "infoColorHover": "#4098fc",
+    "infoColorPressed": "#1060c9",
+    "infoColorSuppl": "#4098fc",
+    "successColor": "#18a058",
+    "successColorHover": "#36ad6a",
+    "successColorPressed": "#0c7a43",
+    "successColorSuppl": "#36ad6a",
+    "warningColor": "#f0a020",
+    "warningColorHover": "#fcb040",
+    "warningColorPressed": "#c97c10",
+    "warningColorSuppl": "#fcb040",
+    "errorColor": "#d03050",
+    "errorColorHover": "#de576d",
+    "errorColorPressed": "#ab1f3f",
+    "errorColorSuppl": "#de576d"
+  },
+  "Menu": {
+    "itemTextColorActiveHorizontal": "#C8A46A",
+    "itemIconColorActiveHorizontal": "#C8A46A",
+    "itemTextColorActive": "#C8A46A",
+    "itemIconColorActive": "#C8A46A",
+    "itemTextColorChildActive": "#C8A46A",
+    "itemIconColorChildActive": "#C8A46A",
+    "itemTextColorChildActiveHorizontal": "#C8A46A",
+    "itemIconColorChildActiveHorizontal": "#C8A46A",
+    "arrowColorChildActive": "#C8A46A",
+    "arrowColorActive": "#C8A46A",
+    "itemColorActive": "rgba(200, 164, 106, 0.1)",
+    "itemColorActiveHover": "rgba(200, 164, 106, 0.15)",
+    "itemColorActiveCollapsed": "rgba(200, 164, 106, 0.1)"
+  }
+}

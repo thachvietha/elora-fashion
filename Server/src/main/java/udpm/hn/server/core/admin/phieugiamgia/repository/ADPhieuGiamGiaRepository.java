@@ -1,0 +1,57 @@
+package udpm.hn.server.core.admin.phieugiamgia.repository;
+
+import java.time.LocalDateTime;
+import java.util.List;
+import org.springframework.data.jpa.repository.*;
+import org.springframework.data.repository.query.Param;
+import org.springframework.stereotype.Repository;
+import udpm.hn.server.entity.PhieuGiamGia;
+import udpm.hn.server.infrastructure.constant.*;
+
+@Repository
+public interface ADPhieuGiamGiaRepository extends JpaRepository<PhieuGiamGia, String> {
+
+  @Query(
+      """
+        SELECT p FROM PhieuGiamGia p
+        WHERE
+        (:keyword IS NULL OR p.maPhieuGiamGia LIKE %:keyword% OR p.tenPhieuGiamGia LIKE %:keyword%)
+        AND (:loaiGiamGia IS NULL OR p.loaiGiamGia = :loaiGiamGia)
+        AND (:doiTuongApDung IS NULL OR p.doiTuongApDung = :doiTuongApDung)
+        AND (:thoiGianBatDau IS NULL OR p.thoiGianBatDau >= :thoiGianBatDau)
+        AND (:thoiGianKetThuc IS NULL OR p.thoiGianKetThuc <= :thoiGianKetThuc)
+        ORDER BY p.ngayTao DESC
+    """)
+  List<PhieuGiamGia> search(
+      @Param("keyword") String keyword,
+      @Param("loaiGiamGia") EntityLoaiGiamGia loaiGiamGia,
+      @Param("doiTuongApDung") EntityDoiTuongApDung doiTuongApDung,
+      @Param("thoiGianBatDau") LocalDateTime thoiGianBatDau,
+      @Param("thoiGianKetThuc") LocalDateTime thoiGianKetThuc);
+
+  @Query(
+      """
+        SELECT p FROM PhieuGiamGia p
+        WHERE p.thoiGianBatDau <= :now
+        AND p.thoiGianKetThuc > :now
+        AND (p.soLuongSuDung < p.soLuong OR p.soLuong IS NULL)
+        AND p.trangThaiPhieuGiamGia = udpm.hn.server.infrastructure.constant.EntityTrangThaiPhieuGiamGia.CHUA_KICH_HOAT
+    """)
+  List<PhieuGiamGia> findPhieuCanBatDau(@Param("now") LocalDateTime now);
+
+  @Query(
+      """
+        SELECT p FROM PhieuGiamGia p
+        WHERE p.thoiGianKetThuc < :now
+        AND p.trangThaiPhieuGiamGia = udpm.hn.server.infrastructure.constant.EntityTrangThaiPhieuGiamGia.DANG_AP_DUNG
+    """)
+  List<PhieuGiamGia> findPhieuCanHetHan(@Param("now") LocalDateTime now);
+
+  @Query(
+      """
+        SELECT p FROM PhieuGiamGia p
+        WHERE p.soLuongSuDung >= p.soLuong
+        AND p.trangThaiPhieuGiamGia = udpm.hn.server.infrastructure.constant.EntityTrangThaiPhieuGiamGia.DANG_AP_DUNG
+    """)
+  List<PhieuGiamGia> findPhieuCanHetLuot();
+}

@@ -1,0 +1,433 @@
+package udpm.hn.server.core.admin.phieugiamgia.service.impl;
+
+import java.time.LocalDateTime;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Objects;
+import java.util.stream.Collectors;
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
+import org.springframework.stereotype.Service;
+import udpm.hn.server.core.admin.phieugiamgia.dto.request.ADAddAndUpdatePhieuGiamGiaRequest;
+import udpm.hn.server.core.admin.phieugiamgia.dto.request.ADSearchPhieuGiamGiaRequest;
+import udpm.hn.server.core.admin.phieugiamgia.dto.response.ADKhachHangPhieuResponse;
+import udpm.hn.server.core.admin.phieugiamgia.dto.response.ADPhieuGiamGiaResponse;
+import udpm.hn.server.core.admin.phieugiamgia.dto.response.PhieuGiamGiaDetailDTO;
+import udpm.hn.server.core.admin.phieugiamgia.repository.ADPhieuGiamGiaRepository;
+import udpm.hn.server.core.admin.phieugiamgia.service.ADPhieuGiamGiaService;
+import udpm.hn.server.entity.KhachHang;
+import udpm.hn.server.entity.PhieuGiamGia;
+import udpm.hn.server.entity.PhieuGiamGiaKhachHang;
+import udpm.hn.server.infrastructure.constant.EntityDoiTuongApDung;
+import udpm.hn.server.infrastructure.constant.EntityStatus;
+import udpm.hn.server.infrastructure.constant.EntityTrangThaiPhieuGiamGia;
+import udpm.hn.server.infrastructure.email.AccountEmailService;
+import udpm.hn.server.repository.KhachHangRepository;
+import udpm.hn.server.repository.PhieuGiamGiaKhachHangRepository;
+
+@Slf4j
+@Service
+@RequiredArgsConstructor
+public class ADPhieuGiamGiaServiceImpl implements ADPhieuGiamGiaService {
+
+  private final ADPhieuGiamGiaRepository repository;
+  private final KhachHangRepository khachHangRepository;
+  private final AccountEmailService accountEmailService;
+  private final PhieuGiamGiaKhachHangRepository phieuKhachHangRepository;
+
+  // ================= SEARCH =================
+  @Override
+  public List<ADPhieuGiamGiaResponse> search(ADSearchPhieuGiamGiaRequest request) {
+    List<PhieuGiamGia> list =
+        repository.search(
+            request.getKeyword(),
+            request.getLoaiGiamGia(),
+            request.getDoiTuongApDung(),
+            request.getThoiGianBatDau(),
+            request.getThoiGianKetThuc());
+
+    return list.stream()
+        .map(
+            p -> {
+              p.setTrangThaiPhieuGiamGia(tinhTrangThai(p));
+              return mapToResponse(p);
+            })
+        .collect(Collectors.toList());
+  }
+
+  // ================= GET ALL =================
+  @Override
+  public List<ADPhieuGiamGiaResponse> getAll() {
+    return repository.findAll().stream()
+        .map(
+            p -> {
+              p.setTrangThaiPhieuGiamGia(tinhTrangThai(p));
+              return mapToResponse(p);
+            })
+        .collect(Collectors.toList());
+  }
+
+  // ================= FIND BY ID =================
+  @Override
+  public PhieuGiamGiaDetailDTO findById(String id) {
+    PhieuGiamGia p =
+        repository
+            .findById(id)
+            .orElseThrow(() -> new RuntimeException("Không tìm thấy phiếu giảm giá"));
+
+    p.setTrangThaiPhieuGiamGia(tinhTrangThai(p));
+
+    PhieuGiamGiaDetailDTO dto = new PhieuGiamGiaDetailDTO();
+    dto.setId(p.getId());
+    dto.setMaPhieuGiamGia(p.getMaPhieuGiamGia());
+    dto.setTenPhieuGiamGia(p.getTenPhieuGiamGia());
+    dto.setLoaiGiamGia(p.getLoaiGiamGia() != null ? p.getLoaiGiamGia().name() : null);
+    dto.setDoiTuongApDung(p.getDoiTuongApDung() != null ? p.getDoiTuongApDung().name() : null);
+    dto.setTrangThaiPhieuGiamGia(p.getTrangThaiPhieuGiamGia().name());
+    dto.setGiaTriGiam(p.getGiaTriGiam());
+    dto.setGiamToiDa(p.getGiamToiDa());
+    dto.setGiaTriGiamToiThieu(p.getGiaTriGiamToiThieu());
+    dto.setSoLuong(p.getSoLuong());
+    dto.setThoiGianBatDau(p.getThoiGianBatDau());
+    dto.setThoiGianKetThuc(p.getThoiGianKetThuc());
+    dto.setMoTa(p.getMoTa());
+
+    if (p.getDoiTuongApDung() == EntityDoiTuongApDung.CA_NHAN) {
+      List<String> dsKhId =
+          phieuKhachHangRepository.findByPhieuGiamGiaId(id).stream()
+              .map(lk -> lk.getKhachHang().getId())
+              .toList();
+      dto.setDanhSachKhachHangId(dsKhId);
+    }
+    return dto;
+  }
+
+  // ================= CREATE =================
+  @Override
+  public void create(ADAddAndUpdatePhieuGiamGiaRequest request) {
+    PhieuGiamGia p = new PhieuGiamGia();
+    mapRequestToEntity(request, p);
+    p.setSoLuongSuDung(0);
+    p.setEntityStatus(EntityStatus.ACTIVE);
+
+    // ===== THÊM: Set trạng thái trước khi save =====
+    LocalDateTime now = LocalDateTime.now();
+    if (request.getThoiGianBatDau() != null && request.getThoiGianBatDau().isAfter(now)) {
+      p.setTrangThaiPhieuGiamGia(EntityTrangThaiPhieuGiamGia.CHUA_KICH_HOAT);
+    } else {
+      p.setTrangThaiPhieuGiamGia(EntityTrangThaiPhieuGiamGia.DANG_AP_DUNG);
+    }
+
+    PhieuGiamGia saved = repository.save(p);
+
+    // ===== BƯỚC 1: Lưu tất cả DB trước =====
+    List<KhachHang> khCanGuiMail = new ArrayList<>();
+
+    if (request.getDanhSachKhachHangId() != null && !request.getDanhSachKhachHangId().isEmpty()) {
+      request
+          .getDanhSachKhachHangId()
+          .forEach(
+              khId ->
+                  khachHangRepository
+                      .findById(khId)
+                      .ifPresent(
+                          kh -> {
+                            PhieuGiamGiaKhachHang lk = new PhieuGiamGiaKhachHang();
+                            lk.setPhieuGiamGia(saved);
+                            lk.setKhachHang(kh);
+                            phieuKhachHangRepository.save(lk);
+                            khCanGuiMail.add(kh);
+                          }));
+    }
+
+    // ===== BƯỚC 2: Gửi mail SAU KHI lưu DB thành công =====
+    boolean chuaBatDau =
+        saved.getThoiGianBatDau() != null && saved.getThoiGianBatDau().isAfter(now);
+    khCanGuiMail.forEach(
+        kh -> {
+          if (chuaBatDau) {
+            accountEmailService.sendPhieuGiamGiaSapBatDauEmail(kh, saved); // 🔵 Sắp có voucher
+          } else {
+            accountEmailService.sendPhieuGiamGiaBatDauEmail(kh, saved); // 🟢 Dùng ngay đi
+          }
+        });
+  } // thu
+
+  // ================= UPDATE =================
+  @Override
+  public void update(String id, ADAddAndUpdatePhieuGiamGiaRequest request) {
+    PhieuGiamGia p =
+        repository
+            .findById(id)
+            .orElseThrow(() -> new RuntimeException("Không tìm thấy phiếu giảm giá"));
+
+    boolean phieuCoThayDoi = isPhieuThayDoi(p, request);
+
+    mapRequestToEntity(request, p);
+    PhieuGiamGia saved = repository.save(p);
+
+    if (request.getDoiTuongApDung() != EntityDoiTuongApDung.CA_NHAN
+        || request.getDanhSachKhachHangId() == null) {
+      return;
+    }
+
+    List<String> khCuList =
+        phieuKhachHangRepository.findByPhieuGiamGiaId(id).stream()
+            .map(lk -> lk.getKhachHang().getId())
+            .toList();
+
+    List<String> khMoiList = request.getDanhSachKhachHangId();
+
+    // ===== BƯỚC 1: Xử lý toàn bộ DB trước, gom danh sách gửi mail =====
+
+    // KH mới thêm → lưu DB
+    List<KhachHang> khCanGuiMoi = new ArrayList<>();
+    khMoiList.stream()
+        .filter(khId -> !khCuList.contains(khId))
+        .forEach(
+            khId ->
+                khachHangRepository
+                    .findById(khId)
+                    .ifPresent(
+                        kh -> {
+                          PhieuGiamGiaKhachHang lk = new PhieuGiamGiaKhachHang();
+                          lk.setPhieuGiamGia(saved);
+                          lk.setKhachHang(kh);
+                          phieuKhachHangRepository.save(lk);
+                          khCanGuiMoi.add(kh);
+                        }));
+
+    // KH bị bỏ chọn → xóa DB
+    List<KhachHang> khCanGuiHuy = new ArrayList<>();
+    khCuList.stream()
+        .filter(khId -> !khMoiList.contains(khId))
+        .forEach(
+            khId ->
+                khachHangRepository
+                    .findById(khId)
+                    .ifPresent(
+                        kh -> {
+                          phieuKhachHangRepository.deleteByPhieuGiamGiaIdAndKhachHangId(id, khId);
+                          khCanGuiHuy.add(kh);
+                        }));
+
+    // KH giữ nguyên và phiếu có thay đổi
+    List<KhachHang> khCanGuiCapNhat = new ArrayList<>();
+    if (phieuCoThayDoi) {
+      khMoiList.stream()
+          .filter(khCuList::contains)
+          .forEach(khId -> khachHangRepository.findById(khId).ifPresent(khCanGuiCapNhat::add));
+    }
+
+    // ===== BƯỚC 2: Gửi mail SAU KHI tất cả DB đã xong =====
+    khCanGuiMoi.forEach(kh -> accountEmailService.sendPhieuGiamGiaEmail(kh, saved));
+    khCanGuiHuy.forEach(kh -> accountEmailService.sendHuyPhieuGiamGiaEmail(kh, saved));
+    khCanGuiCapNhat.forEach(kh -> accountEmailService.sendCapNhatPhieuGiamGiaEmail(kh, saved));
+  }
+
+  // ================= DELETE =================
+  @Override
+  public void delete(String id) {
+    repository.deleteById(id);
+  }
+
+  @Override
+  public void updateEntityStatus(String id, EntityStatus status) {
+    PhieuGiamGia p =
+        repository
+            .findById(id)
+            .orElseThrow(() -> new RuntimeException("Không tìm thấy phiếu giảm giá"));
+
+    p.setEntityStatus(status);
+    PhieuGiamGia saved = repository.save(p);
+
+    // Chỉ gửi mail với phiếu CÁ NHÂN
+    if (saved.getDoiTuongApDung() != EntityDoiTuongApDung.CA_NHAN) return;
+
+    List<PhieuGiamGiaKhachHang> danhSachKH =
+        phieuKhachHangRepository.findByPhieuGiamGiaId(saved.getId());
+
+    if (danhSachKH.isEmpty()) return;
+
+    for (PhieuGiamGiaKhachHang pggkh : danhSachKH) {
+      KhachHang kh = pggkh.getKhachHang();
+      if (kh == null) continue;
+
+      if (status == EntityStatus.ACTIVE) {
+        // ✅ Gạt BẬT: cả CHUA_KICH_HOAT lẫn DANG_AP_DUNG đều gửi "Dùng ngay đi"
+        switch (saved.getTrangThaiPhieuGiamGia()) {
+          case CHUA_KICH_HOAT, DANG_AP_DUNG ->
+              accountEmailService.sendPhieuGiamGiaBatDauEmail(kh, saved);
+          default -> {} // HET_HAN / HET_LUOT: không gửi (frontend đã chặn toggle)
+        }
+      } else {
+        // ✅ Gạt TẮT → báo "phiếu kết thúc"
+        accountEmailService.sendHuyPhieuGiamGiaEmail(kh, saved);
+      }
+    }
+  }
+
+  // ================= MAP RESPONSE =================
+  private ADPhieuGiamGiaResponse mapToResponse(PhieuGiamGia p) {
+    ADPhieuGiamGiaResponse res = new ADPhieuGiamGiaResponse();
+
+    res.setId(p.getId());
+    res.setMaPhieuGiamGia(p.getMaPhieuGiamGia());
+    res.setTenPhieuGiamGia(p.getTenPhieuGiamGia());
+
+    res.setLoaiGiamGia(p.getLoaiGiamGia() != null ? p.getLoaiGiamGia().name() : null);
+    res.setDoiTuongApDung(p.getDoiTuongApDung() != null ? p.getDoiTuongApDung().name() : null);
+    res.setTrangThaiPhieuGiamGia(
+        p.getTrangThaiPhieuGiamGia() != null ? p.getTrangThaiPhieuGiamGia().name() : null);
+
+    res.setGiaTriGiam(p.getGiaTriGiam());
+    res.setGiamToiDa(p.getGiamToiDa());
+    res.setGiaTriGiamToiThieu(p.getGiaTriGiamToiThieu());
+
+    res.setSoLuong(p.getSoLuong());
+    res.setSoLuongSuDung(p.getSoLuongSuDung());
+
+    res.setThoiGianBatDau(p.getThoiGianBatDau());
+    res.setThoiGianKetThuc(p.getThoiGianKetThuc());
+
+    res.setMoTa(p.getMoTa());
+    res.setEntityStatus(p.getEntityStatus() != null ? p.getEntityStatus().name() : null);
+
+    return res;
+  }
+
+  // ================= MAP REQUEST TO ENTITY =================
+  private void mapRequestToEntity(ADAddAndUpdatePhieuGiamGiaRequest request, PhieuGiamGia p) {
+    p.setMaPhieuGiamGia(request.getMaPhieuGiamGia());
+    p.setTenPhieuGiamGia(request.getTenPhieuGiamGia());
+    p.setLoaiGiamGia(request.getLoaiGiamGia());
+    p.setDoiTuongApDung(request.getDoiTuongApDung());
+    p.setGiaTriGiam(request.getGiaTriGiam());
+    p.setGiamToiDa(request.getGiamToiDa());
+    p.setGiaTriGiamToiThieu(request.getGiaTriGiamToiThieu());
+    p.setSoLuong(request.getSoLuong());
+    p.setThoiGianBatDau(request.getThoiGianBatDau());
+    p.setThoiGianKetThuc(request.getThoiGianKetThuc());
+    p.setMoTa(request.getMoTa());
+  }
+
+  // ================= TÍNH TRẠNG THÁI NGHIỆP VỤ =================
+  private EntityTrangThaiPhieuGiamGia tinhTrangThai(PhieuGiamGia p) {
+    LocalDateTime now = LocalDateTime.now();
+    LocalDateTime batDau = p.getThoiGianBatDau();
+    LocalDateTime ketThuc = p.getThoiGianKetThuc();
+
+    if (p.getSoLuongSuDung() != null
+        && p.getSoLuong() != null
+        && p.getSoLuongSuDung() >= p.getSoLuong()) {
+      return EntityTrangThaiPhieuGiamGia.HET_LUOT;
+    }
+
+    if (batDau != null && now.isBefore(batDau)) {
+      return EntityTrangThaiPhieuGiamGia.CHUA_KICH_HOAT;
+    }
+
+    if (ketThuc != null && now.isAfter(ketThuc)) {
+      return EntityTrangThaiPhieuGiamGia.HET_HAN;
+    }
+
+    return EntityTrangThaiPhieuGiamGia.DANG_AP_DUNG;
+  }
+
+  // ================= KIỂM TRA PHIẾU CÓ THAY ĐỔI KHÔNG =================
+  private boolean isPhieuThayDoi(PhieuGiamGia cu, ADAddAndUpdatePhieuGiamGiaRequest moi) {
+    log.info(
+        "giaTriGiam     CU={} MOI={} eq={}",
+        cu.getGiaTriGiam(),
+        moi.getGiaTriGiam(),
+        Objects.equals(cu.getGiaTriGiam(), moi.getGiaTriGiam()));
+    log.info(
+        "giamToiDa      CU={} MOI={} eq={}",
+        cu.getGiamToiDa(),
+        moi.getGiamToiDa(),
+        Objects.equals(cu.getGiamToiDa(), moi.getGiamToiDa()));
+    log.info(
+        "giamToiThieu   CU={} MOI={} eq={}",
+        cu.getGiaTriGiamToiThieu(),
+        moi.getGiaTriGiamToiThieu(),
+        Objects.equals(cu.getGiaTriGiamToiThieu(), moi.getGiaTriGiamToiThieu()));
+    log.info(
+        "tenPhieu       CU={} MOI={} eq={}",
+        cu.getTenPhieuGiamGia(),
+        moi.getTenPhieuGiamGia(),
+        Objects.equals(cu.getTenPhieuGiamGia(), moi.getTenPhieuGiamGia()));
+    log.info("thoiGianBatDau CU={} MOI={}", cu.getThoiGianBatDau(), moi.getThoiGianBatDau());
+    log.info("thoiGianKetThuc CU={} MOI={}", cu.getThoiGianKetThuc(), moi.getThoiGianKetThuc());
+
+    if (!Objects.equals(cu.getGiaTriGiam(), moi.getGiaTriGiam())) return true;
+    if (!Objects.equals(cu.getGiamToiDa(), moi.getGiamToiDa())) return true;
+    if (!Objects.equals(cu.getGiaTriGiamToiThieu(), moi.getGiaTriGiamToiThieu())) return true;
+    if (!Objects.equals(cu.getTenPhieuGiamGia(), moi.getTenPhieuGiamGia())) return true;
+    // Truncate về giây trước khi so sánh để tránh lệch nano giây do DB
+    LocalDateTime batDauCu =
+        cu.getThoiGianBatDau() != null
+            ? cu.getThoiGianBatDau().truncatedTo(java.time.temporal.ChronoUnit.SECONDS)
+            : null;
+    LocalDateTime batDauMoi =
+        moi.getThoiGianBatDau() != null
+            ? moi.getThoiGianBatDau().truncatedTo(java.time.temporal.ChronoUnit.SECONDS)
+            : null;
+    if (!Objects.equals(batDauCu, batDauMoi)) return true;
+
+    LocalDateTime ketThucCu =
+        cu.getThoiGianKetThuc() != null
+            ? cu.getThoiGianKetThuc().truncatedTo(java.time.temporal.ChronoUnit.SECONDS)
+            : null;
+    LocalDateTime ketThucMoi =
+        moi.getThoiGianKetThuc() != null
+            ? moi.getThoiGianKetThuc().truncatedTo(java.time.temporal.ChronoUnit.SECONDS)
+            : null;
+    if (!Objects.equals(ketThucCu, ketThucMoi)) return true;
+
+    return false;
+  }
+
+  @Override
+  public List<String> getDanhSachKhachHangId(String phieuId) {
+    return phieuKhachHangRepository.findByPhieuGiamGiaId(phieuId).stream()
+        .map(lk -> lk.getKhachHang().getId())
+        .toList();
+  }
+
+  // ================= SEARCH KH CHO PHIẾU (MỚI) =================
+  @Override
+  public Page<ADKhachHangPhieuResponse> searchKhachHangForPhieu(String keyword, int page, int size) {
+    Pageable pageable = PageRequest.of(page, size);
+    return khachHangRepository.searchKhachHangForPhieu(keyword, pageable);
+  }
+
+  //
+  @Override
+  public void updateTrangThai(String id, EntityTrangThaiPhieuGiamGia trangThaiMoi) {
+    PhieuGiamGia p =
+        repository
+            .findById(id)
+            .orElseThrow(() -> new RuntimeException("Không tìm thấy phiếu giảm giá"));
+
+    p.setTrangThaiPhieuGiamGia(trangThaiMoi);
+    PhieuGiamGia saved = repository.save(p);
+
+    // Trigger 5: gửi mail khi đổi trạng thái thủ công
+    List<PhieuGiamGiaKhachHang> danhSachKH =
+        phieuKhachHangRepository.findByPhieuGiamGiaId(saved.getId());
+
+    for (PhieuGiamGiaKhachHang pggkh : danhSachKH) {
+      if (pggkh.getKhachHang() == null) continue;
+      switch (trangThaiMoi) {
+        case DANG_AP_DUNG ->
+            accountEmailService.sendPhieuGiamGiaBatDauEmail(pggkh.getKhachHang(), saved);
+        case HET_HAN -> accountEmailService.sendHuyPhieuGiamGiaEmail(pggkh.getKhachHang(), saved);
+        case HET_LUOT -> accountEmailService.sendHuyPhieuGiamGiaEmail(pggkh.getKhachHang(), saved);
+        default -> accountEmailService.sendCapNhatPhieuGiamGiaEmail(pggkh.getKhachHang(), saved);
+      }
+    }
+  }
+}

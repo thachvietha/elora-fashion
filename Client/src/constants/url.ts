@@ -1,0 +1,79 @@
+// File: /src/constants/url.ts
+export const VITE_BASE_URL_SERVER = import.meta.env.VITE_BASE_URL_SERVER || 'http://localhost:8386'
+export const VITE_BASE_URL_CLIENT = import.meta.env.VITE_BASE_URL_CLIENT || 'http://localhost:9980'
+export const VITE_BASE_URL_CLIENT_SOCKET =
+  import.meta.env.VITE_BASE_URL_CLIENT_SOCKET || 'http://localhost:8386'
+
+// API VERSION
+export const API_VERSION_PREFIX = '/api/v1'
+
+// ROLE PREFIXES
+export const ROLE_PREFIX_ADMIN = '/admin'
+export const ROLE_PREFIX_STAFF = '/staff'
+export const ROLE_PREFIX_CUSTOMER = '/customer'
+
+// BASE URLS
+export const DOMAIN_BACKEND = VITE_BASE_URL_SERVER as string
+export const DOMAIN_FRONTEND = VITE_BASE_URL_CLIENT as string
+
+// API URLS
+export const API_URL = `${DOMAIN_BACKEND}${API_VERSION_PREFIX}` as string
+
+// AUTH API
+export const PREFIX_API_AUTH = `${API_URL}/auth` as string
+export const API_CLOUD_PREFIX = `${API_VERSION_PREFIX}/cloud` as string
+// ADMIN API
+export const PREFIX_API_ADMIN = `${API_URL}${ROLE_PREFIX_ADMIN}` as string
+export const API_ADMIN_KHACH_HANG = `${PREFIX_API_ADMIN}/khach-hang` as string
+export const API_ADMIN_NHAN_VIEN = `${PREFIX_API_ADMIN}/nhan-vien` as string
+export const API_ADMIN_CA_LAM = `${PREFIX_API_ADMIN}/ca-lam` as string
+export const API_ADMIN_LICH_LAM = `${PREFIX_API_ADMIN}/lich-lam` as string
+export const API_CLOUD_UPLOAD = `${API_CLOUD_PREFIX}/upload` as string
+
+// STAFF API
+export const PREFIX_API_STAFF = `${API_URL}${ROLE_PREFIX_STAFF}` as string
+
+// CUSTOMER API
+export const PREFIX_API_CUSTOMER = `${API_URL}${ROLE_PREFIX_CUSTOMER}` as string
+
+// COMMON API
+export const PREFIX_API_COMMON = `${API_URL}/common` as string
+
+// FRONTEND REDIRECT URLS
+export const URL_FRONTEND = `${DOMAIN_FRONTEND}/redirect`
+
+// OAUTH2 URLS
+export const SCREEN_ROLE_ADMIN = `&screen=ADMIN`
+export const SCREEN_ROLE_STAFF = `&screen=STAFF`
+export const SCREEN_ROLE_CUSTOMER = `&screen=CUSTOMER`
+
+// GOOGLE OAUTH2 URLS
+export const URL_OAUTH2_GOOGLE_ADMIN =
+  `${DOMAIN_BACKEND}/oauth2/authorize/google?redirect_uri=${encodeURIComponent(URL_FRONTEND)}${SCREEN_ROLE_ADMIN}` as string
+
+export const URL_OAUTH2_GOOGLE_STAFF =
+  `${DOMAIN_BACKEND}/oauth2/authorize/google?redirect_uri=${encodeURIComponent(URL_FRONTEND)}${SCREEN_ROLE_STAFF}` as string
+
+export const URL_OAUTH2_GOOGLE_CUSTOMER =
+  `${DOMAIN_BACKEND}/oauth2/authorize/google?redirect_uri=${encodeURIComponent(URL_FRONTEND)}${SCREEN_ROLE_CUSTOMER}` as string
+
+// AUTH ENDPOINTS
+export const URL_LOGIN = `${PREFIX_API_AUTH}/login` as string
+export const URL_REFRESH_TOKEN = `${PREFIX_API_AUTH}/refresh` as string
+export const URL_USER_INFO = `${PREFIX_API_AUTH}/user-info` as string
+export const URL_LOGOUT = `${PREFIX_API_AUTH}/logout` as string
+
+// Alova URL config
+export const URL_MAP = {
+  url: {
+    path: API_URL,
+  },
+}
+
+declare global {
+  var __URL_MAP__: typeof URL_MAP
+}
+
+if (typeof window !== 'undefined') {
+  window.__URL_MAP__ = URL_MAP
+}

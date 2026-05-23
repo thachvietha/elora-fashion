@@ -1,0 +1,74 @@
+version: '3.8'
+
+services:
+  sonarqube:
+    image: sonarqube:7.8-community
+    container_name: sonar-qube
+    ports:
+      - "9000:9000"
+    environment:
+      - SONAR_JDBC_URL=jdbc:mysql://sonar-mysql:3306/sonarqube?useUnicode=true&characterEncoding=utf8
+      - SONAR_JDBC_USERNAME=root
+      - SONAR_JDBC_PASSWORD=123456
+    volumes:
+      - sonarqube_data:/opt/sonarqube/data
+    depends_on:
+      - sonar-mysql
+
+  sonar-mysql:
+    image: mysql:5.7
+    container_name: sonar-mysql
+    environment:
+      - MYSQL_ROOT_PASSWORD=123456
+      - MYSQL_DATABASE=sonarqube
+    ports:
+      - "3307:3306"
+    volumes:
+      - mysql_data:/var/lib/mysql
+
+  # --- QUÉT SERVER (GRADLE) ---
+  scan-server:
+    image: gradle:7.4.2-jdk17
+    container_name: scan-server-task
+    volumes:
+      - ./server:/home/gradle/project
+    working_dir: /home/gradle/project
+    depends_on:
+      - sonarqube
+    entrypoint: >
+      sh -c "
+        echo 'Doi SonarQube...'
+        until [ \"\$(curl -s -u admin:admin http://sonarqube:9000/api/system/status | grep -o 'UP')\" = 'UP' ]; do sleep 5; done
+      
+        echo 'Tao Project & Token cho Server...'
+        curl -u admin:admin -X POST 'http://sonarqube:9000/api/projects/create?name=server&project=server-key'
+        TOKEN=\$(curl -u admin:admin -X POST 'http://sonarqube:9000/api/user_tokens/generate?name=server_token' | sed -n 's/.*\"token\":\"\([^\"]*\)\".*/\1/p')
+      
+        echo 'Bat dau quet Gradle cho Server...'
+        ./gradlew sonarqube -Dsonar.projectKey=server-key -Dsonar.host.url=http://sonarqube:9000 -Dsonar.login=\$TOKEN
+      "
+
+  # --- QUÉT CLIENT (NODEJS/SCANNER) ---
+  scan-client:
+    image: sonarsource/sonar-scanner-cli
+    container_name: scan-client-task
+    volumes:
+      - ./client:/usr/src
+    depends_on:
+      - sonarqube
+    entrypoint: >
+      sh -c "
+        echo 'Doi SonarQube...'
+        until [ \"\$(curl -s -u admin:admin http://sonarqube:9000/api/system/status | grep -o 'UP')\" = 'UP' ]; do sleep 5; done
+      
+        echo 'Tao Project & Token cho Client...'
+        curl -u admin:admin -X POST 'http://sonarqube:9000/api/projects/create?name=client&project=client-key'
+        TOKEN=\$(curl -u admin:admin -X POST 'http://sonarqube:9000/api/user_tokens/generate?name=client_token' | sed -n 's/.*\"token\":\"\([^\"]*\)\".*/\1/p')
+      
+        echo 'Bat dau quet Client (Sonar-Scanner)...'
+        sonar-scanner -Dsonar.projectKey=client-key -Dsonar.sources=. -Dsonar.host.url=http://sonarqube:9000 -Dsonar.login=\$TOKEN
+      "
+
+volumes:
+  mysql_data:
+  sonarqube_data:
