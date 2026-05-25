@@ -1,0 +1,72 @@
+package udpm.hn.server.entity;
+
+import jakarta.persistence.Column;
+import jakarta.persistence.Entity;
+import jakarta.persistence.EntityListeners;
+import jakarta.persistence.EnumType;
+import jakarta.persistence.Enumerated;
+import jakarta.persistence.Table;
+import lombok.AccessLevel;
+import lombok.AllArgsConstructor;
+import lombok.Getter;
+import lombok.NoArgsConstructor;
+import lombok.Setter;
+import lombok.experimental.FieldDefaults;
+import org.hibernate.annotations.DynamicUpdate;
+import udpm.hn.server.entity.base.PrimaryEntity;
+import udpm.hn.server.infrastructure.constant.EntityLoaiHoaDon;
+import udpm.hn.server.infrastructure.constant.EntityTrangThaiHoaDon;
+import udpm.hn.server.infrastructure.listener.CreateMaCaLamListener;
+
+import java.io.Serializable;
+import java.math.BigDecimal;
+import java.time.LocalDateTime;
+
+@Getter
+@Setter
+@Entity
+@NoArgsConstructor
+@AllArgsConstructor
+@DynamicUpdate
+@Table(name = "hoa_don")
+@FieldDefaults(level = AccessLevel.PRIVATE)
+@EntityListeners(CreateMaCaLamListener.class)
+public class HoaDon extends PrimaryEntity implements Serializable {
+
+    @Column(name = "ma_hoa_don")
+    String maHoaDon;
+
+
+    @Column(name = "ho_va_ten_khach_hang")
+    String hoVaTenKhachHang;
+
+
+    @Column(name = "so_dien_thoai_khach_hang")
+    String soDienThoaiKhachHang;
+
+
+    @Column(name = "dia_chi_khach_hang")
+    String diaChiKhachHang;
+    @Column(name = "loai_hoa_don")
+    @Enumerated(EnumType.STRING)
+    EntityLoaiHoaDon loaiHoaDon;
+    @Column(name = "phi_van_chuyen")
+    BigDecimal phiVanChuyen;
+    @Column(name = "ghi_chu")
+    String ghiChu;
+    @Column(name = "tong_tien_truoc_giam")
+    BigDecimal tongTienTruocGiam;
+    @Column(name = "tong_tien_giam_gia")
+    String tongTienGiamGia;
+    @Column(name = "tong_tien_sau_giam")
+    String tongTienSauGiam;
+    @Column(name = "trang_thai_hoa_don")
+    @Enumerated(EnumType.STRING)
+    EntityTrangThaiHoaDon trangThaiHoaDon;
+    @Column(name = "thoi_gian_thanh_toan")
+    LocalDateTime thoiGianThanhToan;
+
+
+    @Column(name = "thoi_gian_hoan_thanh")
+    LocalDateTime thoiGianHoanThanh;
+}

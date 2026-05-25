@@ -1,0 +1,39 @@
+package udpm.hn.server.entity;
+
+import jakarta.persistence.Column;
+import jakarta.persistence.Entity;
+import jakarta.persistence.EntityListeners;
+import jakarta.persistence.Table;
+import lombok.AccessLevel;
+import lombok.AllArgsConstructor;
+import lombok.Getter;
+import lombok.NoArgsConstructor;
+import lombok.Setter;
+import lombok.experimental.FieldDefaults;
+import org.hibernate.annotations.DynamicUpdate;
+import udpm.hn.server.entity.base.PrimaryEntity;
+import udpm.hn.server.infrastructure.listener.CreateMaCaLamListener;
+
+import java.io.Serializable;
+import java.time.LocalDateTime;
+
+@Getter
+@Setter
+@Entity
+@NoArgsConstructor
+@AllArgsConstructor
+@DynamicUpdate
+@Table(name = "lich_su_hoa_don")
+@FieldDefaults(level = AccessLevel.PRIVATE)
+@EntityListeners(CreateMaCaLamListener.class)
+public class LichSuHoaDon  extends PrimaryEntity implements Serializable {
+
+        @Column(name = "hanh_dong")
+        String hanhDong;
+
+        @Column(name = "thoi_gian_hanh_dong")
+    LocalDateTime thoiGianHanhDong;
+
+
+
+}
