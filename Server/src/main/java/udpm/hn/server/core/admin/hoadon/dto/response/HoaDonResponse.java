@@ -15,7 +15,7 @@ public interface HoaDonResponse extends IsIdentify {
     Integer getOrderNumber();
     String getMaHoaDon();
 
-    String getTenNhanVien();
+    String getHoVaTen();
 
     String getHoVaTenKhachHang();
 

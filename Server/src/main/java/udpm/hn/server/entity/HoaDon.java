@@ -5,6 +5,8 @@ import jakarta.persistence.Entity;
 import jakarta.persistence.EntityListeners;
 import jakarta.persistence.EnumType;
 import jakarta.persistence.Enumerated;
+import jakarta.persistence.JoinColumn;
+import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
 import lombok.AccessLevel;
 import lombok.AllArgsConstructor;
@@ -69,4 +71,17 @@ public class HoaDon extends PrimaryEntity implements Serializable {
 
     @Column(name = "thoi_gian_hoan_thanh")
     LocalDateTime thoiGianHoanThanh;
+
+    @JoinColumn(name = "nhan_vien_id")
+    @ManyToOne
+    NhanVien nhanVien;
+
+    @JoinColumn(name = "khach_hang_id")
+    @ManyToOne
+    KhachHang khachHang;
+
+    @JoinColumn(name = "phieu_giam_gia_id")
+    @ManyToOne
+    PhieuGiamGia phiuGiamGia;
+
 }
