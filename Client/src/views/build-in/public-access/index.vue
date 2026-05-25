@@ -86,7 +86,7 @@ onMounted(() => {
         <div class="flex justify-between items-center py-4">
           <div class="flex items-center space-x-4">
             <div class="w-10 h-10 flex items-center justify-center">
-              <img src="/favicon.svg" alt="Nova Admin Logo" class="w-10 h-10" />
+              <img src="/favicon1.svg" alt="Nova Admin Logo" class="w-10 h-10" />
             </div>
             <span class="text-2xl font-bold text-gray-900">Nova Admin</span>
           </div>
@@ -493,7 +493,7 @@ onMounted(() => {
           <div>
             <div class="flex items-center space-x-2 mb-4">
               <div class="w-10 h-10 flex items-center justify-center">
-                <img src="/favicon.svg" alt="Nova Admin Logo" class="w-8 h-8" />
+                <img src="/favicon1.svg" alt="Nova Admin Logo" class="w-8 h-8" />
               </div>
               <span class="text-xl font-bold text-white">Nova Admin</span>
             </div>
