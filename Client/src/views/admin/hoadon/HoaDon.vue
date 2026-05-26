@@ -1,5 +1,5 @@
 <script setup lang="tsx">
-import { reactive, ref } from 'vue'
+import { reactive, ref, watch, onMounted } from 'vue'
 import { useRouter } from 'vue-router'
 import {
   NButton,
@@ -18,6 +18,8 @@ import {
   NTooltip,
 } from 'naive-ui'
 import { EyeOutline } from '@vicons/ionicons5'
+import dayjs from 'dayjs'
+import { getAllHoaDon, exportHoaDon } from '@/service/api/admin/hoadon'
 
 const router = useRouter()
 
@@ -35,144 +37,254 @@ function handleResetSearch() {
   model.ngayBatDau = null
   model.ngayKetThuc = null
   model.loaiDon = null
-  fetchData(1)
+  activeTab.value = ''
 }
 
-function handleExport() {
-  console.warn('Export to Excel')
+async function handleExport() {
+
+
+  try {
+    const params = {
+
+      maHoaDon: model.maHoaDon.trim() || undefined,
+      ngayBatDau: model.ngayBatDau ? dayjs(model.ngayBatDau).startOf('day').valueOf() : undefined,
+      ngayKetThuc: model.ngayKetThuc ? dayjs(model.ngayKetThuc).endOf('day').valueOf() : undefined,
+      loaiHoaDon: model.loaiDon || undefined,
+      trangThaiHoaDon: activeTab.value || undefined,
+    }
+    const res = await exportHoaDon(params)
+    const blob = new Blob([res.data], {
+      type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+    })
+
+    const url = window.URL.createObjectURL(blob)
+    const link = document.createElement('a')
+    link.href = url
+    link.download = 'Danh_sach_hoa_don.xlsx'
+    link.click()
+    window.URL.revokeObjectURL(url)
+    window.$message.success('Tải file excel hóa đơn thành công')
+  } catch (error: any) {
+    console.error(error)
+
+    const messageError =
+      error?.response?.data?.message || error?.message || 'Tải file excel hóa đơn thất bại'
+
+    window.$message.error(messageError)
+  }
 }
+  const currentPage = ref(1)
+  const pageSize = ref(10)
+  const totalItems = ref(0)
 
-const currentPage = ref(1)
-const pageSize = ref(10)
-const totalItems = ref(4)
+  async function fetchData(page: number = 1) {
+    loading.value = true
+    currentPage.value = page
+    try {
+      const params = {
+        page: currentPage.value,
+        size: pageSize.value,
+        maHoaDon: model.maHoaDon.trim() || undefined,
+        ngayBatDau: model.ngayBatDau ? dayjs(model.ngayBatDau).startOf('day').valueOf() : undefined,
+        ngayKetThuc: model.ngayKetThuc ? dayjs(model.ngayKetThuc).endOf('day').valueOf() : undefined,
+        loaiHoaDon: model.loaiDon || undefined,
+        trangThaiHoaDon: activeTab.value || undefined,
+      }
+      const res = await getAllHoaDon(params)
+      listData.value = res.items
+      totalItems.value = res.totalItems
+    } catch (error: any) {
+      console.error(error)
+      window.$message?.error(error.message || 'Không thể tải danh sách hóa đơn')
+    } finally {
+      loading.value = false
+    }
+  }
 
-function fetchData(page: number) {
-  loading.value = true
-  currentPage.value = page
-  setTimeout(() => {
-    loading.value = false
-  }, 500)
-}
+  function changePage(page: number) {
+    fetchData(page)
+  }
 
-function changePage(page: number) {
-  fetchData(page)
-}
+  // Tabs corresponding to EntityTrangThaiHoaDon
+  const activeTab = ref('')
+  const tabs = [
+    { label: 'Tất cả', value: '' },
+    { label: 'Chờ xác nhận', value: 'CHO_XAC_NHAN' },
+    { label: 'Đã xác nhận', value: 'DA_XAC_NHAN' },
+    { label: 'Đang giao hàng', value: 'DANG_GIAO_HANG' },
+    { label: 'Đã giao hàng', value: 'DA_GIAO_HANG' },
+    { label: 'Đã hoàn thành', value: 'DA_HOAN_THANH' },
+    { label: 'Đã hủy', value: 'DA_HUY' },
+    { label: 'Yêu cầu hủy', value: 'YEU_CAU_HUY' },
+    { label: 'Đã hoàn tiền', value: 'DA_HOAN_TIEN' },
+  ]
 
-// Tabs
-const activeTab = ref('Tất cả')
-const tabs = [
-  'Tất cả',
-  'Chưa xác nhận',
-  'Đã xác nhận',
-  'Chờ giao',
-  'Đang giao',
-  'Đã hoàn thành',
-  'Đã hủy',
-  'Yêu cầu hủy',
-  'Cần hoàn phí',
-]
+  // Automatic search when filter model or activeTab changes
+  watch(
+    () => [model.maHoaDon, model.ngayBatDau, model.ngayKetThuc, model.loaiDon, activeTab.value],
+    () => {
+      fetchData(1)
+    }
+  )
 
-// Table Data & Columns
-const listData = ref([
-  {
-    stt: 1,
-    maHoaDon: 'HD00006',
-    tenNhanVien: 'Việt Hà',
-    tenKhachHang: 'Khách lẻ',
-    ngayTao: '2026-04-29',
-    tongTien: 4700000,
-    loaiDon: 'Tại quầy',
-    sdt: '0000000000',
-    trangThai: 'Đã hoàn thành',
-  },
-  {
-    stt: 2,
-    maHoaDon: 'HD00001',
-    tenNhanVien: 'Trần Hà Bán Hàng',
-    tenKhachHang: 'Khách lẻ',
-    ngayTao: '2026-04-29',
-    tongTien: 2200000,
-    loaiDon: 'Tại quầy',
-    sdt: '0909999999',
-    trangThai: 'Đã hoàn thành',
-  },
-  {
-    stt: 3,
-    maHoaDon: 'HD00003',
-    tenNhanVien: 'RTT Kio',
-    tenKhachHang: 'Nguyễn Văn A',
-    ngayTao: '2026-04-29',
-    tongTien: 2300000,
-    loaiDon: 'Trực tuyến',
-    sdt: '0911111111',
-    trangThai: 'Đã hoàn thành',
-  },
-  {
-    stt: 4,
-    maHoaDon: 'HD00002',
-    tenNhanVien: 'TTT Bán Hàng',
-    tenKhachHang: 'Nguyễn Văn A',
-    ngayTao: '2026-04-29',
-    tongTien: 2100000,
-    loaiDon: 'Giao hàng',
-    sdt: '0911111111',
-    trangThai: 'Đang giao',
-  },
-])
+  onMounted(() => {
+    fetchData(1)
+  })
 
-const columns = [
-  { title: 'STT', key: 'stt', width: 60, align: 'center', render: (_, index) => index + 1 },
-  { title: 'Mã hóa đơn', key: 'maHoaDon', width: 130, align: 'center', render: (row: any) => <span class="font-medium text-gray-700">{row.maHoaDon}</span> },
-  { title: 'Tên nhân viên', key: 'tenNhanVien', width: 180 },
-  { title: 'Tên khách hàng', key: 'tenKhachHang', width: 180, render: (row: any) => <span class="font-medium text-gray-700">{row.tenKhachHang}</span> },
-  { title: 'SĐT khách hàng', key: 'sdt', width: 140, align: 'center', render: (row: any) => <span class="text-gray-500">{row.sdt}</span> },
-  { title: 'Tổng tiền', key: 'tongTien', width: 140, align: 'right', render: (row: any) => (
-    <span class="font-medium text-gray-700">
-      {new Intl.NumberFormat('vi-VN').format(row.tongTien)}
-      đ
-    </span>
-  ) },
-  { title: 'Loại đơn', key: 'loaiDon', width: 130, align: 'center', render: (row: any) => {
-    let styleObj = {}
-    if (row.loaiDon === 'Tại quầy') {
-      styleObj = { backgroundColor: '#f1f5f9', color: '#475569', border: 'none' }
-    }
-    else if (row.loaiDon === 'Trực tuyến' || row.loaiDon === 'Online') {
-      styleObj = { backgroundColor: '#f3e8ff', color: '#7c3aed', border: 'none' }
-    }
-    else if (row.loaiDon === 'Giao hàng') {
-      styleObj = { backgroundColor: '#e0e7ff', color: '#4f46e5', border: 'none' }
-    }
-    return (
-      <NTag round size="small" class="px-3" style={styleObj}>
-        {row.loaiDon}
-      </NTag>
-    )
-  } },
-  { title: 'Ngày tạo', key: 'ngayTao', width: 130, align: 'center', render: (row: any) => <span class="text-gray-500">{row.ngayTao}</span> },
-  { title: 'Trạng thái', key: 'trangThai', width: 150, align: 'center', render: (row: any) => {
-    let styles = {}
-    if (row.trangThai === 'Đã hoàn thành') {
-      styles = { backgroundColor: '#dcfce7', color: '#22c55e', border: 'none' }
-    }
-    else if (row.trangThai === 'Đang giao') {
-      styles = { backgroundColor: '#e0f2fe', color: '#0ea5e9', border: 'none' }
-    }
-    else if (row.trangThai === 'Chưa xác nhận') {
-      styles = { backgroundColor: '#fef3c7', color: '#f59e0b', border: 'none' }
-    }
-    return (
-      <NTag round size="small" class="px-4" style={styles}>
-        {row.trangThai}
-      </NTag>
-    )
-  } },
-  { title: 'Hành động', key: 'actions', width: 100, align: 'center', render: () => (
-    <NButton size="small" circle tertiary onClick={() => router.push({ path: '/hoa-don/chi-tiet' })}>
-      <NIcon component={EyeOutline} />
-    </NButton>
-  ) },
-]
+  // Table Data & Columns
+  const listData = ref<any[]>([])
+
+  const columns = [
+    {
+      title: 'STT',
+      key: 'stt',
+      width: 60,
+      align: 'center',
+      render: (row: any) => row.orderNumber,
+    },
+    {
+      title: 'Mã hóa đơn',
+      key: 'maHoaDon',
+      width: 130,
+      align: 'center',
+      render: (row: any) => <span class="font-medium text-gray-700">{row.maHoaDon}</span>,
+    },
+    {
+      title: 'Tên nhân viên',
+      key: 'hoVaTen',
+      width: 180,
+      render: (row: any) => <span>{row.hoVaTen || 'Hệ thống'}</span>,
+    },
+    {
+      title: 'Tên khách hàng',
+      key: 'hoVaTenKhachHang',
+      width: 180,
+      render: (row: any) => <span class="font-medium text-gray-700">{row.hoVaTenKhachHang || 'Khách lẻ'}</span>,
+    },
+    {
+      title: 'SĐT khách hàng',
+      key: 'soDienThoaiKhachHang',
+      width: 140,
+      align: 'center',
+      render: (row: any) => <span class="text-gray-500">{row.soDienThoaiKhachHang || '-'}</span>,
+    },
+    {
+      title: 'Tổng tiền',
+      key: 'tongTienSauGiam',
+      width: 140,
+      align: 'right',
+      render: (row: any) => (
+        <span class="font-medium text-gray-700">
+          {new Intl.NumberFormat('vi-VN').format(row.tongTienSauGiam || 0)}đ
+        </span>
+      ),
+    },
+    {
+      title: 'Loại đơn',
+      key: 'loaiHoaDon',
+      width: 130,
+      align: 'center',
+      render: (row: any) => {
+        let styleObj = {}
+        let text = ''
+        if (row.loaiHoaDon === 'TAI_QUAY') {
+          styleObj = { backgroundColor: '#f1f5f9', color: '#475569', border: 'none' }
+          text = 'Tại quầy'
+        } else if (row.loaiHoaDon === 'TRUC_TUYEN') {
+          styleObj = { backgroundColor: '#f3e8ff', color: '#7c3aed', border: 'none' }
+          text = 'Trực tuyến'
+        } else if (row.loaiHoaDon === 'GIAO_HANG') {
+          styleObj = { backgroundColor: '#e0e7ff', color: '#4f46e5', border: 'none' }
+          text = 'Giao hàng'
+        }
+        return (
+          <NTag round size="small" class="px-3" style={styleObj}>
+            {text || row.loaiHoaDon}
+          </NTag>
+        )
+      },
+    },
+    {
+      title: 'Ngày tạo',
+      key: 'ngayTao',
+      width: 150,
+      align: 'center',
+      render: (row: any) => (
+        <span class="text-gray-500">
+          {row.ngayTao ? dayjs(row.ngayTao).format('DD-MM-YYYY HH:mm') : ''}
+        </span>
+      ),
+    },
+    {
+      title: 'Trạng thái',
+      key: 'trangThaiHoaDon',
+      width: 150,
+      align: 'center',
+      render: (row: any) => {
+        let styles = {}
+        let text = ''
+        switch (row.trangThaiHoaDon) {
+
+          case 'CHO_XAC_NHAN':
+            styles = { backgroundColor: '#fef3c7', color: '#d97706', border: 'none' }
+            text = 'Chờ xác nhận'
+            break
+          case 'DA_XAC_NHAN':
+            styles = { backgroundColor: '#e0e7ff', color: '#4f46e5', border: 'none' }
+            text = 'Đã xác nhận'
+            break
+          case 'DANG_GIAO_HANG':
+            styles = { backgroundColor: '#e0f2fe', color: '#0284c7', border: 'none' }
+            text = 'Đang giao hàng'
+            break
+          case 'DA_GIAO_HANG':
+            styles = { backgroundColor: '#dcfce7', color: '#16a34a', border: 'none' }
+            text = 'Đã giao hàng'
+            break
+          case 'DA_HOAN_THANH':
+            styles = { backgroundColor: '#ccfbf1', color: '#0d9488', border: 'none' }
+            text = 'Đã hoàn thành'
+            break
+          case 'DA_HUY':
+            styles = { backgroundColor: '#fee2e2', color: '#dc2626', border: 'none' }
+            text = 'Đã hủy'
+            break
+          case 'YEU_CAU_HUY':
+            styles = { backgroundColor: '#ffedd5', color: '#ea580c', border: 'none' }
+            text = 'Yêu cầu hủy'
+            break
+          case 'DA_HOAN_TIEN':
+            styles = { backgroundColor: '#f3e8ff', color: '#7c3aed', border: 'none' }
+            text = 'Đã hoàn tiền'
+            break
+          default:
+            styles = { backgroundColor: '#f3f4f6', color: '#374151', border: 'none' }
+            text = row.trangThaiHoaDon || ''
+        }
+        return (
+          <NTag round size="small" class="px-4" style={styles}>
+            {text}
+          </NTag>
+        )
+      },
+    },
+    {
+      title: 'Hành động',
+      key: 'actions',
+      width: 100,
+      align: 'center',
+      render: (row: any) => (
+        <NButton
+          size="small"
+          circle
+          tertiary
+          onClick={() => router.push({ path: '/hoa-don/chi-tiet', query: { id: row.id } })}
+        >
+          <NIcon component={EyeOutline} />
+        </NButton>
+      ),
+    },
+  ]
 </script>
 
 <template>
@@ -187,65 +299,38 @@ const columns = [
 
       <!-- Filter Card -->
       <NCard title="Bộ lọc tìm kiếm" class="shadow-sm border-none rounded-xl mb-4">
-        <NForm
-          :model="model"
-          label-placement="top"
-          :show-feedback="false"
-          size="large"
-        >
+        <NForm :model="model" label-placement="top" :show-feedback="false" size="large">
           <NGrid :cols="24" :x-gap="12" :y-gap="12">
             <NFormItemGi :span="6" label="Mã hóa đơn" path="maHoaDon">
-              <NInput
-                v-model:value="model.maHoaDon"
-                placeholder="Nhập mã hóa đơn"
-                clearable
-                size="large"
-              />
+              <NInput v-model:value="model.maHoaDon" placeholder="Nhập mã hóa đơn" clearable size="large" />
             </NFormItemGi>
 
             <NFormItemGi :span="6" label="Ngày bắt đầu">
-              <NDatePicker
-                v-model:value="model.ngayBatDau"
-                style="width: 100%"
-                type="date"
-                format="dd-MM-yyyy"
-                placeholder="dd-MM-yyyy"
-                clearable
-                size="large"
-              />
+              <NDatePicker v-model:value="model.ngayBatDau" style="width: 100%" type="date" format="dd-MM-yyyy"
+                placeholder="dd-MM-yyyy" clearable size="large" />
             </NFormItemGi>
 
             <NFormItemGi :span="6" label="Ngày kết thúc">
-              <NDatePicker
-                v-model:value="model.ngayKetThuc"
-                style="width: 100%"
-                type="date"
-                format="dd-MM-yyyy"
-                placeholder="dd-MM-yyyy"
-                clearable
-                size="large"
-              />
+              <NDatePicker v-model:value="model.ngayKetThuc" style="width: 100%" type="date" format="dd-MM-yyyy"
+                placeholder="dd-MM-yyyy" clearable size="large" />
             </NFormItemGi>
 
             <NFormItemGi :span="5" label="Loại đơn" path="loaiDon">
-              <NSelect
-                v-model:value="model.loaiDon"
-                placeholder="Tất cả"
-                clearable
-                size="large"
-                :options="[
-                  { label: 'Tại quầy', value: 'OFFLINE' },
-                  { label: 'Online', value: 'ONLINE' },
-                  { label: 'Giao hàng', value: 'DELIVERY' },
-                ]"
-              />
+              <NSelect v-model:value="model.loaiDon" placeholder="Tất cả" clearable size="large" :options="[
+                { label: 'Tại quầy', value: 'TAI_QUAY' },
+
+                { label: 'Giao hàng', value: 'GIAO_HANG' },
+                { label: 'Trực tuyến', value: 'TRUC_TUYEN' },
+              ]" />
             </NFormItemGi>
 
             <NFormItemGi :span="1" label=" ">
               <div style="display: flex; justify-content: flex-end; width: 100%;">
                 <NTooltip trigger="hover">
                   <template #trigger>
-                    <NButton size="large" style="background-color: #A98248; border: 1px solid #A98248;  padding: 0 14px; border-radius: 4px; width: 100%;" @click="handleResetSearch">
+                    <NButton size="large"
+                      style="background-color: #A98248; border: 1px solid #A98248;  padding: 0 14px; border-radius: 4px; width: 100%;"
+                      @click="handleResetSearch">
                       <template #icon>
                         <icon-park-outline-refresh style="color: white;" />
                       </template>
@@ -278,7 +363,9 @@ const columns = [
             <div class="ml-auto flex items-center gap-2">
               <NTooltip trigger="hover">
                 <template #trigger>
-                  <NButton size="large" style="background-color: #A98248; border: none; color: white; border-radius: 6px; font-weight: 600; padding: 0 20px; font-size: 15px; height: 42px;" @click="handleExport">
+                  <NButton size="large"
+                    style="background-color: #A98248; border: none; color: white; border-radius: 6px; font-weight: 600; padding: 0 20px; font-size: 15px; height: 42px;"
+                    @click="handleExport">
                     <template #icon>
                       <icon-park-outline-excel style="color: white; font-size: 18px;" />
                     </template>
@@ -292,14 +379,11 @@ const columns = [
 
           <div class="flex flex-wrap items-center w-full gap-3 mt-2">
             <!-- Tabs -->
-            <button
-              v-for="tab in tabs"
-              :key="tab"
+            <button v-for="tab in tabs" :key="tab.value"
               class="px-5 py-1.5 rounded-full text-[13px] font-medium transition-all duration-200 border cursor-pointer"
-              :class="activeTab === tab ? 'bg-[#A98248] text-white border-[#A98248] shadow-md' : 'bg-white text-gray-500 border-gray-200 hover:border-gray-300'"
-              @click="activeTab = tab"
-            >
-              {{ tab }}
+              :class="activeTab === tab.value ? 'bg-[#A98248] text-white border-[#A98248] shadow-md' : 'bg-white text-gray-500 border-gray-200 hover:border-gray-300'"
+              @click="activeTab = tab.value">
+              {{ tab.label }}
             </button>
 
             <!-- Export Excel Button moved here -->
@@ -307,31 +391,16 @@ const columns = [
         </div>
 
         <NSpace vertical size="large">
-          <NDataTable
-            :columns="columns"
-            :data="listData"
-            :loading="loading"
-            bordered
-            striped
-            size="small"
-            class="custom-table"
-            :scroll-x="1250"
-          />
+          <NDataTable :columns="columns" :data="listData" :loading="loading" bordered striped size="small"
+            class="custom-table" :scroll-x="1250" />
 
-          <NPagination
-            v-model:page="currentPage"
-            :page-count="Math.ceil(totalItems / pageSize)"
-            :page-size="pageSize"
-            show-size-picker
-            :page-sizes="[10, 20, 30, 50]"
-            @update:page="changePage"
-            @update:page-size="
+          <NPagination v-model:page="currentPage" :page-count="Math.ceil(totalItems / pageSize)" :page-size="pageSize"
+            show-size-picker :page-sizes="[10, 20, 30, 50]" @update:page="changePage" @update:page-size="
               (size: number) => {
                 pageSize = size
                 fetchData(1)
               }
-            "
-          >
+            ">
             <template #prefix>
               Tổng {{ totalItems }} hóa đơn
             </template>

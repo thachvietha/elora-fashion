@@ -13,6 +13,7 @@ import java.time.LocalDateTime;
 public interface HoaDonResponse extends IsIdentify {
 
     Integer getOrderNumber();
+
     String getMaHoaDon();
 
     String getHoVaTen();
@@ -27,6 +28,7 @@ public interface HoaDonResponse extends IsIdentify {
 
     BigDecimal getTongTienSauGiam();
 
-    BigDecimal getTrangThaiHoaDon();
-Long getNgayTao();
+    String getTrangThaiHoaDon();
+
+    Long getNgayTao();
 }

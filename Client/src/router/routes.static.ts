@@ -51,7 +51,7 @@ export const staticRoutes: AppRoute.RowRoute[] = [
   },
   {
     name: 'chiTietHoaDon',
-    path: '/hoa-don/chi-tiet',
+    path: '/hoa-don/:id',
     title: 'Chi tiết hóa đơn',
     requiresAuth: true,
     componentPath: '/admin/hoadon/page/DetailPage.vue',

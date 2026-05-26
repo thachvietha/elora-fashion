@@ -1,0 +1,54 @@
+package udpm.hn.server.core.admin.hoadon.controller;
+
+import lombok.AccessLevel;
+import lombok.RequiredArgsConstructor;
+import lombok.experimental.FieldDefaults;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.ModelAttribute;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RestController;
+import udpm.hn.server.core.admin.hoadon.dto.request.SearchHoaDonRequest;
+import udpm.hn.server.core.admin.hoadon.dto.request.SearchHoaDonXuatExcelRequest;
+import udpm.hn.server.core.admin.hoadon.service.HoaDonService;
+import udpm.hn.server.core.admin.khachhang.dto.request.ADSearchKhachHangExportExcelRequest;
+import udpm.hn.server.core.common.base.ResponseObject;
+import udpm.hn.server.infrastructure.constant.MappingConstants;
+import udpm.hn.server.utils.Helper;
+
+@RestController
+@RequiredArgsConstructor
+@RequestMapping(MappingConstants.API_ADMIN_HOA_DON)
+@FieldDefaults(level = AccessLevel.PRIVATE, makeFinal = true)
+public class HoaDonController {
+
+    HoaDonService hoaDonService;
+
+    @GetMapping()
+    public ResponseEntity<?> getHoaDonAll(SearchHoaDonRequest request) {
+        return Helper.createResponseEntity(hoaDonService.getAllHoaDon(request));
+    }
+
+    @PostMapping("/export-excel")
+    public ResponseEntity<byte[]> exportHoaDon(
+            @ModelAttribute SearchHoaDonXuatExcelRequest request) {
+
+        ResponseObject<byte[]> response = hoaDonService.xuatExcelHoaDon(request);
+
+        if (!response.isSuccess()) {
+            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).build();
+        }
+
+        return ResponseEntity.ok()
+                .header(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=Danh_sach_hoa_don.xlsx")
+                .contentType(
+                        MediaType.parseMediaType(
+                                "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"))
+                .body(response.getData());
+    }
+
+}

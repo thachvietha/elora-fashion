@@ -1,4 +1,12 @@
 package udpm.hn.server.core.admin.hoadon.service;
 
+import udpm.hn.server.core.admin.hoadon.dto.request.SearchHoaDonRequest;
+import udpm.hn.server.core.admin.hoadon.dto.request.SearchHoaDonXuatExcelRequest;
+import udpm.hn.server.core.admin.khachhang.dto.request.ADSearchKhachHangExportExcelRequest;
+import udpm.hn.server.core.common.base.ResponseObject;
+
 public interface HoaDonService {
+    ResponseObject<?> getAllHoaDon(SearchHoaDonRequest request);
+
+    ResponseObject<byte[]> xuatExcelHoaDon(SearchHoaDonXuatExcelRequest request);
 }

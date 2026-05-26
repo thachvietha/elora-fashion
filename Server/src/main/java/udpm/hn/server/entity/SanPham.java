@@ -68,6 +68,8 @@ public class SanPham extends PrimaryEntity implements Serializable {
     @ManyToOne
     Khoa khoa;
 
-
+    @JoinColumn(name = "gioi_tinh_id")
+    @ManyToOne
+    GioiTinh gioiTinh;
 
 }

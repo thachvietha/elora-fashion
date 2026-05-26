@@ -11,10 +11,20 @@ import java.util.Map;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import lombok.extern.slf4j.Slf4j;
+import org.apache.poi.ss.usermodel.BorderStyle;
 import org.apache.poi.ss.usermodel.Cell;
+import org.apache.poi.ss.usermodel.CellStyle;
 import org.apache.poi.ss.usermodel.DataFormatter;
 import org.apache.poi.ss.usermodel.DateUtil;
+import org.apache.poi.ss.usermodel.FillPatternType;
+import org.apache.poi.ss.usermodel.Font;
 import org.apache.poi.ss.usermodel.FormulaEvaluator;
+import org.apache.poi.ss.usermodel.HorizontalAlignment;
+import org.apache.poi.ss.usermodel.VerticalAlignment;
+import org.apache.poi.xssf.usermodel.XSSFCellStyle;
+import org.apache.poi.xssf.usermodel.XSSFColor;
+import org.apache.poi.xssf.usermodel.XSSFFont;
+import org.apache.poi.xssf.usermodel.XSSFWorkbook;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
@@ -371,6 +381,37 @@ public class Helper {
       log.error("Lỗi định dạng ngày tháng: {}", e.getMessage());
       return date.toString();
     }
+  }
+  // ================= HÀM UTILS BỔ TRỢ ĐỂ CODE SẠCH HƠN =================
+
+  // Hàm gán viền nhanh
+  public static void setBorders(CellStyle style) {
+    style.setBorderTop(BorderStyle.THIN);
+    style.setBorderBottom(BorderStyle.THIN);
+    style.setBorderLeft(BorderStyle.THIN);
+    style.setBorderRight(BorderStyle.THIN);
+  }
+
+  // Hàm tạo nhanh cell style có cấu hình màu chữ, màu nền dựa theo RGB
+  public static CellStyle createColorStyle(XSSFWorkbook workbook, java.awt.Color bgColor, java.awt.Color textColor) {
+    CellStyle style = workbook.createCellStyle();
+    style.setAlignment(HorizontalAlignment.CENTER);
+    style.setVerticalAlignment(VerticalAlignment.CENTER);
+    setBorders(style);
+
+    // Gán màu nền tinh tế
+    XSSFColor xssfBgColor = new XSSFColor(bgColor, null);
+    ((XSSFCellStyle) style).setFillForegroundColor(xssfBgColor);
+    style.setFillPattern(FillPatternType.SOLID_FOREGROUND);
+
+    // Gán màu chữ tương ứng đi kèm
+    Font font = workbook.createFont();
+    font.setBold(true); // Để chữ đậm trông như các tag badge ngoài Frontend
+    XSSFColor xssfTextColor = new XSSFColor(textColor, null);
+    ((XSSFFont) font).setColor(xssfTextColor);
+    style.setFont(font);
+
+    return style;
   }
 
   /** Overload hàm formatDate với định dạng mặc định dd/MM/yyyy (phổ biến tại VN) */
