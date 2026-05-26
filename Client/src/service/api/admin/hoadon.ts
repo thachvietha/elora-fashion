@@ -152,7 +152,7 @@ export interface SanPhamHoaDonChiTietResponse {
   tenMauSac: string;
   tenKichCo: string;
   soLuong: number;
-  giaBan: number;
+  donGia: number;
   thanhTien: number;
 }
 export async function getSanPhamHoaDon(params: SanPhamChiTietHoaDonRequest, id: string) {

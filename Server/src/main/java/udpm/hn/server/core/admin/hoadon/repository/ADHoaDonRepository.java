@@ -88,7 +88,7 @@ public interface ADHoaDonRepository extends HoaDonRepository {
            ms.ten_mau_sac,
            kc.ten_kich_co,
            hdct.so_luong,
-           hdct.gia_ban,
+           hdct.don_gia,
            hdct.thanh_tien
             FROM hoa_don_chi_tiet hdct
             join hoa_don hd on hd.id =hdct.hoa_don_id

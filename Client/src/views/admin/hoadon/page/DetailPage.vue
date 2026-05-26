@@ -58,7 +58,7 @@ const productColumns = [
   { title: 'Kích cỡ', key: 'tenKichCo', width: 100, align: 'center' },
   { title: 'Màu sắc', key: 'tenMauSac', width: 100, align: 'center' },
   { title: 'Số lượng', key: 'soLuong', width: 100, align: 'center' },
-  { title: 'Đơn giá', key: 'giaBan', width: 140, align: 'right', render: (row: any) => formatCurrency(row.giaBan) },
+  { title: 'Đơn giá', key: 'donGia', width: 140, align: 'right', render: (row: any) => formatCurrency(row.donGia) },
   { title: 'Thành tiền', key: 'thanhTien', width: 150, align: 'right', render: (row: any) => <span class="text-red-500 font-medium">{formatCurrency(row.thanhTien)}</span> },
 ]
 
