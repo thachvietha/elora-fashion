@@ -1,0 +1,36 @@
+package udpm.hn.server.core.admin.hoadon.dto.response;
+
+import jakarta.persistence.Column;
+import jakarta.persistence.EnumType;
+import jakarta.persistence.Enumerated;
+import lombok.AllArgsConstructor;
+import lombok.Getter;
+import lombok.NoArgsConstructor;
+import lombok.Setter;
+import udpm.hn.server.infrastructure.constant.EntityLoaiHoaDon;
+import udpm.hn.server.infrastructure.constant.EntityTrangThaiHoaDon;
+
+import java.math.BigDecimal;
+import java.util.List;
+
+@Setter
+@Getter
+@NoArgsConstructor
+@AllArgsConstructor
+public class HoaDonDetailResponse {
+    String maHoaDon;
+    String hoVaTenKhachHang;
+    String soDienThoaiKhachHang;
+    String diaChiKhachHang;
+    String emailKhachHang;
+    EntityLoaiHoaDon loaiHoaDon;
+    BigDecimal phiVanChuyen;
+    String ghiChu;
+    BigDecimal tongTienTruocGiam;
+    BigDecimal tongTienGiamGia;
+    BigDecimal tongTienSauGiam;
+    EntityTrangThaiHoaDon trangThaiHoaDon;
+    Long ngayTao;
+    String nguoiTao;
+
+}

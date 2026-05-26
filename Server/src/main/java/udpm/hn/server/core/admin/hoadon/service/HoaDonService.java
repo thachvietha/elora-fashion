@@ -1,5 +1,6 @@
 package udpm.hn.server.core.admin.hoadon.service;
 
+import udpm.hn.server.core.admin.hoadon.dto.request.SanPhamHoaDonChiTietRequest;
 import udpm.hn.server.core.admin.hoadon.dto.request.SearchHoaDonRequest;
 import udpm.hn.server.core.admin.hoadon.dto.request.SearchHoaDonXuatExcelRequest;
 import udpm.hn.server.core.admin.khachhang.dto.request.ADSearchKhachHangExportExcelRequest;
@@ -9,4 +10,8 @@ public interface HoaDonService {
     ResponseObject<?> getAllHoaDon(SearchHoaDonRequest request);
 
     ResponseObject<byte[]> xuatExcelHoaDon(SearchHoaDonXuatExcelRequest request);
+
+ResponseObject<?>getHoaDonDetail(String id);
+    ResponseObject<?>getLichSuThanhToanHoaDonDetail(String id);
+    ResponseObject<?>getHoaDonSanPham(String id, SanPhamHoaDonChiTietRequest request);
 }

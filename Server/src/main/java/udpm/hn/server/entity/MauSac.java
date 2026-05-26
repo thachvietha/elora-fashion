@@ -21,7 +21,7 @@ import java.io.Serializable;
 @NoArgsConstructor
 @AllArgsConstructor
 @DynamicUpdate
-@Table(name = "hoa_tiet")
+@Table(name = "mau_sac")
 @FieldDefaults(level = AccessLevel.PRIVATE)
 //@EntityListeners(CreateMaHoaTietListener.class)
 public class MauSac extends PrimaryEntity implements Serializable {

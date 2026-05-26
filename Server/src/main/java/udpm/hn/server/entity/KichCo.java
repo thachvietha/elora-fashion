@@ -2,7 +2,6 @@ package udpm.hn.server.entity;
 
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
-import jakarta.persistence.EntityListeners;
 import jakarta.persistence.Table;
 import lombok.AccessLevel;
 import lombok.AllArgsConstructor;
@@ -23,11 +22,11 @@ import java.io.Serializable;
 @DynamicUpdate
 @Table(name = "kich_thuoc")
 @FieldDefaults(level = AccessLevel.PRIVATE)
-//@EntityListeners(CreateMaKichThuocListener.class)
-public class KichThuoc extends PrimaryEntity implements Serializable {
+//@EntityListeners(CreateMaKichCoListener.class)
+public class KichCo extends PrimaryEntity implements Serializable {
 
-    @Column(name = "ma_kich_thuoc")
+    @Column(name = "ma_kich_co")
     String maKichThuoc;
-    @Column(name = "ten_kich_thuoc")
+    @Column(name = "ten_kich_co")
     String tenKichThuoc;
   }

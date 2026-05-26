@@ -278,7 +278,7 @@ async function handleExport() {
           size="small"
           circle
           tertiary
-          onClick={() => router.push({ path: '/hoa-don/chi-tiet', query: { id: row.id } })}
+          onClick={() => router.push(`/hoa-don/${row.id}`)}
         >
           <NIcon component={EyeOutline} />
         </NButton>

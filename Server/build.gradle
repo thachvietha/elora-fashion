@@ -20,6 +20,9 @@ repositories {
 }
 
 dependencies {
+	// MapStruct
+	implementation 'org.mapstruct:mapstruct:1.5.5.Final'
+	annotationProcessor 'org.mapstruct:mapstruct-processor:1.5.5.Final'
 	implementation 'org.springframework.boot:spring-boot-starter-webflux'
 	implementation 'org.apache.commons:commons-collections4:4.4'
 	implementation 'org.apache.poi:poi-ooxml:5.2.5'
