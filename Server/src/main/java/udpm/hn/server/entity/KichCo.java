@@ -26,7 +26,7 @@ import java.io.Serializable;
 public class KichCo extends PrimaryEntity implements Serializable {
 
     @Column(name = "ma_kich_co")
-    String maKichThuoc;
+    String maKichCo;
     @Column(name = "ten_kich_co")
-    String tenKichThuoc;
+    String tenKichCo;
   }
