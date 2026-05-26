@@ -30,7 +30,7 @@ const fetchDetail = async () => {
     const [detail, lichSu, sanPham] = await Promise.all([
       getHoaDonById(hoaDonId),
       getLichSuThanhToanHoaDonById(hoaDonId),
-      getSanPhamHoaDon({ page: 1, limit: 1000 }, hoaDonId)
+      getSanPhamHoaDon({ page: 1, size: 1000 }, hoaDonId)
     ])
     
     hoaDonDetail.value = detail
