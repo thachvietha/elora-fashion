@@ -78,14 +78,195 @@ export async function exportHoaDon(params: ParamsGetHoaDonExcel) {
   }
 }
 
-export async function getHoaDonDetail(id: string) {
+export interface HoaDonDetailResponse {
+  maHoaDon: string;
+  hoVaTenKhachHang: string;
+  soDienThoaiKhachHang: string;
+  diaChiKhachHang: string;
+  emailKhachHang: string;
+  loaiHoaDon: 'TAI_QUAY' | 'GIAO_HANG' | 'TRUC_TUYEN' | string; 
+  
+  phiVanChuyen: number;
+  ghiChu: string;
+  tongTienTruocGiam: number;
+  tongTienGiamGia: number;
+  tongTienSauGiam: number;
+  trangThaiHoaDon: 
+    | 'TAO_MOI' 
+    | 'CHO_XAC_NHAN' 
+    | 'DA_XAC_NHAN' 
+    | 'DANG_GIAO_HANG' 
+    | 'DA_GIAO_HANG' 
+    | 'DA_HOAN_THANH' 
+    | 'DA_HUY' 
+    | 'YEU_CAU_HUY' 
+    | 'DA_HOAN_TIEN' 
+    | string; 
+  ngayTao: number;
+  nguoiTao: string;
+  thoiGianHanhDong:string[];
+}
+
+export async function getHoaDonById(id: string): Promise<HoaDonDetailResponse> {
   try {
     const res = await request({
       url: `${API_ADMIN_HOA_DON}/${id}`,
       method: 'GET',
-    })
-    return res.data.data
+    });
+    return res.data.data as HoaDonDetailResponse;
   } catch (error: any) {
-    throw new Error(error.response?.data?.message || 'Không thể tải chi tiết hóa đơn')
+    throw new Error(error.response?.data?.message || 'Không thể tải chi tiết hóa đơn');
   }
 }
+
+
+
+export interface LichSuThanhToanHoaDonResponse {
+  maGiaoDich: string;
+  soTien: number;
+  thoiGianThanhToan: string | Date; 
+  ghiChu: string;
+  hinhThucThucTe: 'TIEN_MAT' | 'CHUYEN_KHOAN' | null;
+}
+
+export async function getLichSuThanhToanHoaDonById(id: string): Promise<LichSuThanhToanHoaDonResponse[]> {
+  try {
+    const res = await request({
+      url: `${API_ADMIN_HOA_DON}/${id}/lich-su-thanh-toan`,
+      method: 'GET',
+    });
+    return res.data.data as LichSuThanhToanHoaDonResponse[];
+  } catch (error: any) {
+    throw new Error(error.response?.data?.message || 'Không thể tải lịch sử thanh toán hóa đơn');
+  }
+}
+export interface SanPhamChiTietHoaDonRequest extends PaginationParams {
+  tenOrMa?: string;
+  mauSacId?: string;
+  kichCoId?: string;
+}
+
+export interface SanPhamHoaDonChiTietResponse {
+  orderNumber: number; 
+  maSanPham: string;
+  tenSanPham: string;
+  tenMauSac: string;
+  tenKichCo: string;
+  soLuong: number;
+  donGia: number;
+  thanhTien: number;
+}
+export async function getSanPhamHoaDon(params: SanPhamChiTietHoaDonRequest, id: string) {
+  try {
+    const res = (await request({
+      url: `${API_ADMIN_HOA_DON}/${id}/san-pham`,
+      method: 'GET',
+      params,
+    })) as AxiosResponse<
+      DefaultResponse<{
+        data: SanPhamHoaDonChiTietResponse[]
+        totalPages: number
+        currentPage: number
+        totalElements: number
+      }>
+    >
+
+    return {
+      items: res.data.data.data || [],
+      totalItems: res.data.data.totalElements || 0,
+      totalPages: res.data.data.totalPages || 0,
+      currentPage: params.page || 1,
+    }
+  } catch (error: any) {
+    throw new Error(error.response?.data?.message || 'Không thể tải danh sách sản phẩm trong hóa đơn')
+  }
+}
+
+export interface SearchLichSuHoaDonRequest extends PaginationParams {
+  maOrTen?: string;
+  hanhDong?: string;
+
+}
+export interface LichSuThacTacToanHoaDonResponse {
+  orderNumber: number;
+  id:string;
+  nguoiTao: string;
+  hanhDong: string;
+thoiGianHanhDong: string | Date;
+}
+
+
+export async function getLichSuHoaDon(params: SearchLichSuHoaDonRequest, id: string) {
+  try {
+    const res = (await request({
+      url: `${API_ADMIN_HOA_DON}/${id}/lich-su-hoa-don`,
+      method: 'GET',
+      params,
+    })) as AxiosResponse<
+      DefaultResponse<{
+        data: LichSuThacTacToanHoaDonResponse[]
+        totalPages: number
+        currentPage: number
+        totalElements: number
+      }>
+    >
+
+    return {
+      items: res.data.data.data || [],
+      totalItems: res.data.data.totalElements || 0,
+      totalPages: res.data.data.totalPages || 0,
+      currentPage: params.page || 1,
+    }
+  } catch (error: any) {
+    throw new Error(error.response?.data?.message || 'Không thể tải danh sách lịch sử trong hóa đơn')
+  }
+}
+
+
+export async function getAllMauSacCombobox() {
+  try {
+    const res = (await request({
+      url: `${API_ADMIN_HOA_DON}/mau-sac-combobox`,
+      method: 'GET',
+
+    })) as AxiosResponse<
+      DefaultResponse<
+      DataCombobox[]
+      >
+    >
+    return res.data.data || [];
+  } catch (error: any) {
+    throw new Error(error.response?.data?.message || 'Không thể tải danh sách combobox màu sắc')
+  }
+}
+
+export async function getAllKichCoCombobox() {
+  try {
+    const res = (await request({
+      url: `${API_ADMIN_HOA_DON}/kich-co-combobox`,
+      method: 'GET',
+
+    })) as AxiosResponse<
+      DefaultResponse<
+      DataCombobox[]
+      >
+    >
+    return res.data.data || [];
+  } catch (error: any) {
+    throw new Error(error.response?.data?.message || 'Không thể tải danh sách combobox kích cỡ')
+  }
+}
+
+export async function inHoaDonAPI(id: string) {
+  try {
+    const res = await request({
+      url: `${API_ADMIN_HOA_DON}/${id}/in-hoa-don`,
+      method: 'GET',
+      responseType: 'blob',
+    })
+    return res
+  } catch (error: any) {
+    throw new Error(error.response?.data?.message || 'Không thể in hóa đơn')
+  }
+}
+

@@ -278,7 +278,7 @@ async function handleExport() {
           size="small"
           circle
           tertiary
-          onClick={() => router.push({ path: '/hoa-don/chi-tiet', query: { id: row.id } })}
+          onClick={() => router.push(`/hoa-don/${row.id}`)}
         >
           <NIcon component={EyeOutline} />
         </NButton>
@@ -329,7 +329,7 @@ async function handleExport() {
                 <NTooltip trigger="hover">
                   <template #trigger>
                     <NButton size="large"
-                      style="background-color: #A98248; border: 1px solid #A98248;  padding: 0 14px; border-radius: 4px; width: 100%;"
+                      style="background-color: #A88148; border: 1px solid #A88148;  padding: 0 14px; border-radius: 4px; width: 100%;"
                       @click="handleResetSearch">
                       <template #icon>
                         <icon-park-outline-refresh style="color: white;" />
@@ -348,7 +348,7 @@ async function handleExport() {
       <NCard class="shadow-sm border-none rounded-xl">
         <div class="mb-6 flex items-start gap-3 flex-col">
           <div class="flex items-center gap-2 w-full">
-            <div class="w-8 h-8 rounded-lg bg-orange-50 flex items-center justify-center text-[#A98248]">
+            <div class="w-8 h-8 rounded-lg bg-orange-50 flex items-center justify-center text-[#A88148]">
               <icon-park-outline-file-editing />
             </div>
             <div>
@@ -364,7 +364,7 @@ async function handleExport() {
               <NTooltip trigger="hover">
                 <template #trigger>
                   <NButton size="large"
-                    style="background-color: #A98248; border: none; color: white; border-radius: 6px; font-weight: 600; padding: 0 20px; font-size: 15px; height: 42px;"
+                    style="background-color: #A88148; border: none; color: white; border-radius: 6px; font-weight: 600; padding: 0 20px; font-size: 15px; height: 42px;"
                     @click="handleExport">
                     <template #icon>
                       <icon-park-outline-excel style="color: white; font-size: 18px;" />
@@ -381,7 +381,7 @@ async function handleExport() {
             <!-- Tabs -->
             <button v-for="tab in tabs" :key="tab.value"
               class="px-5 py-1.5 rounded-full text-[13px] font-medium transition-all duration-200 border cursor-pointer"
-              :class="activeTab === tab.value ? 'bg-[#A98248] text-white border-[#A98248] shadow-md' : 'bg-white text-gray-500 border-gray-200 hover:border-gray-300'"
+              :class="activeTab === tab.value ? 'bg-[#A88148] text-white border-[#A88148] shadow-md' : 'bg-white text-gray-500 border-gray-200 hover:border-gray-300'"
               @click="activeTab = tab.value">
               {{ tab.label }}
             </button>

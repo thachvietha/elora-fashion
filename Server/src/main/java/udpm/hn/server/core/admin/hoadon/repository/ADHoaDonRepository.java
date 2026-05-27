@@ -3,11 +3,15 @@ package udpm.hn.server.core.admin.hoadon.repository;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
+import udpm.hn.server.core.admin.hoadon.dto.request.SanPhamHoaDonChiTietRequest;
 import udpm.hn.server.core.admin.hoadon.dto.request.SearchHoaDonRequest;
 import udpm.hn.server.core.admin.hoadon.dto.request.SearchHoaDonXuatExcelRequest;
+import udpm.hn.server.core.admin.hoadon.dto.request.SearchLichSuHoaDonRequest;
 import udpm.hn.server.core.admin.hoadon.dto.response.HoaDonResponse;
+import udpm.hn.server.core.admin.hoadon.dto.response.LichSuThaoTacHoaDonResponse;
+import udpm.hn.server.core.admin.hoadon.dto.response.SanPhamHoaDonChiTietResponse;
 import udpm.hn.server.core.admin.hoadon.dto.response.XuatExcelHoaDonResponse;
-import udpm.hn.server.entity.HoaDon;
 import udpm.hn.server.repository.HoaDonRepository;
 
 import java.util.List;
@@ -66,7 +70,6 @@ public interface ADHoaDonRepository extends HoaDonRepository {
                             hd.trang_thai_hoa_don,
                             hd.ngay_tao
                         FROM hoa_don hd
-
                         JOIN nhan_vien nv ON nv.id = hd.nhan_vien_id
                         WHERE  hd.trang_thai_hoa_don != 'TAO_MOI' and (:#{#request.maHoaDon} IS NULL OR hd.ma_hoa_don LIKE CONCAT('%', :#{#request.maHoaDon}, '%'))
                             AND (:#{#request.ngayBatDau} IS NULL OR hd.ngay_tao >= :#{#request.ngayBatDau})
@@ -76,4 +79,105 @@ public interface ADHoaDonRepository extends HoaDonRepository {
                         ORDER BY hd.ngay_tao DESC
             """, nativeQuery = true)
     List<XuatExcelHoaDonResponse> xuatExcelHoaDon(SearchHoaDonXuatExcelRequest request);
+
+@Query(value = """
+  SELECT
+         ROW_NUMBER() OVER (ORDER BY hdct.ngay_tao DESC) AS orderNumber,
+           sp.ma_san_pham,
+           sp.ten_san_pham,
+           ms.ten_mau_sac,
+           kc.ten_kich_co,
+           hdct.so_luong,
+           hdct.don_gia,
+           hdct.thanh_tien
+            FROM hoa_don_chi_tiet hdct
+            join hoa_don hd on hd.id =hdct.hoa_don_id
+            join san_pham_chi_tiet spct on spct.id=hdct.san_pham_chi_tiet_id
+            join san_pham sp on sp.id=spct.san_pham_id
+            join mau_sac ms on ms.id=spct.mau_sac_id
+            join kich_co kc on kc.id=spct.kich_co_id
+			where hd.id=:id
+            AND (
+                  :#{#request.tenOrMa} IS NULL
+                  OR sp.ten_san_pham LIKE CONCAT('%', :#{#request.tenOrMa}, '%')
+                  OR sp.ma_san_pham LIKE CONCAT('%', :#{#request.tenOrMa}, '%')
+              )
+               AND (
+                      :#{#request.mauSacId} IS NULL
+                      OR ms.id = :#{#request.mauSacId}
+                  )
+                     AND (
+                      :#{#request.kichCoId} IS NULL
+                      OR kc.id = :#{#request.kichCoId}
+                  )
+                  order by hdct.ngay_tao
+
+""",countQuery = """
+  SELECT
+         count(*)
+            FROM hoa_don_chi_tiet hdct
+            join hoa_don hd on hd.id =hdct.hoa_don_id
+            join san_pham_chi_tiet spct on spct.id=hdct.san_pham_chi_tiet_id
+            join san_pham sp on sp.id=spct.san_pham_id
+            join mau_sac ms on ms.id=spct.mau_sac_id
+            join kich_co kc on kc.id=spct.kich_co_id
+			where hd.id=:id
+         AND (
+               :#{#request.tenOrMa} IS NULL
+               OR sp.ten_san_pham LIKE CONCAT('%', :#{#request.tenOrMa}, '%')
+               OR sp.ma_san_pham LIKE CONCAT('%', :#{#request.tenOrMa}, '%')
+           )
+               AND (
+                      :#{#request.mauSacId} IS NULL
+                      OR ms.id = :#{#request.mauSacId}
+                  )
+                     AND (
+                      :#{#request.kichCoId} IS NULL
+                      OR kc.id = :#{#request.kichCoId}
+                  )
+                  order by hdct.ngay_tao
+""",nativeQuery = true)
+    Page<SanPhamHoaDonChiTietResponse>getSanPhamCtHoaDon(Pageable pageable,SanPhamHoaDonChiTietRequest request,@Param("id") String id);
+
+    @Query(value = """
+              SELECT
+                     ROW_NUMBER() OVER (ORDER BY lshd.ngay_tao DESC) AS orderNumber,
+                     lshd.id,
+                      lshd.nguoi_tao,
+                  lshd.hanh_dong,
+                  lshd.thoi_gian_hanh_dong
+                        FROM lich_su_hoa_don lshd
+                        join hoa_don hd on hd.id =lshd.hoa_don_id
+            			where hd.id=:id
+                         AND (
+                                  :#{#request.maOrTen} IS NULL
+                                  OR lshd.nguoi_tao  LIKE CONCAT('%', :#{#request.maOrTen}, '%')
+                              )
+                           AND (
+                                  :#{#request.hanhDong} IS NULL
+                                  OR lshd.hanh_dong  LIKE CONCAT('%', :#{#request.hanhDong}, '%')
+                              )
+                                
+                              order by lshd.ngay_tao
+
+            """,countQuery = """
+  SELECT
+       count(*)
+            FROM lich_su_hoa_don lshd
+            join hoa_don hd on hd.id =lshd.hoa_don_id
+			where hd.id=:id
+             AND (
+                      :#{#request.maOrTen} IS NULL
+                      OR lshd.nguoi_tao  LIKE CONCAT('%', :#{#request.maOrTen}, '%')
+                  )
+               AND (
+                      :#{#request.hanhDong} IS NULL
+                      OR lshd.hanh_dong  LIKE CONCAT('%', :#{#request.hanhDong}, '%')
+                  )
+                    
+                  order by lshd.ngay_tao
+""",nativeQuery = true)
+    Page<LichSuThaoTacHoaDonResponse>getLichSuThaoTacHoaDon(Pageable pageable, SearchLichSuHoaDonRequest request, @Param("id") String id);
+
+
 }

@@ -41,14 +41,12 @@ public class HoaDon extends PrimaryEntity implements Serializable {
 
     @Column(name = "ho_va_ten_khach_hang")
     String hoVaTenKhachHang;
-
-
     @Column(name = "so_dien_thoai_khach_hang")
     String soDienThoaiKhachHang;
-
-
     @Column(name = "dia_chi_khach_hang")
     String diaChiKhachHang;
+    @Column(name = "email_khach_hang")
+    String emailKhachHang;
     @Column(name = "loai_hoa_don")
     @Enumerated(EnumType.STRING)
     EntityLoaiHoaDon loaiHoaDon;
@@ -82,6 +80,6 @@ public class HoaDon extends PrimaryEntity implements Serializable {
 
     @JoinColumn(name = "phieu_giam_gia_id")
     @ManyToOne
-    PhieuGiamGia phiuGiamGia;
+    PhieuGiamGia phieuGiamGia;
 
 }

@@ -1,0 +1,35 @@
+package udpm.hn.server.core.admin.hoadon.dto.response;
+
+import lombok.AccessLevel;
+import lombok.AllArgsConstructor;
+import lombok.Getter;
+import lombok.NoArgsConstructor;
+import lombok.Setter;
+import lombok.experimental.FieldDefaults;
+import udpm.hn.server.infrastructure.constant.EntityLoaiHoaDon;
+import udpm.hn.server.infrastructure.constant.EntityTrangThaiHoaDon;
+
+import java.math.BigDecimal;
+import java.util.List;
+
+@Setter
+@Getter
+@NoArgsConstructor
+@AllArgsConstructor
+@FieldDefaults(level = AccessLevel.PRIVATE)
+public class InThongTinHoaDonResponse {
+
+    String maHoaDon;
+    String maPhieuGiamGia;
+    String hoVaTenKhachHang;
+    String soDienThoaiKhachHang;
+    String diaChiKhachHang;
+    EntityLoaiHoaDon loaiHoaDon;
+    BigDecimal phiVanChuyen;
+    String ghiChu;
+    BigDecimal tongTienTruocGiam;
+    BigDecimal tongTienGiamGia;
+    BigDecimal tongTienSauGiam;
+    EntityTrangThaiHoaDon trangThaiHoaDon;
+    List<ThongTinSanPhamInHoaDonResponse> listSp;
+}
