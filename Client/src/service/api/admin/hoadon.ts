@@ -104,6 +104,7 @@ export interface HoaDonDetailResponse {
     | string; 
   ngayTao: number;
   nguoiTao: string;
+  thoiGianHanhDong:string[];
 }
 
 export async function getHoaDonById(id: string): Promise<HoaDonDetailResponse> {
@@ -140,7 +141,7 @@ export async function getLichSuThanhToanHoaDonById(id: string): Promise<LichSuTh
   }
 }
 export interface SanPhamChiTietHoaDonRequest extends PaginationParams {
-  tenSanPham?: string;
+  tenOrMa?: string;
   mauSacId?: string;
   kichCoId?: string;
 }
@@ -180,3 +181,92 @@ export async function getSanPhamHoaDon(params: SanPhamChiTietHoaDonRequest, id: 
     throw new Error(error.response?.data?.message || 'Không thể tải danh sách sản phẩm trong hóa đơn')
   }
 }
+
+export interface SearchLichSuHoaDonRequest extends PaginationParams {
+  maOrTen?: string;
+  hanhDong?: string;
+
+}
+export interface LichSuThacTacToanHoaDonResponse {
+  orderNumber: number;
+  id:string;
+  nguoiTao: string;
+  hanhDong: string;
+thoiGianHanhDong: string | Date;
+}
+
+
+export async function getLichSuHoaDon(params: SearchLichSuHoaDonRequest, id: string) {
+  try {
+    const res = (await request({
+      url: `${API_ADMIN_HOA_DON}/${id}/lich-su-hoa-don`,
+      method: 'GET',
+      params,
+    })) as AxiosResponse<
+      DefaultResponse<{
+        data: LichSuThacTacToanHoaDonResponse[]
+        totalPages: number
+        currentPage: number
+        totalElements: number
+      }>
+    >
+
+    return {
+      items: res.data.data.data || [],
+      totalItems: res.data.data.totalElements || 0,
+      totalPages: res.data.data.totalPages || 0,
+      currentPage: params.page || 1,
+    }
+  } catch (error: any) {
+    throw new Error(error.response?.data?.message || 'Không thể tải danh sách lịch sử trong hóa đơn')
+  }
+}
+
+
+export async function getAllMauSacCombobox() {
+  try {
+    const res = (await request({
+      url: `${API_ADMIN_HOA_DON}/mau-sac-combobox`,
+      method: 'GET',
+
+    })) as AxiosResponse<
+      DefaultResponse<
+      DataCombobox[]
+      >
+    >
+    return res.data.data || [];
+  } catch (error: any) {
+    throw new Error(error.response?.data?.message || 'Không thể tải danh sách combobox màu sắc')
+  }
+}
+
+export async function getAllKichCoCombobox() {
+  try {
+    const res = (await request({
+      url: `${API_ADMIN_HOA_DON}/kich-co-combobox`,
+      method: 'GET',
+
+    })) as AxiosResponse<
+      DefaultResponse<
+      DataCombobox[]
+      >
+    >
+    return res.data.data || [];
+  } catch (error: any) {
+    throw new Error(error.response?.data?.message || 'Không thể tải danh sách combobox kích cỡ')
+  }
+}
+
+export async function inHoaDonAPI(id: string) {
+  try {
+    const res = await request({
+      url: `${API_ADMIN_HOA_DON}/${id}/in-hoa-don`,
+      method: 'GET',
+      responseType: 'blob',
+    })
+    return res
+  } catch (error: any) {
+    throw new Error(error.response?.data?.message || 'Không thể in hóa đơn')
+  }
+}
+

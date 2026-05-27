@@ -16,11 +16,14 @@ import org.springframework.web.bind.annotation.RestController;
 import udpm.hn.server.core.admin.hoadon.dto.request.SanPhamHoaDonChiTietRequest;
 import udpm.hn.server.core.admin.hoadon.dto.request.SearchHoaDonRequest;
 import udpm.hn.server.core.admin.hoadon.dto.request.SearchHoaDonXuatExcelRequest;
+import udpm.hn.server.core.admin.hoadon.dto.request.SearchLichSuHoaDonRequest;
 import udpm.hn.server.core.admin.hoadon.service.HoaDonService;
 import udpm.hn.server.core.admin.khachhang.dto.request.ADSearchKhachHangExportExcelRequest;
 import udpm.hn.server.core.common.base.ResponseObject;
 import udpm.hn.server.infrastructure.constant.MappingConstants;
 import udpm.hn.server.utils.Helper;
+
+import java.util.Base64;
 
 @RestController
 @RequiredArgsConstructor
@@ -53,12 +56,38 @@ public class HoaDonController {
                 .body(response.getData());
     }
     @GetMapping("/{id}/lich-su-thanh-toan")
-    public ResponseEntity<?> getLichSuHoaDonById(@PathVariable String id) {
+    public ResponseEntity<?> getLichSuThanhToanHoaDonById(@PathVariable String id) {
         return Helper.createResponseEntity(hoaDonService.getLichSuThanhToanHoaDonDetail(id));
+    }
+    @GetMapping("/{id}/lich-su-hoa-don")
+    public ResponseEntity<?> getLichSuHoaDonById(@PathVariable String id, SearchLichSuHoaDonRequest request) {
+        return Helper.createResponseEntity(hoaDonService.getLichSuThaoTacHoaDon(id,request));
     }
 
     @GetMapping("/{id}/san-pham")
     public ResponseEntity<?> getSanPhamHoaDonById(@PathVariable String id, SanPhamHoaDonChiTietRequest request) {
         return Helper.createResponseEntity(hoaDonService.getHoaDonSanPham(id,request));
+    }
+
+    @GetMapping("/mau-sac-combobox")
+    public ResponseEntity<?> getAllMauSacCombobox() {
+        return Helper.createResponseEntity(hoaDonService.getAllMauSacCombobox());
+    }
+    @GetMapping("/kich-co-combobox")
+    public ResponseEntity<?> getAllKichCoCombobox() {
+        return Helper.createResponseEntity(hoaDonService.getAllKichCoCombobox());
+    }
+    @GetMapping("/{id}/in-hoa-don")
+    public ResponseEntity<byte[]> inHoaDon(@PathVariable String id) {
+        ResponseObject<?> response = hoaDonService.inHoaDon(id);
+        if (!response.isSuccess()) {
+            return ResponseEntity.badRequest().build();
+        }
+        byte[] pdfBytes = Base64.getDecoder().decode((String) response.getData());
+        return ResponseEntity.ok()
+                .header(HttpHeaders.CONTENT_DISPOSITION,
+                        "inline; filename=\"hoadon.pdf\"")
+                .contentType(MediaType.APPLICATION_PDF)
+                .body(pdfBytes);
     }
 }

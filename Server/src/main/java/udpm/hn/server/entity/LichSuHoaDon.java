@@ -3,6 +3,8 @@ package udpm.hn.server.entity;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EntityListeners;
+import jakarta.persistence.JoinColumn;
+import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
 import lombok.AccessLevel;
 import lombok.AllArgsConstructor;
@@ -34,6 +36,8 @@ public class LichSuHoaDon  extends PrimaryEntity implements Serializable {
         @Column(name = "thoi_gian_hanh_dong")
     LocalDateTime thoiGianHanhDong;
 
-
+@JoinColumn(name = "hoa_don_id")
+    @ManyToOne
+    HoaDon hoaDon;
 
 }

@@ -11,7 +11,7 @@ import udpm.hn.server.core.common.base.PageableRequest;
 @NoArgsConstructor
 @AllArgsConstructor
 public class SanPhamHoaDonChiTietRequest extends PageableRequest {
-    private String tenSanPham;
+    private String tenOrMa;
     private String mauSacId;
     private String kichCoId;
 }

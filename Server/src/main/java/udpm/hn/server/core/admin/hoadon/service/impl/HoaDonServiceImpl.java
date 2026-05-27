@@ -25,11 +25,18 @@ import org.apache.poi.xssf.usermodel.XSSFFont;
 import org.apache.poi.xssf.usermodel.XSSFSheet;
 import org.apache.poi.xssf.usermodel.XSSFWorkbook;
 import org.springframework.data.domain.Pageable;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
+import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Service;
 import udpm.hn.server.core.admin.hoadon.dto.request.SanPhamHoaDonChiTietRequest;
 import udpm.hn.server.core.admin.hoadon.dto.request.SearchHoaDonRequest;
 import udpm.hn.server.core.admin.hoadon.dto.request.SearchHoaDonXuatExcelRequest;
+import udpm.hn.server.core.admin.hoadon.dto.request.SearchLichSuHoaDonRequest;
+import udpm.hn.server.core.admin.hoadon.dto.response.HoaDonDetailResponse;
+import udpm.hn.server.core.admin.hoadon.dto.response.InThongTinHoaDonResponse;
+import udpm.hn.server.core.admin.hoadon.dto.response.ThongTinSanPhamInHoaDonResponse;
 import udpm.hn.server.core.admin.hoadon.dto.response.XuatExcelHoaDonResponse;
 import udpm.hn.server.core.admin.hoadon.mapper.HoaDonMapper;
 import udpm.hn.server.core.admin.hoadon.repository.ADHoaDonRepository;
@@ -39,14 +46,26 @@ import udpm.hn.server.core.common.base.PageableObject;
 import udpm.hn.server.core.common.base.ResponseObject;
 import udpm.hn.server.entity.HinhThucThanhToan;
 import udpm.hn.server.entity.HoaDon;
+import udpm.hn.server.entity.HoaDonChiTiet;
+import udpm.hn.server.entity.PhieuGiamGia;
 import udpm.hn.server.exception.AppException;
+import udpm.hn.server.infrastructure.constant.EntityLoaiHoaDon;
+import udpm.hn.server.infrastructure.pdf.PdfExportService;
 import udpm.hn.server.repository.HinhThucThanhToanRepository;
+import udpm.hn.server.repository.HoaDonChiTietRepository;
+import udpm.hn.server.repository.KichThuocRepository;
+import udpm.hn.server.repository.LichSuHoaDonRepository;
+import udpm.hn.server.repository.MauSacRepository;
+import udpm.hn.server.repository.PhieuGiamGiaKhachHangRepository;
 import udpm.hn.server.utils.Helper;
 import static udpm.hn.server.utils.Helper.createColorStyle;
 import static udpm.hn.server.utils.Helper.setBorders;
 
 import java.io.ByteArrayOutputStream;
+import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
+import java.util.ArrayList;
+import java.util.Base64;
 import java.util.List;
 import java.util.Optional;
 import java.util.stream.Collectors;
@@ -60,6 +79,11 @@ public class HoaDonServiceImpl implements HoaDonService {
     ADHoaDonRepository aDHoaDonRepository;
     HoaDonMapper hoaDonMapper;
     HinhThucThanhToanRepository hinhThucThanhToanRepository;
+    LichSuHoaDonRepository lichSuHoaDonRepository;
+    MauSacRepository mauSacRepository;
+    KichThuocRepository kichThuocRepository;
+    PdfExportService pdfExportService;
+   HoaDonChiTietRepository hoaDonChiTietRepository;
 
     @Override
     public ResponseObject<?> getAllHoaDon(SearchHoaDonRequest request) {
@@ -303,12 +327,13 @@ public class HoaDonServiceImpl implements HoaDonService {
     public ResponseObject<?> getHoaDonDetail(String id) {
         Optional<HoaDon> hoaDonOptional = aDHoaDonRepository.findById(id);
         if (!hoaDonOptional.isPresent()) {
-            return new ResponseObject<>(null, HttpStatus.BAD_REQUEST, "Không tìm thấy hóa đơn ");
-
+            return new ResponseObject<>(null, HttpStatus.BAD_REQUEST, "Không tìm thấy hóa đơn");
         }
         HoaDon hoaDon = hoaDonOptional.get();
-        return new ResponseObject<>(hoaDonMapper.hoaDonToHoaDonDetailResponse(hoaDon), HttpStatus.OK, "Lấy hóa đơn chi tiết thành công");
-    }
+       HoaDonDetailResponse response = hoaDonMapper.hoaDonToHoaDonDetailResponse(hoaDon);
+ List<LocalDateTime> dsThoiGian = lichSuHoaDonRepository.findThoiGianByHoaDon(hoaDon);
+      response.setThoiGianHanhDong(dsThoiGian);
+        return new ResponseObject<>(response, HttpStatus.OK, "Lấy hóa đơn chi tiết thành công"); }
 
     @Override
     public ResponseObject<?> getLichSuThanhToanHoaDonDetail(String id) {
@@ -319,11 +344,11 @@ public class HoaDonServiceImpl implements HoaDonService {
         }
         HoaDon hoaDon = hoaDonOptional.get();
         Optional<List<HinhThucThanhToan>> hinhThucThanhToanOptional = hinhThucThanhToanRepository.findAllByHoaDon(hoaDon);
-        if (! hinhThucThanhToanOptional.isPresent()) {
+        if (!hinhThucThanhToanOptional.isPresent()) {
             return new ResponseObject<>(null, HttpStatus.BAD_REQUEST, "Không tìm thấy httt ");
 
         }
-        List<HinhThucThanhToan>hinhThucThanhToans=hinhThucThanhToanOptional.get();
+        List<HinhThucThanhToan> hinhThucThanhToans = hinhThucThanhToanOptional.get();
         return new ResponseObject<>(hoaDonMapper.hinhThucThanhToanToLichSuThanhToanHoaDonResponse(hinhThucThanhToans), HttpStatus.OK, "Lấy hóa đơn chi tiết thành công");
 
     }
@@ -342,9 +367,70 @@ public class HoaDonServiceImpl implements HoaDonService {
 
         Pageable pageable = Helper.createPageable(request, "ngay_tao");
         return new ResponseObject<>(
-                PageableObject.of(aDHoaDonRepository.getSanPhamCtHoaDon(pageable, request,hoaDon.getId())),
+                PageableObject.of(aDHoaDonRepository.getSanPhamCtHoaDon(pageable, request, hoaDon.getId())),
                 HttpStatus.OK,
                 "Lấy thành công danh sách sản phẩm hóa đơn chi tiết thành công");
+    }
+
+    @Override
+    public ResponseObject<?> getLichSuThaoTacHoaDon(String id, SearchLichSuHoaDonRequest request) {
+        Optional<HoaDon> hoaDonOptional = aDHoaDonRepository.findById(id);
+        if (!hoaDonOptional.isPresent()) {
+            return new ResponseObject<>(null, HttpStatus.BAD_REQUEST, "Không tìm thấy hóa đơn ");
+        }
+        if (request.getPage() <= 0) {
+            request.setPage(1);
+        }
+
+        Pageable pageable = Helper.createPageable(request, "ngay_tao");
+        return new ResponseObject<>(
+                PageableObject.of(aDHoaDonRepository.getLichSuThaoTacHoaDon(pageable, request, hoaDonOptional.get().getId())),
+                HttpStatus.OK,
+                "Lấy thành công danh sách lịch sử hóa đơn thành công");
+
+    }
+
+    @Override
+    public ResponseObject<?> getAllMauSacCombobox() {
+        return new ResponseObject<>(hoaDonMapper.mauSacToThuocTinhComboboxResponse(mauSacRepository.findAll()),HttpStatus.OK,"Lấy danh sách màu sắc thành công");
+    }
+
+    @Override
+    public ResponseObject<?> getAllKichCoCombobox() {
+        return new ResponseObject<>(hoaDonMapper.kichCoToThuocTinhComboboxResponse(kichThuocRepository.findAll()),HttpStatus.OK,"Lấy danh sách kich cỡ thành công");
+
+    }
+
+    @Override
+    public ResponseObject<?> inHoaDon(String id) {
+        Optional<HoaDon> hoaDonOptional = aDHoaDonRepository.findById(id);
+        if (!hoaDonOptional.isPresent()) {
+            return new ResponseObject<>(null, HttpStatus.BAD_REQUEST, "Không tìm thấy hóa đơn ");
+
+        }
+        HoaDon hoaDon = hoaDonOptional.get();
+        InThongTinHoaDonResponse inThongTinHoaDonResponse=hoaDonMapper.hoaDonToInThongTinHoaDonResponse(hoaDon);
+        List<HoaDonChiTiet> chiTietList = hoaDonChiTietRepository.findByHoaDon(hoaDon);
+        List<ThongTinSanPhamInHoaDonResponse> listSp = new ArrayList<>();
+        for (int i = 0; i < chiTietList.size(); i++) {
+            ThongTinSanPhamInHoaDonResponse sp = hoaDonMapper.hoaDonChiTietToThongTinSanPhamInHoaDonResponse(chiTietList.get(i));
+            sp.setStt((long) (i + 1));
+            listSp.add(sp);
+        }
+        inThongTinHoaDonResponse.setListSp(listSp);
+
+        // Ẩn thông tin khách hàng nếu tại quầy
+        if (hoaDon.getLoaiHoaDon() == EntityLoaiHoaDon.TAI_QUAY) {
+            inThongTinHoaDonResponse.setHoVaTenKhachHang(null);
+            inThongTinHoaDonResponse.setSoDienThoaiKhachHang(null);
+            inThongTinHoaDonResponse.setDiaChiKhachHang(null);
+        }
+        byte[] pdfBytes = pdfExportService.xuatPdfHoaDon(inThongTinHoaDonResponse);
+
+        String base64Pdf = Base64.getEncoder().encodeToString(pdfBytes);
+        return new ResponseObject<>(base64Pdf, HttpStatus.OK, "Xuất hóa đơn thành công");
+
+
     }
 
 }
