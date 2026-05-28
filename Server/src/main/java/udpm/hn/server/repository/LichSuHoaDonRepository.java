@@ -14,6 +14,6 @@ import java.util.List;
 @Repository
 public interface LichSuHoaDonRepository extends JpaRepository<LichSuHoaDon,String> {
     List<LichSuHoaDon>findByHoaDon(HoaDon hoaDon);
-    @Query("SELECT l.thoiGianHanhDong FROM LichSuHoaDon l WHERE l.hoaDon = :hoaDon order by l.ngayTao asc")
+    @Query("SELECT l.thoiGianHanhDong FROM LichSuHoaDon l WHERE l.hoaDon = :hoaDon AND l.hanhDong = 'Chuyển trạng thái' order by l.ngayTao asc")
     List<LocalDateTime> findThoiGianByHoaDon(@Param("hoaDon") HoaDon hoaDon);
 }
