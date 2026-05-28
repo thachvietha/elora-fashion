@@ -30,7 +30,7 @@ import java.time.LocalDateTime;
 @DynamicUpdate
 @Table(name = "hinh_thuc_thanh_toan")
 @FieldDefaults(level = AccessLevel.PRIVATE)
-@EntityListeners(CreateMaCaLamListener.class)
+//@EntityListeners(CreateMaCaLamListener.class)
 public class HinhThucThanhToan extends PrimaryEntity implements Serializable {
 
     @Column(name = "ma_giao_dich")

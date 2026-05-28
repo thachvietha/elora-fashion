@@ -16,8 +16,10 @@ import lombok.Setter;
 import lombok.experimental.FieldDefaults;
 import org.hibernate.annotations.DynamicUpdate;
 import udpm.hn.server.entity.base.PrimaryEntity;
+import udpm.hn.server.infrastructure.constant.EntityDaHoanPhi;
 import udpm.hn.server.infrastructure.constant.EntityLoaiHoaDon;
 import udpm.hn.server.infrastructure.constant.EntityTrangThaiHoaDon;
+import udpm.hn.server.infrastructure.listener.CreateHoanPhiListener;
 import udpm.hn.server.infrastructure.listener.CreateMaCaLamListener;
 
 import java.io.Serializable;
@@ -32,7 +34,7 @@ import java.time.LocalDateTime;
 @DynamicUpdate
 @Table(name = "hoa_don")
 @FieldDefaults(level = AccessLevel.PRIVATE)
-@EntityListeners(CreateMaCaLamListener.class)
+@EntityListeners(CreateHoanPhiListener.class)
 public class HoaDon extends PrimaryEntity implements Serializable {
 
     @Column(name = "ma_hoa_don")
@@ -66,6 +68,9 @@ public class HoaDon extends PrimaryEntity implements Serializable {
     @Column(name = "thoi_gian_thanh_toan")
     LocalDateTime thoiGianThanhToan;
 
+    @Column(name = "da_hoan_phi")
+    @Enumerated(EnumType.STRING)
+    EntityDaHoanPhi daHoanPhi;
 
     @Column(name = "thoi_gian_hoan_thanh")
     LocalDateTime thoiGianHoanThanh;

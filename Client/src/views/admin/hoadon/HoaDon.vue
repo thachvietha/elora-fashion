@@ -16,14 +16,21 @@ import {
   NSpace,
   NTag,
   NTooltip,
+  useDialog,
+  useMessage,
 } from 'naive-ui'
-import { EyeOutline } from '@vicons/ionicons5'
+import { EyeOutline, QrCodeOutline, PrintOutline, CloseOutline } from '@vicons/ionicons5'
 import dayjs from 'dayjs'
-import { getAllHoaDon, exportHoaDon } from '@/service/api/admin/hoadon'
+import { getAllHoaDon, exportHoaDon, inHoaDonAPI } from '@/service/api/admin/hoadon'
+import QrScannerModal from './components/QrScannerModal.vue'
+
+const dialog = useDialog()
+const message = useMessage()
 
 const router = useRouter()
 
 const loading = ref(false)
+const qrScannerRef = ref<InstanceType<typeof QrScannerModal> | null>(null)
 
 const model = reactive({
   maHoaDon: '',
@@ -74,7 +81,7 @@ async function handleExport() {
   }
 }
   const currentPage = ref(1)
-  const pageSize = ref(10)
+  const pageSize = ref(5)
   const totalItems = ref(0)
 
   async function fetchData(page: number = 1) {
@@ -111,12 +118,12 @@ async function handleExport() {
     { label: 'Tất cả', value: '' },
     { label: 'Chờ xác nhận', value: 'CHO_XAC_NHAN' },
     { label: 'Đã xác nhận', value: 'DA_XAC_NHAN' },
+    { label: 'Chờ giao hàng', value: 'CHO_GIAO_HANG' },
     { label: 'Đang giao hàng', value: 'DANG_GIAO_HANG' },
     { label: 'Đã giao hàng', value: 'DA_GIAO_HANG' },
     { label: 'Đã hoàn thành', value: 'DA_HOAN_THANH' },
     { label: 'Đã hủy', value: 'DA_HUY' },
-    { label: 'Yêu cầu hủy', value: 'YEU_CAU_HUY' },
-    { label: 'Đã hoàn tiền', value: 'DA_HOAN_TIEN' },
+
   ]
 
   // Automatic search when filter model or activeTab changes
@@ -133,6 +140,57 @@ async function handleExport() {
 
   // Table Data & Columns
   const listData = ref<any[]>([])
+
+  function handleInHoaDon(hoaDonId: string) {
+    dialog.warning({
+      title: 'Xác nhận in hóa đơn',
+      content: 'Bạn có chắc chắn muốn in hóa đơn này không?',
+      positiveText: 'In hóa đơn',
+      negativeText: 'Hủy',
+      onPositiveClick: () => {
+        const loadingMsg = message.loading('Đang xuất hóa đơn...', { duration: 0 })
+
+        inHoaDonAPI(hoaDonId)
+          .then((res) => {
+            const blob = new Blob([res.data], { type: 'application/pdf' })
+            const url = window.URL.createObjectURL(blob)
+            const link = document.createElement('a')
+            link.href = url
+            link.setAttribute('download', `hoa-don-${hoaDonId}.pdf`)
+            document.body.appendChild(link)
+            link.click()
+            link.remove()
+            window.URL.revokeObjectURL(url)
+            message.success('Xuất hóa đơn thành công')
+          })
+          .catch((error: any) => {
+            message.error(error.message || 'Lỗi khi in hóa đơn')
+          })
+          .finally(() => {
+            loadingMsg.destroy()
+          })
+      }
+    })
+  }
+
+  function handleHuyHoaDon(row: any) {
+    dialog.error({
+      title: 'Xác nhận hủy hóa đơn',
+      content: `Bạn có chắc chắn muốn hủy hóa đơn ${row.maHoaDon} không?`,
+      positiveText: 'Hủy hóa đơn',
+      negativeText: 'Quay lại',
+      onPositiveClick: () => {
+        const loadingMsg = message.loading('Đang xử lý hủy hóa đơn...', { duration: 0 })
+        
+        // Giả lập thay đổi trạng thái hóa đơn tại client
+        setTimeout(() => {
+          row.trangThaiHoaDon = 'DA_HUY'
+          message.success(`Hủy hóa đơn ${row.maHoaDon} thành công`)
+          loadingMsg.destroy()
+        }, 500)
+      }
+    })
+  }
 
   const columns = [
     {
@@ -233,6 +291,10 @@ async function handleExport() {
             styles = { backgroundColor: '#e0e7ff', color: '#4f46e5', border: 'none' }
             text = 'Đã xác nhận'
             break
+          case 'CHO_GIAO_HANG':
+            styles = { backgroundColor: '#fed7aa', color: '#ea580c', border: 'none' }
+            text = 'Chờ giao hàng'
+            break
           case 'DANG_GIAO_HANG':
             styles = { backgroundColor: '#e0f2fe', color: '#0284c7', border: 'none' }
             text = 'Đang giao hàng'
@@ -249,14 +311,7 @@ async function handleExport() {
             styles = { backgroundColor: '#fee2e2', color: '#dc2626', border: 'none' }
             text = 'Đã hủy'
             break
-          case 'YEU_CAU_HUY':
-            styles = { backgroundColor: '#ffedd5', color: '#ea580c', border: 'none' }
-            text = 'Yêu cầu hủy'
-            break
-          case 'DA_HOAN_TIEN':
-            styles = { backgroundColor: '#f3e8ff', color: '#7c3aed', border: 'none' }
-            text = 'Đã hoàn tiền'
-            break
+     
           default:
             styles = { backgroundColor: '#f3f4f6', color: '#374151', border: 'none' }
             text = row.trangThaiHoaDon || ''
@@ -271,17 +326,61 @@ async function handleExport() {
     {
       title: 'Hành động',
       key: 'actions',
-      width: 100,
+      width: 150,
       align: 'center',
       render: (row: any) => (
-        <NButton
-          size="small"
-          circle
-          tertiary
-          onClick={() => router.push(`/hoa-don/${row.id}`)}
-        >
-          <NIcon component={EyeOutline} />
-        </NButton>
+        <NSpace justify="center" align="center" size="small">
+          <NTooltip trigger="hover">
+            {{
+              trigger: () => (
+                <NButton
+                  size="small"
+                  circle
+                  tertiary
+                  onClick={() => router.push(`/hoa-don/${row.id}`)}
+                >
+                  <NIcon component={EyeOutline} />
+                </NButton>
+              ),
+              default: () => 'Xem chi tiết'
+            }}
+          </NTooltip>
+
+          <NTooltip trigger="hover">
+            {{
+              trigger: () => (
+                <NButton
+                  size="small"
+                  circle
+                  tertiary
+                  onClick={() => handleInHoaDon(row.id)}
+                >
+                  <NIcon component={PrintOutline} />
+                </NButton>
+              ),
+              default: () => 'In hóa đơn'
+            }}
+          </NTooltip>
+
+          {row.trangThaiHoaDon === 'CHO_XAC_NHAN' && (
+            <NTooltip trigger="hover">
+              {{
+                trigger: () => (
+                  <NButton
+                    size="small"
+                    circle
+                    tertiary
+                    type="error"
+                    onClick={() => handleHuyHoaDon(row)}
+                  >
+                    <NIcon component={CloseOutline} />
+                  </NButton>
+                ),
+                default: () => 'Hủy hóa đơn'
+              }}
+            </NTooltip>
+          )}
+        </NSpace>
       ),
     },
   ]
@@ -361,6 +460,22 @@ async function handleExport() {
             </div>
 
             <div class="ml-auto flex items-center gap-2">
+              <!-- Quét QR -->
+              <NTooltip trigger="hover">
+                <template #trigger>
+                  <NButton size="large"
+                    style="background-color: #fff; border: 1.5px solid #A88148; color: #A88148; border-radius: 6px; font-weight: 600; padding: 0 18px; font-size: 15px; height: 42px;"
+                    @click="qrScannerRef?.openModal()">
+                    <template #icon>
+                      <NIcon><QrCodeOutline /></NIcon>
+                    </template>
+                
+                  </NButton>
+                </template>
+                <span>Quét mã QR hóa đơn</span>
+              </NTooltip>
+
+              <!-- Xuất Excel -->
               <NTooltip trigger="hover">
                 <template #trigger>
                   <NButton size="large"
@@ -369,7 +484,7 @@ async function handleExport() {
                     <template #icon>
                       <icon-park-outline-excel style="color: white; font-size: 18px;" />
                     </template>
-                    Xuất Excel
+                 
                   </NButton>
                 </template>
                 <span>Xuất Excel</span>
@@ -394,20 +509,25 @@ async function handleExport() {
           <NDataTable :columns="columns" :data="listData" :loading="loading" bordered striped size="small"
             class="custom-table" :scroll-x="1250" />
 
-          <NPagination v-model:page="currentPage" :page-count="Math.ceil(totalItems / pageSize)" :page-size="pageSize"
-            show-size-picker :page-sizes="[10, 20, 30, 50]" @update:page="changePage" @update:page-size="
-              (size: number) => {
-                pageSize = size
-                fetchData(1)
-              }
-            ">
-            <template #prefix>
-              Tổng {{ totalItems }} hóa đơn
-            </template>
-          </NPagination>
+          <div class="flex justify-start">
+            <NPagination v-model:page="currentPage" :page-count="Math.ceil(totalItems / pageSize)" :page-size="pageSize"
+              show-size-picker :page-sizes="[5,10, 20, 30, 50]" @update:page="changePage" @update:page-size="
+                (size: number) => {
+                  pageSize = size
+                  fetchData(1)
+                }
+              ">
+              <template #prefix>
+                Tổng {{ totalItems }} hóa đơn
+              </template>
+            </NPagination>
+          </div>
         </NSpace>
       </NCard>
     </NSpace>
+
+    <!-- QR Scanner Modal -->
+    <QrScannerModal ref="qrScannerRef" />
   </div>
 </template>
 

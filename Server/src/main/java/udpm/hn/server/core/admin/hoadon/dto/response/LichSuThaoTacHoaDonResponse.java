@@ -8,5 +8,6 @@ public interface LichSuThaoTacHoaDonResponse extends IsIdentify {
     Long getOrderNumber();
     String getNguoiTao();
     String getHanhDong();
+    String getGhiChu();
     LocalDateTime getThoiGianHanhDong();
 }

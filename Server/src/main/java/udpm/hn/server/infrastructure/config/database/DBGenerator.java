@@ -92,7 +92,7 @@ public class DBGenerator {
       nhanVien.setGioiTinh(EntityGioiTinh.NAM);
       nhanVien.setNgaySinh(LocalDate.of(2000, 1, 15));
       nhanVien.setCccd("012345678900");
-      nhanVien.setMaNhanVien("Hoangnv");
+      nhanVien.setMaNhanVien("Hatv");
       nhanVienRepository.save(nhanVien);
     } else {
       nhanVien = taiKhoanOptional.get();

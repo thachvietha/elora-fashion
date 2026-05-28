@@ -6,6 +6,7 @@ import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
 import lombok.experimental.FieldDefaults;
+import udpm.hn.server.infrastructure.constant.EntityDaHoanPhi;
 import udpm.hn.server.infrastructure.constant.EntityLoaiHoaDon;
 import udpm.hn.server.infrastructure.constant.EntityTrangThaiHoaDon;
 
@@ -18,7 +19,7 @@ import java.util.List;
 @AllArgsConstructor
 @FieldDefaults(level = AccessLevel.PRIVATE)
 public class InThongTinHoaDonResponse {
-
+    String id;
     String maHoaDon;
     String maPhieuGiamGia;
     String hoVaTenKhachHang;
@@ -31,5 +32,7 @@ public class InThongTinHoaDonResponse {
     BigDecimal tongTienGiamGia;
     BigDecimal tongTienSauGiam;
     EntityTrangThaiHoaDon trangThaiHoaDon;
+
+
     List<ThongTinSanPhamInHoaDonResponse> listSp;
 }

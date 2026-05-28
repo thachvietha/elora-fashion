@@ -17,9 +17,9 @@ import com.itextpdf.layout.borders.Border;
 import com.itextpdf.layout.element.*;
 import com.itextpdf.layout.properties.TextAlignment;
 import com.itextpdf.layout.properties.UnitValue;
-
 import com.itextpdf.layout.properties.VerticalAlignment;
 import org.springframework.core.io.ClassPathResource;
+import org.springframework.scheduling.annotation.Async;
 import org.springframework.stereotype.Service;
 import udpm.hn.server.core.admin.hoadon.dto.response.InThongTinHoaDonResponse;
 import udpm.hn.server.core.admin.hoadon.dto.response.ThongTinSanPhamInHoaDonResponse;
@@ -41,14 +41,10 @@ import java.util.Map;
 public class PdfExportService {
     private static final String FONT_PATH = "fonts/arial.ttf";
 
-    // Màu xám nhẹ cho đường kẻ
-    private static final DeviceRgb COLOR_DIVIDER   = new DeviceRgb(200, 200, 200);
-    // Màu chữ chính — xám đậm vừa, không đen 100%
-    private static final DeviceRgb COLOR_TEXT       = new DeviceRgb(50,  50,  50);
-    // Màu chữ phụ (label)
-    private static final DeviceRgb COLOR_LABEL      = new DeviceRgb(90,  90,  90);
-    // Màu tiêu đề section
-    private static final DeviceRgb COLOR_SECTION    = new DeviceRgb(30,  30,  30);
+    private static final DeviceRgb COLOR_DIVIDER = new DeviceRgb(200, 200, 200);
+    private static final DeviceRgb COLOR_TEXT = new DeviceRgb(30, 30, 30);
+    private static final DeviceRgb COLOR_LABEL = new DeviceRgb(30, 30, 30);
+    private static final DeviceRgb COLOR_SECTION = new DeviceRgb(20, 20, 20);
 
     private byte[] loadFontBytes() throws Exception {
         ClassPathResource resource = new ClassPathResource(FONT_PATH);
@@ -57,28 +53,28 @@ public class PdfExportService {
         }
     }
 
+
     public byte[] xuatPdfHoaDon(InThongTinHoaDonResponse data) {
         try {
             ByteArrayOutputStream baos = new ByteArrayOutputStream();
-            PdfWriter   writer = new PdfWriter(baos);
-            PdfDocument pdf    = new PdfDocument(writer);
+            PdfWriter writer = new PdfWriter(baos);
+            PdfDocument pdf = new PdfDocument(writer);
 
-            // Khổ 80mm
             PageSize pageSize = new PageSize(226.77f, 900f);
             Document doc = new Document(pdf, pageSize);
             doc.setMargins(12, 10, 12, 10);
 
             byte[] fontBytes = loadFontBytes();
-            PdfFont font     = PdfFontFactory.createFont(fontBytes, PdfEncodings.IDENTITY_H,
+            PdfFont font = PdfFontFactory.createFont(fontBytes, PdfEncodings.IDENTITY_H,
                     PdfFontFactory.EmbeddingStrategy.PREFER_EMBEDDED);
             PdfFont fontBold = PdfFontFactory.createFont(fontBytes, PdfEncodings.IDENTITY_H,
                     PdfFontFactory.EmbeddingStrategy.PREFER_EMBEDDED);
 
-            float pageWidth = pageSize.getWidth() - 20; // trừ margin 2 bên
+            float pageWidth = pageSize.getWidth() - 20;
 
             // ── HEADER ──
             doc.add(new Paragraph("Elora Fashion")
-                    .setFont(fontBold).setFontSize(13).setBold()
+                    .setFont(fontBold).setFontSize(14).setBold()
                     .setFontColor(COLOR_SECTION)
                     .setTextAlignment(TextAlignment.CENTER).setMarginBottom(2));
 
@@ -89,26 +85,36 @@ public class PdfExportService {
 
             addDivider(doc, pageWidth);
 
-            // ── THÔNG TIN HÓA ĐƠN ──
+            // ── THÔNG TIN HÓA ĐƠN – 2 hàng, mỗi hàng 2 cột ──
             String ngayXuat = LocalDateTime.now()
-                    .format(DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm:ss"));
+                    .format(DateTimeFormatter.ofPattern("HH:mm:ss dd/MM/yy"));
 
-            addLabelValue(doc, font, fontBold, pageWidth, "Mã hóa đơn:",   data.getMaHoaDon());
-            addLabelValue(doc, font, fontBold, pageWidth, "Loại hóa đơn:", loaiHoaDonLabel(data.getLoaiHoaDon()));
-            addLabelValue(doc, font, fontBold, pageWidth, "Ngày xuất:",     ngayXuat);
+            // Hàng 1: Mã HĐ | Loại
+            addTwoColumnRow(doc, font, fontBold,
+                    "Mã HĐ:", data.getMaHoaDon(),
+                    "Loại:", loaiHoaDonLabel(data.getLoaiHoaDon()));
+
+            // Hàng 2: Mã GG (nếu có) | Ngày xuất
+            if (data.getMaPhieuGiamGia() != null && !data.getMaPhieuGiamGia().isBlank()) {
+                addTwoColumnRow(doc, font, fontBold,
+                        "Mã GG:", data.getMaPhieuGiamGia(),
+                        "Ngày:", ngayXuat);
+            } else {
+                addLabelValue(doc, font, fontBold, pageWidth, "Ngày:", ngayXuat);
+            }
 
             // ── THÔNG TIN KHÁCH HÀNG ──
             if (data.getLoaiHoaDon() != EntityLoaiHoaDon.TAI_QUAY
                     && data.getHoVaTenKhachHang() != null) {
 
                 addDivider(doc, pageWidth);
-                doc.add(new Paragraph("THÔNG TIN KHÁCH HÀNG")
-                        .setFont(fontBold).setFontSize(8).setBold()
+                doc.add(new Paragraph("Thông tin khách hàng")
+                        .setFont(fontBold).setFontSize(8.5f).setBold()
                         .setFontColor(COLOR_SECTION)
                         .setMarginBottom(3));
 
-                addLabelValue(doc, font, fontBold, pageWidth, "Họ tên:",  data.getHoVaTenKhachHang());
-                addLabelValue(doc, font, fontBold, pageWidth, "SĐT:",     data.getSoDienThoaiKhachHang());
+                addLabelValue(doc, font, fontBold, pageWidth, "Họ tên:", data.getHoVaTenKhachHang());
+                addLabelValue(doc, font, fontBold, pageWidth, "SĐT:", data.getSoDienThoaiKhachHang());
                 addLabelValue(doc, font, fontBold, pageWidth, "Địa chỉ:", data.getDiaChiKhachHang());
                 if (data.getGhiChu() != null && !data.getGhiChu().isBlank()) {
                     addLabelValue(doc, font, fontBold, pageWidth, "Ghi chú:", data.getGhiChu());
@@ -117,45 +123,63 @@ public class PdfExportService {
 
             addDivider(doc, pageWidth);
 
-            // ── DANH SÁCH SẢN PHẨM (không dùng bảng) ──
-            doc.add(new Paragraph("SẢN PHẨM")
-                    .setFont(fontBold).setFontSize(8).setBold()
-                    .setFontColor(COLOR_SECTION)
-                    .setMarginBottom(3));
+
+
+            // Header cột
+            Table spHeader = new Table(UnitValue.createPercentArray(new float[]{50, 15, 35}))
+                    .setWidth(UnitValue.createPercentValue(100))
+                    .setBorder(Border.NO_BORDER)
+                    .setMarginBottom(2);
+
+            spHeader.addCell(new Cell()
+                    .add(new Paragraph("Tên sản phẩm")
+                            .setFont(font).setFontSize(10f)
+                            .setFontColor(COLOR_LABEL))
+                    .setBorder(Border.NO_BORDER));
+            spHeader.addCell(new Cell()
+                    .add(new Paragraph("SL")
+                            .setFont(font).setFontSize(10f)
+                            .setFontColor(COLOR_LABEL)
+                            .setTextAlignment(TextAlignment.CENTER))
+                    .setBorder(Border.NO_BORDER));
+            spHeader.addCell(new Cell()
+                    .add(new Paragraph("Thành tiền")
+                            .setFont(font).setFontSize(10f)
+                            .setFontColor(COLOR_LABEL)
+                            .setTextAlignment(TextAlignment.RIGHT))
+                    .setBorder(Border.NO_BORDER));
+            doc.add(spHeader);
 
             int stt = 1;
             for (ThongTinSanPhamInHoaDonResponse sp : data.getListSp()) {
-                // Dòng 1: STT. Tên sản phẩm
                 String tenSp = stt + ". " + sp.getTenSanPham();
-                if (sp.getTenMauSac() != null) tenSp += " - " + sp.getTenMauSac();
-                if (sp.getTenKichCo()  != null) tenSp += " | " + sp.getTenKichCo();
+                if (sp.getTenMauSac() != null) tenSp += "\n    " + sp.getTenMauSac();
+                if (sp.getTenKichCo() != null) tenSp += " | " + sp.getTenKichCo();
 
-                doc.add(new Paragraph(tenSp)
-                        .setFont(fontBold).setFontSize(8).setBold()
-                        .setFontColor(COLOR_TEXT)
-                        .setMarginBottom(1));
-
-                // Dòng 2: SL x Đơn giá  →  Thành tiền (label trái, giá phải)
-                Table rowTable = new Table(UnitValue.createPercentArray(new float[]{60, 40}))
+                Table rowTable = new Table(UnitValue.createPercentArray(new float[]{50, 15, 35}))
                         .setWidth(UnitValue.createPercentValue(100))
-                        .setBorder(com.itextpdf.layout.borders.Border.NO_BORDER)
-                        .setMarginBottom(4);
-
-                String slDonGia = "  SL: " + sp.getSoLuong()
-                        + " × " + formatMoney(sp.getDonGia());
+                        .setBorder(Border.NO_BORDER)
+                        .setMarginBottom(3);
 
                 rowTable.addCell(new Cell()
-                        .add(new Paragraph(slDonGia)
-                                .setFont(font).setFontSize(7.5f)
-                                .setFontColor(COLOR_LABEL))
-                        .setBorder(com.itextpdf.layout.borders.Border.NO_BORDER));
+                        .add(new Paragraph(tenSp)
+                                .setFont(font).setFontSize(8f)
+                                .setFontColor(COLOR_TEXT))
+                        .setBorder(Border.NO_BORDER));
+
+                rowTable.addCell(new Cell()
+                        .add(new Paragraph(String.valueOf(sp.getSoLuong()))
+                                .setFont(font).setFontSize(8f)
+                                .setFontColor(COLOR_TEXT)
+                                .setTextAlignment(TextAlignment.CENTER))
+                        .setBorder(Border.NO_BORDER));
 
                 rowTable.addCell(new Cell()
                         .add(new Paragraph(formatMoney(sp.getThanhTien()))
-                                .setFont(fontBold).setFontSize(7.5f).setBold()
+                                .setFont(fontBold).setFontSize(8f)
                                 .setFontColor(COLOR_TEXT)
                                 .setTextAlignment(TextAlignment.RIGHT))
-                        .setBorder(com.itextpdf.layout.borders.Border.NO_BORDER));
+                        .setBorder(Border.NO_BORDER));
 
                 doc.add(rowTable);
                 stt++;
@@ -179,35 +203,32 @@ public class PdfExportService {
                         "Phí vận chuyển:", formatMoney(data.getPhiVanChuyen()), false);
             }
 
-            // Tổng cộng — in đậm, size lớn hơn
             addMoneyRow(doc, font, fontBold, pageWidth,
-                    "TỔNG CỘNG:", formatMoney(data.getTongTienSauGiam()), true);
+                    "Tổng cộng:", formatMoney(data.getTongTienSauGiam()), true);
 
             addDivider(doc, pageWidth);
 
             // ── FOOTER: QR bên trái, cảm ơn bên phải ──
-            byte[] qrBytes = taoQrCode(data.getMaHoaDon(), 80);
+            byte[] qrBytes = taoQrCode(data.getId(), 90);
 
             Table footer = new Table(UnitValue.createPercentArray(new float[]{35, 65}))
                     .setWidth(UnitValue.createPercentValue(100))
-                    .setBorder(com.itextpdf.layout.borders.Border.NO_BORDER)
+                    .setBorder(Border.NO_BORDER)
                     .setMarginTop(4);
 
-            // Cột trái: QR
             Image qrImage = new Image(ImageDataFactory.create(qrBytes))
                     .setWidth(60).setHeight(60);
-            Table table = footer.addCell(new Cell()
+            footer.addCell(new Cell()
                     .add(qrImage)
                     .setBorder(Border.NO_BORDER)
                     .setVerticalAlignment(VerticalAlignment.MIDDLE));
 
-            // Cột phải: cảm ơn
             footer.addCell(new Cell()
                     .add(new Paragraph("****** CẢM ƠN\nQUÝ KHÁCH ******")
-                            .setFont(fontBold).setFontSize(8.5f).setBold()
+                            .setFont(fontBold).setFontSize(8f)
                             .setFontColor(COLOR_SECTION)
                             .setTextAlignment(TextAlignment.CENTER))
-                    .setBorder(com.itextpdf.layout.borders.Border.NO_BORDER)
+                    .setBorder(Border.NO_BORDER)
                     .setVerticalAlignment(VerticalAlignment.MIDDLE));
 
             doc.add(footer);
@@ -221,68 +242,95 @@ public class PdfExportService {
     }
 
     // ─────────────────────────────────────────────
-    // HELPER: đường kẻ ngang nhẹ
+    // HELPER: 2 cặp label:value trên cùng 1 hàng
+    // ─────────────────────────────────────────────
+    private void addTwoColumnRow(Document doc, PdfFont font, PdfFont bold,
+                                 String label1, String value1,
+                                 String label2, String value2) {
+        Table row = new Table(UnitValue.createPercentArray(new float[]{50, 50}))
+                .setWidth(UnitValue.createPercentValue(100))
+                .setBorder(Border.NO_BORDER)
+                .setMarginBottom(3);
+
+        Paragraph left = new Paragraph()
+                .add(new Text(label1 + " ").setFont(font).setFontSize(8f)
+                        .setFontColor(COLOR_LABEL))
+                .add(new Text(value1 != null ? value1 : "").setFont(font).setFontSize(8f)
+                        .setFontColor(COLOR_TEXT));
+        row.addCell(new Cell().add(left).setBorder(Border.NO_BORDER));
+
+        Paragraph right = new Paragraph()
+                .add(new Text(label2 + " ").setFont(font).setFontSize(8f)
+                        .setFontColor(COLOR_LABEL))
+                .add(new Text(value2 != null ? value2 : "").setFont(font).setFontSize(8f)
+                        .setFontColor(COLOR_TEXT));
+        row.addCell(new Cell().add(right).setBorder(Border.NO_BORDER));
+
+        doc.add(row);
+    }
+
+    // ─────────────────────────────────────────────
+    // HELPER: đường kẻ ngang nét đứt
     // ─────────────────────────────────────────────
     private void addDivider(Document doc, float width) {
         Table divider = new Table(1)
                 .setWidth(UnitValue.createPercentValue(100))
-                .setBorderTop(new com.itextpdf.layout.borders.SolidBorder(COLOR_DIVIDER, 0.5f))
-                .setBorderBottom(com.itextpdf.layout.borders.Border.NO_BORDER)
-                .setBorderLeft(com.itextpdf.layout.borders.Border.NO_BORDER)
-                .setBorderRight(com.itextpdf.layout.borders.Border.NO_BORDER)
+                .setBorderTop(new com.itextpdf.layout.borders.DashedBorder(COLOR_DIVIDER, 0.5f))
+                .setBorderBottom(Border.NO_BORDER)
+                .setBorderLeft(Border.NO_BORDER)
+                .setBorderRight(Border.NO_BORDER)
                 .setMarginTop(4).setMarginBottom(4);
         doc.add(divider);
     }
 
     // ─────────────────────────────────────────────
-    // HELPER: hàng label: value (label trái, value tự wrap)
+    // HELPER: hàng label: value (dùng cho KH, ghi chú...)
     // ─────────────────────────────────────────────
     private void addLabelValue(Document doc, PdfFont font, PdfFont bold,
                                float pageWidth, String label, String value) {
         Paragraph p = new Paragraph()
-                .add(new Text(label + " ").setFont(bold).setFontSize(8)
-                        .setBold().setFontColor(COLOR_LABEL))
-                .add(new Text(value != null ? value : "").setFont(font).setFontSize(8)
+                .add(new Text(label + " ").setFont(font).setFontSize(8f)
+                        .setFontColor(COLOR_LABEL))
+                .add(new Text(value != null ? value : "").setFont(font).setFontSize(8f)
                         .setFontColor(COLOR_TEXT))
                 .setMarginBottom(2);
         doc.add(p);
     }
 
     // ─────────────────────────────────────────────
-    // HELPER: hàng tiền — label bên trái, số tiền bên phải
+    // HELPER: hàng tiền
     // ─────────────────────────────────────────────
     private void addMoneyRow(Document doc, PdfFont font, PdfFont bold,
                              float pageWidth, String label, String value,
                              boolean isTotal) {
         Table row = new Table(UnitValue.createPercentArray(new float[]{60, 40}))
                 .setWidth(UnitValue.createPercentValue(100))
-                .setBorder(com.itextpdf.layout.borders.Border.NO_BORDER)
+                .setBorder(Border.NO_BORDER)
                 .setMarginBottom(isTotal ? 3 : 1);
 
-        float fs = isTotal ? 10f : 8f;
+        float fs = isTotal ? 10.5f : 8.5f;
 
-        Cell labelCell = new Cell()
+        row.addCell(new Cell()
                 .add(new Paragraph(label)
                         .setFont(isTotal ? bold : font)
                         .setFontSize(fs)
-                        .setFontColor(isTotal ? COLOR_SECTION : COLOR_LABEL)
-                        .setBold())
-                .setBorder(com.itextpdf.layout.borders.Border.NO_BORDER);
+                        .setFontColor(isTotal ? COLOR_SECTION : COLOR_LABEL))
+                .setBorder(Border.NO_BORDER));
 
-        Cell valueCell = new Cell()
+        row.addCell(new Cell()
                 .add(new Paragraph(value)
-                        .setFont(bold).setFontSize(fs).setBold()
+                        .setFont(isTotal ? bold : font)
+                        .setFontSize(fs)
+                        .setBold()
                         .setFontColor(isTotal ? COLOR_SECTION : COLOR_TEXT)
                         .setTextAlignment(TextAlignment.RIGHT))
-                .setBorder(com.itextpdf.layout.borders.Border.NO_BORDER);
+                .setBorder(Border.NO_BORDER));
 
-        row.addCell(labelCell);
-        row.addCell(valueCell);
         doc.add(row);
     }
 
     // ─────────────────────────────────────────────
-    // HELPER: tạo QR code PNG bytes từ text
+    // HELPER: tạo QR code
     // ─────────────────────────────────────────────
     private byte[] taoQrCode(String text, int size) throws Exception {
         Map<EncodeHintType, Object> hints = new HashMap<>();
@@ -319,10 +367,9 @@ public class PdfExportService {
     private String loaiHoaDonLabel(EntityLoaiHoaDon loai) {
         if (loai == null) return "";
         return switch (loai) {
-            case TAI_QUAY   -> "Tại Quầy";
-            case GIAO_HANG  -> "Giao Hàng";
+            case TAI_QUAY -> "Tại Quầy";
+            case GIAO_HANG -> "Giao Hàng";
             case TRUC_TUYEN -> "Trực Tuyến";
         };
     }
-
 }
