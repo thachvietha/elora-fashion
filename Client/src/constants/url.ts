@@ -29,6 +29,15 @@ export const API_ADMIN_NHAN_VIEN = `${PREFIX_API_ADMIN}/nhan-vien` as string
 export const API_ADMIN_HOA_DON = `${PREFIX_API_ADMIN}/hoa-don` as string
 export const API_ADMIN_CA_LAM = `${PREFIX_API_ADMIN}/ca-lam` as string
 export const API_ADMIN_LICH_LAM = `${PREFIX_API_ADMIN}/lich-lam` as string
+export const API_ADMIN_XUAT_XU = `${PREFIX_API_ADMIN}/xuat-xu` as string
+export const API_ADMIN_THUONG_HIEU = `${PREFIX_API_ADMIN}/thuong-hieu` as string
+export const API_ADMIN_MAU_SAC = `${PREFIX_API_ADMIN}/mau-sac` as string
+export const API_ADMIN_CO_AO = `${PREFIX_API_ADMIN}/co-ao` as string
+export const API_ADMIN_TAY_AO = `${PREFIX_API_ADMIN}/tay-ao` as string
+export const API_ADMIN_CHAT_LIEU = `${PREFIX_API_ADMIN}/chat-lieu` as string
+export const API_ADMIN_HOA_TIET = `${PREFIX_API_ADMIN}/hoa-tiet` as string
+export const API_ADMIN_KHOA = `${PREFIX_API_ADMIN}/khoa` as string
+export const API_ADMIN_KICH_CO = `${PREFIX_API_ADMIN}/kich-co` as string
 export const API_CLOUD_UPLOAD = `${API_CLOUD_PREFIX}/upload` as string
 
 // STAFF API
