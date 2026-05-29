@@ -198,7 +198,7 @@ const columns: DataTableColumns<PhieuGiamGia> = [
     width: 60,
     render: (_, index) => (pagination.page - 1) * pagination.pageSize + index + 1,
   },
-  { title: 'Mã', key: 'maPhieuGiamGia', align: 'center', minWidth: 110 },
+  { title: 'Mã', key: 'maPhieuGiamGia', align: 'center', width: 110 },
   {
     title: 'Tên',
     key: 'tenPhieuGiamGia',
@@ -284,7 +284,7 @@ const columns: DataTableColumns<PhieuGiamGia> = [
     title: 'Trạng thái',
     key: 'trangThai',
     align: 'center',
-    minWidth: 120,
+    width: 140,
     render: (row) => {
       const isExpiredStatus =
         row.trangThaiPhieuGiamGia === 'HET_HAN' || row.trangThaiPhieuGiamGia === 'HET_LUOT'
@@ -471,6 +471,7 @@ onMounted(fetchData)
         :data="listData"
         :loading="loading"
         :pagination="pagination"
+        :scroll-x="1420"
         :single-line="false"
         class="custom-table"
       />

@@ -17,6 +17,8 @@ import {
   NInput,
   NTooltip,
   NPagination,
+  NTag,
+  NModal,
   useDialog,
   useMessage,
 } from 'naive-ui'
@@ -33,13 +35,27 @@ import {
   NavigateOutline,
   FilterOutline,
 } from '@vicons/ionicons5'
-import { getHoaDonById, getLichSuThanhToanHoaDonById, getSanPhamHoaDon, getAllMauSacCombobox, getAllKichCoCombobox, inHoaDonAPI } from '@/service/api/admin/hoadon'
+import {
+  getHoaDonById,
+  getLichSuThanhToanHoaDonById,
+  getSanPhamHoaDon,
+  getAllMauSacCombobox,
+  getAllKichCoCombobox,
+  inHoaDonAPI,
+  chuyenTTChoXacNhanSangDaXacNhan,
+  chuyenTTDaXacNhanSangChoGiaoHang,
+  chuyenTTChoGiaoHangSangDangGiaoHang,
+  chuyenTTDangGiaoHangSangDaGiaoHang,
+  chuyenTTDaGiaoHangSangDaHoanThanh,
+  chuyenTTChoXacNhanSangHuy,
+} from '@/service/api/admin/hoadon'
 import type { 
   HoaDonDetailResponse, 
   LichSuThanhToanHoaDonResponse, 
   SanPhamHoaDonChiTietResponse
 } from '@/service/api/admin/hoadon'
 import LichSuThaoTacModal from '../components/LichSuThaoTacModal.vue'
+import HoanTienModal from '../components/HoanTienModal.vue'
 import type { DataCombobox } from '@/typings/api/api.common.js'
 const router = useRouter()
 const route = useRoute()
@@ -51,6 +67,12 @@ const message = useMessage()
 const hoaDonDetail = ref<HoaDonDetailResponse | null>(null)
 const lichSuThanhToan = ref<LichSuThanhToanHoaDonResponse[]>([])
 const sanPhamHoaDon = ref<SanPhamHoaDonChiTietResponse[]>([])
+
+const phuongThucThanhToanText = computed(() => {
+  if (!lichSuThanhToan.value || lichSuThanhToan.value.length === 0) return 'Tiền mặt'
+  const ls = lichSuThanhToan.value[0]
+  return ls.hinhThucThucTe === 'CHUYEN_KHOAN' ? 'Chuyển khoản' : ls.hinhThucThucTe === 'TIEN_MAT' ? 'Tiền mặt' : ls.hinhThucThucTe || 'Khác'
+})
 
 const showFilter = ref(false)
 const filterParams = ref({
@@ -78,10 +100,9 @@ const formatCurrency = (val: number) =>
 
 const fetchOptions = async () => {
   try {
-
-    const res1=await getAllMauSacCombobox()
+    const res1 = await getAllMauSacCombobox()
     console.log('Màu sắc options:', res1)
-    const res2=await getAllKichCoCombobox()
+    const res2 = await getAllKichCoCombobox()
     console.log('Kích cỡ options:', res2)
     mauSacOptions.value = res1
     kichCoOptions.value = res2
@@ -106,6 +127,30 @@ const fetchSanPham = async () => {
   }
 }
 
+const fetchHoaDonDetail = async () => {
+  try {
+    hoaDonDetail.value = await getHoaDonById(hoaDonId)
+  } catch (error) {
+    console.error('Lỗi khi tải chi tiết hóa đơn:', error)
+  }
+}
+
+const fetchLichSuThanhToan = async () => {
+  try {
+    lichSuThanhToan.value = await getLichSuThanhToanHoaDonById(hoaDonId)
+  } catch (error) {
+    console.error('Lỗi khi tải lịch sử thanh toán:', error)
+  }
+}
+
+const fetchDetail = async () => {
+  await Promise.all([
+    fetchHoaDonDetail(),
+    fetchLichSuThanhToan(),
+    fetchSanPham()
+  ])
+}
+
 let timeout: any = null
 watch(
   () => [filterParams.value.tenOrMa, filterParams.value.mauSacId, filterParams.value.kichCoId],
@@ -117,20 +162,6 @@ watch(
     }, 500)
   }
 )
-
-const fetchDetail = async () => {
-  try {
-    const [detail, lichSu] = await Promise.all([
-      getHoaDonById(hoaDonId),
-      getLichSuThanhToanHoaDonById(hoaDonId)
-    ])
-    hoaDonDetail.value = detail
-    lichSuThanhToan.value = lichSu
-    await fetchSanPham()
-  } catch (error) {
-    console.error('Lỗi khi tải chi tiết hóa đơn:', error)
-  }
-}
 
 onMounted(() => {
   if (hoaDonId) {
@@ -149,46 +180,40 @@ const handleInHoaDon = () => {
     content: 'Bạn có chắc chắn muốn in hóa đơn này không?',
     positiveText: 'In hóa đơn',
     negativeText: 'Hủy',
-onPositiveClick: async () => {
-  try {
-    const res = await inHoaDonAPI(hoaDonId)
-    
-    // Decode base64 từ ResponseObject
-    const base64 = res.data.data  // hoặc res.data tùy axios instance của bạn
-    const byteCharacters = atob(base64)
-    const byteArray = new Uint8Array(byteCharacters.length)
-    for (let i = 0; i < byteCharacters.length; i++) {
-      byteArray[i] = byteCharacters.charCodeAt(i)
-    }
+    onPositiveClick: () => {
+      const loadingMsg = message.loading('Đang xuất hóa đơn...', { duration: 0 })
 
-    const blob = new Blob([byteArray], { type: 'application/pdf' })
-    const url = window.URL.createObjectURL(blob)
-    
-    // Tải về thay vì mở tab mới
-    const link = document.createElement('a')
-    link.href = url
-    link.setAttribute('download', `hoa-don-${hoaDonId}.pdf`)
-    document.body.appendChild(link)
-    link.click()
-    link.remove()
-    window.URL.revokeObjectURL(url)
-    
-    message.success('Xuất hóa đơn thành công')
-  } catch (error: any) {
-    message.error(error.message || 'Lỗi khi in hóa đơn')
-  }
-}
+      inHoaDonAPI(hoaDonId)
+        .then((res) => {
+          const blob = new Blob([res.data], { type: 'application/pdf' })
+          const url = window.URL.createObjectURL(blob)
+          const link = document.createElement('a')
+          link.href = url
+          link.setAttribute('download', `hoa-don-${hoaDonId}.pdf`)
+          document.body.appendChild(link)
+          link.click()
+          link.remove()
+          window.URL.revokeObjectURL(url)
+          message.success('Xuất hóa đơn thành công')
+        })
+        .catch((error: any) => {
+          message.error(error.message || 'Lỗi khi in hóa đơn')
+        })
+        .finally(() => {
+          loadingMsg.destroy()
+        })
+    }
   })
 }
 
 const productColumns = [
   { title: 'STT', key: 'stt', width: 60, align: 'center', render: (row:any) => row.orderNumber},
-  { title: 'Mã sản phẩm', key: 'maSanPham', render: (row: any) =>row.maSanPham },
-  { title: 'Tên sản phẩm', key: 'tenSanPham', render: (row: any) =>row.tenSanPham },
+  { title: 'Mã sản phẩm', key: 'maSanPham', render: (row: any) => row.maSanPham },
+  { title: 'Tên sản phẩm', key: 'tenSanPham', render: (row: any) => row.tenSanPham },
   { title: 'Kích cỡ', key: 'tenKichCo', align: 'center' },
   { title: 'Màu sắc', key: 'tenMauSac', align: 'center' },
   { title: 'Số lượng', key: 'soLuong', align: 'center' },
-  { title: 'Đơn giá', key: 'donGia',align: 'right', render: (row: any) => formatCurrency(row.donGia) },
+  { title: 'Đơn giá', key: 'donGia', align: 'right', render: (row: any) => formatCurrency(row.donGia) },
   { title: 'Thành tiền', key: 'thanhTien', align: 'right', render: (row: any) => <span style={{ color: PRIMARY }} class="font-medium">{formatCurrency(row.thanhTien)}</span> },
 ]
 
@@ -197,14 +222,36 @@ const getTrangThaiText = (status: string) => {
     'TAO_MOI': 'Tạo mới',
     'CHO_XAC_NHAN': 'Chờ xác nhận',
     'DA_XAC_NHAN': 'Đã xác nhận',
+    'CHO_GIAO_HANG': 'Chờ giao hàng',
     'DANG_GIAO_HANG': 'Đang giao hàng',
     'DA_GIAO_HANG': 'Đã giao hàng',
     'DA_HOAN_THANH': 'Đã hoàn thành',
     'DA_HUY': 'Đã hủy',
-    'YEU_CAU_HUY': 'Yêu cầu hủy',
-    'DA_HOAN_TIEN': 'Đã hoàn tiền'
+
   }
   return map[status] || status
+}
+
+const getTrangThaiStyle = (status: string) => {
+  switch (status) {
+    case 'CHO_XAC_NHAN':
+      return { backgroundColor: '#fef3c7', color: '#d97706', border: 'none' }
+    case 'DA_XAC_NHAN':
+      return { backgroundColor: '#e0e7ff', color: '#4f46e5', border: 'none' }
+    case 'CHO_GIAO_HANG':
+      return { backgroundColor: '#fed7aa', color: '#ea580c', border: 'none' }
+    case 'DANG_GIAO_HANG':
+      return { backgroundColor: '#e0f2fe', color: '#0284c7', border: 'none' }
+    case 'DA_GIAO_HANG':
+      return { backgroundColor: '#dcfce7', color: '#16a34a', border: 'none' }
+    case 'DA_HOAN_THANH':
+      return { backgroundColor: '#ccfbf1', color: '#0d9488', border: 'none' }
+    case 'DA_HUY':
+      return { backgroundColor: '#fee2e2', color: '#dc2626', border: 'none' }
+ 
+    default:
+      return { backgroundColor: '#f3f4f6', color: '#374151', border: 'none' }
+  }
 }
 
 const formatStepTime = (val: string | undefined) => {
@@ -224,6 +271,7 @@ const formatStepTime = (val: string | undefined) => {
 const DELIVERY_FLOW = [
   { key: 'CHO_XAC_NHAN', label: 'Chờ xác nhận', icon: HourglassOutline },
   { key: 'DA_XAC_NHAN', label: 'Đã xác nhận', icon: CheckmarkCircleOutline },
+  { key: 'CHO_GIAO_HANG', label: 'Chờ giao hàng', icon: CubeOutline },
   { key: 'DANG_GIAO_HANG', label: 'Đang giao hàng', icon: NavigateOutline },
   { key: 'DA_GIAO_HANG', label: 'Đã giao hàng', icon: BagCheckOutline },
   { key: 'DA_HOAN_THANH', label: 'Đã hoàn thành', icon: FlagOutline },
@@ -244,10 +292,14 @@ const isCancelledOrRefunded = computed(() => {
 const visibleFlow = computed(() => {
   if (!hoaDonDetail.value) return []
   if (hoaDonDetail.value.loaiHoaDon === 'TAI_QUAY') return COUNTER_FLOW
-  // Với giao hàng/trực tuyến: lấy từ đầu đến currentStep (hoặc nếu bị hủy thì toàn bộ + node hủy)
   const status = hoaDonDetail.value.trangThaiHoaDon
+  if (status === 'DA_HUY') {
+    return [
+      { key: 'CHO_XAC_NHAN', label: 'Chờ xác nhận', icon: HourglassOutline },
+      { key: 'DA_HUY', label: 'Đã hủy', icon: CloseCircleOutline }
+    ]
+  }
   if (isCancelledOrRefunded.value && status !== 'DA_HOAN_THANH') {
-    // Trả về flow bình thường nhưng thêm bước hủy ở cuối
     return [
       ...DELIVERY_FLOW,
       { key: status, label: getTrangThaiText(status), icon: CloseCircleOutline }
@@ -260,35 +312,163 @@ const visibleFlow = computed(() => {
 
 // --- Lịch sử thao tác Modal ---
 const lichSuModalRef = ref<InstanceType<typeof LichSuThaoTacModal> | null>(null)
+const hoanTienModalRef = ref<InstanceType<typeof HoanTienModal> | null>(null)
 
 const openLichSuModal = () => {
   lichSuModalRef.value?.openModal()
+}
+
+const showStatusModal = ref(false)
+const statusNote = ref('')
+const nextStatusInfoToApply = ref<{ label: string; action: (data: any) => Promise<any>; nextState: string } | null>(null)
+const isCanceling = ref(false)
+const isUpdatingStatus = ref(false)
+
+const nextStatusInfo = computed(() => {
+  if (!hoaDonDetail.value) return null
+  const current = hoaDonDetail.value.trangThaiHoaDon
+  if (current === 'CHO_XAC_NHAN') {
+    return {
+      label: 'Xác nhận đơn hàng',
+      action: (data: any) => chuyenTTChoXacNhanSangDaXacNhan(hoaDonId, data),
+      nextState: 'DA_XAC_NHAN',
+      icon: CheckmarkCircleOutline
+    }
+  }
+  if (current === 'DA_XAC_NHAN') {
+    return {
+      label: 'Chờ giao hàng',
+      action: (data: any) => chuyenTTDaXacNhanSangChoGiaoHang(hoaDonId, data),
+      nextState: 'CHO_GIAO_HANG',
+      icon: CubeOutline
+    }
+  }
+  if (current === 'CHO_GIAO_HANG') {
+    return {
+      label: 'Giao hàng',
+      action: (data: any) => chuyenTTChoGiaoHangSangDangGiaoHang(hoaDonId, data),
+      nextState: 'DANG_GIAO_HANG',
+      icon: NavigateOutline
+    }
+  }
+  if (current === 'DANG_GIAO_HANG') {
+    return {
+      label: 'Xác nhận đã giao',
+      action: (data: any) => chuyenTTDangGiaoHangSangDaGiaoHang(hoaDonId, data),
+      nextState: 'DA_GIAO_HANG',
+      icon: BagCheckOutline
+    }
+  }
+  if (current === 'DA_GIAO_HANG') {
+    return {
+      label: 'Hoàn thành',
+      action: (data: any) => chuyenTTDaGiaoHangSangDaHoanThanh(hoaDonId, data),
+      nextState: 'DA_HOAN_THANH',
+      icon: FlagOutline
+    }
+  }
+  return null
+})
+
+const handleChuyenTrangThai = () => {
+  const info = nextStatusInfo.value
+  if (!info) return
+  nextStatusInfoToApply.value = info
+  isCanceling.value = false
+  statusNote.value = ''
+  showStatusModal.value = true
+}
+
+const handleHuyDonHang = () => {
+  nextStatusInfoToApply.value = {
+    label: 'Hủy đơn hàng',
+    action: (data: any) => chuyenTTChoXacNhanSangHuy(hoaDonId, data),
+    nextState: 'DA_HUY'
+  }
+  isCanceling.value = true
+  statusNote.value = ''
+  showStatusModal.value = true
+}
+
+const confirmStatusChange = async () => {
+  if (!nextStatusInfoToApply.value) return
+  isUpdatingStatus.value = true
+  try {
+    await nextStatusInfoToApply.value.action({ ghiChu: statusNote.value })
+    message.success(isCanceling.value ? 'Hủy đơn hàng thành công' : 'Cập nhật trạng thái đơn hàng thành công')
+    showStatusModal.value = false
+    await fetchHoaDonDetail()
+  } catch (error: any) {
+    message.error(error.message || 'Lỗi khi cập nhật trạng thái')
+  } finally {
+    isUpdatingStatus.value = false
+  }
+}
+const handleHoanTien = () => {
+  hoanTienModalRef.value?.openModal()
 }
 </script>
 
 <template>
   <div class="h-full flex flex-col p-4 bg-gray-50 min-h-screen gap-4">
     <!-- Header -->
-    <div class="flex justify-between items-start mb-2">
-      <div v-if="hoaDonDetail">
-        <h1 class="text-2xl font-bold text-gray-800 tracking-tight m-0">Chi tiết đơn hàng</h1>
-        <p class="text-sm text-gray-500 mt-1 mb-0">
-          Mã đơn hàng: <span class="font-semibold text-gray-700">{{ hoaDonDetail.maHoaDon }}</span> | Ngày tạo: {{ new Date(hoaDonDetail.ngayTao).toLocaleString('vi-VN') }}
-        </p>
-        <p class="text-xs text-gray-400 mt-1 mb-0">
-          Tạo bởi: {{ hoaDonDetail.nguoiTao }}
-        </p>
+<div class="flex justify-between items-stretch mb-4">
+  <div v-if="hoaDonDetail" class="flex flex-col gap-1">
+    <div class="flex items-center gap-3">
+      <div 
+        class="w-8 h-8 rounded-full bg-gray-200 flex items-center justify-center text-gray-700 cursor-pointer hover:bg-gray-300 transition-colors"
+        @click="goBack"
+      >
+        <NIcon size="18"><ArrowBackOutline /></NIcon>
       </div>
-      <div v-else>
-        <h1 class="text-2xl font-bold text-gray-800 tracking-tight m-0">Chi tiết đơn hàng</h1>
-        <p class="text-sm text-gray-500 mt-1 mb-0">Đang tải dữ liệu...</p>
+      <h1 class="text-2xl font-bold text-gray-800 tracking-tight m-0 flex items-center gap-2">
+        Chi tiết đơn hàng
+      </h1>
+    </div>
+    <p class="text-sm text-gray-500 m-0">
+      Mã đơn hàng: <span class="font-semibold text-gray-700">{{ hoaDonDetail.maHoaDon }}</span> | Ngày tạo: {{ new Date(hoaDonDetail.ngayTao).toLocaleString('vi-VN') }}
+    </p>
+    <p class="text-xs text-gray-400 m-0">
+      Tạo bởi: {{ hoaDonDetail.nguoiTao }}
+    </p>
+  </div>
+  
+  <div v-else class="flex flex-col gap-1">
+    <div class="flex items-center gap-3">
+      <div 
+        class="w-8 h-8 rounded-full bg-gray-200 flex items-center justify-center text-gray-700 cursor-pointer hover:bg-gray-300 transition-colors"
+        @click="goBack"
+      >
+        <NIcon size="18"><ArrowBackOutline /></NIcon>
       </div>
-      <NButton secondary type="default" class="rounded-full font-medium border-none" size="small" @click="goBack"
-        style="background:#6b7280; color:white;">
-        <template #icon><NIcon><ArrowBackOutline /></NIcon></template>
-        Quay lại danh sách
+      <h1 class="text-2xl font-bold text-gray-800 tracking-tight m-0">Chi tiết đơn hàng</h1>
+    </div>
+    <p class="text-sm text-gray-500 m-0">Đang tải dữ liệu...</p>
+  </div>
+
+  <div class="flex flex-col justify-end items-end">
+    <div class="flex gap-2">
+      <NButton 
+        v-if="(hoaDonDetail?.trangThaiHoaDon === 'DA_HUY' || hoaDonDetail?.trangThaiHoaDon === 'YEU_CAU_HUY') && hoaDonDetail?.daHoanPhi !== 'DA_HOAN_PHI'"
+        size="large" 
+        style="background-color: #fff; border: 1.5px solid #A88148; color: #A88148; border-radius: 6px; font-weight: 600; padding: 0 18px; font-size: 15px; height: 42px;"
+        @click="handleHoanTien"
+      >
+        Hoàn tiền
+      </NButton>
+
+      <NButton 
+        size="large"
+        class="rounded font-medium text-white border-none px-4"
+        :style="`background:${PRIMARY}; height: 42px; font-weight: 600; font-size: 15px;`" 
+        @click="handleInHoaDon"
+      >
+        <template #icon><icon-park-outline-printer /></template>
+        In hóa đơn
       </NButton>
     </div>
+  </div>
+</div>
 
     <!-- Hàng 1 -->
     <NGrid :cols="24" :x-gap="16" :y-gap="16">
@@ -303,11 +483,16 @@ const openLichSuModal = () => {
           <div v-if="hoaDonDetail" class="status-stepper px-4 py-4">
 
             <!-- Loại Tại Quầy: chỉ hiển thị Hoàn thành hoặc Hủy -->
-            <div v-if="hoaDonDetail.loaiHoaDon === 'TAI_QUAY'" class="flex items-center justify-center gap-12">
+            <div v-if="hoaDonDetail.loaiHoaDon === 'TAI_QUAY'" class="relative flex items-center justify-center px-2">
+              <!-- Đường kẻ có màu -->
               <div
-                v-for="(step, idx) in COUNTER_FLOW"
+                class="absolute h-[2px] z-0 top-7 transition-all duration-500"
+                :style="{ left: '24px', right: '24px', background: hoaDonDetail.trangThaiHoaDon === 'DA_HUY' ? '#dc2626' : PRIMARY }"
+              ></div>
+              <div
+                v-for="(step, idx) in COUNTER_FLOW.filter(s => s.key === hoaDonDetail?.trangThaiHoaDon)"
                 :key="step.key"
-                class="flex flex-col items-center gap-1"
+                class="relative z-10 flex flex-col items-center gap-1"
               >
                 <div
                   class="w-14 h-14 rounded-full flex items-center justify-center text-2xl shadow-md border-4 border-white transition-all duration-300"
@@ -334,89 +519,34 @@ const openLichSuModal = () => {
 
             <!-- Loại Giao hàng / Trực tuyến: hiển thị flow từ đầu đến trạng thái hiện tại -->
             <div v-else>
-              <!-- Nếu bị hủy -->
-              <div v-if="isCancelledOrRefunded && hoaDonDetail.trangThaiHoaDon !== 'DA_HOAN_THANH'"
-                class="flex flex-col gap-3">
-                <div class="text-center mb-2">
-                  <span class="text-xs font-semibold px-3 py-1 rounded-full text-white" style="background:#dc2626;">
-                    {{ getTrangThaiText(hoaDonDetail.trangThaiHoaDon) }}
-                  </span>
-                </div>
-                <!-- Hiển thị flow bình thường (mờ) rồi thêm node hủy -->
-                <div class="relative flex items-center justify-between px-2">
-                  <!-- Đường kẻ nền -->
-                  <div class="absolute left-6 right-6 h-[2px] bg-gray-200 z-0 top-6"></div>
-                  <div
-                    v-for="(step, idx) in DELIVERY_FLOW"
-                    :key="step.key"
-                    class="relative z-10 flex flex-col items-center gap-1 flex-1"
-                  >
-                    <div
-                      class="w-12 h-12 rounded-full flex items-center justify-center text-xl border-4 border-white shadow"
-                      style="background:#f3f4f6;color:#d1d5db;"
-                    >
-                      <NIcon><component :is="step.icon" /></NIcon>
-                    </div>
-                    <div class="text-[11px] text-gray-300 font-medium text-center max-w-[80px]">{{ step.label }}</div>
-                    <div v-if="hoaDonDetail.thoiGianHanhDong?.[idx]"
-                      class="text-[10px] text-gray-300 text-center leading-tight whitespace-nowrap">
-                      {{ formatStepTime(hoaDonDetail.thoiGianHanhDong[idx]) }}
-                    </div>
-                  </div>
-                  <!-- Node hủy -->
-                  <div class="relative z-10 flex flex-col items-center gap-2 flex-1">
-                    <div
-                      class="w-12 h-12 rounded-full flex items-center justify-center text-xl border-4 border-white shadow"
-                      style="background:#dc2626;color:white;"
-                    >
-                      <NIcon><CloseCircleOutline /></NIcon>
-                    </div>
-                    <div class="text-[11px] font-semibold text-center max-w-[70px]" style="color:#dc2626;">
-                      {{ getTrangThaiText(hoaDonDetail.trangThaiHoaDon) }}
-                    </div>
-                  </div>
-                </div>
-              </div>
-
-              <!-- Luồng bình thường (không hủy) -->
-              <div v-else class="relative flex items-center justify-between px-2">
-                <!-- Đường kẻ nền (toàn bộ) -->
-                <div class="absolute left-6 right-6 h-[2px] bg-gray-200 z-0 top-6"></div>
-                <!-- Đường kẻ đã hoàn thành -->
+              <div class="relative flex items-center justify-between px-2">
+                <!-- Đường kẻ PRIMARY luôn hiện xuyên suốt -->
                 <div
-                  v-if="visibleFlow.length > 1"
                   class="absolute h-[2px] z-0 top-6 transition-all duration-500"
-                  :style="{
-                    left: '24px',
-                    width: `calc(${(visibleFlow.length - 1) / (DELIVERY_FLOW.length - 1) * 100}% - 48px)`,
-                    background: PRIMARY
-                  }"
+                  :style="{ left: '24px', right: '24px', background: PRIMARY }"
                 ></div>
 
                 <div
-                  v-for="(step, idx) in DELIVERY_FLOW"
+                  v-for="(step, idx) in visibleFlow"
                   :key="step.key"
                   class="relative z-10 flex flex-col items-center gap-1 flex-1"
                 >
-                  <!-- Step đã qua hoặc hiện tại -->
                   <div
                     class="w-12 h-12 rounded-full flex items-center justify-center text-xl border-4 border-white shadow transition-all duration-300"
-                    :style="idx < visibleFlow.length
-                      ? `background:${PRIMARY};color:white;`
-                      : 'background:#f3f4f6;color:#d1d5db;'"
+                    :style="`background:${PRIMARY};color:white;`"
                   >
                     <NIcon><component :is="step.icon" /></NIcon>
                   </div>
                   <div
                     class="text-[11px] font-medium text-center max-w-[80px] transition-all duration-300"
-                    :style="idx < visibleFlow.length ? `color:${PRIMARY};` : 'color:#9ca3af'"
+                    :style="`color:${PRIMARY};`"
                   >
                     {{ step.label }}
                   </div>
                   <div
                     v-if="hoaDonDetail.thoiGianHanhDong?.[idx]"
                     class="text-[10px] text-center leading-tight transition-all duration-300 whitespace-nowrap"
-                    :style="idx < visibleFlow.length ? `color:${PRIMARY}99;` : 'color:#d1d5db'"
+                    :style="`color:${PRIMARY}99;`"
                   >
                     {{ formatStepTime(hoaDonDetail.thoiGianHanhDong[idx]) }}
                   </div>
@@ -426,20 +556,48 @@ const openLichSuModal = () => {
           </div>
 
           <div class="flex justify-end mt-4">
-            <NButton size="large" class="rounded font-medium text-white border-none px-4"
-              :style="`background:${PRIMARY};`" @click="openLichSuModal">
-              <template #icon><NIcon><TimeOutline /></NIcon></template>
-              Lịch sử thao tác
-            </NButton>
+            <NSpace size="medium">
+              <!-- Nút hủy đơn hàng nếu ở trạng thái chờ xác nhận -->
+              <NButton 
+                v-if="hoaDonDetail?.trangThaiHoaDon === 'CHO_XAC_NHAN'" 
+                size="large" 
+                style="background-color: #fff; border: 1.5px solid #A88148; color: #A88148; border-radius: 6px; font-weight: 600; padding: 0 18px; font-size: 15px; height: 42px;"
+                @click="handleHuyDonHang"
+              >
+                <template #icon><NIcon><CloseCircleOutline /></NIcon></template>
+                Hủy đơn hàng
+              </NButton>
+
+              <!-- Nút chuyển trạng thái tiếp theo -->
+              <NButton 
+                v-if="nextStatusInfo" 
+                size="large" 
+                class="rounded font-medium text-white border-none px-4" 
+                :style="`background:${PRIMARY};`"
+                @click="handleChuyenTrangThai"
+              >
+                <template #icon><NIcon><component :is="nextStatusInfo.icon" /></NIcon></template>
+                {{ nextStatusInfo.label }}
+              </NButton>
+
+              <NButton size="large" class="rounded font-medium text-white border-none px-4"
+                :style="`background:${PRIMARY};`" @click="openLichSuModal">
+                <template #icon><NIcon><TimeOutline /></NIcon></template>
+                Lịch sử thao tác
+              </NButton>
+            </NSpace>
           </div>
         </NCard>
       </NGridItem>
 
       <NGridItem :span="8">
         <NCard class="shadow-sm border-none rounded-xl h-full">
-          <div class="flex items-center gap-2 mb-4">
-            <icon-park-outline-wallet class="text-gray-500 text-lg" />
-            <h3 class="font-semibold text-gray-700 text-sm m-0">Tổng kết thanh toán</h3>
+          <div class="flex items-center justify-between mb-4">
+            <div class="flex items-center gap-2">
+              <icon-park-outline-wallet class="text-gray-500 text-lg" />
+              <h3 class="font-semibold text-gray-700 text-sm m-0">Tổng kết thanh toán</h3>
+            </div>
+            <NTag v-if="hoaDonDetail?.daHoanPhi === 'DA_HOAN_PHI'" type="warning" size="small" class="font-semibold" :bordered="false" style="color: #ea580c; background-color: #ffedd5;">Đã hoàn phí</NTag>
           </div>
           <div class="space-y-4 text-sm mt-6" v-if="hoaDonDetail">
             <div class="flex justify-between items-center text-gray-600">
@@ -459,6 +617,8 @@ const openLichSuModal = () => {
               <span class="font-bold text-base uppercase" :style="`color:${PRIMARY}`">TỔNG TIỀN</span>
               <span class="font-bold text-lg" :style="`color:${PRIMARY}`">{{ formatCurrency(hoaDonDetail.tongTienSauGiam) }}</span>
             </div>
+            
+         
           </div>
         </NCard>
       </NGridItem>
@@ -483,7 +643,7 @@ const openLichSuModal = () => {
             </div>
             <div class="flex justify-between items-center">
               <span class="text-gray-500">Email</span>
-           <span class="font-medium text-gray-800">{{ hoaDonDetail.emailKhachHang || '—' }}</span>
+              <span class="font-medium text-gray-800">{{ hoaDonDetail.emailKhachHang || '—' }}</span>
             </div>
           </div>
         </NCard>
@@ -514,8 +674,8 @@ const openLichSuModal = () => {
         </NCard>
       </NGridItem>
 
-      <NGridItem :span="8" class="flex flex-col">
-        <NCard class="shadow-sm border-none rounded-xl mb-4 flex-1">
+      <NGridItem :span="8">
+        <NCard class="shadow-sm border-none rounded-xl h-full">
           <div class="flex items-center gap-2 mb-4">
             <icon-park-outline-history class="text-gray-500 text-lg" />
             <h3 class="font-semibold text-gray-700 text-sm m-0">Lịch sử thanh toán</h3>
@@ -536,17 +696,7 @@ const openLichSuModal = () => {
           </div>
         </NCard>
 
-        <div class="flex flex-col gap-2">
-          <NButton class="w-full text-white rounded font-medium border-none"
-            :style="`background:${PRIMARY};`" @click="handleInHoaDon">
-            <template #icon><icon-park-outline-printer /></template>
-            In hóa đơn
-          </NButton>
-          <!-- <NButton type="warning" class="w-full text-white rounded font-medium">
-            <template #icon><icon-park-outline-edit /></template>
-            Chỉnh sửa đơn hàng
-          </NButton> -->
-        </div>
+    
       </NGridItem>
     </NGrid>
 
@@ -599,7 +749,7 @@ const openLichSuModal = () => {
         size="small"
         class="product-table mb-4"
       />
-      <div class="flex justify-end pb-4 pr-4">
+      <div class="flex justify-start pb-4 pl-4">
         <NPagination 
           v-model:page="sanPhamPage" 
           :page-count="Math.ceil(sanPhamTotalItems / sanPhamSize)" 
@@ -610,13 +760,48 @@ const openLichSuModal = () => {
           @update:page-size="(size) => { sanPhamSize = size; sanPhamPage = 1; fetchSanPham(); }"
         >
           <template #prefix>
-            Tổng {{ sanPhamTotalItems }} mục
+            Tổng {{ sanPhamTotalItems }} sản phẩm
           </template>
         </NPagination>
       </div>
     </NCard>
 
     <LichSuThaoTacModal ref="lichSuModalRef" :hoaDonId="hoaDonId" />
+    
+    <HoanTienModal
+      ref="hoanTienModalRef"
+      :hoaDonId="hoaDonId"
+      :maHoaDon="hoaDonDetail?.maHoaDon || ''"
+      :tenKhachHang="hoaDonDetail?.hoVaTenKhachHang || ''"
+      :phuongThucThanhToan="phuongThucThanhToanText"
+      :soTienHoan="hoaDonDetail?.tongTienSauGiam || 0"
+      @success="fetchHoaDonDetail"
+    />
+
+    <NModal v-model:show="showStatusModal" preset="card" style="width: 500px" title="Xác nhận chuyển trạng thái">
+      <div class="mb-4">
+        <p v-if="hoaDonDetail && nextStatusInfoToApply" class="mb-4 text-gray-700">
+          Chuyển trạng thái từ <span class="font-semibold">{{ getTrangThaiText(hoaDonDetail.trangThaiHoaDon) }}</span> sang <span class="font-semibold" :style="`color: ${PRIMARY}`">{{ getTrangThaiText(nextStatusInfoToApply.nextState) }}</span>
+        </p>
+        <div class="font-medium text-gray-700 mb-1.5">Ghi chú</div>
+        <NInput
+          v-model:value="statusNote"
+          type="textarea"
+          placeholder="Nhập ghi chú (tối đa 220 ký tự)..."
+          :maxlength="220"
+          show-count
+          :rows="4"
+        />
+      </div>
+      <template #footer>
+        <div class="flex justify-end gap-2">
+          <NButton @click="showStatusModal = false">Hủy</NButton>
+          <NButton type="primary" :style="`background-color: ${PRIMARY}; color: white; border: none;`" @click="confirmStatusChange" :loading="isUpdatingStatus">
+            Xác nhận
+          </NButton>
+        </div>
+      </template>
+    </NModal>
   </div>
 </template>
 

@@ -36,14 +36,28 @@ const lichSuParams = ref<SearchLichSuHoaDonRequest>({
   hanhDong: ''
 })
 
-const formatStepTime = (val: string | undefined) => {
+const formatStepTime = (val: string | undefined): string => {
   if (!val) return ''
   const d = new Date(val)
   if (isNaN(d.getTime())) return ''
-  return d.toLocaleDateString('vi-VN', { day: '2-digit', month: '2-digit', year: 'numeric' })
-    + ' ' + d.toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' })
-}
 
+  // Lấy chuỗi giờ dạng HH:mm:ss
+  const timeStr = d.toLocaleTimeString('vi-VN', { 
+    hour: '2-digit', 
+    minute: '2-digit', 
+    second: '2-digit', 
+    hour12: false // Đảm bảo hiển thị dạng 24h (HH) thay vì SA/CH
+  })
+
+  // Lấy chuỗi ngày dạng dd/MM/yyyy
+  const dateStr = d.toLocaleDateString('vi-VN', { 
+    day: '2-digit', 
+    month: '2-digit', 
+    year: 'numeric' 
+  })
+
+  return `${timeStr} ${dateStr}`
+}
 const fetchLichSu = async () => {
   if (!props.hoaDonId) return
   lichSuLoading.value = true
@@ -104,7 +118,8 @@ defineExpose({
 const lichSuColumns = [
   { title: 'STT', key: 'stt', width: 60, align: 'center', render: (row: any) => row.orderNumber },
   { title: 'Người thao tác', key: 'nguoiTao', width: 150 },
-  { title: 'Hành động', key: 'hanhDong', width: 250, render: (row: any) => <span class="font-medium" style={{ color: PRIMARY }}>{row.hanhDong}</span> },
+  { title: 'Hành động', key: 'hanhDong', width: 150, render: (row: any) => <span class="font-medium" style={{ color: PRIMARY }}>{row.hanhDong}</span> },
+    { title: 'Ghi chú', key: 'ghiChu', render: (row: any) =>   row.ghiChu},
   { title: 'Thời gian', key: 'thoiGianHanhDong', width: 160, align: 'center', render: (row: any) => <span class="text-gray-500">{formatStepTime(row.thoiGianHanhDong as string)}</span> }
 ]
 </script>

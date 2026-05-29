@@ -51,10 +51,5 @@ public class PhieuGiamGia extends PrimaryEntity implements Serializable {
   @Enumerated(EnumType.STRING)
   private EntityTrangThaiPhieuGiamGia trangThaiPhieuGiamGia;
 
-  // switch bật tắt
-  @Enumerated(EnumType.STRING)
-  @Column(name = "entity_status")
-  private EntityStatus entityStatus = EntityStatus.ACTIVE;
-
   private String moTa;
 }

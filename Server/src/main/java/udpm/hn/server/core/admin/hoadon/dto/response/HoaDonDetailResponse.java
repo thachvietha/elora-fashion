@@ -9,6 +9,7 @@ import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
 import lombok.experimental.FieldDefaults;
+import udpm.hn.server.infrastructure.constant.EntityDaHoanPhi;
 import udpm.hn.server.infrastructure.constant.EntityLoaiHoaDon;
 import udpm.hn.server.infrastructure.constant.EntityTrangThaiHoaDon;
 
@@ -34,6 +35,7 @@ public class HoaDonDetailResponse {
     BigDecimal tongTienGiamGia;
     BigDecimal tongTienSauGiam;
     EntityTrangThaiHoaDon trangThaiHoaDon;
+    EntityDaHoanPhi daHoanPhi;
     Long ngayTao;
     String nguoiTao;
     List<LocalDateTime>thoiGianHanhDong;
