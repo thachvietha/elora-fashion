@@ -25,7 +25,7 @@ export interface NhanVienResponse extends ResponseList {
   id: string
   maNhanVien: string
   hoVaTen: string
-  cccd: string
+
   ngaySinh: string
   gioiTinh: string
   soDienThoai: string
@@ -41,7 +41,7 @@ export interface AddAndUpdateNhanVienRequest {
   hoVaTen: string
   soDienThoai: string
   email: string
-  cccd: string
+ 
   ngaySinh: string
   gioiTinh: string
   anhNhanVien: string
@@ -54,7 +54,7 @@ export interface NhanVien {
   hoVaTen: string
   soDienThoai: string
   email: string
-  cccd: string
+
   ngaySinh: string
   gioiTinh: string
   anhNhanVien: string

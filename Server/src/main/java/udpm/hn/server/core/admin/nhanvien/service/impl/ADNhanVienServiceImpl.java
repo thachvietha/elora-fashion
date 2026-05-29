@@ -107,12 +107,7 @@ public class ADNhanVienServiceImpl implements ADNhanVienService {
     if (!vaiTroOptional.isPresent()) {
       return new ResponseObject<>(null, HttpStatus.NOT_FOUND, "Vai trò này không tồn tại");
     }
-    if (request.getCccd() != null && !request.getCccd().isEmpty()) {
-      if (adNhanVienExtendRepository.existsByCccd(request.getCccd())) {
-        return new ResponseObject<>(
-            null, HttpStatus.CONFLICT, "CCCD này đã tồn tại trong hệ thống");
-      }
-    }
+
 
     if (adNhanVienExtendRepository.existsByEmailIgnoreCase(
         Helper.normalizeSpace(request.getEmail()))) {
@@ -131,7 +126,7 @@ public class ADNhanVienServiceImpl implements ADNhanVienService {
     String password = Helper.generateRandomPassword();
     nhanVien.setMaNhanVien(maNV);
     nhanVien.setMatKhau(passwordEncoder.encode(password));
-    nhanVien.setCccd(request.getCccd());
+
     nhanVien.setEmail(Helper.normalizeSpace(request.getEmail().toLowerCase()));
     nhanVien.setDiaChi(request.getDiaChi());
     nhanVien.setVaiTro(vaiTro);
@@ -161,12 +156,7 @@ public class ADNhanVienServiceImpl implements ADNhanVienService {
     if (!vaiTroOptional.isPresent()) {
       return new ResponseObject<>(null, HttpStatus.NOT_FOUND, "Vai trò này không tồn tại");
     }
-    if (request.getCccd() != null && !request.getCccd().isEmpty()) {
-      if (adNhanVienExtendRepository.existsByCccdAndIdNot(request.getCccd(), nhanVien.getId())) {
-        return new ResponseObject<>(
-            null, HttpStatus.CONFLICT, "CCCD này đã tồn tại trong hệ thống");
-      }
-    }
+
 
     if (adNhanVienExtendRepository.existsByEmailIgnoreCaseAndIdNot(
         Helper.normalizeSpace(request.getEmail()), nhanVien.getId())) {
@@ -178,7 +168,7 @@ public class ADNhanVienServiceImpl implements ADNhanVienService {
     }
     VaiTro vaiTro = vaiTroOptional.get();
 
-    nhanVien.setCccd(request.getCccd());
+
     nhanVien.setEmail(Helper.normalizeSpace(request.getEmail().toLowerCase()));
     nhanVien.setDiaChi(request.getDiaChi());
     nhanVien.setVaiTro(vaiTro);
@@ -253,7 +243,7 @@ public class ADNhanVienServiceImpl implements ADNhanVienService {
             nhanVien.getHoVaTen(),
             nhanVien.getSoDienThoai(),
             nhanVien.getEmail(),
-            nhanVien.getCccd(),
+
             nhanVien.getNgaySinh(),
             nhanVien.getGioiTinh(),
             nhanVien.getAnhNhanVien(),
@@ -344,7 +334,7 @@ public class ADNhanVienServiceImpl implements ADNhanVienService {
         "Ảnh",
         "Họ và tên",
         "Vai trò",
-        "CCCD",
+    
         "Giới tính",
         "Ngày sinh",
         "Liên hệ",
@@ -429,15 +419,15 @@ public class ADNhanVienServiceImpl implements ADNhanVienService {
         row.getCell(3).setCellValue(obj.getTenVaiTro() != null ? obj.getTenVaiTro() : "");
         row.getCell(3).setCellStyle(normalStyle);
 
-        // CCCD
-        row.getCell(4).setCellValue(obj.getCccd() != null ? obj.getCccd() : "");
+
+
 
         // Giới tính
-        row.getCell(5).setCellValue("NAM".equalsIgnoreCase(obj.getGioiTinh()) ? "Nam" : "Nữ");
+        row.getCell(4).setCellValue("NAM".equalsIgnoreCase(obj.getGioiTinh()) ? "Nam" : "Nữ");
 
         // Ngày sinh
         if (obj.getNgaySinh() != null) {
-          row.getCell(6)
+          row.getCell(5)
               .setCellValue(DateTimeFormatter.ofPattern("dd-MM-yyyy").format(obj.getNgaySinh()));
         }
 
@@ -449,8 +439,8 @@ public class ADNhanVienServiceImpl implements ADNhanVienService {
         if (obj.getEmail() != null) {
           lienHe += "\nEmail: " + obj.getEmail();
         }
-        row.getCell(7).setCellValue(lienHe);
-        row.getCell(7).setCellStyle(wrapStyle);
+        row.getCell(6).setCellValue(lienHe);
+        row.getCell(6).setCellStyle(wrapStyle);
 
         // Địa chỉ
         String diaChiText = "";
@@ -471,11 +461,11 @@ public class ADNhanVienServiceImpl implements ADNhanVienService {
           }
         }
 
-        row.getCell(8).setCellValue(diaChiText);
-        row.getCell(8).setCellStyle(wrapStyle);
+        row.getCell(7).setCellValue(diaChiText);
+        row.getCell(7).setCellStyle(wrapStyle);
 
         // Trạng thái
-        row.getCell(9)
+        row.getCell(8)
             .setCellValue(
                 obj.getTrangThai() != null && obj.getTrangThai() == 0
                     ? "Hoạt động"

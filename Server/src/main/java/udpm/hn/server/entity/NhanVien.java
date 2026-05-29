@@ -29,8 +29,7 @@ public class NhanVien extends PrimaryEntity implements Serializable {
   @Column(name = "ho_va_ten")
   String hoVaTen;
 
-  @Column(name = "cccd")
-  String cccd;
+
 
   @Column(name = "gioi_tinh")
   @Enumerated(EnumType.STRING)
