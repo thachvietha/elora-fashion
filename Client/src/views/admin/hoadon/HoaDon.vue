@@ -500,23 +500,35 @@ async function handleExport() {
   
           />
 
-          <NPagination
-            v-model:page="currentPage"
-            :page-count="Math.ceil(totalItems / pageSize)"
-            :page-size="pageSize"
-            :page-slot="7"
-            show-size-picker
-            :page-sizes="[5, 10, 20, 30, 50]"
-            @update:page="changePage"
-            @update:page-size="
-              (size: number) => {
-                pageSize = size
-                fetchData(1)
-              }
-            "
-          >
-            <template #prefix>Tổng {{ totalItems }} hóa đơn</template>
-          </NPagination>
+          <div class="flex items-center justify-between w-full">
+            <!-- Trái: tổng số -->
+            <span class="text-sm text-gray-500">Tổng {{ totalItems }} hóa đơn</span>
+
+            <!-- Giữa: số trang -->
+            <NPagination
+              v-model:page="currentPage"
+              :page-count="Math.ceil(totalItems / pageSize)"
+              :page-size="pageSize"
+              :page-slot="7"
+              :show-size-picker="false"
+              @update:page="changePage"
+            />
+
+            <!-- Phải: chọn số phần tử / trang -->
+            <NSelect
+              v-model:value="pageSize"
+              :options="[
+                { label: '5 / trang', value: 5 },
+                { label: '10 / trang', value: 10 },
+                { label: '20 / trang', value: 20 },
+                { label: '30 / trang', value: 30 },
+                { label: '50 / trang', value: 50 },
+              ]"
+              size="small"
+              style="width: 120px;"
+              @update:value="(size: number) => { pageSize = size; fetchData(1) }"
+            />
+          </div>
         </NSpace>
       </NCard>
     </NSpace>
