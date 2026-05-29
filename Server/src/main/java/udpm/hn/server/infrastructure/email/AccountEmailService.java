@@ -15,17 +15,128 @@ public class AccountEmailService {
   @Async
   public void sendAccountEmail(NhanVien nhanVien, String rawPassword) {
     if (nhanVien == null || isBlank(nhanVien.getEmail())) return;
-    String content =
-        """
-        <h2>Tài khoản nhân viên Elora Fashion</h2>
-        <p>Xin chào %s,</p>
-        <p>Tài khoản nhân viên của bạn đã được tạo.</p>
-        <p><b>Email:</b> %s</p>
-        <p><b>Mật khẩu tạm thời:</b> %s</p>
-        <p>Vui lòng đăng nhập và đổi mật khẩu sau khi nhận tài khoản.</p>
-        """
-            .formatted(value(nhanVien.getHoVaTen(), "Nhân viên"), nhanVien.getEmail(), rawPassword);
-    emailService.sendEmail(nhanVien.getEmail(), "Tài khoản nhân viên - Elora Fashion", content);
+
+    String hoTen = value(nhanVien.getHoVaTen(), "Nhân viên");
+    String email = nhanVien.getEmail();
+
+    String content = buildAccountEmailHtml(hoTen, email, rawPassword);
+
+    emailService.sendEmail(email, "Tài khoản nhân viên - Elora Fashion", content);
+  }
+
+  /** Template email đơn giản, không có trường Tài khoản */
+  private String buildAccountEmailHtml(String hoTen, String email, String rawPassword) {
+    return """
+        <!DOCTYPE html>
+        <html lang="vi">
+        <head>
+          <meta charset="UTF-8"/>
+          <meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+          <title>Tài khoản nhân viên – Elora Fashion</title>
+        </head>
+        <body style="margin:0;padding:0;background:#f4f1ec;font-family:'Segoe UI',Arial,sans-serif;">
+
+          <table width="100%%" cellpadding="0" cellspacing="0" border="0" style="background:#f4f1ec;padding:36px 16px;">
+            <tr><td align="center">
+              <table width="600" cellpadding="0" cellspacing="0" border="0" 
+                     style="max-width:600px;width:100%%;background:#ffffff;border-radius:20px;overflow:hidden;box-shadow:0 4px 32px rgba(169,130,72,.13);">
+
+                <!-- HEADER -->
+                <tr>
+                  <td style="background:linear-gradient(135deg,#1a0f00 0%%,#3a2410 50%%,#A98248 100%%);padding:40px 40px 36px;">
+                    <div style="margin-top:28px;">
+                      <div style="display:inline-block;background:rgba(169,130,72,.25);border-radius:20px;padding:4px 12px;font-size:11px;font-weight:600;letter-spacing:.08em;color:#e8c97a;text-transform:uppercase;margin-bottom:10px;">
+                        Thông báo hệ thống
+                      </div>
+                      <h1 style="margin:0;font-size:26px;font-weight:700;color:#ffffff;line-height:1.3;letter-spacing:-.01em;">
+                        Tài khoản nhân viên<br/>
+                        <span style="color:#e8c97a;">đã được tạo</span>
+                      </h1>
+                      <p style="margin:10px 0 0;font-size:13.5px;color:rgba(255,255,255,.65);line-height:1.6;">
+                        Chào mừng bạn đến với hệ thống quản lý của Elora Fashion
+                      </p>
+                    </div>
+                  </td>
+                </tr>
+
+                <!-- BODY -->
+                <tr>
+                  <td style="padding:36px 40px 0;">
+                    <p style="margin:0 0 6px;font-size:15px;color:#374151;">
+                      Xin chào <strong style="color:#1e293b;">%s</strong>,
+                    </p>
+                    <p style="margin:0 0 28px;font-size:14.5px;color:#4b5563;line-height:1.7;">
+                      Tài khoản nhân viên của bạn đã được tạo thành công trên hệ thống 
+                      <strong style="color:#A98248;">Elora Fashion</strong>.
+                    </p>
+
+                    <!-- Info Card -->
+                    <table width="100%%" cellpadding="0" cellspacing="0" 
+                           style="background:#fdf8f1;border:1.5px solid #e8d9bc;border-radius:14px;overflow:hidden;margin-bottom:24px;">
+                      <tr>
+                        <td colspan="2" style="background:linear-gradient(90deg,#A98248 0%%,#c9a86c 100%%);padding:12px 20px;">
+                          <span style="font-size:12px;font-weight:600;letter-spacing:.07em;color:#fff;text-transform:uppercase;">
+                            &#128274;&nbsp; Thông tin đăng nhập
+                          </span>
+                        </td>
+                      </tr>
+                      <tr>
+                        <td style="padding:16px 20px 8px;width:120px;font-size:13px;color:#6b7280;font-weight:500;">
+                          Email
+                        </td>
+                        <td style="padding:16px 20px 8px;font-size:14px;color:#374151;">%s</td>
+                      </tr>
+                      <tr>
+                        <td colspan="2" style="padding:0 20px;">
+                          <div style="height:1px;background:#ede0c4;"></div>
+                        </td>
+                      </tr>
+                      <tr>
+                        <td style="padding:8px 20px 16px;font-size:13px;color:#6b7280;font-weight:500;">
+                          Mật khẩu
+                        </td>
+                        <td style="padding:8px 20px 16px;">
+                          <span style="display:inline-block;background:#1e293b;border-radius:8px;padding:6px 14px;font-size:14px;font-weight:700;color:#e8c97a;letter-spacing:.05em;font-family:monospace;">
+                            %s
+                          </span>
+                        </td>
+                      </tr>
+                    </table>
+
+                    <!-- Security notice -->
+                    <table width="100%%" cellpadding="0" cellspacing="0" 
+                           style="background:#fffbeb;border:1.5px solid #fcd34d;border-radius:12px;margin-bottom:28px;">
+                      <tr>
+                        <td style="padding:14px 16px 14px 8px;">
+                          <p style="margin:0;font-size:13.5px;color:#92400e;line-height:1.6;">
+                            <strong>Lưu ý bảo mật:</strong> Sau khi đăng nhập lần đầu, bạn nên đổi mật khẩu ngay để bảo vệ tài khoản.
+                          </p>
+                        </td>
+                      </tr>
+                    </table>
+
+                    <p style="margin:0 0 32px;font-size:14px;color:#374151;line-height:1.7;">
+                      Trân trọng,<br/>
+                      <strong style="color:#A98248;">Elora Fashion Team</strong>
+                    </p>
+                  </td>
+                </tr>
+
+                <!-- FOOTER -->
+                <tr>
+                  <td style="padding:20px 40px 28px;border-top:1px solid #f1f5f9;text-align:center;">
+                    <p style="margin:0;font-size:12px;color:#9ca3af;line-height:1.6;">
+                      Đây là email được gửi tự động từ hệ thống Elora Fashion.<br/>
+                      Vui lòng không trả lời email này.
+                    </p>
+                  </td>
+                </tr>
+              </table>
+            </td></tr>
+          </table>
+        </body>
+        </html>
+        """.formatted(hoTen, email, rawPassword);
   }
 
   @Async
