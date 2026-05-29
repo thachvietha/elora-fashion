@@ -122,7 +122,7 @@ WHERE n.maNhanVien LIKE CONCAT(:prefix, '%')
                         AND (:#{#request.ngaySinh} IS NULL
                 OR nv.ngay_sinh = :#{#request.ngaySinh})
 
-                    ORDER BY nv.ngay_tao DESC)
+                    ORDER BY nv.ngay_tao DESC
             """,
       nativeQuery = true)
   List<ADNhanVienResponse> searchForExport(
