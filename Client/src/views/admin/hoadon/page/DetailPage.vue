@@ -207,14 +207,14 @@ const handleInHoaDon = () => {
 }
 
 const productColumns = [
-  { title: 'STT', key: 'stt', width: 60, align: 'center', render: (row:any) => row.orderNumber},
-  { title: 'Mã sản phẩm', key: 'maSanPham', render: (row: any) => row.maSanPham },
-  { title: 'Tên sản phẩm', key: 'tenSanPham', render: (row: any) => row.tenSanPham },
-  { title: 'Kích cỡ', key: 'tenKichCo', align: 'center' },
-  { title: 'Màu sắc', key: 'tenMauSac', align: 'center' },
-  { title: 'Số lượng', key: 'soLuong', align: 'center' },
-  { title: 'Đơn giá', key: 'donGia', align: 'right', render: (row: any) => formatCurrency(row.donGia) },
-  { title: 'Thành tiền', key: 'thanhTien', align: 'right', render: (row: any) => <span style={{ color: PRIMARY }} class="font-medium">{formatCurrency(row.thanhTien)}</span> },
+  { title: 'STT', key: 'stt', width: 60, align: 'center', titleAlign: 'center', render: (row:any) => row.orderNumber},
+  { title: 'Mã sản phẩm', key: 'maSanPham', align: 'center', titleAlign: 'center', render: (row: any) => row.maSanPham },
+  { title: 'Tên sản phẩm', key: 'tenSanPham', align: 'center', titleAlign: 'center', render: (row: any) => row.tenSanPham },
+  { title: 'Kích cỡ', key: 'tenKichCo', align: 'center', titleAlign: 'center' },
+  { title: 'Màu sắc', key: 'tenMauSac', align: 'center', titleAlign: 'center' },
+  { title: 'Số lượng', key: 'soLuong', align: 'center', titleAlign: 'center' },
+  { title: 'Đơn giá', key: 'donGia', align: 'center', titleAlign: 'center', render: (row: any) => formatCurrency(row.donGia) },
+  { title: 'Thành tiền', key: 'thanhTien', align: 'center', titleAlign: 'center', render: (row: any) => <span style={{ color: PRIMARY }} class="font-medium">{formatCurrency(row.thanhTien)}</span> },
 ]
 
 const getTrangThaiText = (status: string) => {
@@ -605,11 +605,28 @@ const handleHoanTien = () => {
               <span class="font-medium text-gray-800">{{ formatCurrency(hoaDonDetail.tongTienTruocGiam) }}</span>
             </div>
             <div class="flex justify-between items-center text-gray-600">
-              <span>Giảm giá</span>
+              <span class="flex items-center gap-2">
+                Giảm giá
+                <span
+                  v-if="hoaDonDetail.maPhieuGiamGia"
+                  class="text-xs font-semibold px-2 py-0.5 rounded-full border"
+                  style="background:#fff7ed; color:#A88148; border-color:#A88148;"
+                >
+                  {{ hoaDonDetail.maPhieuGiamGia }}
+                </span>
+              </span>
               <span class="font-medium text-green-600">- {{ formatCurrency(hoaDonDetail.tongTienGiamGia) }}</span>
             </div>
             <div class="flex justify-between items-center text-gray-600">
-              <span>Phí vận chuyển</span>
+              <span class="flex items-center gap-2">
+                Phí vận chuyển
+                <img
+                  src="https://res.cloudinary.com/dkeb5f3nm/image/upload/v1780068483/g1mrwvzlojuyfymxa5ok.jpg"
+                  alt="GHN"
+                  class="h-5 object-contain"
+                  style="max-width: 48px;"
+                />
+              </span>
               <span class="font-medium text-gray-800">+ {{ formatCurrency(hoaDonDetail.phiVanChuyen) }}</span>
             </div>
             <NDivider class="!my-4" />

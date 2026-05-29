@@ -34,8 +34,8 @@ const qrScannerRef = ref<InstanceType<typeof QrScannerModal> | null>(null)
 
 const model = reactive({
   maHoaDon: '',
-  ngayBatDau: null as number | null,
-  ngayKetThuc: null as number | null,
+  ngayBatDau: dayjs().startOf('day').valueOf() as number | null,
+  ngayKetThuc: dayjs().endOf('day').valueOf() as number | null,
   loaiDon: null as string | null,
 })
 
@@ -45,6 +45,7 @@ function handleResetSearch() {
   model.ngayKetThuc = null
   model.loaiDon = null
   activeTab.value = ''
+  fetchData(1)
 }
 
 async function handleExport() {
@@ -370,7 +371,7 @@ async function handleExport() {
 </script>
 
 <template>
-  <div class="h-full flex flex-col p-4 bg-gray-50 min-h-screen">
+  <div class="flex flex-col p-4 bg-gray-50">
     <NSpace vertical size="large">
       <!-- Top Actions -->
       <div class="mb-2">
@@ -489,22 +490,33 @@ async function handleExport() {
         </div>
 
         <NSpace vertical size="large">
-          <NDataTable :columns="columns" :data="listData" :loading="loading" bordered striped size="small"
-            class="custom-table" :scroll-x="1250" />
+          <NDataTable
+            :columns="columns"
+            :data="listData"
+            :loading="loading"
+            bordered
+            striped
+            size="small"
+  
+          />
 
-          <div class="flex justify-start">
-            <NPagination v-model:page="currentPage" :page-count="Math.ceil(totalItems / pageSize)" :page-size="pageSize"
-              show-size-picker :page-sizes="[5,10, 20, 30, 50]" @update:page="changePage" @update:page-size="
-                (size: number) => {
-                  pageSize = size
-                  fetchData(1)
-                }
-              ">
-              <template #prefix>
-                Tổng {{ totalItems }} hóa đơn
-              </template>
-            </NPagination>
-          </div>
+          <NPagination
+            v-model:page="currentPage"
+            :page-count="Math.ceil(totalItems / pageSize)"
+            :page-size="pageSize"
+            :page-slot="7"
+            show-size-picker
+            :page-sizes="[5, 10, 20, 30, 50]"
+            @update:page="changePage"
+            @update:page-size="
+              (size: number) => {
+                pageSize = size
+                fetchData(1)
+              }
+            "
+          >
+            <template #prefix>Tổng {{ totalItems }} hóa đơn</template>
+          </NPagination>
         </NSpace>
       </NCard>
     </NSpace>
@@ -515,10 +527,40 @@ async function handleExport() {
 </template>
 
 <style scoped>
-/* :deep(.n-data-table-th) {
-  @apply bg-gray-50/50 text-gray-500 font-bold text-[12px] py-4;
+:deep(.n-card-header__main) {
+  font-size: 16px;
+  font-weight: 600;
 }
+
+:deep(.n-form-item-label) {
+  font-size: 15px;
+}
+
+:deep(.n-data-table-th),
 :deep(.n-data-table-td) {
-  @apply py-4 text-[13px];
-} */
+  border-right: 1px solid #e5e7eb;
+  font-size: 14px;
+}
+
+:deep(.n-data-table th:last-child),
+:deep(.n-data-table td:last-child) {
+  border-right: none;
+}
+
+:deep(.n-data-table-th__title) {
+  font-size: 14px;
+  font-weight: 600;
+}
+
+:deep(.n-tag) {
+  font-size: 13px;
+}
+
+:deep(.n-pagination) {
+  font-size: 14px;
+}
+
+:deep(.n-base-select-option__content) {
+  font-size: 14px;
+}
 </style>
