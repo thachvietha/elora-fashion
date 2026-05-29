@@ -362,24 +362,7 @@ async function handleExport() {
             }}
           </NTooltip>
 
-          {row.trangThaiHoaDon === 'CHO_XAC_NHAN' && (
-            <NTooltip trigger="hover">
-              {{
-                trigger: () => (
-                  <NButton
-                    size="small"
-                    circle
-                    tertiary
-                    type="error"
-                    onClick={() => handleHuyHoaDon(row)}
-                  >
-                    <NIcon component={CloseOutline} />
-                  </NButton>
-                ),
-                default: () => 'Hủy hóa đơn'
-              }}
-            </NTooltip>
-          )}
+        
         </NSpace>
       ),
     },

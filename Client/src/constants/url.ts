@@ -27,6 +27,7 @@ export const PREFIX_API_ADMIN = `${API_URL}${ROLE_PREFIX_ADMIN}` as string
 export const API_ADMIN_KHACH_HANG = `${PREFIX_API_ADMIN}/khach-hang` as string
 export const API_ADMIN_NHAN_VIEN = `${PREFIX_API_ADMIN}/nhan-vien` as string
 export const API_ADMIN_HOA_DON = `${PREFIX_API_ADMIN}/hoa-don` as string
+export const API_ADMIN_BAN_HANG = `${PREFIX_API_ADMIN}/ban-hang` as string
 export const API_ADMIN_CA_LAM = `${PREFIX_API_ADMIN}/ca-lam` as string
 export const API_ADMIN_LICH_LAM = `${PREFIX_API_ADMIN}/lich-lam` as string
 export const API_CLOUD_UPLOAD = `${API_CLOUD_PREFIX}/upload` as string
