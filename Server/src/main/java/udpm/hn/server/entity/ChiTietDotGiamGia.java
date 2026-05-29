@@ -14,7 +14,7 @@ import lombok.Setter;
 import lombok.experimental.FieldDefaults;
 import org.hibernate.annotations.DynamicUpdate;
 import udpm.hn.server.entity.base.PrimaryEntity;
-import udpm.hn.server.infrastructure.listener.CreateMaCaLamListener;
+
 
 import java.io.Serializable;
 import java.math.BigDecimal;
@@ -27,7 +27,6 @@ import java.math.BigDecimal;
 @DynamicUpdate
 @Table(name = "chi_tiet_dot_giam_gia")
 @FieldDefaults(level = AccessLevel.PRIVATE)
-@EntityListeners(CreateMaCaLamListener.class)
 public class ChiTietDotGiamGia extends PrimaryEntity implements Serializable {
 
     @Column(name = "so_luong_ap_dung")
@@ -39,16 +38,16 @@ public class ChiTietDotGiamGia extends PrimaryEntity implements Serializable {
     @Column(name = "so_tien_doi_da_giam_rieng")
     BigDecimal soTienDoiDaGiamRieng;
 
-    @Column(name = "ghi chu")
+    @Column(name = "ghi_chu")
     String ghiChu;
-
 
     @JoinColumn(name = "dot_giam_gia_id")
     @ManyToOne
     DotGiamGia dotGiamGia;
 
-
     @JoinColumn(name = "san_pham_chi_tiet_id")
     @ManyToOne
     SanPhamChiTiet sanPhamChiTiet;
 }
+
+

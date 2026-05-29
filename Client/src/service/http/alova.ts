@@ -18,9 +18,16 @@ const { onAuthRequired, onResponseRefreshToken } = createServerTokenAuthenticati
   refreshTokenOnSuccess: {
     // Khi server trả về 401, token hết hạn
     isExpired: async (response, method) => {
-      const res = await response.clone().json()
       const isExpired = method.meta && method.meta.isExpired
-      return (response.status === 401 || res.code === 401) && !isExpired
+      if (response.status === 401) {
+        return !isExpired
+      }
+      try {
+        const res = await response.clone().json()
+        return res.code === 401 && !isExpired
+      } catch (error) {
+        return false
+      }
     },
 
     // Khi token hết hạn, gọi refresh token

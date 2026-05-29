@@ -329,7 +329,7 @@ const columns: DataTableColumns<PhieuGiamGia> = [
             <NTooltip trigger="hover">
               {{
                 trigger: () => (
-                  <NButton size="small" type="primary" onClick={() => handleEdit(row.id)}>
+                  <NButton size="small" color="#b08d57" onClick={() => handleEdit(row.id)}>
                     <icon-park-outline-edit />
                   </NButton>
                 ),
@@ -340,7 +340,7 @@ const columns: DataTableColumns<PhieuGiamGia> = [
             <NTooltip trigger="hover">
               {{
                 trigger: () => (
-                  <NButton size="small" type="primary" disabled>
+                  <NButton size="small" color="#b08d57" disabled>
                     <icon-park-outline-edit />
                   </NButton>
                 ),
@@ -447,7 +447,7 @@ onMounted(fetchData)
         <n-space>
           <NTooltip trigger="hover">
             <template #trigger>
-              <NButton type="primary" @click="handleAdd">
+              <NButton color="#b08d57" @click="handleAdd">
                 <template #icon><icon-park-outline-plus /></template>
                 Thêm mới
               </NButton>
@@ -456,7 +456,7 @@ onMounted(fetchData)
           </NTooltip>
           <NTooltip trigger="hover">
             <template #trigger>
-              <NButton type="success" ghost @click="handleExport">
+              <NButton color="#b08d57" ghost @click="handleExport">
                 <template #icon><icon-park-outline-excel /></template>
                 Xuất Excel
               </NButton>

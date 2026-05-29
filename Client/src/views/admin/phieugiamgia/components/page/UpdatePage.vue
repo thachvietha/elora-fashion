@@ -481,6 +481,7 @@ const handleSubmit = () => {
       content: 'Bạn có chắc muốn cập nhật phiếu giảm giá này không?',
       positiveText: 'Xác nhận',
       negativeText: 'Hủy',
+      positiveButtonProps: { color: '#b08d57' },
       onPositiveClick: doUpdate,
     })
   })
@@ -492,6 +493,7 @@ const handleCancel = () => {
     content: 'Bạn có chắc muốn quay lại? Các thay đổi chưa lưu sẽ bị mất.',
     positiveText: 'Quay lại',
     negativeText: 'Tiếp tục chỉnh sửa',
+    positiveButtonProps: { color: '#b08d57' },
     onPositiveClick: () => router.back(),
   })
 }
@@ -761,7 +763,7 @@ const handleCancel = () => {
               clearable
               style="width: 100px"
             />
-            <n-button type="primary" ghost @click="handleChonTatCa">Chọn tất cả</n-button>
+            <n-button color="#b08d57" ghost @click="handleChonTatCa">Chọn tất cả</n-button>
           </n-flex>
         </n-flex>
       </template>
@@ -798,7 +800,7 @@ const handleCancel = () => {
 
     <n-space justify="end">
       <n-button @click="handleCancel">Quay lại</n-button>
-      <n-button v-if="!isHetHan" type="primary" @click="handleSubmit">Cập nhật</n-button>
+      <n-button v-if="!isHetHan" color="#b08d57" @click="handleSubmit">Cập nhật</n-button>
     </n-space>
   </div>
 </template>
