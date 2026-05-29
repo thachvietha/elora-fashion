@@ -5,6 +5,8 @@ import static java.util.Map.entry;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import java.security.SecureRandom;
 import java.text.Normalizer;
+import java.time.LocalDateTime;
+import java.time.format.DateTimeFormatter;
 import java.util.Calendar;
 import java.util.HashMap;
 import java.util.Map;
@@ -31,6 +33,7 @@ import org.springframework.data.domain.Sort;
 import org.springframework.http.ResponseEntity;
 import udpm.hn.server.core.common.base.PageableRequest;
 import udpm.hn.server.core.common.base.ResponseObject;
+import udpm.hn.server.infrastructure.constant.EntityTrangThaiHoaDon;
 import udpm.hn.server.infrastructure.constant.PaginationConstant;
 
 @Slf4j
@@ -417,5 +420,35 @@ public class Helper {
   /** Overload hàm formatDate với định dạng mặc định dd/MM/yyyy (phổ biến tại VN) */
   public static String formatDateMacDinh(java.time.LocalDate date) {
     return formatDate(date, "dd/MM/yyyy");
+  }
+
+
+
+  public static String chuyenTT(EntityTrangThaiHoaDon currentStatus, EntityTrangThaiHoaDon nextStatus) {
+    if (currentStatus == null || nextStatus == null) {
+      return "Trạng thái không hợp lệ";
+    }
+
+    // Bạn có thể tùy biến hiển thị chữ đẹp hơn thay vì dùng tên gốc của Enum (ví dụ: CHO_XAC_NHAN -> Chờ xác nhận)
+    String currentName = getTenTrangThai(currentStatus);
+    String nextName = getTenTrangThai(nextStatus);
+
+    return "Nhân viên đã chuyển trạng thái từ: " + currentName + " -> " + nextName;
+  }
+
+  // Hàm bổ trợ để "vietsub" hiển thị cho đẹp, phục vụ việc ghi log hoặc hiển thị timeline hiển thị
+  private static String getTenTrangThai(EntityTrangThaiHoaDon status) {
+    switch (status) {
+      case TAO_MOI: return "Tạo mới";
+      case CHO_XAC_NHAN: return "Chờ xác nhận";
+      case DA_XAC_NHAN: return "Đã xác nhận";
+      case CHO_GIAO_HANG: return "Chờ giao hàng";
+      case DANG_GIAO_HANG: return "Đang giao hàng";
+      case DA_GIAO_HANG: return "Đã giao hàng";
+      case DA_HOAN_THANH: return "Đã hoàn thành";
+      case DA_HUY: return "Đã hủy";
+
+      default: return status.name();
+    }
   }
 }

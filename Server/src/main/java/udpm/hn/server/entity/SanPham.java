@@ -26,7 +26,7 @@ import java.io.Serializable;
 @DynamicUpdate
 @Table(name = "san_pham")
 @FieldDefaults(level = AccessLevel.PRIVATE)
-@EntityListeners(CreateMaCaLamListener.class)
+//@EntityListeners(CreateMaCaLamListener.class)
 public class SanPham extends PrimaryEntity implements Serializable {
 
     @Column(name = "ma_san_pham")

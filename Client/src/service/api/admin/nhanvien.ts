@@ -61,26 +61,7 @@ export interface NhanVien {
   diaChi: string
   vaiTroId: string
 }
-// export interface TinhReponse {
-//   province_code: string
-//   name: string
-// }
-// export interface SearchDiaChiCuReponse {
-//   ward_name: string
-//   ward_code: string
-//  province_code:string
-//  province_name:string
-//  matched_old_unit:string
-//  merger_details:string
-//  province_merged_with:string[]
-// }
-// export interface QuanHuyenPhuongXaReponse {
-//   ward_name: string
-//   ward_code: string
-//  province_code:string
-//  province_name:string
 
-// }
 export async function getAllNhanVien(params: ParamsGetNhanVien) {
   try {
     const res = (await request({
@@ -168,53 +149,6 @@ export const fetchVaiTro = async () => {
   return res.data.data
 }
 
-// export async function fetchTinhThanhPho(){
-//   try {
-//     const res = (await request({
-//       url: `https://34tinhthanh.com/api/provinces`,
-//       method: 'GET',
-
-//     })) as AxiosResponse<DefaultResponse<TinhReponse>>
-// console.log(res.data)
-//     return  res.data|| []
-
-//   }
-//   catch (error: any) {
-//     throw new Error(error.response?.data?.message || 'Không thể tải danh sách tinh thanh pho')
-//   }
-// }
-
-// export async function fetchPhuongXaQuanHuyen(params:string){
-//   try {
-//     const res = (await request({
-//       url: `https://34tinhthanh.com/api/wards?province_code=${params}`,
-//       method: 'GET',
-
-//     })) as AxiosResponse<DefaultResponse<QuanHuyenPhuongXaReponse[]>>
-// console.log(res.data)
-//     return  res.data|| []
-
-//   }
-//   catch (error: any) {
-//     throw new Error(error.response?.data?.message || 'Không thể tải danh sách phuong xa')
-//   }
-// }
-
-// export async function fetchSearch(params: string) {
-//   try {
-//     const res = (await request({
-//       url: `https://34tinhthanh.com/api/search?q=${params}`,
-//       method: 'GET',
-
-//     })) as AxiosResponse<DefaultResponse<SearchDiaChiCuReponse[]>>
-// console.log(res.data)
-//     return  res.data|| []
-
-//   }
-//   catch (error: any) {
-//     throw new Error(error.response?.data?.message || 'Không thể tim thay')
-//   }
-// }
 
 export interface TinhReponse {
   code: number
@@ -329,7 +263,7 @@ export async function downloadTemplateNhanVien() {
     const res = await request({
       url: `${API_ADMIN_NHAN_VIEN}/download-template`,
       method: 'GET',
-      responseType: 'blob', // 🔥 QUAN TRỌNG
+      responseType: 'blob', 
     })
 
     const blob = new Blob([res.data])
@@ -377,7 +311,7 @@ export async function uploadImage(file: File) {
       data: formData,
     })
 
-    // Nếu BE trả { url: "..."}
+    
     return res.data.url
   } catch (error: any) {
     throw new Error(error.response?.data?.message || error.response?.data || 'Không thể upload ảnh')

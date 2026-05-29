@@ -152,7 +152,7 @@ public class PhieuGiamGiaScheduler {
     List<PhieuGiamGia> danhSach = adPhieuGiamGiaRepository.findPhieuCanHetHan(now);
     for (PhieuGiamGia phieu : danhSach) {
       phieu.setTrangThaiPhieuGiamGia(EntityTrangThaiPhieuGiamGia.HET_HAN);
-      phieu.setEntityStatus(EntityStatus.INACTIVE);
+      phieu.setTrangThai(EntityStatus.INACTIVE);
       phieuGiamGiaRepository.save(phieu);
       guiMailChoKhachHang(phieu, LoaiMailPGG.HET_HAN);
       log.info("[SCHEDULER] Phiếu {} → HET_HAN", phieu.getMaPhieuGiamGia());
@@ -165,7 +165,7 @@ public class PhieuGiamGiaScheduler {
     List<PhieuGiamGia> danhSach = adPhieuGiamGiaRepository.findPhieuCanHetLuot();
     for (PhieuGiamGia phieu : danhSach) {
       phieu.setTrangThaiPhieuGiamGia(EntityTrangThaiPhieuGiamGia.HET_LUOT);
-      phieu.setEntityStatus(EntityStatus.INACTIVE);
+      phieu.setTrangThai(EntityStatus.INACTIVE);
       phieuGiamGiaRepository.save(phieu);
       guiMailChoKhachHang(phieu, LoaiMailPGG.HET_LUOT);
       log.info("[SCHEDULER] Phiếu {} → HET_LUOT", phieu.getMaPhieuGiamGia());

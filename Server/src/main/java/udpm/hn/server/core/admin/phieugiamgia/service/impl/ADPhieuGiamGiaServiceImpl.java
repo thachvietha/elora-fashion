@@ -38,7 +38,6 @@ public class ADPhieuGiamGiaServiceImpl implements ADPhieuGiamGiaService {
   private final AccountEmailService accountEmailService;
   private final PhieuGiamGiaKhachHangRepository phieuKhachHangRepository;
 
-  // ================= SEARCH =================
   @Override
   public List<ADPhieuGiamGiaResponse> search(ADSearchPhieuGiamGiaRequest request) {
     List<PhieuGiamGia> list =
@@ -58,7 +57,6 @@ public class ADPhieuGiamGiaServiceImpl implements ADPhieuGiamGiaService {
         .collect(Collectors.toList());
   }
 
-  // ================= GET ALL =================
   @Override
   public List<ADPhieuGiamGiaResponse> getAll() {
     return repository.findAll().stream()
@@ -70,7 +68,6 @@ public class ADPhieuGiamGiaServiceImpl implements ADPhieuGiamGiaService {
         .collect(Collectors.toList());
   }
 
-  // ================= FIND BY ID =================
   @Override
   public PhieuGiamGiaDetailDTO findById(String id) {
     PhieuGiamGia p =
@@ -105,13 +102,12 @@ public class ADPhieuGiamGiaServiceImpl implements ADPhieuGiamGiaService {
     return dto;
   }
 
-  // ================= CREATE =================
   @Override
   public void create(ADAddAndUpdatePhieuGiamGiaRequest request) {
     PhieuGiamGia p = new PhieuGiamGia();
     mapRequestToEntity(request, p);
     p.setSoLuongSuDung(0);
-    p.setEntityStatus(EntityStatus.ACTIVE);
+    p.setTrangThai(EntityStatus.ACTIVE);
 
     // ===== THÊM: Set trạng thái trước khi save =====
     LocalDateTime now = LocalDateTime.now();
@@ -122,8 +118,6 @@ public class ADPhieuGiamGiaServiceImpl implements ADPhieuGiamGiaService {
     }
 
     PhieuGiamGia saved = repository.save(p);
-
-    // ===== BƯỚC 1: Lưu tất cả DB trước =====
     List<KhachHang> khCanGuiMail = new ArrayList<>();
 
     if (request.getDanhSachKhachHangId() != null && !request.getDanhSachKhachHangId().isEmpty()) {
@@ -143,20 +137,18 @@ public class ADPhieuGiamGiaServiceImpl implements ADPhieuGiamGiaService {
                           }));
     }
 
-    // ===== BƯỚC 2: Gửi mail SAU KHI lưu DB thành công =====
     boolean chuaBatDau =
         saved.getThoiGianBatDau() != null && saved.getThoiGianBatDau().isAfter(now);
     khCanGuiMail.forEach(
         kh -> {
           if (chuaBatDau) {
-            accountEmailService.sendPhieuGiamGiaSapBatDauEmail(kh, saved); // 🔵 Sắp có voucher
+            accountEmailService.sendPhieuGiamGiaSapBatDauEmail(kh, saved); //  Sắp có voucher
           } else {
-            accountEmailService.sendPhieuGiamGiaBatDauEmail(kh, saved); // 🟢 Dùng ngay đi
+            accountEmailService.sendPhieuGiamGiaBatDauEmail(kh, saved); // Dùng ngay đi
           }
         });
   } // thu
 
-  // ================= UPDATE =================
   @Override
   public void update(String id, ADAddAndUpdatePhieuGiamGiaRequest request) {
     PhieuGiamGia p =
@@ -180,10 +172,6 @@ public class ADPhieuGiamGiaServiceImpl implements ADPhieuGiamGiaService {
             .toList();
 
     List<String> khMoiList = request.getDanhSachKhachHangId();
-
-    // ===== BƯỚC 1: Xử lý toàn bộ DB trước, gom danh sách gửi mail =====
-
-    // KH mới thêm → lưu DB
     List<KhachHang> khCanGuiMoi = new ArrayList<>();
     khMoiList.stream()
         .filter(khId -> !khCuList.contains(khId))
@@ -200,7 +188,6 @@ public class ADPhieuGiamGiaServiceImpl implements ADPhieuGiamGiaService {
                           khCanGuiMoi.add(kh);
                         }));
 
-    // KH bị bỏ chọn → xóa DB
     List<KhachHang> khCanGuiHuy = new ArrayList<>();
     khCuList.stream()
         .filter(khId -> !khMoiList.contains(khId))
@@ -214,7 +201,6 @@ public class ADPhieuGiamGiaServiceImpl implements ADPhieuGiamGiaService {
                           khCanGuiHuy.add(kh);
                         }));
 
-    // KH giữ nguyên và phiếu có thay đổi
     List<KhachHang> khCanGuiCapNhat = new ArrayList<>();
     if (phieuCoThayDoi) {
       khMoiList.stream()
@@ -222,13 +208,11 @@ public class ADPhieuGiamGiaServiceImpl implements ADPhieuGiamGiaService {
           .forEach(khId -> khachHangRepository.findById(khId).ifPresent(khCanGuiCapNhat::add));
     }
 
-    // ===== BƯỚC 2: Gửi mail SAU KHI tất cả DB đã xong =====
     khCanGuiMoi.forEach(kh -> accountEmailService.sendPhieuGiamGiaEmail(kh, saved));
     khCanGuiHuy.forEach(kh -> accountEmailService.sendHuyPhieuGiamGiaEmail(kh, saved));
     khCanGuiCapNhat.forEach(kh -> accountEmailService.sendCapNhatPhieuGiamGiaEmail(kh, saved));
   }
 
-  // ================= DELETE =================
   @Override
   public void delete(String id) {
     repository.deleteById(id);
@@ -241,10 +225,8 @@ public class ADPhieuGiamGiaServiceImpl implements ADPhieuGiamGiaService {
             .findById(id)
             .orElseThrow(() -> new RuntimeException("Không tìm thấy phiếu giảm giá"));
 
-    p.setEntityStatus(status);
+    p.setTrangThai(status);
     PhieuGiamGia saved = repository.save(p);
-
-    // Chỉ gửi mail với phiếu CÁ NHÂN
     if (saved.getDoiTuongApDung() != EntityDoiTuongApDung.CA_NHAN) return;
 
     List<PhieuGiamGiaKhachHang> danhSachKH =
@@ -257,20 +239,17 @@ public class ADPhieuGiamGiaServiceImpl implements ADPhieuGiamGiaService {
       if (kh == null) continue;
 
       if (status == EntityStatus.ACTIVE) {
-        // ✅ Gạt BẬT: cả CHUA_KICH_HOAT lẫn DANG_AP_DUNG đều gửi "Dùng ngay đi"
         switch (saved.getTrangThaiPhieuGiamGia()) {
           case CHUA_KICH_HOAT, DANG_AP_DUNG ->
               accountEmailService.sendPhieuGiamGiaBatDauEmail(kh, saved);
           default -> {} // HET_HAN / HET_LUOT: không gửi (frontend đã chặn toggle)
         }
       } else {
-        // ✅ Gạt TẮT → báo "phiếu kết thúc"
         accountEmailService.sendHuyPhieuGiamGiaEmail(kh, saved);
       }
     }
   }
 
-  // ================= MAP RESPONSE =================
   private ADPhieuGiamGiaResponse mapToResponse(PhieuGiamGia p) {
     ADPhieuGiamGiaResponse res = new ADPhieuGiamGiaResponse();
 
@@ -294,12 +273,11 @@ public class ADPhieuGiamGiaServiceImpl implements ADPhieuGiamGiaService {
     res.setThoiGianKetThuc(p.getThoiGianKetThuc());
 
     res.setMoTa(p.getMoTa());
-    res.setEntityStatus(p.getEntityStatus() != null ? p.getEntityStatus().name() : null);
+    res.setEntityStatus(p.getTrangThai() != null ? p.getTrangThai().name() : null);
 
     return res;
   }
 
-  // ================= MAP REQUEST TO ENTITY =================
   private void mapRequestToEntity(ADAddAndUpdatePhieuGiamGiaRequest request, PhieuGiamGia p) {
     p.setMaPhieuGiamGia(request.getMaPhieuGiamGia());
     p.setTenPhieuGiamGia(request.getTenPhieuGiamGia());
@@ -314,7 +292,6 @@ public class ADPhieuGiamGiaServiceImpl implements ADPhieuGiamGiaService {
     p.setMoTa(request.getMoTa());
   }
 
-  // ================= TÍNH TRẠNG THÁI NGHIỆP VỤ =================
   private EntityTrangThaiPhieuGiamGia tinhTrangThai(PhieuGiamGia p) {
     LocalDateTime now = LocalDateTime.now();
     LocalDateTime batDau = p.getThoiGianBatDau();
@@ -337,7 +314,6 @@ public class ADPhieuGiamGiaServiceImpl implements ADPhieuGiamGiaService {
     return EntityTrangThaiPhieuGiamGia.DANG_AP_DUNG;
   }
 
-  // ================= KIỂM TRA PHIẾU CÓ THAY ĐỔI KHÔNG =================
   private boolean isPhieuThayDoi(PhieuGiamGia cu, ADAddAndUpdatePhieuGiamGiaRequest moi) {
     log.info(
         "giaTriGiam     CU={} MOI={} eq={}",
@@ -366,7 +342,6 @@ public class ADPhieuGiamGiaServiceImpl implements ADPhieuGiamGiaService {
     if (!Objects.equals(cu.getGiamToiDa(), moi.getGiamToiDa())) return true;
     if (!Objects.equals(cu.getGiaTriGiamToiThieu(), moi.getGiaTriGiamToiThieu())) return true;
     if (!Objects.equals(cu.getTenPhieuGiamGia(), moi.getTenPhieuGiamGia())) return true;
-    // Truncate về giây trước khi so sánh để tránh lệch nano giây do DB
     LocalDateTime batDauCu =
         cu.getThoiGianBatDau() != null
             ? cu.getThoiGianBatDau().truncatedTo(java.time.temporal.ChronoUnit.SECONDS)
@@ -397,14 +372,12 @@ public class ADPhieuGiamGiaServiceImpl implements ADPhieuGiamGiaService {
         .toList();
   }
 
-  // ================= SEARCH KH CHO PHIẾU (MỚI) =================
   @Override
   public Page<ADKhachHangPhieuResponse> searchKhachHangForPhieu(String keyword, int page, int size) {
     Pageable pageable = PageRequest.of(page, size);
     return khachHangRepository.searchKhachHangForPhieu(keyword, pageable);
   }
 
-  //
   @Override
   public void updateTrangThai(String id, EntityTrangThaiPhieuGiamGia trangThaiMoi) {
     PhieuGiamGia p =
@@ -414,11 +387,7 @@ public class ADPhieuGiamGiaServiceImpl implements ADPhieuGiamGiaService {
 
     p.setTrangThaiPhieuGiamGia(trangThaiMoi);
     PhieuGiamGia saved = repository.save(p);
-
-    // Trigger 5: gửi mail khi đổi trạng thái thủ công
-    List<PhieuGiamGiaKhachHang> danhSachKH =
-        phieuKhachHangRepository.findByPhieuGiamGiaId(saved.getId());
-
+    List<PhieuGiamGiaKhachHang> danhSachKH = phieuKhachHangRepository.findByPhieuGiamGiaId(saved.getId());
     for (PhieuGiamGiaKhachHang pggkh : danhSachKH) {
       if (pggkh.getKhachHang() == null) continue;
       switch (trangThaiMoi) {

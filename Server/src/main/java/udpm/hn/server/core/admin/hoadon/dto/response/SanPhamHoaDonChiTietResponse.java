@@ -15,7 +15,7 @@ public interface SanPhamHoaDonChiTietResponse {
 
     Integer getSoLuong();
 
-    BigDecimal getGiaBan();
+    BigDecimal getDonGia();
 
     BigDecimal getThanhTien();
 }

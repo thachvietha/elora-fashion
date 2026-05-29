@@ -12,4 +12,5 @@ import java.util.Optional;
 @Repository
 public interface HinhThucThanhToanRepository extends JpaRepository<HinhThucThanhToan,String> {
     Optional<List<HinhThucThanhToan>>findAllByHoaDon(HoaDon hoaDon);
+
 }

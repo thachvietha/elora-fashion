@@ -70,25 +70,26 @@ const { bool: visible, setTrue: openModal, setFalse: closeModal } = useBoolean(f
 
 const modalType = ref<'add' | 'edit'>('add')
 const modalData = ref<{ id: string } | null>(null)
+
 const gioiTinhToOptions = [
   { label: 'Nam', value: 'NAM' },
   { label: 'Nữ', value: 'NU' },
 ]
-const initialModel = {
-  hoVaTenSdtEmail: '',
-
-  gioiTinh: null,
-  ngaySinh: null,
-
-  status: null,
-}
-const importing = ref(false)
-const model = reactive({ ...initialModel })
-const formRef = ref<FormInst | null>(null)
 const statusOptions = [
   { label: 'Hoạt động', value: 0 },
   { label: 'Ngưng hoạt động', value: 1 },
 ]
+
+const initialModel = {
+  hoVaTenSdtEmail: '',
+  gioiTinh: null,   
+  ngaySinh: null,
+  status: null,   
+}
+
+const importing = ref(false)
+const model = reactive({ ...initialModel })
+const formRef = ref<FormInst | null>(null)
 
 const listData = ref<NhanVienResponse[]>([])
 const totalItems = ref(0)
@@ -109,12 +110,8 @@ async function fetchNhanVien(page = 1) {
     }
 
     if (model.hoVaTenSdtEmail) params.hoVaTenSdtEmail = model.hoVaTenSdtEmail
-    if (model.status !== null) {
-      params.status = model.status
-    }
-    if (model.gioiTinh !== null) {
-      params.gioiTinh = model.gioiTinh
-    }
+    if (model.status !== null) params.status = model.status
+    if (model.gioiTinh !== null) params.gioiTinh = model.gioiTinh
     if (model.ngaySinh) params.ngaySinh = dayjs(model.ngaySinh).format('YYYY-MM-DD')
 
     const res = await getAllNhanVien(params)
@@ -134,14 +131,7 @@ async function fetchNhanVien(page = 1) {
   }
 }
 
-// --- Watch tự động lọc ---
-watch(
-  model,
-  () => {
-    fetchNhanVien(1)
-  },
-  { deep: true }
-)
+watch(model, () => { fetchNhanVien(1) }, { deep: true })
 
 function handleEditTable(row: NhanVienResponse) {
   router.push(`/tai-khoan/nhan-vien/update/${row.id}`)
@@ -157,15 +147,10 @@ async function handleChangeStatusNhanVien(id: string) {
     window.$message.success(res?.message || 'Thay đổi trạng thái nhân viên thành công!')
     fetchNhanVien(currentPage.value)
   } catch (error: any) {
-    const errorMessage = error.message || 'Đã xảy ra lỗi khi thay đổi trạng thái nhân viên!'
-
-    // Hiển thị thông báo lỗi chi tiết hơn
-
-    window.$message.error(errorMessage)
-
+    const msg = error.message || 'Đã xảy ra lỗi khi thay đổi trạng thái nhân viên!'
+    window.$message.error(msg)
     console.error('Lỗi khi thay đổi trạng thái nhân viên:', error)
   } finally {
-    // Ẩn loading
     window.$loadingBar.finish()
   }
 }
@@ -179,8 +164,6 @@ function changePage(page: number) {
   fetchNhanVien(page)
 }
 
-// Helper function to format capacity range
-
 const columns: DataTableColumns<NhanVienResponse> = [
   {
     title: 'STT',
@@ -189,8 +172,6 @@ const columns: DataTableColumns<NhanVienResponse> = [
     width: 50,
     render: (row) => row.orderNumber,
   },
-
-  // ===== ẢNH =====
   {
     title: 'Ảnh',
     align: 'center',
@@ -198,19 +179,13 @@ const columns: DataTableColumns<NhanVienResponse> = [
     width: 100,
     render: (row) =>
       row.anhNhanVien
-        ? h(NAvatar, {
-            size: 80,
-            round: true,
-            src: row.anhNhanVien,
-          })
+        ? h(NAvatar, { size: 80, round: true, src: row.anhNhanVien })
         : h(NAvatar, { size: 80, round: true }, { default: () => row.hoVaTen?.charAt(0) || '?' }),
   },
-
   {
     title: 'Họ và tên',
     align: 'center',
     key: 'hoVaTen',
-
     render: (row) => row.hoVaTen || '-',
   },
   {
@@ -227,8 +202,6 @@ const columns: DataTableColumns<NhanVienResponse> = [
     width: 110,
     render: (row) => (row.gioiTinh === 'NAM' ? 'Nam' : row.gioiTinh === 'NU' ? 'Nữ' : 'Khác'),
   },
-
-  // ===== NGÀY SINH =====
   {
     title: 'Ngày sinh',
     align: 'center',
@@ -236,106 +209,44 @@ const columns: DataTableColumns<NhanVienResponse> = [
     width: 120,
     render: (row) => (row.ngaySinh ? dayjs(row.ngaySinh).format('DD-MM-YYYY') : '-'),
   },
-
-  // ===== LIÊN HỆ (icon giống khách hàng) =====
   {
     title: 'Liên hệ',
     key: 'contact',
     align: 'center',
-
-    cellProps: () => ({
-      style: {
-        paddingLeft: '8px 0px',
-      },
-    }),
-
+    cellProps: () => ({ style: { paddingLeft: '8px 0px' } }),
     render: (row) => {
       const items: any[] = []
-
       const createRow = (icon: any, text: string, color: string) =>
-        h(
-          'div',
-          {
-            style: {
-              display: 'flex',
-              alignItems: 'center',
-              gap: '8px',
-            },
-          },
-          [
-            h(icon, {
-              size: 18,
-              theme: 'filled',
-              fill: color,
-            }),
-            h('span', text),
-          ]
-        )
-
-      if (row.soDienThoai) {
-        items.push(createRow(PhoneCall, row.soDienThoai, '#d03050'))
-      }
-
-      if (row.email) {
-        items.push(createRow(EmailBlock, row.email, '#2080f0'))
-      }
-
+        h('div', { style: { display: 'flex', alignItems: 'center', gap: '8px' } }, [
+          h(icon, { size: 18, theme: 'filled', fill: color }),
+          h('span', text),
+        ])
+      if (row.soDienThoai) items.push(createRow(PhoneCall, row.soDienThoai, '#d03050'))
+      if (row.email) items.push(createRow(EmailBlock, row.email, '#2080f0'))
       return items.length
-        ? h(
-            'div',
-            {
-              style: {
-                display: 'flex',
-                flexDirection: 'column',
-                gap: '6px',
-              },
-            },
-            items
-          )
+        ? h('div', { style: { display: 'flex', flexDirection: 'column', gap: '6px' } }, items)
         : '-'
     },
   },
-
-  // ===== ĐỊA CHỈ =====
-
   {
     title: 'Địa chỉ',
     align: 'center',
     key: 'diaChi',
     render: (row: any) => {
       if (!row.diaChi) return ''
-
       let address = ''
-
       try {
         const diaChi = JSON.parse(row.diaChi)
         address = `${diaChi.detail}, ${diaChi.ward.name}, ${diaChi.province.name}`
       } catch {
         address = row.diaChi
       }
-
-      return h(
-        'div',
-        {
-          style: {
-            display: 'flex',
-            alignItems: 'center',
-            gap: '6px',
-            justifyContent: 'center',
-          },
-        },
-        [
-          h(LocalTwo, {
-            theme: 'outline',
-            size: 18,
-            fill: '#1677ff',
-          }),
-          h('span', address),
-        ]
-      )
+      return h('div', { style: { display: 'flex', alignItems: 'center', gap: '6px', justifyContent: 'center' } }, [
+        h(LocalTwo, { theme: 'outline', size: 18, fill: '#1677ff' }),
+        h('span', address),
+      ])
     },
   },
-  // ===== TRẠNG THÁI =====
   {
     title: 'Trạng thái',
     align: 'center',
@@ -346,152 +257,75 @@ const columns: DataTableColumns<NhanVienResponse> = [
         0: { label: 'Hoạt động', type: 'success' },
         1: { label: 'Ngưng hoạt động', type: 'error' },
       }
-
-      const status = statusMap[row.trangThai] || {
-        label: '-',
-        type: 'error',
-      }
-
+      const status = statusMap[row.trangThai] || { label: '-', type: 'error' }
       return h(NTag, { type: status.type }, { default: () => status.label })
     },
   },
-
-  // ===== THAO TÁC (giống khách hàng) =====
   {
     title: 'Thao tác',
     align: 'center',
     width: 120,
     key: 'actions',
     render: (row) =>
-      h(
-        'div',
-        {
-          style: `
-            display:flex;
-            align-items:center;
-            justify-content:center;
-            gap:20px;
-          `,
-        },
-        [
-          // ===== EDIT =====
-          h(
-            NTooltip,
-            {
-              trigger: 'hover',
-              themeOverrides: {
-                color: '#1BB664',
-                textColor: '#fff',
-              },
-            },
-            {
-              default: () => 'Sửa nhân viên',
-              trigger: () =>
-                h(
-                  NButton,
-                  {
-                    size: 'medium',
-                    style: `
-                      background:#BFDDCF;
-                      padding:8px 14px;
-                      border:none;
-                    `,
-                    onClick: (e: MouseEvent) => {
-                      e.stopPropagation()
-                      handleEditTable(row)
-                    },
-                  },
-                  () =>
-                    h(EditTwo, {
-                      theme: 'outline',
-                      size: 22,
-                      fill: '#1BB664',
-                    })
-                ),
-            }
-          ),
+      h('div', { style: 'display:flex;align-items:center;justify-content:center;gap:20px;' }, [
+        h(NTooltip, { trigger: 'hover', themeOverrides: { color: '#A98248', textColor: '#fff' } }, {
+          default: () => 'Sửa nhân viên',
+          trigger: () =>
+            h(NButton, {
+              size: 'medium',
+              style: 'background:#f5ecd9;padding:8px 14px;border:none;',
+              onClick: (e: MouseEvent) => { e.stopPropagation(); handleEditTable(row) },
+            }, () => h(EditTwo, { theme: 'outline', size: 22, fill: '#A98248' })),
+        }),
 
-          // ===== SWITCH STATUS =====
-          h(
-            NTooltip,
-            {
-              trigger: 'hover',
-              themeOverrides: {
-                color: '#f59e0b',
-                textColor: '#fff',
+        h(NTooltip, { trigger: 'hover', themeOverrides: { color: '#A98248', textColor: '#fff' } }, {
+          default: () => 'Thay đổi trạng thái nhân viên',
+          trigger: () =>
+            h(NPopconfirm, {
+              positiveText: 'Xác nhận',
+              negativeText: 'Hủy',
+              positiveButtonProps: {
+                style: 'background-color:#A98248;color:#fff;border:none;'
               },
-            },
-            {
-              default: () => 'Thay đổi trạng thái nhân viên',
-
+              negativeButtonProps: {
+                style: 'border:1.5px solid #A98248;color:#A98248;background:#fff;'
+              },
+              onPositiveClick: async () => { await handleChangeStatusNhanVien(row.id) },
+            }, {
+              default: () => 'Bạn có chắc muốn đổi trạng thái?',
               trigger: () =>
-                h(
-                  NPopconfirm,
-                  {
-                    positiveText: 'Xác nhận',
-                    negativeText: 'Hủy',
-                    onPositiveClick: async () => {
-                      await handleChangeStatusNhanVien(row.id)
-                    },
-                  },
-                  {
-                    default: () => 'Bạn có chắc muốn đổi trạng thái?',
-                    trigger: () =>
-                      h(NSwitch, {
-                        size: 'medium',
-                        value: row.trangThai === 0,
-                        style: { transform: 'scale(1.1)' },
-                      }),
-                  }
-                ),
-            }
-          ),
-        ]
-      ),
+                h(NSwitch, { size: 'medium', value: row.trangThai === 0, style: { transform: 'scale(1.1)' } }),
+            }),
+        }),
+      ]),
   },
 ]
-
-const getDaysInMonth = (month: number, year: number) => {
-  return new Date(year, month, 0).getDate()
-}
 
 const handleExport = async () => {
   exporting.value = true
   try {
     const params: any = {}
-
     if (model.hoVaTenSdtEmail) params.hoVaTenSdtEmail = model.hoVaTenSdtEmail
-    if (model.status !== null) {
-      params.status = model.status
-    }
-    if (model.gioiTinh !== null) {
-      params.gioiTinh = model.gioiTinh
-    }
+    if (model.status !== null) params.status = model.status
+    if (model.gioiTinh !== null) params.gioiTinh = model.gioiTinh
     if (model.ngaySinh) params.ngaySinh = dayjs(model.ngaySinh).format('YYYY-MM-DD')
 
     const res = await exportNhanVien(params)
-
-    const blob = new Blob([res.data], {
-      type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
-    })
-
+    const blob = new Blob([res.data], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' })
     const url = window.URL.createObjectURL(blob)
     const link = document.createElement('a')
     link.href = url
     link.download = 'Danh_sach_nhan_vien.xlsx'
     link.click()
     window.URL.revokeObjectURL(url)
-
     window.$message.success('Tải file excel nhân viên thành công')
   } catch (error: any) {
-    const messageError =
-      error?.response?.data?.message || error?.message || 'Tải file excel nhân viên thất bại'
-
-    window.$message.error(messageError)
+    window.$message.error(error?.response?.data?.message || error?.message || 'Tải file excel nhân viên thất bại')
   } finally {
     exporting.value = false
   }
 }
+
 const handleDownloadTemplate = async () => {
   downloadingTemplate.value = true
   try {
@@ -504,21 +338,17 @@ const handleDownloadTemplate = async () => {
   }
 }
 
-const handleImportClick = () => {
-  fileInput.value?.click()
-}
+const handleImportClick = () => { fileInput.value?.click() }
 
 const handleImportFile = async (event: Event) => {
   const target = event.target as HTMLInputElement
   const file = target.files?.[0]
   if (!file) return
-
   importing.value = true
-
   try {
     await importNhanVien(file)
     window.$message.success('Import nhân viên thành công')
-    fetchNhanVien(1) // reload lại bảng
+    fetchNhanVien(1)
   } catch (error: any) {
     window.$message.error(error?.message || 'Import thất bại')
   } finally {
@@ -526,9 +356,8 @@ const handleImportFile = async (event: Event) => {
     target.value = ''
   }
 }
-onMounted(() => {
-  fetchNhanVien()
-})
+
+onMounted(() => { fetchNhanVien() })
 </script>
 
 <template>
@@ -541,6 +370,7 @@ onMounted(() => {
       @change="handleImportFile"
     />
     <NSpace vertical size="large">
+
       <n-card title="Bộ lọc tìm kiếm" class="mb-4">
         <n-form
           ref="formRef"
@@ -550,23 +380,29 @@ onMounted(() => {
           :show-feedback="false"
         >
           <n-grid :cols="24" :x-gap="12" :y-gap="12">
-            <n-form-item-gi :span="7" label="Họ và tên, sdt email " path="ten">
+            <n-form-item-gi :span="7" label="Họ và tên, sđt, email" path="ten">
               <NInput
                 v-model:value="model.hoVaTenSdtEmail"
-                placeholder="Nhập họ và tên, sdt, email "
+                placeholder="Nhập họ và tên, sdt, email"
                 clearable
               />
             </n-form-item-gi>
 
-            <n-form-item-gi :span="2" label="Giới tính">
+            <n-form-item-gi :span="4" label="Giới tính">
               <n-radio-group v-model:value="model.gioiTinh">
-                <n-radio v-for="item in gioiTinhToOptions" :key="item.value" :value="item.value">
-                  {{ item.label }}
-                </n-radio>
+                <n-space>
+                  <n-radio
+                    v-for="item in gioiTinhToOptions"
+                    :key="String(item.value)"
+                    :value="item.value"
+                  >
+                    {{ item.label }}
+                  </n-radio>
+                </n-space>
               </n-radio-group>
             </n-form-item-gi>
 
-            <n-form-item-gi :span="8" label="Ngày sinh">
+            <n-form-item-gi :span="6" label="Ngày sinh">
               <n-date-picker
                 v-model:value="model.ngaySinh"
                 type="date"
@@ -582,18 +418,26 @@ onMounted(() => {
             <n-form-item-gi :span="5" label="Trạng thái" path="status">
               <n-radio-group v-model:value="model.status">
                 <n-space>
-                  <n-radio v-for="item in statusOptions" :key="item.value" :value="item.value">
+                  <n-radio
+                    v-for="item in statusOptions"
+                    :key="String(item.value)"
+                    :value="item.value"
+                  >
                     {{ item.label }}
                   </n-radio>
                 </n-space>
               </n-radio-group>
             </n-form-item-gi>
-            <n-gi :span="2" style="display: flex; justify-content: flex-end; align-items: flex-end">
+
+            <n-gi :span="2" style="display:flex;justify-content:flex-end;align-items:flex-end;">
               <n-tooltip trigger="hover">
                 <template #trigger>
-                  <n-button @click="handleResetSearch" style="width: 100%">
+                  <n-button
+                    style="width:100%;background-color:#A98248;border:1px solid #A98248;padding:0 14px;border-radius:4px;"
+                    @click="handleResetSearch"
+                  >
                     <template #icon>
-                      <icon-park-outline-refresh style="color: #1bb664" />
+                      <icon-park-outline-refresh style="color:#fff" />
                     </template>
                   </n-button>
                 </template>
@@ -604,21 +448,16 @@ onMounted(() => {
         </n-form>
       </n-card>
 
-      <!-- Bảng danh sách -->
       <n-card title="Danh sách nhân viên" class="mb-4">
         <template #header-extra>
           <NSpace>
-            <!-- NÚT IMPORT EXCEL -->
-            <NTooltip
-              trigger="hover"
-              :delay="200"
-              :theme-overrides="{
-                color: '#1E2A44',
-                textColor: '#fff',
-              }"
-            >
+            <NTooltip trigger="hover" :delay="200" :theme-overrides="{ color:'#A98248', textColor:'#fff' }">
               <template #trigger>
-                <NButton ghost color="#1E2A44" :loading="importing" @click="handleImportClick">
+                <NButton
+                  :loading="importing"
+                  style="background-color:#A98248;border:none;color:#fff;"
+                  @click="handleImportClick"
+                >
                   <template #icon>
                     <Upload theme="multi-color" size="20" />
                   </template>
@@ -627,19 +466,11 @@ onMounted(() => {
               <span>Import Excel nhân viên</span>
             </NTooltip>
 
-            <NTooltip
-              trigger="hover"
-              :delay="200"
-              :theme-overrides="{
-                color: '#1E2A44',
-                textColor: '#fff',
-              }"
-            >
+            <NTooltip trigger="hover" :delay="200" :theme-overrides="{ color:'#A98248', textColor:'#fff' }">
               <template #trigger>
                 <NButton
-                  ghost
-                  color="#1E2A44"
                   :loading="downloadingTemplate"
+                  style="background-color:#A98248;border:none;color:#fff;"
                   @click="handleDownloadTemplate"
                 >
                   <template #icon>
@@ -649,17 +480,15 @@ onMounted(() => {
               </template>
               <span>Tải template import nhân viên</span>
             </NTooltip>
-            <!-- NÚT XUẤT EXCEL -->
-            <NTooltip
-              trigger="hover"
-              :delay="200"
-              :theme-overrides="{
-                color: '#1E2A44',
-                textColor: '#fff',
-              }"
-            >
+
+            <!-- Nút Xuất Excel - Đã chuyển sang màu nâu -->
+            <NTooltip trigger="hover" :delay="200" :theme-overrides="{ color:'#A98248', textColor:'#fff' }">
               <template #trigger>
-                <NButton ghost color="#1E2A44" :loading="exporting" @click="handleExport">
+                <NButton
+                  :loading="exporting"
+                  style="background-color:#A98248;border:none;color:#fff;"
+                  @click="handleExport"
+                >
                   <template #icon>
                     <Excel theme="multi-color" size="20" />
                   </template>
@@ -668,17 +497,12 @@ onMounted(() => {
               <span>Xuất Excel</span>
             </NTooltip>
 
-            <!-- NÚT THÊM -->
-            <NTooltip
-              trigger="hover"
-              :delay="200"
-              :theme-overrides="{
-                color: '#1BB664',
-                textColor: '#fff',
-              }"
-            >
+            <NTooltip trigger="hover" :delay="200" :theme-overrides="{ color:'#A98248', textColor:'#fff' }">
               <template #trigger>
-                <NButton type="primary" @click="handleAddTable">
+                <NButton
+                  style="background-color:#A98248;border:none;color:#fff;font-weight:600;"
+                  @click="handleAddTable"
+                >
                   <template #icon>
                     <icon-park-outline-plus />
                   </template>
@@ -713,7 +537,7 @@ onMounted(() => {
               }
             "
           >
-            <template #prefix> Tổng {{ totalItems }} nhân viên </template>
+            <template #prefix>Tổng {{ totalItems }} nhân viên</template>
           </n-pagination>
         </NSpace>
       </n-card>
@@ -722,59 +546,8 @@ onMounted(() => {
 </template>
 
 <style scoped>
-/* Tăng font size cho toàn bộ trang khách hàng */
 :deep(.n-card-header__main) {
-  font-size: 18px;
+  font-size: 16px;
   font-weight: 600;
-}
-
-:deep(.n-form-item-label) {
-  font-size: 17px;
-}
-
-:deep(.n-input__input-el),
-:deep(.n-input__textarea-el),
-:deep(.n-base-selection-label),
-:deep(.n-base-selection-input),
-:deep(.n-input-number-input),
-:deep(.n-button__content) {
-  font-size: 17px;
-}
-
-:deep(.n-data-table-th),
-:deep(.n-data-table-td) {
-  font-size: 17px;
-}
-
-:deep(.n-data-table-th__title) {
-  font-size: 17px;
-  font-weight: 600;
-}
-
-:deep(.n-tag) {
-  font-size: 17px;
-}
-
-:deep(.n-pagination) {
-  font-size: 17px;
-}
-
-:deep(.n-base-select-option__content) {
-  font-size: 17px;
-}
-
-:deep(.n-alert) {
-  font-size: 17px;
-}
-
-/* Icon và text trong expand row - đã được set inline */
-
-/* Popconfirm text */
-:deep(.n-popconfirm__body) {
-  font-size: 17px;
-}
-
-:deep(.n-popconfirm__action) .n-button__content {
-  font-size: 17px;
 }
 </style>
