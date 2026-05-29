@@ -99,9 +99,9 @@ export interface HoaDonDetailResponse {
     | 'DA_GIAO_HANG' 
     | 'DA_HOAN_THANH' 
     | 'DA_HUY' 
-    | 'YEU_CAU_HUY' 
-    | 'DA_HOAN_TIEN' 
+
     | string; 
+    daHoanPhi:   "CHUA_HOAN_PHI"|"DA_HOAN_PHI"
   ngayTao: number;
   nguoiTao: string;
   thoiGianHanhDong:string[];
@@ -192,6 +192,7 @@ export interface LichSuThacTacToanHoaDonResponse {
   id:string;
   nguoiTao: string;
   hanhDong: string;
+  ghiChu: string;
 thoiGianHanhDong: string | Date;
 }
 
@@ -269,4 +270,95 @@ export async function inHoaDonAPI(id: string) {
     throw new Error(error.response?.data?.message || 'Không thể in hóa đơn')
   }
 }
+export interface ChuyentrangThaiHoaDonRequest {
+  ghiChu: string;
+ 
+}
+export async function chuyenTTChoXacNhanSangDaXacNhan(id: string, data?: ChuyentrangThaiHoaDonRequest) {
+  try {
+    const res = (await request({
+      url: `${API_ADMIN_HOA_DON}/${id}/da-xac-nhan`,
+      method: 'PATCH',
+      data,
+    })) as AxiosResponse<DefaultResponse<any>>
+    return res.data.data
+  } catch (error: any) {
+    throw new Error(error.response?.data?.message || 'Không thể chuyển trạng thái sang đã xác nhận')
+  }
+}
 
+export async function chuyenTTDaXacNhanSangChoGiaoHang(id: string, data?: ChuyentrangThaiHoaDonRequest) {
+  try {
+    const res = (await request({
+      url: `${API_ADMIN_HOA_DON}/${id}/cho-giao-hang`,
+      method: 'PATCH',
+       data,
+    })) as AxiosResponse<DefaultResponse<any>>
+    return res.data.data
+  } catch (error: any) {
+    throw new Error(error.response?.data?.message || 'Không thể chuyển trạng thái sang chờ giao hàng')
+  }
+}
+
+export async function chuyenTTChoGiaoHangSangDangGiaoHang(id: string, data?: ChuyentrangThaiHoaDonRequest) {
+  try {
+    const res = (await request({
+      url: `${API_ADMIN_HOA_DON}/${id}/dang-giao-hang`,
+      method: 'PATCH',
+       data,
+    })) as AxiosResponse<DefaultResponse<any>>
+    return res.data.data
+  } catch (error: any) {
+    throw new Error(error.response?.data?.message || 'Không thể chuyển trạng thái sang đang giao hàng')
+  }
+}
+
+export async function chuyenTTDangGiaoHangSangDaGiaoHang(id: string, data?: ChuyentrangThaiHoaDonRequest) {
+  try {
+    const res = (await request({
+      url: `${API_ADMIN_HOA_DON}/${id}/da-giao-hang`,
+      method: 'PATCH',
+       data,
+    })) as AxiosResponse<DefaultResponse<any>>
+    return res.data.data
+  } catch (error: any) {
+    throw new Error(error.response?.data?.message || 'Không thể chuyển trạng thái sang đã giao hàng')
+  }
+}
+
+export async function chuyenTTDaGiaoHangSangDaHoanThanh(id: string, data?: ChuyentrangThaiHoaDonRequest) {
+  try {
+    const res = (await request({
+      url: `${API_ADMIN_HOA_DON}/${id}/da-hoan-thanh`,
+      method: 'PATCH',
+       data,
+    })) as AxiosResponse<DefaultResponse<any>>
+    return res.data.data
+  } catch (error: any) {
+    throw new Error(error.response?.data?.message || 'Không thể chuyển trạng thái sang đã hoàn thành')
+  }
+}
+
+export async function chuyenTTChoXacNhanSangHuy(id: string, data?: ChuyentrangThaiHoaDonRequest) {
+  try {
+    const res = (await request({
+      url: `${API_ADMIN_HOA_DON}/${id}/da-huy`,
+      method: 'PATCH',
+       data,
+    })) as AxiosResponse<DefaultResponse<any>>
+    return res.data.data
+  } catch (error: any) {
+    throw new Error(error.response?.data?.message || 'Không thể hủy hóa đơn')
+  }
+}
+export async function hoanTienHoaDon(id: string) {
+  try {
+    const res = (await request({
+      url: `${API_ADMIN_HOA_DON}/${id}/hoan-tien`,
+      method: 'PATCH',
+    })) as AxiosResponse<DefaultResponse<any>>
+    return res.data.data
+  } catch (error: any) {
+    throw new Error(error.response?.data?.message || 'Không thể hoàn tiền hóa đơn')
+  }
+}

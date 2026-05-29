@@ -9,10 +9,13 @@ import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.ModelAttribute;
+import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
+import udpm.hn.server.core.admin.hoadon.dto.request.ChuyenTrangThaiHoaDonRequest;
 import udpm.hn.server.core.admin.hoadon.dto.request.SanPhamHoaDonChiTietRequest;
 import udpm.hn.server.core.admin.hoadon.dto.request.SearchHoaDonRequest;
 import udpm.hn.server.core.admin.hoadon.dto.request.SearchHoaDonXuatExcelRequest;
@@ -60,7 +63,7 @@ public class HoaDonController {
         return Helper.createResponseEntity(hoaDonService.getLichSuThanhToanHoaDonDetail(id));
     }
     @GetMapping("/{id}/lich-su-hoa-don")
-    public ResponseEntity<?> getLichSuHoaDonById(@PathVariable String id, SearchLichSuHoaDonRequest request) {
+    public ResponseEntity<?> getLichSuDonById(@PathVariable String id, SearchLichSuHoaDonRequest request) {
         return Helper.createResponseEntity(hoaDonService.getLichSuThaoTacHoaDon(id,request));
     }
 
@@ -86,8 +89,37 @@ public class HoaDonController {
         byte[] pdfBytes = Base64.getDecoder().decode((String) response.getData());
         return ResponseEntity.ok()
                 .header(HttpHeaders.CONTENT_DISPOSITION,
-                        "inline; filename=\"hoadon.pdf\"")
+                        "attachment; filename=\"hoa-don-" + id + ".pdf\"")
                 .contentType(MediaType.APPLICATION_PDF)
                 .body(pdfBytes);
+    }
+
+    @PatchMapping("/{id}/da-xac-nhan")
+    public ResponseEntity<?> chuyenTTChoXacNhanSangDaXacNhan(@PathVariable String id, @RequestBody ChuyenTrangThaiHoaDonRequest request) {
+        return Helper.createResponseEntity(hoaDonService.chuyenTTTuChoXacNhanSangDaXacNhan(id,request));
+    }
+    @PatchMapping("/{id}/cho-giao-hang")
+    public ResponseEntity<?> chuyenTTDaXacNhanSangChoGiaoHang(@PathVariable String id, @RequestBody ChuyenTrangThaiHoaDonRequest request) {
+        return Helper.createResponseEntity(hoaDonService.chuyenTTTuDaXacNhanSangChoGiaoHang(id,request));
+    }
+    @PatchMapping("/{id}/dang-giao-hang")
+    public ResponseEntity<?> chuyenTTChoGiaoHangSangDaGiaoHang(@PathVariable String id, @RequestBody ChuyenTrangThaiHoaDonRequest request) {
+        return Helper.createResponseEntity(hoaDonService.chuyenTTTuChoGiaoHangSangDangGiaoHang(id,request));
+    }
+    @PatchMapping("/{id}/da-giao-hang")
+    public ResponseEntity<?> chuyenTTDangGiaoHangSangDaGiaoHang(@PathVariable String id, @RequestBody ChuyenTrangThaiHoaDonRequest request) {
+        return Helper.createResponseEntity(hoaDonService.chuyenTTTuDangGiaoHangSangDaGiaoHang(id,request));
+    }
+    @PatchMapping("/{id}/da-hoan-thanh")
+    public ResponseEntity<?> chuyenTTDaGiaoHangSangDaHoanThanh(@PathVariable String id, @RequestBody ChuyenTrangThaiHoaDonRequest request) {
+        return Helper.createResponseEntity(hoaDonService.chuyenTTTuDaGiaoHangSangDaHoanThanh(id,request));
+    }
+    @PatchMapping("/{id}/da-huy")
+    public ResponseEntity<?> chuyenTTChoXacNhanSangHuy(@PathVariable String id, @RequestBody ChuyenTrangThaiHoaDonRequest request) {
+        return Helper.createResponseEntity(hoaDonService.chuyenTTChoXacNhanSangHuy(id,request));
+    }
+    @PatchMapping("/{id}/hoan-tien")
+    public ResponseEntity<?>hoanTien(@PathVariable String id) {
+        return Helper.createResponseEntity(hoaDonService.hoanTien(id));
     }
 }

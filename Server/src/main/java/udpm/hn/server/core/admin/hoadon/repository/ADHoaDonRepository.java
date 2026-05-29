@@ -33,7 +33,7 @@ public interface ADHoaDonRepository extends HoaDonRepository {
             FROM hoa_don hd
 
             JOIN nhan_vien nv ON nv.id = hd.nhan_vien_id
-            WHERE hd.trang_thai_hoa_don != 'TAO_MOI' and  (:#{#request.maHoaDon} IS NULL OR hd.ma_hoa_don LIKE CONCAT('%', :#{#request.maHoaDon}, '%'))
+            WHERE hd.trang_thai=0 and hd.trang_thai_hoa_don != 'TAO_MOI' and  (:#{#request.maHoaDon} IS NULL OR hd.ma_hoa_don LIKE CONCAT('%', :#{#request.maHoaDon}, '%'))
                 AND (:#{#request.ngayBatDau} IS NULL OR hd.ngay_tao >= :#{#request.ngayBatDau})
                 AND (:#{#request.ngayKetThuc} IS NULL OR hd.ngay_tao <= :#{#request.ngayKetThuc})
                 AND (:#{#request.loaiHoaDon} IS NULL OR hd.loai_hoa_don = :#{#request.loaiHoaDon})
@@ -44,7 +44,7 @@ public interface ADHoaDonRepository extends HoaDonRepository {
                count(*)
                     FROM hoa_don hd
                    JOIN nhan_vien nv ON nv.id = hd.nhan_vien_id
-                    WHERE hd.trang_thai_hoa_don != 'TAO_MOI' and  (:#{#request.maHoaDon} IS NULL OR hd.ma_hoa_don LIKE CONCAT('%', :#{#request.maHoaDon}, '%'))
+                    WHERE  hd.trang_thai=0 and hd.trang_thai_hoa_don != 'TAO_MOI' and  (:#{#request.maHoaDon} IS NULL OR hd.ma_hoa_don LIKE CONCAT('%', :#{#request.maHoaDon}, '%'))
 
 
                 AND (:#{#request.ngayBatDau} IS NULL OR hd.ngay_tao >= :#{#request.ngayBatDau})
@@ -71,7 +71,7 @@ public interface ADHoaDonRepository extends HoaDonRepository {
                             hd.ngay_tao
                         FROM hoa_don hd
                         JOIN nhan_vien nv ON nv.id = hd.nhan_vien_id
-                        WHERE  hd.trang_thai_hoa_don != 'TAO_MOI' and (:#{#request.maHoaDon} IS NULL OR hd.ma_hoa_don LIKE CONCAT('%', :#{#request.maHoaDon}, '%'))
+                        WHERE hd.trang_thai=0 and hd.trang_thai_hoa_don != 'TAO_MOI' and (:#{#request.maHoaDon} IS NULL OR hd.ma_hoa_don LIKE CONCAT('%', :#{#request.maHoaDon}, '%'))
                             AND (:#{#request.ngayBatDau} IS NULL OR hd.ngay_tao >= :#{#request.ngayBatDau})
                             AND (:#{#request.ngayKetThuc} IS NULL OR hd.ngay_tao <= :#{#request.ngayKetThuc})
                             AND (:#{#request.loaiHoaDon} IS NULL OR hd.loai_hoa_don = :#{#request.loaiHoaDon})
@@ -110,7 +110,7 @@ public interface ADHoaDonRepository extends HoaDonRepository {
                       :#{#request.kichCoId} IS NULL
                       OR kc.id = :#{#request.kichCoId}
                   )
-                  order by hdct.ngay_tao
+                  order by hdct.ngay_tao desc
 
 """,countQuery = """
   SELECT
@@ -135,7 +135,7 @@ public interface ADHoaDonRepository extends HoaDonRepository {
                       :#{#request.kichCoId} IS NULL
                       OR kc.id = :#{#request.kichCoId}
                   )
-                  order by hdct.ngay_tao
+                  order by hdct.ngay_tao desc
 """,nativeQuery = true)
     Page<SanPhamHoaDonChiTietResponse>getSanPhamCtHoaDon(Pageable pageable,SanPhamHoaDonChiTietRequest request,@Param("id") String id);
 
@@ -145,10 +145,11 @@ public interface ADHoaDonRepository extends HoaDonRepository {
                      lshd.id,
                       lshd.nguoi_tao,
                   lshd.hanh_dong,
+                  lshd.ghi_chu,
                   lshd.thoi_gian_hanh_dong
                         FROM lich_su_hoa_don lshd
                         join hoa_don hd on hd.id =lshd.hoa_don_id
-            			where hd.id=:id
+            			where hd.id=:id 
                          AND (
                                   :#{#request.maOrTen} IS NULL
                                   OR lshd.nguoi_tao  LIKE CONCAT('%', :#{#request.maOrTen}, '%')
@@ -158,14 +159,14 @@ public interface ADHoaDonRepository extends HoaDonRepository {
                                   OR lshd.hanh_dong  LIKE CONCAT('%', :#{#request.hanhDong}, '%')
                               )
                                 
-                              order by lshd.ngay_tao
+                              order by lshd.ngay_tao desc
 
             """,countQuery = """
   SELECT
        count(*)
             FROM lich_su_hoa_don lshd
             join hoa_don hd on hd.id =lshd.hoa_don_id
-			where hd.id=:id
+			where hd.id=:id 
              AND (
                       :#{#request.maOrTen} IS NULL
                       OR lshd.nguoi_tao  LIKE CONCAT('%', :#{#request.maOrTen}, '%')
@@ -175,7 +176,7 @@ public interface ADHoaDonRepository extends HoaDonRepository {
                       OR lshd.hanh_dong  LIKE CONCAT('%', :#{#request.hanhDong}, '%')
                   )
                     
-                  order by lshd.ngay_tao
+                  order by lshd.ngay_tao desc
 """,nativeQuery = true)
     Page<LichSuThaoTacHoaDonResponse>getLichSuThaoTacHoaDon(Pageable pageable, SearchLichSuHoaDonRequest request, @Param("id") String id);
 

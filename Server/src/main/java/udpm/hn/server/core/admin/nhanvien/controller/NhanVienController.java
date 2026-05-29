@@ -49,31 +49,7 @@ public class NhanVienController {
     return Helper.createResponseEntity(adNhanVienService.detailNhanVien(id));
   }
 
-  //    @PostMapping(
-  //            value = "/add-nhan-vien",
-  //            consumes = MediaType.MULTIPART_FORM_DATA_VALUE
-  //    )
-  //    public ResponseEntity<?> addNhanVien(
-  //            @ModelAttribute AddAndUpdateNhanVienRequest request
-  //    ) {
-  //        return Helper.createResponseEntity(
-  //                adNhanVienService.addNhanVien(request)
-  //        );
-  //    }
-  //
-  //    @PutMapping(
-  //            value = "/update-nhan-vien/{id}",
-  //            consumes = MediaType.MULTIPART_FORM_DATA_VALUE
-  //    )
-  //    public ResponseEntity<?> updateNhanVien(
-  //            @PathVariable String id,
-  //            @ModelAttribute AddAndUpdateNhanVienRequest request
-  //    ) {
-  //        return Helper.createResponseEntity(
-  //                adNhanVienService.updateNhanVien(request, id)
-  //        );
-  //    }
-  //
+
 
   @PostMapping("/add-nhan-vien")
   public ResponseEntity<?> addNhanVien(@RequestBody AddAndUpdateNhanVienRequest request) {

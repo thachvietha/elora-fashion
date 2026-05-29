@@ -27,6 +27,7 @@ import java.math.BigDecimal;
 @DynamicUpdate
 @Table(name = "chi_tiet_dot_giam_gia")
 @FieldDefaults(level = AccessLevel.PRIVATE)
+//@EntityListeners(CreateMaCaLamListener.class)
 public class ChiTietDotGiamGia extends PrimaryEntity implements Serializable {
 
     @Column(name = "so_luong_ap_dung")
@@ -41,9 +42,11 @@ public class ChiTietDotGiamGia extends PrimaryEntity implements Serializable {
     @Column(name = "ghi_chu")
     String ghiChu;
 
+
     @JoinColumn(name = "dot_giam_gia_id")
     @ManyToOne
     DotGiamGia dotGiamGia;
+
 
     @JoinColumn(name = "san_pham_chi_tiet_id")
     @ManyToOne
