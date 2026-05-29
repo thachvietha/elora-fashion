@@ -225,13 +225,19 @@ public class Helper {
   }
 
   public static String randomMaALLEntity(String ma) {
-    long timestamp = System.currentTimeMillis();
+    StringBuilder sb = new StringBuilder();
 
-    StringBuilder sb = new StringBuilder(ma);
-    sb.append(timestamp);
+    // 1. Thêm tiền tố nhập vào (Ví dụ: HD) -> HD-
+    sb.append(ma.toUpperCase()).append("-");
 
-    // thêm 2 ký tự random tránh trùng khi tạo cùng millisecond
-    for (int i = 0; i < 2; i++) {
+    // 2. Random 3 chữ cái ngẫu nhiên cho phần ở giữa -> HD-BYT-
+    for (int i = 0; i < 3; i++) {
+      sb.append(CHARACTERS.charAt(random.nextInt(CHARACTERS.length())));
+    }
+    sb.append("-");
+
+    // 3. Random 6 ký tự (chữ + số) cho phần đuôi -> HD-BYT-47HU9K
+    for (int i = 0; i < 6; i++) {
       sb.append(CHARACTERS.charAt(random.nextInt(CHARACTERS.length())));
     }
 
