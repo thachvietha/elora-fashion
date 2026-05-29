@@ -199,6 +199,7 @@ async function handleExport() {
       key: 'stt',
       width: 60,
       align: 'center',
+      titleAlign: 'center',
       render: (row: any) => row.orderNumber,
     },
     {
@@ -206,36 +207,43 @@ async function handleExport() {
       key: 'maHoaDon',
       width: 130,
       align: 'center',
-      render: (row: any) => <span class="font-medium text-gray-700">{row.maHoaDon}</span>,
+      titleAlign: 'center',
+      render: (row: any) => row.maHoaDon,
     },
     {
       title: 'Tên nhân viên',
       key: 'hoVaTen',
       width: 180,
-      render: (row: any) => <span>{row.hoVaTen || 'Hệ thống'}</span>,
+      align: 'center',
+      titleAlign: 'center',
+      render: (row: any) =>row.hoVaTen || 'Hệ thống',
     },
     {
       title: 'Tên khách hàng',
       key: 'hoVaTenKhachHang',
       width: 180,
-      render: (row: any) => <span class="font-medium text-gray-700">{row.hoVaTenKhachHang || 'Khách lẻ'}</span>,
+      align: 'center',
+      titleAlign: 'center',
+      render: (row: any) => row.hoVaTenKhachHang ,
     },
     {
       title: 'SĐT khách hàng',
       key: 'soDienThoaiKhachHang',
       width: 140,
       align: 'center',
-      render: (row: any) => <span class="text-gray-500">{row.soDienThoaiKhachHang || '-'}</span>,
+      titleAlign: 'center',
+      render: (row: any) => row.soDienThoaiKhachHang || '-',
     },
     {
       title: 'Tổng tiền',
       key: 'tongTienSauGiam',
       width: 140,
-      align: 'right',
+      align: 'center',
+      titleAlign: 'center',
       render: (row: any) => (
-        <span class="font-medium text-gray-700">
-          {new Intl.NumberFormat('vi-VN').format(row.tongTienSauGiam || 0)}đ
-        </span>
+ 
+          new Intl.NumberFormat('vi-VN').format(row.tongTienSauGiam || 0) + 'đ'
+
       ),
     },
     {
@@ -243,6 +251,7 @@ async function handleExport() {
       key: 'loaiHoaDon',
       width: 130,
       align: 'center',
+      titleAlign: 'center',
       render: (row: any) => {
         let styleObj = {}
         let text = ''
@@ -266,12 +275,13 @@ async function handleExport() {
     {
       title: 'Ngày tạo',
       key: 'ngayTao',
-      width: 150,
+      width: 180,
       align: 'center',
+      titleAlign: 'center',
       render: (row: any) => (
-        <span class="text-gray-500">
-          {row.ngayTao ? dayjs(row.ngayTao).format('DD-MM-YYYY HH:mm') : ''}
-        </span>
+   
+          row.ngayTao ? dayjs(row.ngayTao).format('HH:mm:ss DD/MM/YYYY') : ''
+    
       ),
     },
     {
@@ -279,6 +289,7 @@ async function handleExport() {
       key: 'trangThaiHoaDon',
       width: 150,
       align: 'center',
+      titleAlign: 'center',
       render: (row: any) => {
         let styles = {}
         let text = ''
@@ -329,6 +340,7 @@ async function handleExport() {
       key: 'actions',
       width: 150,
       align: 'center',
+      titleAlign: 'center',
       render: (row: any) => (
         <NSpace justify="center" align="center" size="small">
           <NTooltip trigger="hover">
