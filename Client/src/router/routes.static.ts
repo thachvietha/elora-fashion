@@ -1,18 +1,7 @@
 import { RoleType } from '@/constants/types'
 
 export const staticRoutes: AppRoute.RowRoute[] = [
-  {
-    name: 'trangChu',
-    path: '/trang-chu',
-    title: 'Trang chủ',
-    requiresAuth: true,
-    icon: 'icon-park-outline:dashboard',
-    componentPath: '/admin/tongquan/TongQuan.vue',
-    id: 2,
-    pid: null,
-    menuType: 'page',
-    roles: [RoleType.ADMIN],
-  },
+
     {
     name: 'thongKe',
     path: '/thong-ke',
