@@ -24,6 +24,7 @@ import java.util.List;
 @FieldDefaults(level = AccessLevel.PRIVATE)
 public class HoaDonDetailResponse {
     String maHoaDon;
+    String maPhieuGiamGia;
     String hoVaTenKhachHang;
     String soDienThoaiKhachHang;
     String diaChiKhachHang;
