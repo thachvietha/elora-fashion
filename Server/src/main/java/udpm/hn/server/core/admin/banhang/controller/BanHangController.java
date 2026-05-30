@@ -13,6 +13,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 import udpm.hn.server.core.admin.banhang.dto.request.SearchKhachHangBanHangRequest;
 import udpm.hn.server.core.admin.banhang.dto.request.ThemKhachHangBanHangRequest;
+import udpm.hn.server.core.admin.banhang.dto.request.ThemSanPhamGioHangRequest;
 import udpm.hn.server.core.admin.banhang.service.BanHangService;
 import udpm.hn.server.core.admin.banhang.service.KhachHangService;
 import udpm.hn.server.infrastructure.constant.MappingConstants;
@@ -45,5 +46,9 @@ public class BanHangController {
     @PatchMapping("/{id}")
     public ResponseEntity<?> xoaHoaDonCho(@PathVariable String id) {
         return Helper.createResponseEntity(banHangService.xoaHoaDonCho(id));
+    }
+    @GetMapping("/san-pham")
+    public ResponseEntity<?> getAllSanPhamChonGioHang(ThemSanPhamGioHangRequest request) {
+        return Helper.createResponseEntity(banHangService.chonSanPhamAddGioHang(request));
     }
 }

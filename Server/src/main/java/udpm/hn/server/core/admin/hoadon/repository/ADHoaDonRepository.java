@@ -6,8 +6,10 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import udpm.hn.server.core.admin.hoadon.dto.request.SanPhamHoaDonChiTietRequest;
 import udpm.hn.server.core.admin.hoadon.dto.request.SearchHoaDonRequest;
+import udpm.hn.server.core.admin.hoadon.dto.request.SearchHoaDonSoLuongRequest;
 import udpm.hn.server.core.admin.hoadon.dto.request.SearchHoaDonXuatExcelRequest;
 import udpm.hn.server.core.admin.hoadon.dto.request.SearchLichSuHoaDonRequest;
+import udpm.hn.server.core.admin.hoadon.dto.response.HienThiSoLuongDonResponse;
 import udpm.hn.server.core.admin.hoadon.dto.response.HoaDonResponse;
 import udpm.hn.server.core.admin.hoadon.dto.response.LichSuThaoTacHoaDonResponse;
 import udpm.hn.server.core.admin.hoadon.dto.response.SanPhamHoaDonChiTietResponse;
@@ -20,7 +22,7 @@ public interface ADHoaDonRepository extends HoaDonRepository {
 
     @Query(value = """
                     SELECT
-                ROW_NUMBER() OVER (ORDER BY hd.ngay_tao DESC) AS orderNumber,
+                ROW_NUMBER() OVER (ORDER BY hd.ngay_tao ASC) AS orderNumber,
                 hd.id,
                 hd.ma_hoa_don,
                 hd.ho_va_ten_khach_hang,
@@ -38,7 +40,7 @@ public interface ADHoaDonRepository extends HoaDonRepository {
                 AND (:#{#request.ngayKetThuc} IS NULL OR hd.ngay_tao <= :#{#request.ngayKetThuc})
                 AND (:#{#request.loaiHoaDon} IS NULL OR hd.loai_hoa_don = :#{#request.loaiHoaDon})
                 AND (:#{#request.trangThaiHoaDon} IS NULL OR hd.trang_thai_hoa_don = :#{#request.trangThaiHoaDon})
-            ORDER BY hd.ngay_tao DESC
+            ORDER BY hd.ngay_tao ASC
             """, countQuery = """
                     SELECT
                count(*)
@@ -53,7 +55,7 @@ public interface ADHoaDonRepository extends HoaDonRepository {
                 AND (:#{#request.loaiHoaDon} IS NULL OR hd.loai_hoa_don = :#{#request.loaiHoaDon})
 
                 AND (:#{#request.trangThaiHoaDon} IS NULL OR hd.trang_thai_hoa_don = :#{#request.trangThaiHoaDon})
-                    ORDER BY hd.ngay_tao DESC
+                    ORDER BY hd.ngay_tao ASC
             """, nativeQuery = true)
     Page<HoaDonResponse> getAllHoaDon(Pageable pageable, SearchHoaDonRequest request);
 
@@ -204,5 +206,63 @@ ORDER BY hdct.ngay_tao DESC
 """,nativeQuery = true)
     Page<LichSuThaoTacHoaDonResponse>getLichSuThaoTacHoaDon(Pageable pageable, SearchLichSuHoaDonRequest request, @Param("id") String id);
 
+    @Query(value = """
+    SELECT
+        (SELECT COUNT(*) FROM hoa_don hd
+         WHERE hd.trang_thai_hoa_don = 'CHO_XAC_NHAN' AND hd.trang_thai = 0
+           AND (:#{#request.maHoaDon} IS NULL OR hd.ma_hoa_don LIKE CONCAT('%', :#{#request.maHoaDon}, '%'))
+           AND (:#{#request.ngayBatDau}  IS NULL OR hd.ngay_tao >= :#{#request.ngayBatDau})
+           AND (:#{#request.ngayKetThuc} IS NULL OR hd.ngay_tao <= :#{#request.ngayKetThuc})
+           AND (:#{#request.loaiHoaDon}  IS NULL OR hd.loai_hoa_don = :#{#request.loaiHoaDon})
+        ) AS soLuongChoXacNhan,
 
+        (SELECT COUNT(*) FROM hoa_don hd
+         WHERE hd.trang_thai_hoa_don = 'DA_XAC_NHAN' AND hd.trang_thai = 0
+           AND (:#{#request.maHoaDon} IS NULL OR hd.ma_hoa_don LIKE CONCAT('%', :#{#request.maHoaDon}, '%'))
+           AND (:#{#request.ngayBatDau}  IS NULL OR hd.ngay_tao >= :#{#request.ngayBatDau})
+           AND (:#{#request.ngayKetThuc} IS NULL OR hd.ngay_tao <= :#{#request.ngayKetThuc})
+           AND (:#{#request.loaiHoaDon}  IS NULL OR hd.loai_hoa_don = :#{#request.loaiHoaDon})
+        ) AS soLuongDaXacNhan,
+
+        (SELECT COUNT(*) FROM hoa_don hd
+         WHERE hd.trang_thai_hoa_don = 'CHO_GIAO_HANG' AND hd.trang_thai = 0
+           AND (:#{#request.maHoaDon} IS NULL OR hd.ma_hoa_don LIKE CONCAT('%', :#{#request.maHoaDon}, '%'))
+           AND (:#{#request.ngayBatDau}  IS NULL OR hd.ngay_tao >= :#{#request.ngayBatDau})
+           AND (:#{#request.ngayKetThuc} IS NULL OR hd.ngay_tao <= :#{#request.ngayKetThuc})
+           AND (:#{#request.loaiHoaDon}  IS NULL OR hd.loai_hoa_don = :#{#request.loaiHoaDon})
+        ) AS soLuongChoGiaoHang,
+
+        (SELECT COUNT(*) FROM hoa_don hd
+         WHERE hd.trang_thai_hoa_don = 'DANG_GIAO_HANG' AND hd.trang_thai = 0
+           AND (:#{#request.maHoaDon} IS NULL OR hd.ma_hoa_don LIKE CONCAT('%', :#{#request.maHoaDon}, '%'))
+           AND (:#{#request.ngayBatDau}  IS NULL OR hd.ngay_tao >= :#{#request.ngayBatDau})
+           AND (:#{#request.ngayKetThuc} IS NULL OR hd.ngay_tao <= :#{#request.ngayKetThuc})
+           AND (:#{#request.loaiHoaDon}  IS NULL OR hd.loai_hoa_don = :#{#request.loaiHoaDon})
+        ) AS soLuongDangGiaoHang,
+
+        (SELECT COUNT(*) FROM hoa_don hd
+         WHERE hd.trang_thai_hoa_don = 'DA_GIAO_HANG' AND hd.trang_thai = 0
+           AND (:#{#request.maHoaDon} IS NULL OR hd.ma_hoa_don LIKE CONCAT('%', :#{#request.maHoaDon}, '%'))
+           AND (:#{#request.ngayBatDau}  IS NULL OR hd.ngay_tao >= :#{#request.ngayBatDau})
+           AND (:#{#request.ngayKetThuc} IS NULL OR hd.ngay_tao <= :#{#request.ngayKetThuc})
+           AND (:#{#request.loaiHoaDon}  IS NULL OR hd.loai_hoa_don = :#{#request.loaiHoaDon})
+        ) AS soLuongDaGiaoHang,
+
+        (SELECT COUNT(*) FROM hoa_don hd
+         WHERE hd.trang_thai_hoa_don = 'DA_HOAN_THANH' AND hd.trang_thai = 0
+           AND (:#{#request.maHoaDon} IS NULL OR hd.ma_hoa_don LIKE CONCAT('%', :#{#request.maHoaDon}, '%'))
+           AND (:#{#request.ngayBatDau}  IS NULL OR hd.ngay_tao >= :#{#request.ngayBatDau})
+           AND (:#{#request.ngayKetThuc} IS NULL OR hd.ngay_tao <= :#{#request.ngayKetThuc})
+           AND (:#{#request.loaiHoaDon}  IS NULL OR hd.loai_hoa_don = :#{#request.loaiHoaDon})
+        ) AS soLuongDaHoanThanh,
+
+        (SELECT COUNT(*) FROM hoa_don hd
+         WHERE hd.trang_thai_hoa_don = 'DA_HUY' AND hd.trang_thai = 0
+           AND (:#{#request.maHoaDon} IS NULL OR hd.ma_hoa_don LIKE CONCAT('%', :#{#request.maHoaDon}, '%'))
+           AND (:#{#request.ngayBatDau}  IS NULL OR hd.ngay_tao >= :#{#request.ngayBatDau})
+           AND (:#{#request.ngayKetThuc} IS NULL OR hd.ngay_tao <= :#{#request.ngayKetThuc})
+           AND (:#{#request.loaiHoaDon}  IS NULL OR hd.loai_hoa_don = :#{#request.loaiHoaDon})
+        ) AS soLuongDaHuy
+""", nativeQuery = true)
+    HienThiSoLuongDonResponse getHienThiSoLuong(SearchHoaDonSoLuongRequest request);
 }

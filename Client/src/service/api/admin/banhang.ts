@@ -164,3 +164,52 @@ export async function addKhachHangBanHang(data: AddKhachHangBanHangRequest) {
     throw new Error(error.response?.data?.message || 'Không thể thêm khách hàng')
   }
 }
+
+
+
+export interface ThemSanPhamGioHangRequest extends PaginationParams {
+  tenOrMa?: string;
+  mauSacId?: string;
+  kichCoId?: string;
+  donGiaForm?: number;
+  donGiaTo?: number;
+
+}
+
+export interface SanPhamChonGioHangResponse {
+  orderNumber: number; 
+  maSanPhamChiTiet: string;
+  tenSanPham: string;
+  duongDanAnh: string;
+  tenMauSac: string;
+  tenKichCo: string;
+  soLuong: number;
+  giaBan: number;
+  maxGiaBan: number;
+}
+export async function getSanPhamChonGioHang(params: ThemSanPhamGioHangRequest) {
+  try {
+    const res = (await request({
+      url: `${API_ADMIN_BAN_HANG}/san-pham`,
+      method: 'GET',
+      params,
+    })) as AxiosResponse<
+      DefaultResponse<{
+        data: SanPhamChonGioHangResponse[]
+        totalPages: number
+        currentPage: number
+        totalElements: number
+      }>
+    >
+
+    return {
+      items: res.data.data.data || [],
+      totalItems: res.data.data.totalElements || 0,
+      totalPages: res.data.data.totalPages || 0,
+      currentPage: params.page || 1,
+    
+    }
+  } catch (error: any) {
+    throw new Error(error.response?.data?.message || 'Không thể tải danh sách sản phẩm ')
+  }
+}
