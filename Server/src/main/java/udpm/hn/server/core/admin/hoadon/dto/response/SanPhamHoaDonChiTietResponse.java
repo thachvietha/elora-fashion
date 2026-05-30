@@ -18,4 +18,5 @@ public interface SanPhamHoaDonChiTietResponse {
     BigDecimal getDonGia();
 
     BigDecimal getThanhTien();
+    BigDecimal getMaxDonGia();
 }

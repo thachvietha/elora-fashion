@@ -18,6 +18,7 @@ import org.springframework.web.bind.annotation.RestController;
 import udpm.hn.server.core.admin.hoadon.dto.request.ChuyenTrangThaiHoaDonRequest;
 import udpm.hn.server.core.admin.hoadon.dto.request.SanPhamHoaDonChiTietRequest;
 import udpm.hn.server.core.admin.hoadon.dto.request.SearchHoaDonRequest;
+import udpm.hn.server.core.admin.hoadon.dto.request.SearchHoaDonSoLuongRequest;
 import udpm.hn.server.core.admin.hoadon.dto.request.SearchHoaDonXuatExcelRequest;
 import udpm.hn.server.core.admin.hoadon.dto.request.SearchLichSuHoaDonRequest;
 import udpm.hn.server.core.admin.hoadon.service.HoaDonService;
@@ -39,6 +40,10 @@ public class HoaDonController {
     @GetMapping()
     public ResponseEntity<?> getHoaDonAll(SearchHoaDonRequest request) {
         return Helper.createResponseEntity(hoaDonService.getAllHoaDon(request));
+    }
+    @GetMapping("/so-luong-trang-thai")
+    public ResponseEntity<?> getSoLuongTrangThai(SearchHoaDonSoLuongRequest request) {
+        return Helper.createResponseEntity(hoaDonService.hienThiSoLuongDon(request));
     }
     @GetMapping("/{id}")
     public ResponseEntity<?> getHoaDonById(@PathVariable String id) {

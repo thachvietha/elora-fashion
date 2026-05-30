@@ -3,6 +3,7 @@ package udpm.hn.server.core.admin.hoadon.service;
 import udpm.hn.server.core.admin.hoadon.dto.request.ChuyenTrangThaiHoaDonRequest;
 import udpm.hn.server.core.admin.hoadon.dto.request.SanPhamHoaDonChiTietRequest;
 import udpm.hn.server.core.admin.hoadon.dto.request.SearchHoaDonRequest;
+import udpm.hn.server.core.admin.hoadon.dto.request.SearchHoaDonSoLuongRequest;
 import udpm.hn.server.core.admin.hoadon.dto.request.SearchHoaDonXuatExcelRequest;
 import udpm.hn.server.core.admin.hoadon.dto.request.SearchLichSuHoaDonRequest;
 import udpm.hn.server.core.admin.khachhang.dto.request.ADSearchKhachHangExportExcelRequest;
@@ -30,5 +31,7 @@ public interface HoaDonService {
     ResponseObject<?> chuyenTTTuDaGiaoHangSangDaHoanThanh(String id, ChuyenTrangThaiHoaDonRequest request);
     ResponseObject<?> chuyenTTChoXacNhanSangHuy(String id, ChuyenTrangThaiHoaDonRequest request);
     ResponseObject<?> hoanTien(String id);
+    ResponseObject<?>hienThiSoLuongDon(SearchHoaDonSoLuongRequest request);
+
 
 }

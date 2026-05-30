@@ -22,7 +22,7 @@ public class NhanVienDTOResponse {
   String hoVaTen;
   String soDienThoai;
   String email;
-  String cccd;
+
 
   @DateTimeFormat(iso = DateTimeFormat.ISO.DATE)
   LocalDate ngaySinh;

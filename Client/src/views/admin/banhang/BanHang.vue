@@ -5,6 +5,7 @@ import { getAllHoaDonCho, taoHoaDonCho, xoaHoaDonCho } from '@/service/api/admin
 import type { DanhSachHoaDonChoResponse } from '@/service/api/admin/banhang'
 import SelectCustomerModal from './modal/SelectCustomerModal.vue'
 import AddCustomerModal from './modal/AddCustomerModal.vue'
+import SelectProductModal from './modal/SelectProductModal.vue'
 
 const message = useMessage()
 const dialog = useDialog()
@@ -15,6 +16,7 @@ const loading = ref(false)
 const activeHoaDonId = ref<string | null>(null)
 const showAddCustomer = ref(false)
 const showSelectCustomer = ref(false)
+const showSelectProduct = ref(false)
 
 const customerName = ref('Khách vãng lai')
 const customerPhone = ref('Không rõ')
@@ -24,6 +26,12 @@ function handleCustomerCreated(customer: any) {
   customerName.value = customer.tenKhachHang
   customerPhone.value = customer.soDienThoai
   customerId.value = customer.id
+}
+
+function handleProductSelected(product: any) {
+  console.log("Selected product", product);
+  message.success(`Đã chọn sản phẩm: ${product.tenSanPham}`);
+  // Thêm logic xử lý thêm vào giỏ hàng ở đây
 }
 
 function handleCustomerSelected(customer: any) {
@@ -102,9 +110,11 @@ onMounted(() => {
 </script>
 
 <template>
-  <AddCustomerModal v-model:show="showAddCustomer" @created="handleCustomerCreated" />
-  <SelectCustomerModal v-model:show="showSelectCustomer" @selected="handleCustomerSelected" />
-  <div class="p-4 bg-gray-50/50 min-h-screen">
+  <div>
+    <AddCustomerModal v-model:show="showAddCustomer" @created="handleCustomerCreated" />
+    <SelectCustomerModal v-model:show="showSelectCustomer" @selected="handleCustomerSelected" />
+    <SelectProductModal v-model:show="showSelectProduct" @selected="handleProductSelected" />
+    <div class="p-4 bg-gray-50/50 min-h-screen">
     <div class="flex flex-col lg:flex-row gap-4">
       <!-- Cột Trái (70%) -->
       <div class="w-full lg:w-[70%]">
@@ -172,6 +182,7 @@ onMounted(() => {
                 <n-tooltip trigger="hover">
                   <template #trigger>
                     <n-button
+                      @click="showSelectProduct = true"
                       style="background-color: #A88148; border: none; color: white; border-radius: 6px; padding: 0 12px; height: 36px;"
                     >
                       <template #icon>
@@ -324,6 +335,7 @@ onMounted(() => {
         </n-space>
       </div>
     </div>
+  </div>
   </div>
 </template>
 

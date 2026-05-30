@@ -26,7 +26,7 @@ public interface ADNhanVienExtendRepository extends NhanVienRepository {
             nv.email,
             nv.trang_thai,
             vt.ten_vai_tro,
-            nv.cccd,
+       
             nv.dia_chi
         FROM nhan_vien nv
         JOIN vai_tro vt ON nv.vai_tro_id = vt.id
@@ -70,9 +70,6 @@ public interface ADNhanVienExtendRepository extends NhanVienRepository {
   Page<ADNhanVienResponse> getAllNhanVien(
       Pageable pageable, @Param("request") ADSearchNhanVienRequest request);
 
-  boolean existsByCccd(String cccd);
-
-  boolean existsByCccdAndIdNot(String cccd, String id);
 
   boolean existsByEmailIgnoreCase(String email);
 
@@ -103,7 +100,7 @@ WHERE n.maNhanVien LIKE CONCAT(:prefix, '%')
                     nv.email,
                     nv.trang_thai,
                     vt.ten_vai_tro,
-                    nv.cccd,
+             
                     nv.dia_chi
                 FROM nhan_vien nv
                     JOIN vai_tro vt ON nv.vai_tro_id = vt.id

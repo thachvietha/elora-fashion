@@ -21,5 +21,6 @@ public class LichSuThanhToanHoaDonResponse {
     BigDecimal soTien;
     LocalDateTime thoiGianThanhToan;
     String ghiChu;
-    EntityHinhThucThucTe hinhThucThucTe;
+String tenPhuongThuc;
+String anhDaiDien;
 }

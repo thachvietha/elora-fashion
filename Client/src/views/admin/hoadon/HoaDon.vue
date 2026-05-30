@@ -21,7 +21,7 @@ import {
 } from 'naive-ui'
 import { EyeOutline, QrCodeOutline, PrintOutline, CloseOutline } from '@vicons/ionicons5'
 import dayjs from 'dayjs'
-import { getAllHoaDon, exportHoaDon, inHoaDonAPI } from '@/service/api/admin/hoadon'
+import { getAllHoaDon, exportHoaDon, inHoaDonAPI, hienThiSoLuongTrangThai } from '@/service/api/admin/hoadon'
 import QrScannerModal from './components/QrScannerModal.vue'
 
 const dialog = useDialog()
@@ -101,11 +101,53 @@ async function handleExport() {
       const res = await getAllHoaDon(params)
       listData.value = res.items
       totalItems.value = res.totalItems
+      fetchStatusCounts()
     } catch (error: any) {
       console.error(error)
       window.$message?.error(error.message || 'Không thể tải danh sách hóa đơn')
     } finally {
       loading.value = false
+    }
+  }
+
+  const statusCounts = ref({
+    soLuongChoXacNhan: 0,
+    soLuongDaXacNhan: 0,
+    soLuongChoGiaoHang: 0,
+    soLuongDangGiaoHang: 0,
+    soLuongDaGiaoHang: 0,
+    soLuongDaHoanThanh: 0,
+    soLuongDaHuy: 0
+  })
+
+  async function fetchStatusCounts() {
+    try {
+      const params = {
+        maHoaDon: model.maHoaDon.trim() || undefined,
+        ngayBatDau: model.ngayBatDau ? dayjs(model.ngayBatDau).startOf('day').valueOf() : undefined,
+        ngayKetThuc: model.ngayKetThuc ? dayjs(model.ngayKetThuc).endOf('day').valueOf() : undefined,
+        loaiHoaDon: model.loaiDon || undefined,
+      }
+      const res = await hienThiSoLuongTrangThai(params)
+      if (res) {
+        statusCounts.value = res
+      }
+    } catch (error) {
+      console.error('Lỗi lấy số lượng trạng thái:', error)
+    }
+  }
+
+  const getStatusCount = (value: string) => {
+    if (!statusCounts.value) return null
+    switch (value) {
+      case 'CHO_XAC_NHAN': return statusCounts.value.soLuongChoXacNhan || 0
+      case 'DA_XAC_NHAN': return statusCounts.value.soLuongDaXacNhan || 0
+      case 'CHO_GIAO_HANG': return statusCounts.value.soLuongChoGiaoHang || 0
+      case 'DANG_GIAO_HANG': return statusCounts.value.soLuongDangGiaoHang || 0
+      case 'DA_GIAO_HANG': return statusCounts.value.soLuongDaGiaoHang || 0
+      case 'DA_HOAN_THANH': return statusCounts.value.soLuongDaHoanThanh || 0
+      case 'DA_HUY': return statusCounts.value.soLuongDaHuy || 0
+      default: return null
     }
   }
 
@@ -197,52 +239,61 @@ async function handleExport() {
     {
       title: 'STT',
       key: 'stt',
-      width: 60,
+  
       align: 'center',
+      titleAlign: 'center',
       render: (row: any) => row.orderNumber,
     },
     {
       title: 'Mã hóa đơn',
       key: 'maHoaDon',
-      width: 130,
+
       align: 'center',
-      render: (row: any) => <span class="font-medium text-gray-700">{row.maHoaDon}</span>,
+      titleAlign: 'center',
+      render: (row: any) => row.maHoaDon,
     },
     {
       title: 'Tên nhân viên',
       key: 'hoVaTen',
-      width: 180,
-      render: (row: any) => <span>{row.hoVaTen || 'Hệ thống'}</span>,
+
+      align: 'center',
+      titleAlign: 'center',
+      render: (row: any) =>row.hoVaTen || 'Hệ thống',
     },
     {
       title: 'Tên khách hàng',
       key: 'hoVaTenKhachHang',
-      width: 180,
-      render: (row: any) => <span class="font-medium text-gray-700">{row.hoVaTenKhachHang || 'Khách lẻ'}</span>,
+
+      align: 'center',
+      titleAlign: 'center',
+      render: (row: any) => row.hoVaTenKhachHang ,
     },
     {
       title: 'SĐT khách hàng',
       key: 'soDienThoaiKhachHang',
-      width: 140,
+
       align: 'center',
-      render: (row: any) => <span class="text-gray-500">{row.soDienThoaiKhachHang || '-'}</span>,
+      titleAlign: 'center',
+      render: (row: any) => row.soDienThoaiKhachHang || '-',
     },
     {
       title: 'Tổng tiền',
       key: 'tongTienSauGiam',
-      width: 140,
-      align: 'right',
+
+      align: 'center',
+      titleAlign: 'center',
       render: (row: any) => (
-        <span class="font-medium text-gray-700">
-          {new Intl.NumberFormat('vi-VN').format(row.tongTienSauGiam || 0)}đ
-        </span>
+ 
+          new Intl.NumberFormat('vi-VN').format(row.tongTienSauGiam || 0) + 'đ'
+
       ),
     },
     {
       title: 'Loại đơn',
       key: 'loaiHoaDon',
-      width: 130,
+   
       align: 'center',
+      titleAlign: 'center',
       render: (row: any) => {
         let styleObj = {}
         let text = ''
@@ -266,19 +317,21 @@ async function handleExport() {
     {
       title: 'Ngày tạo',
       key: 'ngayTao',
-      width: 150,
+
       align: 'center',
+      titleAlign: 'center',
       render: (row: any) => (
-        <span class="text-gray-500">
-          {row.ngayTao ? dayjs(row.ngayTao).format('DD-MM-YYYY HH:mm') : ''}
-        </span>
+   
+          row.ngayTao ? dayjs(row.ngayTao).format('HH:mm:ss DD/MM/YYYY') : ''
+    
       ),
     },
     {
       title: 'Trạng thái',
       key: 'trangThaiHoaDon',
-      width: 150,
+  
       align: 'center',
+      titleAlign: 'center',
       render: (row: any) => {
         let styles = {}
         let text = ''
@@ -327,8 +380,9 @@ async function handleExport() {
     {
       title: 'Hành động',
       key: 'actions',
-      width: 150,
+
       align: 'center',
+      titleAlign: 'center',
       render: (row: any) => (
         <NSpace justify="center" align="center" size="small">
           <NTooltip trigger="hover">
@@ -479,10 +533,14 @@ async function handleExport() {
           <div class="flex flex-wrap items-center w-full gap-3 mt-2">
             <!-- Tabs -->
             <button v-for="tab in tabs" :key="tab.value"
-              class="px-5 py-1.5 rounded-full text-[13px] font-medium transition-all duration-200 border cursor-pointer"
+              class="px-5 py-1.5 rounded-full text-[13px] font-medium transition-all duration-200 border cursor-pointer relative"
               :class="activeTab === tab.value ? 'bg-[#A88148] text-white border-[#A88148] shadow-md' : 'bg-white text-gray-500 border-gray-200 hover:border-gray-300'"
               @click="activeTab = tab.value">
               {{ tab.label }}
+              <span v-if="getStatusCount(tab.value) !== null && getStatusCount(tab.value)! > 0"
+                class="absolute -top-1.5 -right-1.5 flex items-center justify-center min-w-[18px] h-[18px] px-1 text-[10px] font-bold text-white bg-[#A88148] rounded-full shadow-sm z-10">
+                {{ getStatusCount(tab.value) }}
+              </span>
             </button>
 
             <!-- Export Excel Button moved here -->
