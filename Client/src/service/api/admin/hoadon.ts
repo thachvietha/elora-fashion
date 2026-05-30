@@ -367,3 +367,36 @@ export async function hoanTienHoaDon(id: string) {
     throw new Error(error.response?.data?.message || 'Không thể hoàn tiền hóa đơn')
   }
 }
+
+
+
+export interface ParamsGetHoaDonSoLuong  {
+  maHoaDon?: string
+  ngayBatDau?: number
+  ngayKetThuc?: number
+  loaiHoaDon?: string
+  trangThaiHoaDon?: string
+}
+
+export interface HienThiSoLuongDonResponse {
+    soLuongChoXacNhan: number;
+    soLuongDaXacNhan: number;
+    soLuongChoGiaoHang: number;
+    soLuongDangGiaoHang: number;
+    soLuongDaGiaoHang: number;
+    soLuongDaHoanThanh: number;
+    soLuongDaHuy: number;
+}
+export async function hienThiSoLuongTrangThai(params: ParamsGetHoaDonSoLuong) {
+  try {
+    const res = (await request({
+      url: `${API_ADMIN_HOA_DON}/so-luong-trang-thai`,
+      method: 'GET',
+      params,
+
+    })) as AxiosResponse<DefaultResponse<HienThiSoLuongDonResponse>>
+    return res.data.data
+  } catch (error: any) {
+    throw new Error(error.response?.data?.message || 'Không thể lấy số lượng trạng thái')
+  }
+}
