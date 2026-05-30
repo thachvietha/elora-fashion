@@ -8,7 +8,7 @@ import lombok.NoArgsConstructor;
 import lombok.Setter;
 import lombok.experimental.FieldDefaults;
 import udpm.hn.server.core.common.base.PageableRequest;
-import udpm.hn.server.infrastructure.constant.EntityStatus;
+import udpm.hn.server.infrastructure.constant.EntityTrangThaiDotGiamGia;
 
 import java.time.LocalDateTime;
 
@@ -27,5 +27,5 @@ public class ADSearchDotGiamGiaRequest extends PageableRequest {
     @JsonFormat(pattern = "yyyy-MM-dd HH:mm:ss")
     LocalDateTime ngayKetThuc;
 
-    EntityStatus trangThai;
+    EntityTrangThaiDotGiamGia trangThai;
 }

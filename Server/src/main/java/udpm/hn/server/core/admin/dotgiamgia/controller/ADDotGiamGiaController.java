@@ -3,13 +3,7 @@ package udpm.hn.server.core.admin.dotgiamgia.controller;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
-import org.springframework.web.bind.annotation.CrossOrigin;
-import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.ModelAttribute;
-import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.RequestBody;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.bind.annotation.*;
 import udpm.hn.server.core.admin.dotgiamgia.dto.request.ADAddChiTietDotGiamGiaRequest;
 import udpm.hn.server.core.admin.dotgiamgia.dto.request.ADCreateDotGiamGiaRequest;
 import udpm.hn.server.core.admin.dotgiamgia.dto.request.ADIdChiTietDotGiamGiaRequest;
@@ -54,7 +48,7 @@ public class ADDotGiamGiaController {
         return Helper.createResponseEntity(service.xoaMemDotGiamGia(request.getId()));
     }
 
-    @org.springframework.web.bind.annotation.PutMapping("/change-status/{id}")
+    @PutMapping("/change-status/{id}")
     public ResponseEntity<?> thayDoiTrangThai(@org.springframework.web.bind.annotation.PathVariable String id, @org.springframework.web.bind.annotation.RequestParam udpm.hn.server.infrastructure.constant.EntityStatus status) {
         return Helper.createResponseEntity(service.thayDoiTrangThai(id, status));
     }

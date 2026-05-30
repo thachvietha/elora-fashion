@@ -21,14 +21,14 @@ public interface ADDotGiamGiaRepository extends JpaRepository<DotGiamGia, String
                OR LOWER(dgg.tenDotGiamGia) LIKE LOWER(CONCAT('%', :keyword, '%')))
           AND (CAST(:ngayBatDau AS timestamp) IS NULL OR dgg.ngayBatDau >= :ngayBatDau)
           AND (CAST(:ngayKetThuc AS timestamp) IS NULL OR dgg.ngayKetThuc <= :ngayKetThuc)
-          AND (:trangThai IS NULL OR dgg.trangThai = :trangThai)
+          AND (:trangThai IS NULL OR dgg.trangThaiDotGiamGia = :trangThai)
     """)
     Page<DotGiamGia> search(
             Pageable pageable,
             @Param("keyword") String keyword,
             @Param("ngayBatDau") LocalDateTime ngayBatDau,
             @Param("ngayKetThuc") LocalDateTime ngayKetThuc,
-            @Param("trangThai") EntityStatus trangThai
+            @Param("trangThai") udpm.hn.server.infrastructure.constant.EntityTrangThaiDotGiamGia trangThai
     );
 
     @Query("SELECT dgg FROM DotGiamGia dgg WHERE dgg.id = :id")

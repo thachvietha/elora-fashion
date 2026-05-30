@@ -75,7 +75,6 @@ const pagination = reactive({
 
 // Form State
 const isEdit = ref(false)
-const formRef = ref<any>(null)
 const formModel = ref({
   id: '',
   maDotGiamGia: '',
@@ -107,15 +106,6 @@ function formatDateForApi(time: number | null) {
   if (!time)
     return null
   return dayjs(time).format('YYYY-MM-DD HH:mm:ss')
-}
-
-function generateRandomCode() {
-  const chars = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789'
-  let result = 'DGG'
-  for (let i = 0; i < 6; i++) {
-    result += chars.charAt(Math.floor(Math.random() * chars.length))
-  }
-  return result
 }
 
 // ================== FETCH DATA ==================
@@ -546,14 +536,14 @@ const columns: DataTableColumns<DotGiamGia> = [
     align: 'center',
     width: 320,
     render: row => (
-      <div style="text-align:left;font-size:13px;padding-left:10px">
+      <div style="text-align:left;padding-left:10px">
         <div>
-          Bắt đầu:
+          <span style="display:inline-block;width:35px;color:#888">Từ:</span>
           {' '}
           {formatDateTime(row.ngayBatDau)}
         </div>
-        <div>
-          Kết thúc:
+        <div style="margin-top:4px">
+          <span style="display:inline-block;width:35px;color:#888">Đến:</span>
           {' '}
           {formatDateTime(row.ngayKetThuc)}
         </div>
@@ -672,108 +662,163 @@ onMounted(() => {
 </script>
 
 <template>
-  <div class="p-6 custom-font bg-slate-50 min-h-screen">
-    <!-- PAGE HEADER -->
-    <div class="flex justify-between items-center mb-6">
-      <div class="flex items-center gap-3">
-        <NButton
-          v-if="showForm"
-          circle
-          quaternary
-          size="medium"
-          @click="handleCancelForm"
-        >
+  <div class="flex flex-col p-4 bg-gray-50">
+    <NSpace v-if="!showForm" vertical size="large">
+      <div class="mb-2">
+        <h1 class="text-2xl font-bold text-gray-800 tracking-tight m-0">
+          Quản lý đợt giảm giá
+        </h1>
+      </div>
+      <div v-if="!showForm" class="space-y-6 animate-fade-in">
+        <NCard title="Bộ lọc tìm kiếm" class="shadow-sm border-none rounded-xl mb-4">
+          <NForm label-placement="top" :show-feedback="false" size="large">
+            <NGrid :cols="24" :x-gap="12" :y-gap="12">
+              <NGridItem :span="8">
+                <NFormItem label="Từ khóa tìm kiếm">
+                  <NInput
+                    v-model:value="filterModel.searchText"
+                    placeholder="Mã hoặc tên đợt giảm giá"
+                    clearable
+                    size="large"
+                  />
+                </NFormItem>
+              </NGridItem>
+
+              <NGridItem :span="8">
+                <NFormItem label="Trạng thái">
+                  <NSelect
+                    v-model:value="filterModel.trangThai"
+                    placeholder="Chọn trạng thái"
+                    :options="[
+                      { label: 'Sắp diễn ra', value: 'COMING_SOON' },
+                      { label: 'Đang diễn ra', value: 'ONGOING' },
+                      { label: 'Kết thúc', value: 'EXPIRED' },
+                      { label: 'Tạm dừng', value: 'PAUSED' },
+                      { label: 'Bị hủy', value: 'CANCELLED' },
+                    ]"
+                    clearable
+                    size="large"
+                  />
+                </NFormItem>
+              </NGridItem>
+
+              <NGridItem :span="8">
+                <NFormItem label="Khoảng thời gian áp dụng">
+                  <div style="display: flex; gap: 8px; width: 100%;">
+                    <NDatePicker
+                      v-model:value="filterModel.thoiGian"
+                      type="datetimerange"
+                      clearable
+                      style="flex: 1"
+                      format="dd/MM/yyyy HH:mm:ss"
+                      :actions="null"
+                      size="large"
+                    />
+                    <NTooltip trigger="hover">
+                      <template #trigger>
+                        <NButton size="large" style="background-color: #A88148; border: 1px solid #A88148; padding: 0 14px; border-radius: 4px;" @click="handleResetFilter">
+                          <template #icon>
+                            <icon-park-outline-refresh style="color: white;" />
+                          </template>
+                        </NButton>
+                      </template>
+                      <span>Làm mới bộ lọc</span>
+                    </NTooltip>
+                  </div>
+                </NFormItem>
+              </NGridItem>
+            </NGrid>
+          </NForm>
+        </NCard>
+
+        <NCard class="shadow-sm border-none rounded-xl">
+          <div class="mb-6 flex items-start gap-3 flex-col">
+            <div class="flex items-center gap-2 w-full">
+              <div class="w-8 h-8 rounded-lg bg-orange-50 flex items-center justify-center text-[#A88148]">
+                <icon-park-outline-file-editing />
+              </div>
+              <div>
+                <h2 class="text-base font-bold text-gray-800 m-0">
+                  Danh sách đợt giảm giá
+                </h2>
+                <p class="text-xs text-gray-500 m-0">
+                  Quản lý các đợt giảm giá
+                </p>
+              </div>
+
+              <div class="ml-auto flex items-center gap-2">
+                <NTooltip trigger="hover">
+                  <template #trigger>
+                    <NButton size="large" style="background-color: #A88148; border: none; color: white; border-radius: 6px; font-weight: 600; padding: 0 14px; font-size: 15px; height: 42px;" @click="handleAdd">
+                      <template #icon>
+                        <icon-park-outline-plus style="color: white; font-size: 18px;" />
+                      </template>
+                    </NButton>
+                  </template>
+                  <span>Thêm đợt giảm giá mới</span>
+                </NTooltip>
+              </div>
+            </div>
+          </div>
+
+          <NSpace vertical size="large">
+            <NDataTable
+              :columns="columns"
+              :data="listData"
+              :loading="loading"
+              :scroll-x="1400"
+              bordered
+              striped
+              size="small"
+            />
+
+            <div class="flex items-center justify-between w-full">
+              <!-- Trái: tổng số -->
+              <span class="text-sm text-gray-500">Tổng {{ pagination.itemCount }} đợt giảm giá</span>
+
+              <!-- Giữa: số trang -->
+              <NPagination
+                v-model:page="pagination.page"
+                :page-count="Math.ceil(pagination.itemCount / pagination.pageSize)"
+                :page-size="pagination.pageSize"
+                :page-slot="7"
+                :show-size-picker="false"
+                @update:page="pagination.onChange"
+              />
+
+              <!-- Phải: chọn số phần tử / trang -->
+              <NSelect
+                v-model:value="pagination.pageSize"
+                :options="[
+                  { label: '5 / trang', value: 5 },
+                  { label: '10 / trang', value: 10 },
+                  { label: '20 / trang', value: 20 },
+                  { label: '30 / trang', value: 30 },
+                  { label: '50 / trang', value: 50 },
+                ]"
+                size="small"
+                style="width: 120px;"
+                @update:value="pagination.onUpdatePageSize"
+              />
+            </div>
+          </NSpace>
+        </NCard>
+      </div>
+    </NSpace>
+
+    <!-- ==================== VIEW 2: FORM CREATE/EDIT (SIDE-BY-SIDE) ==================== -->
+    <div v-else class="animate-fade-in space-y-6">
+      <div class="flex items-center gap-3 mb-4">
+        <NButton circle quaternary size="medium" @click="handleCancelForm">
           <template #icon>
             <icon-park-outline-arrow-left class="text-xl" />
           </template>
         </NButton>
         <h1 class="text-2xl font-bold text-slate-800">
-          {{ showForm ? (isEdit ? 'Cập nhật đợt giảm giá' : 'Thêm đợt giảm giá mới') : 'Quản lý Đợt Giảm Giá' }}
+          {{ isEdit ? 'Cập nhật đợt giảm giá' : 'Thêm đợt giảm giá mới' }}
         </h1>
       </div>
-    </div>
 
-    <!-- ==================== VIEW 1: TABLE LIST ==================== -->
-    <div v-if="!showForm" class="space-y-6 animate-fade-in">
-      <!-- FILTERS -->
-      <NCard title="Bộ lọc tìm kiếm" class="shadow-sm border-slate-100">
-        <NForm label-placement="top">
-          <NGrid :cols="24" :x-gap="16" :y-gap="8">
-            <NGridItem :span="8">
-              <NFormItem label="Từ khóa tìm kiếm">
-                <NInput
-                  v-model:value="filterModel.searchText"
-                  placeholder="Mã hoặc tên đợt giảm giá"
-                  clearable
-                />
-              </NFormItem>
-            </NGridItem>
-            <NGridItem :span="6">
-              <NFormItem label="Trạng thái đợt giảm giá">
-                <NSelect
-                  v-model:value="filterModel.trangThai"
-                  placeholder="Chọn trạng thái"
-                  :options="[
-                    { label: 'Sắp diễn ra', value: 'COMING_SOON' },
-                    { label: 'Đang diễn ra', value: 'ONGOING' },
-                    { label: 'Kết thúc', value: 'EXPIRED' },
-                    { label: 'Tạm dừng', value: 'PAUSED' },
-                    { label: 'Bị hủy', value: 'CANCELLED' },
-                  ]"
-                  clearable
-                />
-              </NFormItem>
-            </NGridItem>
-            <NGridItem :span="8">
-              <NFormItem label="Khoảng thời gian áp dụng">
-                <NDatePicker
-                  v-model:value="filterModel.thoiGian"
-                  type="datetimerange"
-                  clearable
-                  style="width: 100%"
-                  format="dd/MM/yyyy HH:mm:ss"
-                  :actions="null"
-                />
-              </NFormItem>
-            </NGridItem>
-            <NGridItem :span="2" class="flex items-end justify-end pb-3">
-              <NTooltip trigger="hover">
-                <template #trigger>
-                  <NButton color="#b08d57" block size="large" @click="handleResetFilter">
-                    <icon-park-outline-refresh />
-                  </NButton>
-                </template>
-                Làm mới bộ lọc
-              </NTooltip>
-            </NGridItem>
-          </NGrid>
-        </NForm>
-      </NCard>
-
-      <!-- TABLE CARD -->
-      <NCard title="Danh sách đợt giảm giá" class="shadow-sm border-slate-100">
-        <template #header-extra>
-          <NButton color="#b08d57" @click="handleAdd">
-            <template #icon>
-              <icon-park-outline-plus />
-            </template>
-            Thêm đợt giảm giá mới
-          </NButton>
-        </template>
-        <NDataTable
-          :columns="columns"
-          :data="listData"
-          :loading="loading"
-          :pagination="pagination"
-          :scroll-x="1400"
-          :single-line="false"
-          class="custom-table"
-        />
-      </NCard>
-    </div>
-
-    <!-- ==================== VIEW 2: FORM CREATE/EDIT (SIDE-BY-SIDE) ==================== -->
-    <div v-else class="animate-fade-in">
       <NGrid :cols="24" :x-gap="20" :y-gap="20">
         <!-- LEFT COLUMN: CAMPAIGN INFO -->
         <NGridItem :span="8">
@@ -788,12 +833,6 @@ onMounted(() => {
             </template>
 
             <NForm ref="formRef" :model="formModel" label-placement="top" class="mt-4">
-              <NFormItem v-if="isEdit" label="Mã đợt">
-                <NInput
-                  v-model:value="formModel.maDotGiamGia"
-                  :disabled="true"
-                />
-              </NFormItem>
 
               <NFormItem label="Tên đợt" required>
                 <NInput v-model:value="formModel.tenDotGiamGia" placeholder="Nhập tên đợt giảm giá" />
@@ -932,20 +971,46 @@ onMounted(() => {
 </template>
 
 <style scoped>
-.custom-font {
-  font-family: 'Inter', 'Outfit', sans-serif;
-}
 :deep(.n-card-header__main) {
-  font-weight: 700;
-  color: #1e293b;
+  font-size: 16px;
+  font-weight: 600;
 }
-:deep(.n-data-table .n-data-table-th) {
-  background-color: #f8fafc;
-  color: #475569;
-  font-weight: 700;
+
+:deep(.n-form-item-label) {
+  font-size: 15px;
 }
+
+:deep(.n-data-table-th),
+:deep(.n-data-table-td) {
+  border-right: 1px solid #e5e7eb;
+  font-size: 14px;
+}
+
+:deep(.n-data-table th:last-child),
+:deep(.n-data-table td:last-child) {
+  border-right: none;
+}
+
+:deep(.n-data-table-th__title) {
+  font-size: 14px;
+  font-weight: 600;
+}
+
+:deep(.n-tag) {
+  font-size: 13px;
+}
+
+:deep(.n-pagination) {
+  font-size: 14px;
+}
+
+:deep(.n-base-select-option__content) {
+  font-size: 14px;
+}
+
+/* Animations and other existing styles */
 .animate-fade-in {
-  animation: fadeIn 0.3s ease-out;
+  animation: fadeIn 0.4s ease-out;
 }
 @keyframes fadeIn {
   from {

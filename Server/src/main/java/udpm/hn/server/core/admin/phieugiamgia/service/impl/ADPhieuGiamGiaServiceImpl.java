@@ -45,6 +45,7 @@ public class ADPhieuGiamGiaServiceImpl implements ADPhieuGiamGiaService {
             request.getKeyword(),
             request.getLoaiGiamGia(),
             request.getDoiTuongApDung(),
+            request.getTrangThaiPhieuGiamGia(),
             request.getThoiGianBatDau(),
             request.getThoiGianKetThuc());
 

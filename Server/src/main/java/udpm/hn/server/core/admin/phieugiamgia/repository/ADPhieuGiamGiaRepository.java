@@ -18,6 +18,7 @@ public interface ADPhieuGiamGiaRepository extends JpaRepository<PhieuGiamGia, St
         (:keyword IS NULL OR p.maPhieuGiamGia LIKE %:keyword% OR p.tenPhieuGiamGia LIKE %:keyword%)
         AND (:loaiGiamGia IS NULL OR p.loaiGiamGia = :loaiGiamGia)
         AND (:doiTuongApDung IS NULL OR p.doiTuongApDung = :doiTuongApDung)
+        AND (:trangThaiPhieuGiamGia IS NULL OR p.trangThaiPhieuGiamGia = :trangThaiPhieuGiamGia)
         AND (:thoiGianBatDau IS NULL OR p.thoiGianBatDau >= :thoiGianBatDau)
         AND (:thoiGianKetThuc IS NULL OR p.thoiGianKetThuc <= :thoiGianKetThuc)
         ORDER BY p.ngayTao DESC
@@ -26,6 +27,7 @@ public interface ADPhieuGiamGiaRepository extends JpaRepository<PhieuGiamGia, St
       @Param("keyword") String keyword,
       @Param("loaiGiamGia") EntityLoaiGiamGia loaiGiamGia,
       @Param("doiTuongApDung") EntityDoiTuongApDung doiTuongApDung,
+      @Param("trangThaiPhieuGiamGia") EntityTrangThaiPhieuGiamGia trangThaiPhieuGiamGia,
       @Param("thoiGianBatDau") LocalDateTime thoiGianBatDau,
       @Param("thoiGianKetThuc") LocalDateTime thoiGianKetThuc);
 

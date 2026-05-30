@@ -29,7 +29,7 @@ import java.time.LocalDateTime;
 @DynamicUpdate
 @Table(name = "dot_giam_gia")
 @FieldDefaults(level = AccessLevel.PRIVATE)
-//@EntityListeners(CreateMaCaLamListener.class)
+@EntityListeners(udpm.hn.server.infrastructure.listener.CreateMaDotGiamGiaEntityListener.class)
 public class DotGiamGia extends PrimaryEntity implements Serializable {
 
     @Column(name = "ma_dot_giam_gia")
