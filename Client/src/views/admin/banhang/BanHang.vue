@@ -102,9 +102,10 @@ onMounted(() => {
 </script>
 
 <template>
-  <AddCustomerModal v-model:show="showAddCustomer" @created="handleCustomerCreated" />
-  <SelectCustomerModal v-model:show="showSelectCustomer" @selected="handleCustomerSelected" />
-  <div class="p-4 bg-gray-50/50 min-h-screen">
+  <div>
+    <AddCustomerModal v-model:show="showAddCustomer" @created="handleCustomerCreated" />
+    <SelectCustomerModal v-model:show="showSelectCustomer" @selected="handleCustomerSelected" />
+    <div class="p-4 bg-gray-50/50 min-h-screen">
     <div class="flex flex-col lg:flex-row gap-4">
       <!-- Cột Trái (70%) -->
       <div class="w-full lg:w-[70%]">
@@ -324,6 +325,7 @@ onMounted(() => {
         </n-space>
       </div>
     </div>
+  </div>
   </div>
 </template>
 

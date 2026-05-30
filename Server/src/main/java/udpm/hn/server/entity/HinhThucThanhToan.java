@@ -45,8 +45,7 @@ public class HinhThucThanhToan extends PrimaryEntity implements Serializable {
     @Column(name = "ghi_chu")
     String ghiChu;
 
-    @Column(name = "hinh_thuc_thuc_te")
-    EntityHinhThucThucTe hinhThucThucTe;
+
 
     @Column(name = "trang_thai_thanh_toan")
     EntityTrangThaiThanhToan trangThaiThanhToan;

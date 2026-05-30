@@ -618,7 +618,7 @@ public class HoaDonServiceImpl implements HoaDonService {
 
         HinhThucThanhToan hinhThucThanhToan=new HinhThucThanhToan();
         hinhThucThanhToan.setHoaDon(hoaDon);
-        hinhThucThanhToan.setHinhThucThucTe(EntityHinhThucThucTe.CHUYEN_KHOAN);
+
         hinhThucThanhToan.setSoTien(hoaDon.getTongTienSauGiam());
         hinhThucThanhToan.setThoiGianThanhToan(LocalDateTime.now());
         hinhThucThanhToan.setPhuongThucThanhToan(hinhThucThanhToans.get(0).getPhuongThucThanhToan());

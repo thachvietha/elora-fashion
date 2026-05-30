@@ -19,6 +19,7 @@ import {
   NPagination,
   NTag,
   NModal,
+  NSlider,
   useDialog,
   useMessage,
 } from 'naive-ui'
@@ -74,11 +75,12 @@ const phuongThucThanhToanText = computed(() => {
   return ls.hinhThucThucTe === 'CHUYEN_KHOAN' ? 'Chuyển khoản' : ls.hinhThucThucTe === 'TIEN_MAT' ? 'Tiền mặt' : ls.hinhThucThucTe || 'Khác'
 })
 
-const showFilter = ref(false)
+const showFilter = ref(true)
 const filterParams = ref({
   tenOrMa: '',
   mauSacId: null as string | null,
-  kichCoId: null as string | null
+  kichCoId: null as string | null,
+  donGiaRange: [0, 10000000] as [number, number],
 })
 const mauSacOptions = ref<DataCombobox>([])
 const kichCoOptions = ref<DataCombobox>([])
@@ -86,11 +88,14 @@ const kichCoOptions = ref<DataCombobox>([])
 const sanPhamPage = ref(1)
 const sanPhamSize = ref(5)
 const sanPhamTotalItems = ref(0)
+const maxDonGia = ref(10000000)
+const isFirstLoad = ref(true)
 
 const handleResetFilter = () => {
   filterParams.value.tenOrMa = ''
   filterParams.value.mauSacId = null
   filterParams.value.kichCoId = null
+  filterParams.value.donGiaRange = [0, maxDonGia.value]
 }
 
 const PRIMARY = '#A88148'
@@ -118,10 +123,17 @@ const fetchSanPham = async () => {
       size: sanPhamSize.value,
       tenOrMa: filterParams.value.tenOrMa.trim() || undefined,
       mauSacId: filterParams.value.mauSacId || undefined,
-      kichCoId: filterParams.value.kichCoId || undefined
+      kichCoId: filterParams.value.kichCoId || undefined,
+      donGiaForm: filterParams.value.donGiaRange[0] > 0 ? filterParams.value.donGiaRange[0] : undefined,
+      donGiaTo: filterParams.value.donGiaRange[1] < maxDonGia.value ? filterParams.value.donGiaRange[1] : undefined,
     }, hoaDonId)
     sanPhamHoaDon.value = sanPham.items
     sanPhamTotalItems.value = sanPham.totalItems
+    if (isFirstLoad.value) {
+      maxDonGia.value = sanPham.maxDonGia
+      filterParams.value.donGiaRange = [0, sanPham.maxDonGia]
+      isFirstLoad.value = false
+    }
   } catch (error) {
     console.error('Lỗi khi tải sản phẩm hóa đơn:', error)
   }
@@ -153,7 +165,7 @@ const fetchDetail = async () => {
 
 let timeout: any = null
 watch(
-  () => [filterParams.value.tenOrMa, filterParams.value.mauSacId, filterParams.value.kichCoId],
+  () => [filterParams.value.tenOrMa, filterParams.value.mauSacId, filterParams.value.kichCoId, filterParams.value.donGiaRange],
   () => {
     sanPhamPage.value = 1
     clearTimeout(timeout)
@@ -699,9 +711,15 @@ const handleHoanTien = () => {
           </div>
           <div class="mt-4" v-if="lichSuThanhToan.length">
             <div class="flex justify-between items-start mb-4" v-for="(ls, index) in lichSuThanhToan" :key="index">
-              <span class="text-gray-700 text-sm font-medium">
-                {{ ls.hinhThucThucTe === 'TIEN_MAT' ? 'Tiền mặt' : ls.hinhThucThucTe === 'CHUYEN_KHOAN' ? 'Chuyển khoản' : (ls.hinhThucThucTe || 'Khác') }}
-              </span>
+              <div class="flex items-center gap-2">
+                <img
+                  v-if="ls.anhDaiDien && !ls.tenPhuongThuc?.toLowerCase().includes('tiền mặt')"
+                  :src="ls.anhDaiDien"
+                  :alt="ls.tenPhuongThuc"
+                  class="w-8 h-8 rounded-full object-cover border border-gray-200"
+                />
+                <span class="text-gray-700 text-sm font-medium">{{ ls.tenPhuongThuc || 'Khác' }}</span>
+              </div>
               <div class="text-right">
                 <div class="font-bold text-sm" :style="`color:${PRIMARY}`">{{ formatCurrency(ls.soTien) }}</div>
                 <div class="text-gray-400 text-xs mt-1">{{ new Date(ls.thoiGianThanhToan).toLocaleString('vi-VN') }}</div>
@@ -734,14 +752,25 @@ const handleHoanTien = () => {
         <div class="bg-white p-4 rounded-lg mb-4 border border-gray-100 shadow-sm">
           <NForm :model="filterParams" label-placement="top" :show-feedback="false">
             <NGrid :cols="24" :x-gap="16" :y-gap="16">
-              <NFormItemGi :span="9" label="Tên hoặc mã sản phẩm">
+              <NFormItemGi :span="7" label="Tên hoặc mã sản phẩm">
                 <NInput v-model:value="filterParams.tenOrMa" placeholder="Nhập tên hoặc mã sản phẩm" clearable />
               </NFormItemGi>
-              <NFormItemGi :span="7" label="Màu sắc">
+              <NFormItemGi :span="5" label="Màu sắc">
                 <NSelect v-model:value="filterParams.mauSacId" :options="mauSacOptions" placeholder="Chọn màu sắc" clearable />
               </NFormItemGi>
-              <NFormItemGi :span="7" label="Kích cỡ">
+              <NFormItemGi :span="5" label="Kích cỡ">
                 <NSelect v-model:value="filterParams.kichCoId" :options="kichCoOptions" placeholder="Chọn kích cỡ" clearable />
+              </NFormItemGi>
+              <NFormItemGi :span="6" :label="`Đơn giá: ${new Intl.NumberFormat('vi-VN').format(filterParams.donGiaRange[0])}đ — ${new Intl.NumberFormat('vi-VN').format(filterParams.donGiaRange[1])}đ`">
+                <NSlider
+                  v-model:value="filterParams.donGiaRange"
+                  range
+                  :min="0"
+                  :max="maxDonGia"
+                  :step="Math.max(1000, Math.floor(maxDonGia / 200))"
+                  :format-tooltip="(v: number) => new Intl.NumberFormat('vi-VN').format(v) + 'đ'"
+                  :style="`--n-fill-color: #A88148; --n-handle-color: #A88148;`"
+                />
               </NFormItemGi>
               <NFormItemGi :span="1" label=" ">
                 <div style="display: flex; justify-content: flex-end; width: 100%;">
@@ -766,20 +795,32 @@ const handleHoanTien = () => {
         size="small"
         class="product-table mb-4"
       />
-      <div class="flex justify-start pb-4 pl-4">
-        <NPagination 
-          v-model:page="sanPhamPage" 
-          :page-count="Math.ceil(sanPhamTotalItems / sanPhamSize)" 
+      <div class="flex items-center justify-between w-full pb-4">
+        <!-- Trái: tổng số -->
+        <span class="text-sm text-gray-500">Tổng {{ sanPhamTotalItems }} sản phẩm</span>
+
+        <!-- Giữa: số trang -->
+        <NPagination
+          v-model:page="sanPhamPage"
+          :page-count="Math.ceil(sanPhamTotalItems / sanPhamSize)"
           :page-size="sanPhamSize"
-          show-size-picker 
-          :page-sizes="[5, 10, 20]" 
+          :page-slot="7"
+          :show-size-picker="false"
           @update:page="fetchSanPham"
-          @update:page-size="(size) => { sanPhamSize = size; sanPhamPage = 1; fetchSanPham(); }"
-        >
-          <template #prefix>
-            Tổng {{ sanPhamTotalItems }} sản phẩm
-          </template>
-        </NPagination>
+        />
+
+        <!-- Phải: chọn số phần tử / trang -->
+        <NSelect
+          v-model:value="sanPhamSize"
+          :options="[
+            { label: '5 / trang', value: 5 },
+            { label: '10 / trang', value: 10 },
+            { label: '20 / trang', value: 20 },
+          ]"
+          size="small"
+          style="width: 120px;"
+          @update:value="(size: number) => { sanPhamSize = size; sanPhamPage = 1; fetchSanPham() }"
+        />
       </div>
     </NCard>
 
