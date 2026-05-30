@@ -10,20 +10,18 @@ import request from '@/service/request'
 
 export interface ParamsGetHoaDon extends PaginationParams {
   maHoaDon?: string
-  ngayBatDau?: string
-  ngayKetThuc?: string
+  ngayBatDau?: number
+  ngayKetThuc?: number
   loaiHoaDon?: string
   trangThaiHoaDon?: string
-
 }
 
 export interface ParamsGetHoaDonExcel {
   maHoaDon?: string
-  ngayBatDau?: string
-  ngayKetThuc?: string
+  ngayBatDau?: number
+  ngayKetThuc?: number
   loaiHoaDon?: string
   trangThaiHoaDon?: string
-
 }
 export interface HoaDonResponse {
   id: string;
@@ -127,7 +125,8 @@ export interface LichSuThanhToanHoaDonResponse {
   soTien: number;
   thoiGianThanhToan: string | Date; 
   ghiChu: string;
-  hinhThucThucTe: 'TIEN_MAT' | 'CHUYEN_KHOAN' | null;
+  tenPhuongThuc: string;
+  anhDaiDien: string;
 }
 
 export async function getLichSuThanhToanHoaDonById(id: string): Promise<LichSuThanhToanHoaDonResponse[]> {
@@ -145,6 +144,9 @@ export interface SanPhamChiTietHoaDonRequest extends PaginationParams {
   tenOrMa?: string;
   mauSacId?: string;
   kichCoId?: string;
+  donGiaForm?: number;
+  donGiaTo?: number;
+
 }
 
 export interface SanPhamHoaDonChiTietResponse {
@@ -156,6 +158,7 @@ export interface SanPhamHoaDonChiTietResponse {
   soLuong: number;
   donGia: number;
   thanhTien: number;
+  maxDonGia: number;
 }
 export async function getSanPhamHoaDon(params: SanPhamChiTietHoaDonRequest, id: string) {
   try {
@@ -177,6 +180,7 @@ export async function getSanPhamHoaDon(params: SanPhamChiTietHoaDonRequest, id: 
       totalItems: res.data.data.totalElements || 0,
       totalPages: res.data.data.totalPages || 0,
       currentPage: params.page || 1,
+      maxDonGia: res.data.data.data?.[0]?.maxDonGia || 10000000,
     }
   } catch (error: any) {
     throw new Error(error.response?.data?.message || 'Không thể tải danh sách sản phẩm trong hóa đơn')

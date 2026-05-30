@@ -6,6 +6,7 @@ import {
   NFormItemGi,
   NInput,
   NPagination,
+  NSelect,
   NSpace,
   NTooltip,
   NGrid,
@@ -166,19 +167,30 @@ const lichSuColumns = [
         :max-height="400"
       />
 
-      <div class="flex justify-end mt-2">
-        <NPagination 
-          v-model:page="lichSuParams.page" 
-          :page-count="Math.ceil(lichSuTotalItems / (lichSuParams.size || 5))" 
+      <div class="flex items-center justify-between w-full mt-2">
+        <!-- Trái: tổng số -->
+        <span class="text-sm text-gray-500">Tổng {{ lichSuTotalItems }} mục</span>
+
+        <!-- Giữa: số trang -->
+        <NPagination
+          v-model:page="lichSuParams.page"
+          :page-count="Math.ceil(lichSuTotalItems / (lichSuParams.size || 5))"
           :page-size="lichSuParams.size"
-          show-size-picker 
-          :page-sizes="[5, 10, 20]" 
-          @update:page-size="(size: number) => { lichSuParams.size = size }"
-        >
-          <template #prefix>
-            Tổng {{ lichSuTotalItems }} mục
-          </template>
-        </NPagination>
+          :page-slot="7"
+          :show-size-picker="false"
+        />
+
+        <!-- Phải: chọn số phần tử / trang -->
+        <NSelect
+          v-model:value="lichSuParams.size"
+          :options="[
+            { label: '5 / trang', value: 5 },
+            { label: '10 / trang', value: 10 },
+            { label: '20 / trang', value: 20 },
+          ]"
+          size="small"
+          style="width: 120px;"
+        />
       </div>
     </NSpace>
   </NModal>

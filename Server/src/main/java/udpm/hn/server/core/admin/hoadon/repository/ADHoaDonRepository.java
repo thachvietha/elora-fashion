@@ -81,36 +81,52 @@ public interface ADHoaDonRepository extends HoaDonRepository {
     List<XuatExcelHoaDonResponse> xuatExcelHoaDon(SearchHoaDonXuatExcelRequest request);
 
 @Query(value = """
-  SELECT
-         ROW_NUMBER() OVER (ORDER BY hdct.ngay_tao DESC) AS orderNumber,
-           sp.ma_san_pham,
-           sp.ten_san_pham,
-           ms.ten_mau_sac,
-           kc.ten_kich_co,
-           hdct.so_luong,
-           hdct.don_gia,
-           hdct.thanh_tien
-            FROM hoa_don_chi_tiet hdct
-            join hoa_don hd on hd.id =hdct.hoa_don_id
-            join san_pham_chi_tiet spct on spct.id=hdct.san_pham_chi_tiet_id
-            join san_pham sp on sp.id=spct.san_pham_id
-            join mau_sac ms on ms.id=spct.mau_sac_id
-            join kich_co kc on kc.id=spct.kich_co_id
-			where hd.id=:id
-            AND (
-                  :#{#request.tenOrMa} IS NULL
-                  OR sp.ten_san_pham LIKE CONCAT('%', :#{#request.tenOrMa}, '%')
-                  OR sp.ma_san_pham LIKE CONCAT('%', :#{#request.tenOrMa}, '%')
-              )
-               AND (
-                      :#{#request.mauSacId} IS NULL
-                      OR ms.id = :#{#request.mauSacId}
-                  )
-                     AND (
-                      :#{#request.kichCoId} IS NULL
-                      OR kc.id = :#{#request.kichCoId}
-                  )
-                  order by hdct.ngay_tao desc
+SELECT
+    ROW_NUMBER() OVER (ORDER BY hdct.ngay_tao DESC) AS orderNumber,
+    sp.ma_san_pham,
+    sp.ten_san_pham,
+    ms.ten_mau_sac,
+    kc.ten_kich_co,
+    hdct.so_luong,
+    hdct.don_gia,
+    hdct.thanh_tien,
+    (
+        SELECT MAX(hdct2.don_gia)
+        FROM hoa_don_chi_tiet hdct2
+        JOIN hoa_don hd2 ON hd2.id = hdct2.hoa_don_id
+        JOIN san_pham_chi_tiet spct2 ON spct2.id = hdct2.san_pham_chi_tiet_id
+        WHERE hd2.id = :id
+    ) AS max_don_gia
+
+FROM hoa_don_chi_tiet hdct
+JOIN hoa_don hd ON hd.id = hdct.hoa_don_id
+JOIN san_pham_chi_tiet spct ON spct.id = hdct.san_pham_chi_tiet_id
+JOIN san_pham sp ON sp.id = spct.san_pham_id
+JOIN mau_sac ms ON ms.id = spct.mau_sac_id
+JOIN kich_co kc ON kc.id = spct.kich_co_id
+WHERE hd.id = :id
+    AND (
+        :#{#request.tenOrMa} IS NULL
+        OR sp.ten_san_pham LIKE CONCAT('%', :#{#request.tenOrMa}, '%')
+        OR sp.ma_san_pham LIKE CONCAT('%', :#{#request.tenOrMa}, '%')
+    )
+    AND (
+        :#{#request.mauSacId} IS NULL
+        OR ms.id = :#{#request.mauSacId}
+    )
+    AND (
+        :#{#request.kichCoId} IS NULL
+        OR kc.id = :#{#request.kichCoId}
+    )
+    AND (
+        :#{#request.donGiaFrom} IS NULL
+        OR hdct.don_gia >= :#{#request.donGiaFrom}
+    )
+    AND (
+        :#{#request.donGiaTo} IS NULL
+        OR hdct.don_gia <= :#{#request.donGiaTo}
+    )
+ORDER BY hdct.ngay_tao DESC
 
 """,countQuery = """
   SELECT
@@ -121,20 +137,28 @@ public interface ADHoaDonRepository extends HoaDonRepository {
             join san_pham sp on sp.id=spct.san_pham_id
             join mau_sac ms on ms.id=spct.mau_sac_id
             join kich_co kc on kc.id=spct.kich_co_id
-			where hd.id=:id
-         AND (
-               :#{#request.tenOrMa} IS NULL
-               OR sp.ten_san_pham LIKE CONCAT('%', :#{#request.tenOrMa}, '%')
-               OR sp.ma_san_pham LIKE CONCAT('%', :#{#request.tenOrMa}, '%')
-           )
-               AND (
-                      :#{#request.mauSacId} IS NULL
-                      OR ms.id = :#{#request.mauSacId}
-                  )
-                     AND (
-                      :#{#request.kichCoId} IS NULL
-                      OR kc.id = :#{#request.kichCoId}
-                  )
+			where hd.id = :id
+    AND (
+        :#{#request.tenOrMa} IS NULL
+        OR sp.ten_san_pham LIKE CONCAT('%', :#{#request.tenOrMa}, '%')
+        OR sp.ma_san_pham LIKE CONCAT('%', :#{#request.tenOrMa}, '%')
+    )
+    AND (
+        :#{#request.mauSacId} IS NULL
+        OR ms.id = :#{#request.mauSacId}
+    )
+    AND (
+        :#{#request.kichCoId} IS NULL
+        OR kc.id = :#{#request.kichCoId}
+    )
+    AND (
+        :#{#request.donGiaFrom} IS NULL
+        OR hdct.don_gia >= :#{#request.donGiaFrom}
+    )
+    AND (
+        :#{#request.donGiaTo} IS NULL
+        OR hdct.don_gia <= :#{#request.donGiaTo}
+    )
                   order by hdct.ngay_tao desc
 """,nativeQuery = true)
     Page<SanPhamHoaDonChiTietResponse>getSanPhamCtHoaDon(Pageable pageable,SanPhamHoaDonChiTietRequest request,@Param("id") String id);
