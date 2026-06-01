@@ -50,6 +50,7 @@ import org.apache.poi.xssf.usermodel.XSSFSheet;
 import org.apache.poi.xssf.usermodel.XSSFWorkbook;
 import org.springframework.core.io.ByteArrayResource;
 import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
@@ -62,6 +63,7 @@ import udpm.hn.server.core.admin.khachhang.dto.request.ADSearchKhachHangRequest;
 import udpm.hn.server.core.admin.khachhang.dto.request.ADSearchLichSuKhachHangRequest;
 import udpm.hn.server.core.admin.khachhang.dto.response.ADDiaChiKhachHangResponse;
 import udpm.hn.server.core.admin.khachhang.dto.response.ADKhachHangResponse;
+import udpm.hn.server.core.admin.khachhang.dto.response.ADLichSuKhachHangResponse;
 import udpm.hn.server.core.admin.khachhang.dto.response.KhachHangDetailDTO;
 import udpm.hn.server.core.admin.khachhang.repository.ADDiaChiRepository;
 import udpm.hn.server.core.admin.khachhang.repository.ADKhachHangRepository;
@@ -270,16 +272,26 @@ public class ADKhachHangServiceImpl implements ADKhachHangService {
 
   @Override
   public ResponseObject<?> getAllLichSuKhachHang(
-      ADSearchLichSuKhachHangRequest request, String id) {
+          ADSearchLichSuKhachHangRequest request, String id) {
+
     if (request.getPage() <= 0) {
       request.setPage(1);
     }
 
     Pageable pageable = Helper.createPageable(request, "ngay_xuat_hoa_don");
+
+    Page<ADLichSuKhachHangResponse> page =
+            adKhachHangRepository.getAllLichSuKhachHang(
+                    pageable,
+                    request,
+                    id
+            );
+
     return new ResponseObject<>(
-        PageableObject.of(org.springframework.data.domain.Page.empty(pageable)),
-        HttpStatus.OK,
-        "Lấy thành công lịch sử khách hàng");
+            PageableObject.of(page),
+            HttpStatus.OK,
+            "Lấy thành công lịch sử khách hàng"
+    );
   }
 
   @Override

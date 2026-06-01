@@ -146,7 +146,30 @@ ORDER BY kh.ngay_tao DESC
       nativeQuery = true)
   Page<ADLichSuKhachHangResponse> getAllLichSuKhachHang(
       Pageable pageable, ADSearchLichSuKhachHangRequest request, @Param("id") String id);
-
+  @Query(
+          value = """
+        SELECT
+            ROW_NUMBER() OVER (ORDER BY hd.created_date DESC) AS orderNumber,
+            hd.id AS id,
+            hd.ma_hoa_don AS maHoaDon,
+            hd.loai_hoa_don AS loaiHoaDon,
+            hd.tong_tien_truoc_giam AS tongTienTruocGiam,
+            hd.tong_tien_giam_gia AS soTienGiamGia,
+            hd.tong_tien_sau_giam AS tongCong,
+            hd.trang_thai_hoa_don AS trangThaiHoaDon,
+            hd.created_date AS ngayXuatHoaDon
+        FROM hoa_don hd
+        WHERE hd.khach_hang_id = :khachHangId
+        """,
+          countQuery = """
+        SELECT COUNT(*) FROM hoa_don hd WHERE hd.khach_hang_id = :khachHangId
+        """,
+          nativeQuery = true
+  )
+  Page<ADLichSuKhachHangResponse> getLichSuByKhachHangId(
+          @Param("khachHangId") String khachHangId,
+          Pageable pageable
+  );
   @Query(
       value =
           "SELECT "
@@ -189,6 +212,10 @@ ORDER BY kh.ngay_tao DESC
               + ") "
               + "ORDER BY kh.ngay_tao DESC",
       nativeQuery = true)
+
+
+
   List<ADKhachHangResponse> searchForExport(
       @Param("request") ADSearchKhachHangExportExcelRequest request);
+
 }

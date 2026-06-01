@@ -16,17 +16,6 @@ import udpm.hn.server.infrastructure.constant.EntityGioiTinh;
 @NoArgsConstructor
 @FieldDefaults(level = AccessLevel.PRIVATE)
 public class AddAndUpdateNhanVienRequest {
-  //    id: string
-  //    hoVaTen: string
-  //    soDienThoai: string
-  //    email: string
-  //    cccd: string
-  //    ngaySinh: string
-  //    gioiTinh:string
-  //    anhNhanVien: string
-  //    diaChi:string
-  //    vaiTroId: string
-  //    removeAvatar: boolean
 
   String id;
   String hoVaTen;
@@ -38,7 +27,7 @@ public class AddAndUpdateNhanVienRequest {
   LocalDate ngaySinh;
 
   EntityGioiTinh gioiTinh;
-  //    MultipartFile  anhNhanVien;
+
   String anhNhanVien;
   String diaChi;
   String vaiTroId;

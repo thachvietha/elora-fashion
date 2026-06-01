@@ -52,7 +52,6 @@ export interface LichSuKhachHangResponse extends ResponseList {
   id: string
   loaiHoaDon: string
   maHoaDon: string
-
   trangThaiHoaDon: string
   ngayXuatHoaDon: string
   tongCong: number
@@ -81,25 +80,7 @@ export interface AddAndUpdateKhachHangRequest {
   diaChiIds: string[]
   removeAvatar: boolean
 }
-// export interface TinhReponse {
-//   province_code: string
-//   name: string
-// }
-// export interface SearchDiaChiCuReponse {
-//   ward_name: string
-//   ward_code: string
-//  province_code:string
-//  province_name:string
-//  matched_old_unit:string
-//  merger_details:string
-//  province_merged_with:string[]
-// }
-// export interface QuanHuyenPhuongXaReponse {
-//   ward_name: string
-//   ward_code: string
-//  province_code:string
-//  province_name:string
-// }
+
 export async function getAllCustomers(params: ParamsGetCustomers) {
   try {
     const res = (await request({
@@ -125,6 +106,7 @@ export async function getAllCustomers(params: ParamsGetCustomers) {
     throw new Error(error.response?.data?.message || 'Không thể tải danh sách khách hàng')
   }
 }
+
 export async function getAllLichSuCustomers(params: ParamsGetLichSuCustomers, id: string) {
   try {
     const res = (await request({
@@ -150,7 +132,8 @@ export async function getAllLichSuCustomers(params: ParamsGetLichSuCustomers, id
     throw new Error(error.response?.data?.message || 'Không thể tải danh sách khách hàng')
   }
 }
-export async function getDetailCustomers(id: string, params: ParamsGetCustomers) {
+
+export async function getDetailCustomers(id: string, params?: ParamsGetCustomers) {
   try {
     const res = (await request({
       url: `${API_ADMIN_KHACH_HANG}/${id}`,
@@ -177,41 +160,12 @@ export async function changeStatusKhachHang(id: string) {
   }
 }
 
-// export async function addKhachHang(data: FormData) {
-//   try {
-//     const res = await request({
-//       url: `${API_ADMIN_KHACH_HANG}/add-khach-hang`,
-//       method: 'POST',
-//       data
-//     })
-
-//     return res.data
-//   }
-//   catch (error: any) {
-//     throw new Error(error.response?.data?.message || 'Không thể thêm khách hàng')
-//   }
-// }
-
-// export async function updateKhachHang( data: FormData,id: string) {
-//   try {
-//     const res = (await request({
-//       url: `${API_ADMIN_KHACH_HANG}/update-khach-hang/${id}`,
-//       method: 'PUT',
-//       data,
-//     })) as AxiosResponse<DefaultResponse<any>>
-
-//     return res.data
-//   }
-//   catch (error: any) {
-//     throw new Error(error.response?.data?.message || 'Không thể cập nhật khách hàng')
-//   }
-// }
 export async function addKhachHang(data: AddAndUpdateKhachHangRequest) {
   try {
     const res = await request({
       url: `${API_ADMIN_KHACH_HANG}/add-khach-hang`,
       method: 'POST',
-      data, // gửi JSON
+      data,
     })
 
     return res.data
@@ -219,6 +173,7 @@ export async function addKhachHang(data: AddAndUpdateKhachHangRequest) {
     throw new Error(error.response?.data?.message || 'Không thể thêm khách hàng')
   }
 }
+
 export async function updateKhachHang(data: AddAndUpdateKhachHangRequest, id: string) {
   try {
     const res = await request({
@@ -232,54 +187,6 @@ export async function updateKhachHang(data: AddAndUpdateKhachHangRequest, id: st
     throw new Error(error.response?.data?.message || 'Không thể cập nhật khách hàng')
   }
 }
-
-// export async function fetchTinhThanhPho(){
-//   try {
-//     const res = (await request({
-//       url: `https://34tinhthanh.com/api/provinces`,
-//       method: 'GET',
-
-//     })) as AxiosResponse<DefaultResponse<TinhReponse>>
-// console.log(res.data)
-//     return  res.data|| []
-
-//   }
-//   catch (error: any) {
-//     throw new Error(error.response?.data?.message || 'Không thể tải danh sách tinh thanh pho')
-//   }
-// }
-
-// export async function fetchPhuongXaQuanHuyen(params:string){
-//   try {
-//     const res = (await request({
-//       url: `https://34tinhthanh.com/api/wards?province_code=${params}`,
-//       method: 'GET',
-
-//     })) as AxiosResponse<DefaultResponse<QuanHuyenPhuongXaReponse[]>>
-// console.log(res.data)
-//     return  res.data|| []
-
-//   }
-//   catch (error: any) {
-//     throw new Error(error.response?.data?.message || 'Không thể tải danh sách phuong xa')
-//   }
-// }
-
-// export async function fetchSearch(params: string) {
-//   try {
-//     const res = (await request({
-//       url: `https://34tinhthanh.com/api/search?q=${params}`,
-//       method: 'GET',
-
-//     })) as AxiosResponse<DefaultResponse<SearchDiaChiCuReponse[]>>
-// console.log(res.data)
-//     return  res.data|| []
-
-//   }
-//   catch (error: any) {
-//     throw new Error(error.response?.data?.message || 'Không thể tim thay')
-//   }
-// }
 
 export interface TinhReponse {
   code: number
@@ -296,6 +203,7 @@ export interface QuanHuyenPhuongXaReponse {
   codename: string
   province_code: number
 }
+
 const PROVINCE_API = 'https://provinces.open-api.vn/api/v2'
 
 export async function fetchTinhThanhPho(): Promise<TinhReponse[]> {
@@ -353,6 +261,7 @@ export async function fetchSearchPhuongXa(q: string): Promise<QuanHuyenPhuongXaR
     throw new Error('Không thể tìm phường xã: ' + error.message)
   }
 }
+
 export interface DiaChiResponse extends ResponseList {
   orderNumber: number
   id: string
@@ -375,11 +284,12 @@ export interface AddAndUpdateDiaChiKhachHangRequest {
   diaChiMacDinh: boolean
   khachHangId: string
 }
+
 export interface ParamsGetDiaChiCustomers extends PaginationParams {
   keyWord?: string
-
   trangThai?: number
 }
+
 export async function getAllDiaChiCustomers(params: ParamsGetDiaChiCustomers) {
   try {
     const res = (await request({
@@ -405,6 +315,7 @@ export async function getAllDiaChiCustomers(params: ParamsGetDiaChiCustomers) {
     throw new Error(error.response?.data?.message || 'Không thể tải danh sách địa chỉ khách hàng')
   }
 }
+
 export async function addDiaChiKhachHang(data: AddAndUpdateDiaChiKhachHangRequest) {
   try {
     const res = (await request({
@@ -419,6 +330,7 @@ export async function addDiaChiKhachHang(data: AddAndUpdateDiaChiKhachHangReques
     throw new Error(error.response?.data?.message || 'Không thể thêm khách hàng')
   }
 }
+
 export async function updateDiaChiKhachHang(data: AddAndUpdateDiaChiKhachHangRequest, id: string) {
   try {
     const res = (await request({
@@ -433,6 +345,7 @@ export async function updateDiaChiKhachHang(data: AddAndUpdateDiaChiKhachHangReq
     throw new Error(error.response?.data?.message || 'Không thể cập nhật địa chỉ khách hàng')
   }
 }
+
 export async function changeStatusDiaChiKhachHang(id: string) {
   try {
     const res = (await request({
@@ -446,6 +359,20 @@ export async function changeStatusDiaChiKhachHang(id: string) {
     throw new Error(
       error.response?.data?.message || 'Không thể thay đổi trạng thái địa chỉ khách hàng'
     )
+  }
+}
+
+// ✅ HÀM MỚI: Đặt địa chỉ mặc định
+export async function setDiaChiMacDinh(id: string) {
+  try {
+    const res = (await request({
+      url: `${API_ADMIN_KHACH_HANG}/set-dia-chi-mac-dinh/${id}`,
+      method: 'PUT',
+    })) as AxiosResponse<DefaultResponse<any>>
+
+    return res.data
+  } catch (error: any) {
+    throw new Error(error.response?.data?.message || 'Không thể đặt địa chỉ mặc định')
   }
 }
 
@@ -469,7 +396,7 @@ export async function downloadTemplateKhachHang() {
     const res = await request({
       url: `${API_ADMIN_KHACH_HANG}/download-template`,
       method: 'GET',
-      responseType: 'blob', // 🔥 QUAN TRỌNG
+      responseType: 'blob',
     })
 
     const blob = new Blob([res.data])
@@ -486,6 +413,7 @@ export async function downloadTemplateKhachHang() {
     throw new Error(error.response?.data?.message || 'Không thể tải template khách hàng')
   }
 }
+
 export async function importKhachHang(file: File) {
   try {
     const formData = new FormData()
@@ -505,6 +433,7 @@ export async function importKhachHang(file: File) {
     throw new Error(error.response?.data || 'Import khách hàng thất bại')
   }
 }
+
 export async function uploadImage(file: File) {
   try {
     const formData = new FormData()
@@ -516,7 +445,6 @@ export async function uploadImage(file: File) {
       data: formData,
     })
 
-    // Nếu BE trả { url: "..."}
     return res.data.url
   } catch (error: any) {
     throw new Error(error.response?.data?.message || error.response?.data || 'Không thể upload ảnh')
