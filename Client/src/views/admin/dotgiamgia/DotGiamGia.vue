@@ -297,6 +297,8 @@ async function handleSaveCampaign() {
     return
   }
 
+  const actualVariantIds = selectedProductIds.value.filter(id => !String(id).startsWith('prod_'))
+
   const payload = {
     id: formModel.value.id || undefined,
     maDotGiamGia: formModel.value.maDotGiamGia,
@@ -305,7 +307,7 @@ async function handleSaveCampaign() {
     ngayBatDau: dayjs(formModel.value.ngayBatDau).format('YYYY-MM-DD HH:mm:ss'),
     ngayKetThuc: dayjs(formModel.value.ngayKetThuc).format('YYYY-MM-DD HH:mm:ss'),
     moTa: formModel.value.moTa || null,
-    sanPhamChiTietIds: selectedProductIds.value,
+    sanPhamChiTietIds: actualVariantIds,
   }
 
   try {
@@ -355,16 +357,33 @@ async function handleToggleStatus(row: any) {
 // ================== RIGHT SIDE PRODUCT SELECTION CATALOG ==================
 const filteredProducts = computed(() => {
   const txt = productSearchText.value.toLowerCase().trim()
-  if (!txt)
-    return allProducts.value
+  let filtered = allProducts.value
 
-  return allProducts.value.filter((v) => {
-    const ma = (v.maSanPhamChiTiet || '').toLowerCase()
-    const color = (v.mauSac?.tenMauSac || '').toLowerCase()
-    const size = (v.kichCo?.tenKichCo || '').toLowerCase()
-    const prodName = (v.sanPham?.tenSanPham || '').toLowerCase()
-    return ma.includes(txt) || color.includes(txt) || size.includes(txt) || prodName.includes(txt)
+  if (txt) {
+    filtered = allProducts.value.filter((v) => {
+      const ma = (v.maSanPhamChiTiet || '').toLowerCase()
+      const color = (v.mauSac?.tenMauSac || '').toLowerCase()
+      const size = (v.kichCo?.tenKichCo || '').toLowerCase()
+      const prodName = (v.sanPham?.tenSanPham || '').toLowerCase()
+      return ma.includes(txt) || color.includes(txt) || size.includes(txt) || prodName.includes(txt)
+    })
+  }
+
+  const map = new Map<string, any>()
+  filtered.forEach((v) => {
+    const spId = v.sanPham?.id || 'unknown'
+    if (!map.has(spId)) {
+      map.set(spId, {
+        id: `prod_${spId}`,
+        isGroup: true,
+        sanPham: v.sanPham,
+        tenSanPham: v.sanPham?.tenSanPham,
+        variants: [],
+      })
+    }
+    map.get(spId).variants.push(v)
   })
+  return Array.from(map.values())
 })
 
 const paginatedProducts = computed(() => {
@@ -399,20 +418,101 @@ const statusMap: Record<string, { type: 'default' | 'success' | 'error' | 'warni
 }
 
 // ================== FLAT VARIANT TABLE COLUMNS ==================
-const flatProductColumns = [
+// ================== INNER VARIANT TABLE COLUMNS ==================
+const innerProductColumns = [
   {
     type: 'selection' as const,
     width: 50,
     align: 'center' as const,
   },
   {
+    title: 'Mã biến thể',
+    key: 'maSanPhamChiTiet',
+    width: 120,
+    align: 'center' as const,
+  },
+  {
+    title: 'Màu sắc',
+    key: 'mauSac',
+    width: 100,
+    align: 'center' as const,
+    render: (v: any) => v.mauSac?.tenMauSac || '---',
+  },
+  {
+    title: 'Kích cỡ',
+    key: 'kichCo',
+    width: 100,
+    align: 'center' as const,
+    render: (v: any) => v.kichCo?.tenKichCo || '---',
+  },
+  {
+    title: 'Giá bán',
+    key: 'giaBan',
+    width: 120,
+    align: 'center' as const,
+    render: (v: any) => (
+      <span class="font-semibold text-rose-500">
+        {v.giaBan ? v.giaBan.toLocaleString() : 0}
+        {' '}
+        đ
+      </span>
+    ),
+  },
+  {
+    title: 'Số lượng',
+    key: 'soLuong',
+    width: 100,
+    align: 'center' as const,
+  },
+  {
+    title: 'Trạng thái',
+    key: 'trangThai',
+    width: 120,
+    align: 'center' as const,
+    render: (v: any) => {
+      const isAvailable = v.soLuong > 0
+      return (
+        <NTag type={isAvailable ? 'success' : 'error'} bordered={false}>
+          {isAvailable ? 'Còn hàng' : 'Hết hàng'}
+        </NTag>
+      )
+    },
+  },
+]
+
+function handleInnerSelectionChange(keys: Array<string | number>, rowData: any) {
+  const childIds = rowData.variants.map((c: any) => c.id)
+  const newSelected = selectedProductIds.value.filter(id => !childIds.includes(id))
+  newSelected.push(...(keys as string[]))
+  selectedProductIds.value = newSelected
+}
+
+// ================== FLAT VARIANT TABLE COLUMNS ==================
+const flatProductColumns = [
+  {
+    type: 'expand' as const,
+    renderExpand: (rowData: any) => {
+      return (
+        <div style="padding: 16px; background: #f8fafc; border-radius: 6px; margin: 8px 0; border: 1px solid #e2e8f0;">
+          <NDataTable
+            columns={innerProductColumns}
+            data={rowData.variants}
+            row-key={(row: { id: any }) => row.id}
+            checked-row-keys={selectedProductIds.value}
+            onUpdateCheckedRowKeys={keys => handleInnerSelectionChange(keys, rowData)}
+            size="small"
+            bordered={false}
+          />
+        </div>
+      )
+    },
+  },
+  {
     title: 'STT',
     key: 'stt',
     width: 60,
     align: 'center' as const,
-    render: (_: any, index: number) => {
-      return (productPage.value - 1) * productPageSize.value + index + 1
-    },
+    render: (_: any, index: number) => (productPage.value - 1) * productPageSize.value + index + 1,
   },
   {
     title: 'Ảnh',
@@ -420,7 +520,7 @@ const flatProductColumns = [
     width: 60,
     align: 'center' as const,
     render: (v: any) => {
-      const imgUrl = v.hinhAnh || v.sanPham?.hinhAnh || 'https://nayemdevs.com/wp-content/uploads/2020/03/default-product-image.png'
+      const imgUrl = v.sanPham?.hinhAnh || 'https://nayemdevs.com/wp-content/uploads/2020/03/default-product-image.png'
       return (
         <img
           src={imgUrl}
@@ -435,38 +535,36 @@ const flatProductColumns = [
     key: 'tenSanPham',
     align: 'left' as const,
     render: (v: any) => {
-      return <span class="font-semibold text-slate-800">{v.sanPham?.tenSanPham || '---'}</span>
+      return <span class="font-semibold text-slate-800">{v.tenSanPham || '---'}</span>
     },
   },
   {
-    title: 'Mã biến thể',
-    key: 'maSanPhamChiTiet',
-    width: 100,
-    align: 'center' as const,
-  },
-  {
-    title: 'Màu sắc',
-    key: 'mauSac',
-    width: 90,
-    align: 'center' as const,
-    render: (v: any) => v.mauSac?.tenMauSac || '---',
-  },
-  {
-    title: 'Kích cỡ',
-    key: 'kichCo',
-    width: 90,
-    align: 'center' as const,
-    render: (v: any) => v.kichCo?.tenKichCo || '---',
-  },
-  {
-    title: 'Giá bán',
+    title: 'Giá (Khoảng)',
     key: 'giaBan',
-    width: 110,
+    width: 160,
     align: 'center' as const,
     render: (v: any) => {
+      if (!v.variants || v.variants.length === 0)
+        return '---'
+      const prices = v.variants.map((c: any) => c.giaBan || 0)
+      const min = Math.min(...prices)
+      const max = Math.max(...prices)
+      if (min === max) {
+        return (
+          <span class="font-semibold text-rose-500">
+            {min.toLocaleString()}
+            {' '}
+            đ
+          </span>
+        )
+      }
       return (
         <span class="font-semibold text-rose-500">
-          {v.giaBan ? v.giaBan.toLocaleString() : 0}
+          {min.toLocaleString()}
+          {' '}
+          -
+          {' '}
+          {max.toLocaleString()}
           {' '}
           đ
         </span>
@@ -474,22 +572,46 @@ const flatProductColumns = [
     },
   },
   {
-    title: 'Số lượng',
+    title: 'Tổng số lượng',
     key: 'soLuong',
-    width: 90,
-    align: 'center' as const,
-  },
-  {
-    title: 'Trạng thái',
-    key: 'trangThai',
-    width: 100,
+    width: 120,
     align: 'center' as const,
     render: (v: any) => {
-      const isAvailable = v.soLuong > 0
+      const total = v.variants.reduce((acc: number, c: any) => acc + (c.soLuong || 0), 0)
+      return <span class="font-semibold text-slate-700">{total}</span>
+    },
+  },
+  {
+    title: 'Hành động',
+    key: 'actions',
+    width: 140,
+    align: 'center' as const,
+    render: (v: any) => {
+      const childIds = v.variants.map((c: any) => c.id)
+      const selectedCount = childIds.filter((id: string) => selectedProductIds.value.includes(id)).length
+      const isAllSelected = selectedCount === childIds.length && childIds.length > 0
+      const isSomeSelected = selectedCount > 0 && selectedCount < childIds.length
+
       return (
-        <NTag type={isAvailable ? 'success' : 'error'} bordered={false}>
-          {isAvailable ? 'Còn hàng' : 'Hết hàng'}
-        </NTag>
+        <NButton
+          size="small"
+          type={isAllSelected ? 'error' : (isSomeSelected ? 'warning' : 'primary')}
+          onClick={() => {
+            let newIds = [...selectedProductIds.value]
+            if (isAllSelected) {
+              newIds = newIds.filter(id => !childIds.includes(id))
+            }
+            else {
+              childIds.forEach((id: string) => {
+                if (!newIds.includes(id))
+                  newIds.push(id)
+              })
+            }
+            selectedProductIds.value = newIds
+          }}
+        >
+          {isAllSelected ? 'Bỏ chọn tất cả' : (isSomeSelected ? `Đã chọn ${selectedCount}` : 'Chọn tất cả')}
+        </NButton>
       )
     },
   },
@@ -833,7 +955,6 @@ onMounted(() => {
             </template>
 
             <NForm ref="formRef" :model="formModel" label-placement="top" class="mt-4">
-
               <NFormItem label="Tên đợt" required>
                 <NInput v-model:value="formModel.tenDotGiamGia" placeholder="Nhập tên đợt giảm giá" />
               </NFormItem>
@@ -905,8 +1026,8 @@ onMounted(() => {
                   </div>
                   <div>
                     <span class="font-bold text-slate-800 text-lg">Chọn sản phẩm áp dụng</span>
-                    <div class="text-slate-400 text-xs font-normal">
-                      Đã chọn {{ selectedProductIds.length }} biến thể
+                    <div class="text-sm font-medium text-slate-600">
+                      Đã chọn {{ selectedProductIds.filter(id => !String(id).startsWith('prod_')).length }} biến thể
                     </div>
                   </div>
                 </div>
