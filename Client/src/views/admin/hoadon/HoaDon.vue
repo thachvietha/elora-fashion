@@ -385,32 +385,30 @@ async function handleExport() {
       titleAlign: 'center',
       render: (row: any) => (
         <NSpace justify="center" align="center" size="small">
-          <NTooltip trigger="hover">
+          <NTooltip trigger="hover" style="--n-color: #A88148; background-color: #A88148; color: white;">
             {{
               trigger: () => (
                 <NButton
-                  size="small"
-                  circle
-                  tertiary
+                  size="medium"
+                  style="background:#f5ecd9;padding:6px 10px;border:none;border-radius:8px;"
                   onClick={() => router.push(`/hoa-don/${row.id}`)}
                 >
-                  <NIcon component={EyeOutline} />
+                  <NIcon component={EyeOutline} size="18" color="#A88148" />
                 </NButton>
               ),
               default: () => 'Xem chi tiết'
             }}
           </NTooltip>
 
-          <NTooltip trigger="hover">
+          <NTooltip trigger="hover" style="--n-color: #A88148; background-color: #A88148; color: white;">
             {{
               trigger: () => (
                 <NButton
-                  size="small"
-                  circle
-                  tertiary
+                  size="medium"
+                  style="background:#f5ecd9;padding:6px 10px;border:none;border-radius:8px;"
                   onClick={() => handleInHoaDon(row.id)}
                 >
-                  <NIcon component={PrintOutline} />
+                  <NIcon component={PrintOutline} size="18" color="#A88148" />
                 </NButton>
               ),
               default: () => 'In hóa đơn'
@@ -436,24 +434,24 @@ async function handleExport() {
 
       <!-- Filter Card -->
       <NCard title="Bộ lọc tìm kiếm" class="shadow-sm border-none rounded-xl mb-4">
-        <NForm :model="model" label-placement="top" :show-feedback="false" size="large">
+        <NForm :model="model" label-placement="top" :show-feedback="false" >
           <NGrid :cols="24" :x-gap="12" :y-gap="12">
             <NFormItemGi :span="6" label="Mã hóa đơn" path="maHoaDon">
-              <NInput v-model:value="model.maHoaDon" placeholder="Nhập mã hóa đơn" clearable size="large" />
+              <NInput v-model:value="model.maHoaDon" placeholder="Nhập mã hóa đơn" clearable  />
             </NFormItemGi>
 
             <NFormItemGi :span="6" label="Ngày bắt đầu">
               <NDatePicker v-model:value="model.ngayBatDau" style="width: 100%" type="date" format="dd-MM-yyyy"
-                placeholder="dd-MM-yyyy" clearable size="large" />
+                placeholder="dd-MM-yyyy" clearable />
             </NFormItemGi>
 
             <NFormItemGi :span="6" label="Ngày kết thúc">
               <NDatePicker v-model:value="model.ngayKetThuc" style="width: 100%" type="date" format="dd-MM-yyyy"
-                placeholder="dd-MM-yyyy" clearable size="large" />
+                placeholder="dd-MM-yyyy" clearable  />
             </NFormItemGi>
 
             <NFormItemGi :span="5" label="Loại đơn" path="loaiDon">
-              <NSelect v-model:value="model.loaiDon" placeholder="Tất cả" clearable size="large" :options="[
+              <NSelect v-model:value="model.loaiDon" placeholder="Tất cả" clearable  :options="[
                 { label: 'Tại quầy', value: 'TAI_QUAY' },
 
                 { label: 'Giao hàng', value: 'GIAO_HANG' },
@@ -463,10 +461,11 @@ async function handleExport() {
 
             <NFormItemGi :span="1" label=" ">
               <div style="display: flex; justify-content: flex-end; width: 100%;">
-                <NTooltip trigger="hover">
+                <NTooltip trigger="hover" style="--n-color: #A88148; background-color: #A88148; color: white;">
                   <template #trigger>
-                    <NButton size="large"
-                      style="background-color: #A88148; border: 1px solid #A88148;  padding: 0 14px; border-radius: 4px; width: 100%;"
+                    <NButton
+                      color="#A88148"
+                      style="padding: 0 14px; border-radius: 4px; width: 100%; height: 34px;"
                       @click="handleResetSearch">
                       <template #icon>
                         <icon-park-outline-refresh style="color: white;" />
@@ -499,30 +498,31 @@ async function handleExport() {
 
             <div class="ml-auto flex items-center gap-2">
               <!-- Quét QR -->
-              <NTooltip trigger="hover">
+              <NTooltip trigger="hover" style="--n-color: #A88148; background-color: #A88148; color: white;">
                 <template #trigger>
-                  <NButton size="large"
-                    style="background-color: #fff; border: 1.5px solid #A88148; color: #A88148; border-radius: 6px; font-weight: 600; padding: 0 18px; font-size: 15px; height: 42px;"
+                  <NButton 
+                    color="#A88148"
+                    ghost
+                    style="border-radius: 6px; font-weight: 600; padding: 0 18px; font-size: 15px; height: 34px;"
                     @click="qrScannerRef?.openModal()">
                     <template #icon>
                       <NIcon><QrCodeOutline /></NIcon>
                     </template>
-                
                   </NButton>
                 </template>
                 <span>Quét mã QR hóa đơn</span>
               </NTooltip>
 
               <!-- Xuất Excel -->
-              <NTooltip trigger="hover">
+              <NTooltip trigger="hover" style="--n-color: #A88148; background-color: #A88148; color: white;">
                 <template #trigger>
-                  <NButton size="large"
-                    style="background-color: #A88148; border: none; color: white; border-radius: 6px; font-weight: 600; padding: 0 20px; font-size: 15px; height: 42px;"
+                  <NButton
+                    color="#A88148"
+                    style="border-radius: 6px; font-weight: 600; padding: 0 20px; font-size: 15px; height: 34px;"
                     @click="handleExport">
                     <template #icon>
                       <icon-park-outline-excel style="color: white; font-size: 18px;" />
                     </template>
-                 
                   </NButton>
                 </template>
                 <span>Xuất Excel</span>
@@ -542,8 +542,6 @@ async function handleExport() {
                 {{ getStatusCount(tab.value) }}
               </span>
             </button>
-
-            <!-- Export Excel Button moved here -->
           </div>
         </div>
 

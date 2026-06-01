@@ -132,17 +132,18 @@ const lichSuColumns = [
       <NForm :model="lichSuParams" label-placement="top" :show-feedback="false">
         <NGrid :cols="24" :x-gap="11" :y-gap="12">
           <NFormItemGi :span="11" label="Tên người thao tác" path="maOrTen">
-            <NInput v-model:value="lichSuParams.maOrTen" placeholder="Nhập tên người thao tác" clearable size="large" />
+            <NInput v-model:value="lichSuParams.maOrTen" placeholder="Nhập tên người thao tác" clearable />
           </NFormItemGi>
           <NFormItemGi :span="11" label="Hành động" path="hanhDong">
-            <NInput v-model:value="lichSuParams.hanhDong" placeholder="Nhập hành động" clearable size="large" />
+            <NInput v-model:value="lichSuParams.hanhDong" placeholder="Nhập hành động" clearable />
           </NFormItemGi>
           <NFormItemGi :span="2" label=" ">
             <div style="display: flex; justify-content: flex-end; width: 100%;">
-              <NTooltip trigger="hover">
+              <NTooltip trigger="hover" style="--n-color: #A88148; background-color: #A88148; color: white;">
                 <template #trigger>
-                  <NButton size="large"
-                    style="background-color: #A88148; border: 1px solid #A88148; padding: 0 14px; border-radius: 4px; width: 100%;"
+                  <NButton
+                    color="#A88148"
+                    style="padding: 0 14px; border-radius: 4px; width: 100%; height: 34px;"
                     @click="handleResetLichSu">
                     <template #icon>
                       <icon-park-outline-refresh style="color: white;" />

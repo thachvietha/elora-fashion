@@ -95,8 +95,7 @@ const columns = [
     render(row: SanPhamChonGioHangResponse) {
       return h(NButton, {
         size: 'small',
-        type: 'primary',
-        ghost: true,
+        style: 'background-color: #A88148; border: none; color: white; border-radius: 4px; padding: 0 12px;',
         onClick: () => handleSelect(row)
       }, { default: () => 'Chọn' })
     }
@@ -211,7 +210,7 @@ onMounted(() => {
       <div class="bg-gray-50 p-4 rounded-lg mb-2 border border-gray-100 shadow-sm">
         <NForm :model="filterParams" label-placement="top" :show-feedback="false">
           <NGrid :cols="24" :x-gap="16" :y-gap="16">
-            <NFormItemGi :span="7" label="Tên hoặc mã sản phẩm">
+            <NFormItemGi :span="6" label="Tên hoặc mã sản phẩm">
               <NInput v-model:value="filterParams.tenOrMa" placeholder="Nhập tên hoặc mã sản phẩm" clearable />
             </NFormItemGi>
             <NFormItemGi :span="5" label="Màu sắc">
@@ -231,7 +230,7 @@ onMounted(() => {
                 :style="`--n-fill-color: #A88148; --n-handle-color: #A88148;`"
               />
             </NFormItemGi>
-            <NFormItemGi :span="1" label=" ">
+            <NFormItemGi :span="2" label=" ">
               <div style="display: flex; justify-content: flex-end; width: 100%;">
                 <NTooltip trigger="hover">
                   <template #trigger>

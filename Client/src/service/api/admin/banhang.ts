@@ -13,7 +13,7 @@ export interface DanhSachHoaDonChoResponse {
   id: string;
   maHoaDon: string;
  
-  soluongSanPham: number;
+  soLuongSanPham: number;
    trangThaiHoaDon: 
     | 'TAO_MOI' 
     | 'CHO_XAC_NHAN' 
@@ -24,6 +24,7 @@ export interface DanhSachHoaDonChoResponse {
     | 'DA_HUY' 
 
     | string; 
+    tongTienTruocGiam: number;
  
 }
 export async function getAllHoaDonCho() {
@@ -167,7 +168,7 @@ export async function addKhachHangBanHang(data: AddKhachHangBanHangRequest) {
 
 
 
-export interface ThemSanPhamGioHangRequest extends PaginationParams {
+export interface SearchSanPhamBanHangRequest extends PaginationParams {
   tenOrMa?: string;
   mauSacId?: string;
   kichCoId?: string;
@@ -186,8 +187,9 @@ export interface SanPhamChonGioHangResponse {
   soLuong: number;
   giaBan: number;
   maxGiaBan: number;
+  id: string;
 }
-export async function getSanPhamChonGioHang(params: ThemSanPhamGioHangRequest) {
+export async function getSanPhamChonGioHang(params: SearchSanPhamBanHangRequest) {
   try {
     const res = (await request({
       url: `${API_ADMIN_BAN_HANG}/san-pham`,
@@ -211,5 +213,217 @@ export async function getSanPhamChonGioHang(params: ThemSanPhamGioHangRequest) {
     }
   } catch (error: any) {
     throw new Error(error.response?.data?.message || 'Không thể tải danh sách sản phẩm ')
+  }
+}
+
+
+export interface ThemSanPhamGioHangRequest  {
+  sanPhamChiTietId: string;
+  soLuong: number;
+}
+export async function themSanPhamGioHang(data: ThemSanPhamGioHangRequest, id:string) {
+  try {
+    const res = (await request({
+      url: `${API_ADMIN_BAN_HANG}/${id}/add-gio-hang`,
+      method: 'POST',
+      data
+
+    })) as AxiosResponse<
+      DefaultResponse<
+      any
+      
+      >
+    >
+
+    return  res.data.data || []
+     
+  } catch (error: any) {
+    throw new Error(error.response?.data?.message || 'Không thể thêm sản phẩm vào giỏ hàng')
+  }
+}
+
+
+export interface SearchSanPhamGioHangRequest extends PaginationParams {
+ 
+
+}
+export interface DanhSachSanPhamGioHangResponse {
+  id: string;
+  duongDanAnh: string;
+  maSanPhamChiTiet: string;
+  tenSanPham: string;
+  tenMauSac: string;
+  tenKichCo: string;
+  donGia: number;
+  soLuong: number;
+  thanhTien: number;
+  soLuongKho: number;
+}
+export async function getSanPhamGioHang( id:string,params: SearchSanPhamGioHangRequest) {
+  try {
+    const res = (await request({
+      url: `${API_ADMIN_BAN_HANG}/${id}/gio-hang`,
+      method: 'GET',
+      params,
+    })) as AxiosResponse<
+      DefaultResponse<{
+        data: DanhSachSanPhamGioHangResponse[]
+        totalPages: number
+        currentPage: number
+        totalElements: number
+      }>
+    >
+
+    return {
+      items: res.data.data.data || [],
+      totalItems: res.data.data.totalElements || 0,
+      totalPages: res.data.data.totalPages || 0,
+      currentPage: params.page || 1,
+    
+    }
+  } catch (error: any) {
+    throw new Error(error.response?.data?.message || 'Không thể tải danh sách sản phẩm gio hàng ')
+  }
+}
+
+
+export interface TangGiamSoLuongSanPhamGioHangRequest {
+  soLuong: number
+  isManualEdit: boolean
+  addOrSub: boolean
+}
+export async function tangGiamSoLuongSanPhamGioHang(data: TangGiamSoLuongSanPhamGioHangRequest, id: string): Promise<{ soLuongKho: number }> {
+  try {
+    const res = await request({
+      url: `${API_ADMIN_BAN_HANG}/${id}/them-so-luong`,
+      method: 'PATCH',
+      data,
+    })
+    return res.data.data as { soLuongKho: number }
+  } catch (error: any) {
+    throw new Error(error.response?.data?.message || 'Không thể cập nhật số lượng sản phẩm')
+  }
+}
+
+
+export async function xoaSanPhamGioHang(ids: string[]) {
+  try {
+    const res = (await request({
+      url: `${API_ADMIN_BAN_HANG}/xoa-san-pham-gio-hang`,
+      method: 'POST',
+      data: ids,
+    })) as AxiosResponse<DefaultResponse<null>>
+
+    return res.data
+  } catch (error: any) {
+    throw new Error(error.response?.data?.message || 'Không thể xóa sản phẩm trong giỏ hàng')
+  }
+}
+
+
+export async function defaultKhachHangLai(id: string) {
+  try {
+    const res = (await request({
+      url: `${API_ADMIN_BAN_HANG}/${id}/mac-dich-khach-hang`,
+      method: 'PATCH',
+ 
+    })) as AxiosResponse<DefaultResponse<null>>
+
+    return res.data
+  } catch (error: any) {
+    throw new Error(error.response?.data?.message || 'Không thể default khách hàng vãng lãi')
+  }
+}
+
+export interface ChonKhachHangRequest {
+  khachHangId: string
+  loaiHoaDon: 'TAI_QUAY' | 'GIAO_HANG'| null
+}
+
+export interface ChonKhachHangResponse {
+
+     hoVaTenKhachHang: string;
+
+     soDienThoaiKhachHang: string;
+
+     diaChiKhachHang: string;
+
+     emailKhachHang: string;
+
+}
+
+export async function chonKhachHang(id: string, data: ChonKhachHangRequest) {
+  try {
+    const res = (await request({
+      url: `${API_ADMIN_BAN_HANG}/${id}/chon-khach-hang`,
+      method: 'PATCH',
+       data
+
+    })) as AxiosResponse<DefaultResponse<ChonKhachHangResponse>>
+
+    return res.data
+  } catch (error: any) {
+    throw new Error(error.response?.data?.message || 'Không thể chọn khách hàng')
+  }
+}
+
+
+
+export interface PhieuGiamGiaThichHopResponse {
+    id: string;
+    maPhieuGiamGia: string;
+    tenPhieuGiamGia: string;
+    loaiGiamGia:   'TIEM' | 'PHAN_TRAM',
+    doiTuongApDung:   'TAT_CA' | 'CA_NHAN';
+    giaTriGiam: number;
+    giamToiDa: number | null;
+    giaTriGiamToiThieu: number;
+    soLuong: number | null;       
+    thoiGianKetThuc: string;     
+    trangThaiPhieuGiamGia:  'CHUA_KICH_HOAT' | 'DANG_AP_DUNG' | 'HET_HAN' | 'HET_LUOT';
+}
+
+
+export interface PhieuGiamGiaGoiYResponse extends PhieuGiamGiaThichHopResponse {
+    goiYMuaThem: number;          
+}
+
+export interface PhieuGiamGiaBanHangResponse {
+    phieuGiamGiaThichHopResponse: PhieuGiamGiaThichHopResponse | null;   
+    phieuGiamGiaGoiYResponseList: PhieuGiamGiaGoiYResponse[];
+}
+
+export async function getGoiYPgg(id: string) {
+  try {
+    const res = (await request({
+      url: `${API_ADMIN_BAN_HANG}/${id}/goi-y-pgg`,
+      method: 'GET'
+       
+
+    })) as AxiosResponse<DefaultResponse<PhieuGiamGiaBanHangResponse>>
+
+    return res.data
+  } catch (error: any) {
+    throw new Error(error.response?.data?.message || 'Không thể gợi ý pgg')
+  }
+}
+
+export interface PhuongThucThanhToanResponse {
+    id:string
+    tenPhuongThuc:string
+    anhDaiDien:string
+}
+export async function getAllPTTT() {
+  try {
+    const res = (await request({
+      url: `${API_ADMIN_BAN_HANG}/pttt`,
+      method: 'GET'
+       
+
+    })) as AxiosResponse<DefaultResponse<PhuongThucThanhToanResponse[]>>
+
+    return res.data
+  } catch (error: any) {
+    throw new Error(error.response?.data?.message || 'Không thể hiện thị pttt')
   }
 }

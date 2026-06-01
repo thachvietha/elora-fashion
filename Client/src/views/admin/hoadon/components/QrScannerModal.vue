@@ -177,7 +177,7 @@ defineExpose({ openModal })
       <div v-if="errorMsg" class="qr-error">
         <NIcon size="36" color="#ef4444"><CloseOutline /></NIcon>
         <p>{{ errorMsg }}</p>
-        <NButton size="small" style="margin-top:10px" @click="startCamera">Thử lại</NButton>
+        <NButton color="#A88148" style="border-radius: 6px; height: 34px; padding: 0 14px; margin-top: 10px;" @click="startCamera">Thử lại</NButton>
       </div>
     </div>
 
@@ -185,11 +185,11 @@ defineExpose({ openModal })
     <p class="qr-hint">Hướng camera vào mã QR trên hóa đơn để tự động nhận diện</p>
 
     <div class="qr-actions">
-      <NButton secondary @click="toggleCamera">
+      <NButton color="#A88148" ghost style="border-radius: 6px; height: 34px; padding: 0 14px;" @click="toggleCamera">
         <template #icon><NIcon><CameraReverseOutline /></NIcon></template>
         Đổi camera
       </NButton>
-      <NButton @click="closeModal">Đóng</NButton>
+      <NButton color="#A88148" style="border-radius: 6px; height: 34px; padding: 0 14px;" @click="closeModal">Đóng</NButton>
     </div>
   </NModal>
 </template>

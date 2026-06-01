@@ -103,18 +103,17 @@ defineExpose({ openModal, closeModal })
       <!-- Footer -->
       <div class="px-6 py-4 flex justify-end gap-3 mt-2">
         <NButton 
-          size="large"
           class="px-6 rounded font-semibold text-gray-600 border border-gray-200 bg-white"
+          style="height: 34px;"
           @click="closeModal"
           :disabled="isLoading"
         >
           Hủy bỏ
         </NButton>
         <NButton 
-          size="large"
-          type="warning" 
+          color="#A88148"
           class="px-6 rounded font-semibold text-white border-none"
-          style="background-color: #A88148;"
+          style="height: 34px;"
           :loading="isLoading"
           @click="handleConfirm"
         >
