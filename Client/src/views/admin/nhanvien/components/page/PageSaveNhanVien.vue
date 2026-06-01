@@ -1,7 +1,6 @@
 <script setup lang="ts">
 import { computed, nextTick, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { useBoolean } from '@/hooks'
 import dayjs from 'dayjs'
 import { normalize } from '@/utils/addressconvert'
 import {
@@ -52,19 +51,19 @@ interface Customer {
 }
 
 const defaultCustomer: Customer = {
-  id: '', 
-  hoVaTen: '', 
-  soDienThoai: '', 
+  id: '',
+  hoVaTen: '',
+  soDienThoai: '',
   ngaySinh: null,
-  gioiTinh: null, 
-  email: '', 
-  anhNhanVien: '', 
+  gioiTinh: null,
+  email: '',
+  anhNhanVien: '',
   cccd: '',
-  diaChi: '', 
-  vaiTroId: '', 
+  diaChi: '',
+  vaiTroId: '',
   removeAvatar: false,
-  diaChiChiTiet: '', 
-  tinhId: null, 
+  diaChiChiTiet: '',
+  tinhId: null,
   phuongId: null,
 }
 
@@ -89,14 +88,17 @@ function validateNgaySinhManual(value: number | null | undefined): string {
   const today = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime()
   const dob = new Date(value)
   const dobDay = new Date(dob.getFullYear(), dob.getMonth(), dob.getDate()).getTime()
-  
+
   if (dobDay > today) return 'Ngày sinh không được là ngày trong tương lai'
   if (dobDay === today) return 'Ngày sinh không được là ngày hôm nay'
-  
-  const age = now.getFullYear() - dob.getFullYear() - (
-    now.getMonth() < dob.getMonth() ||
-    (now.getMonth() === dob.getMonth() && now.getDate() < dob.getDate()) ? 1 : 0
-  )
+
+  const age =
+    now.getFullYear() -
+    dob.getFullYear() -
+    (now.getMonth() < dob.getMonth() ||
+    (now.getMonth() === dob.getMonth() && now.getDate() < dob.getDate())
+      ? 1
+      : 0)
   if (age < 18) return 'Nhân viên phải đủ 18 tuổi'
   return ''
 }
@@ -156,31 +158,36 @@ async function loadDetail(id: string) {
   }
 }
 
-watch(() => formModel.value.tinhId, async (newTinhId) => {
-  if (skipTinhWatch) return
-  formModel.value.phuongId = null
-  phuongOptions.value = []
-  if (!newTinhId) return
-  const res = await fetchPhuongXaQuanHuyen(newTinhId)
-  phuongOptions.value = res.map((p: any) => ({ label: p.name, value: String(p.code) }))
-})
+watch(
+  () => formModel.value.tinhId,
+  async (newTinhId) => {
+    if (skipTinhWatch) return
+    formModel.value.phuongId = null
+    phuongOptions.value = []
+    if (!newTinhId) return
+    const res = await fetchPhuongXaQuanHuyen(newTinhId)
+    phuongOptions.value = res.map((p: any) => ({ label: p.name, value: String(p.code) }))
+  },
+)
 
-function handleSubmit() {
+// FIX 1: validate tất cả trường cùng lúc, không return sớm chỉ vì ngày sinh lỗi
+async function handleSubmit() {
   ngaySinhError.value = validateNgaySinhManual(formModel.value.ngaySinh)
-  if (ngaySinhError.value) return
-  showConfirmModal.value = true
+
+  let formValid = true
+  try {
+    await formRef.value?.validate()
+  } catch {
+    formValid = false
+  }
+
+  if (!ngaySinhError.value && formValid) {
+    showConfirmModal.value = true
+  }
 }
 
 async function submitForm() {
   showConfirmModal.value = false
-  ngaySinhError.value = validateNgaySinhManual(formModel.value.ngaySinh)
-  if (ngaySinhError.value) return
-
-  try {
-    await formRef.value?.validate()
-  } catch {
-    return
-  }
 
   try {
     isLoading.value = true
@@ -188,7 +195,9 @@ async function submitForm() {
       hoVaTen: formModel.value.hoVaTen || '',
       cccd: formModel.value.cccd || '',
       gioiTinh: formModel.value.gioiTinh || '',
-      ngaySinh: formModel.value.ngaySinh ? dayjs(formModel.value.ngaySinh).format('YYYY-MM-DD') : null,
+      ngaySinh: formModel.value.ngaySinh
+        ? dayjs(formModel.value.ngaySinh).format('YYYY-MM-DD')
+        : null,
       soDienThoai: formModel.value.soDienThoai || '',
       email: formModel.value.email || '',
       anhNhanVien: formModel.value.anhNhanVien || '',
@@ -198,7 +207,8 @@ async function submitForm() {
         detail: formModel.value.diaChiChiTiet,
         province: {
           code: formModel.value.tinhId,
-          name: tinhThanhPhoOptions.value.find((t) => t.value === formModel.value.tinhId)?.label || '',
+          name:
+            tinhThanhPhoOptions.value.find((t) => t.value === formModel.value.tinhId)?.label || '',
         },
         ward: {
           code: formModel.value.phuongId,
@@ -267,12 +277,40 @@ function handleOCRCCCD() {
 
 async function doiDiaChiCuSangMoi(params: string) {
   const parts = params.split(',').map((p) => p.trim())
-  const diaChiChiTiet = parts[0]
   const tinh = parts[parts.length - 1]
-  const isDiaChiCu = parts.length >= 4
 
-  if (isDiaChiCu) {
-    const legacyData = await fetchSearch(parts[1])
+  // Thử tìm tỉnh từ phần cuối
+  const tinhMatch = tinhThanhPhoOptions.value.find(
+    (t) =>
+      normalize(t.label).includes(normalize(tinh)) ||
+      normalize(tinh).includes(normalize(t.label)),
+  )
+
+  if (tinhMatch && parts.length <= 3) {
+    // Địa chỉ mới: chỉ có "chi tiết, xã, tỉnh" (3 phần)
+    const xaPhuong = parts[parts.length - 2]
+    const diaChiChiTiet = parts.slice(0, parts.length - 2).join(', ')
+
+    skipTinhWatch = true
+    formModel.value.tinhId = tinhMatch.value
+    skipTinhWatch = false
+    const res = await fetchPhuongXaQuanHuyen(tinhMatch.value)
+    phuongOptions.value = res.map((p: any) => ({ label: p.name, value: String(p.code) }))
+    const phuongMatch = res.find(
+      (p: any) =>
+        normalize(p.name).includes(normalize(xaPhuong)) ||
+        normalize(xaPhuong).includes(normalize(p.name)),
+    )
+    if (phuongMatch) {
+      formModel.value.phuongId = String(phuongMatch.code)
+      formModel.value.diaChiChiTiet = diaChiChiTiet
+    }
+  } else {
+    // Địa chỉ cũ: 4+ phần, có huyện ở giữa → dùng fetchSearch với tên xã (parts[1])
+    const xaSearch = parts.length >= 4 ? parts[1] : parts[parts.length - 2]
+    const diaChiChiTiet = parts[0]
+
+    const legacyData = await fetchSearch(xaSearch)
     if (!legacyData.length) return
     const match = legacyData[0]
     skipTinhWatch = true
@@ -282,24 +320,6 @@ async function doiDiaChiCuSangMoi(params: string) {
     phuongOptions.value = res.map((p: any) => ({ label: p.name, value: String(p.code) }))
     formModel.value.phuongId = String(match.ward.code)
     formModel.value.diaChiChiTiet = diaChiChiTiet
-  } else {
-    const xaPhuong = parts[parts.length - 2]
-    const tinhMatch = tinhThanhPhoOptions.value.find((t) =>
-      normalize(t.label).includes(normalize(tinh)) || normalize(tinh).includes(normalize(t.label))
-    )
-    if (!tinhMatch) return
-    skipTinhWatch = true
-    formModel.value.tinhId = tinhMatch.value
-    skipTinhWatch = false
-    const res = await fetchPhuongXaQuanHuyen(tinhMatch.value)
-    phuongOptions.value = res.map((p: any) => ({ label: p.name, value: String(p.code) }))
-    const phuongMatch = res.find((p: any) =>
-      normalize(p.name).includes(normalize(xaPhuong)) || normalize(xaPhuong).includes(normalize(p.name))
-    )
-    if (phuongMatch) {
-      formModel.value.phuongId = String(phuongMatch.code)
-      formModel.value.diaChiChiTiet = diaChiChiTiet
-    }
   }
 }
 
@@ -313,7 +333,7 @@ async function onOCRResult(data: any) {
     const clean = data.ngaySinh.replace(/\D/g, '')
     if (clean.length === 8) {
       formModel.value.ngaySinh = dayjs(
-        `${clean.slice(4,8)}-${clean.slice(2,4)}-${clean.slice(0,2)}`
+        `${clean.slice(4, 8)}-${clean.slice(2, 4)}-${clean.slice(0, 2)}`,
       ).valueOf()
       ngaySinhError.value = validateNgaySinhManual(formModel.value.ngaySinh)
     }
@@ -323,7 +343,16 @@ async function onOCRResult(data: any) {
 
   formModel.value.hoVaTen = data.hoTen || ''
   formModel.value.cccd = data.soGiayTo || ''
-  formModel.value.gioiTinh = data.gioiTinh === 'Nam' ? 'NAM' : data.gioiTinh === 'Nữ' ? 'NU' : null
+  formModel.value.gioiTinh =
+    data.gioiTinh === 'Nam' ? 'NAM' : data.gioiTinh === 'Nữ' ? 'NU' : null
+
+  // FIX 3: reset địa chỉ cũ trước khi điền địa chỉ mới từ OCR
+  skipTinhWatch = true
+  formModel.value.tinhId = null
+  formModel.value.phuongId = null
+  formModel.value.diaChiChiTiet = ''
+  phuongOptions.value = []
+  skipTinhWatch = false
 
   if (data.diaChi) await doiDiaChiCuSangMoi(data.diaChi)
 
@@ -335,17 +364,25 @@ async function onScanResult(data: any) {
   const str = data.ngaySinh
   if (str?.length === 8) {
     formModel.value.ngaySinh = dayjs(
-      `${str.slice(4,8)}-${str.slice(2,4)}-${str.slice(0,2)}`
+      `${str.slice(4, 8)}-${str.slice(2, 4)}-${str.slice(0, 2)}`,
     ).valueOf()
     ngaySinhError.value = validateNgaySinhManual(formModel.value.ngaySinh)
   }
 
   formModel.value.hoVaTen = data.hoTen || ''
   formModel.value.cccd = data.soGiayTo || ''
-  formModel.value.gioiTinh = data.gioiTinh === 'Nam' ? 'NAM' : data.gioiTinh === 'Nữ' ? 'NU' : null
+  formModel.value.gioiTinh =
+    data.gioiTinh === 'Nam' ? 'NAM' : data.gioiTinh === 'Nữ' ? 'NU' : null
+
+  // FIX 3: reset địa chỉ cũ trước khi điền địa chỉ mới từ scanner
+  skipTinhWatch = true
+  formModel.value.tinhId = null
+  formModel.value.phuongId = null
+  formModel.value.diaChiChiTiet = ''
+  phuongOptions.value = []
+  skipTinhWatch = false
 
   if (data.diaChi) {
-    formModel.value.diaChiChiTiet = data.diaChi.split(',')[0]?.trim() || ''
     await doiDiaChiCuSangMoi(data.diaChi)
   }
 
@@ -408,10 +445,13 @@ const rules = {
         const dobDay = new Date(dob.getFullYear(), dob.getMonth(), dob.getDate()).getTime()
         if (dobDay > today) return new Error('Ngày sinh không được là ngày trong tương lai')
         if (dobDay === today) return new Error('Ngày sinh không được là ngày hôm nay')
-        const age = now.getFullYear() - dob.getFullYear() - (
-          now.getMonth() < dob.getMonth() ||
-          (now.getMonth() === dob.getMonth() && now.getDate() < dob.getDate()) ? 1 : 0
-        )
+        const age =
+          now.getFullYear() -
+          dob.getFullYear() -
+          (now.getMonth() < dob.getMonth() ||
+          (now.getMonth() === dob.getMonth() && now.getDate() < dob.getDate())
+            ? 1
+            : 0)
         if (age < 18) return new Error('Nhân viên phải đủ 18 tuổi')
         return true
       },
@@ -451,15 +491,15 @@ const rules = {
         Bạn có chắc muốn <b>{{ isEdit ? 'cập nhật' : 'thêm mới' }}</b> nhân viên này không?
       </template>
       <template #action>
-        <NButton 
-          style="border:1.5px solid #A98248; color:#A98248; background:#fff;" 
+        <NButton
+          style="border:1.5px solid #A98248; color:#A98248; background:#fff;"
           @click="showConfirmModal = false"
         >
           Hủy
         </NButton>
-        <NButton 
-          style="background-color:#A98248; color:#fff; border:none;" 
-          :loading="isLoading" 
+        <NButton
+          style="background-color:#A98248; color:#fff; border:none;"
+          :loading="isLoading"
           @click="submitForm"
         >
           Đồng ý
@@ -490,8 +530,8 @@ const rules = {
                   </div>
                   <div v-if="formModel.anhNhanVien && !isDetail" class="avatar-remove" @click="removeAvatar">✕</div>
                 </div>
-                <NButton 
-                  v-if="!isDetail" 
+                <NButton
+                  v-if="!isDetail"
                   size="small"
                   :disabled="isUploading"
                   style="margin-top:12px; background-color:#A98248; color:#fff; border:none;"
@@ -523,10 +563,10 @@ const rules = {
                 </n-gi>
 
                 <n-gi :span="12">
-                  <n-form-item 
-                    label="Ngày sinh" 
-                    path="ngaySinh" 
-                    :validation-status="ngaySinhError ? 'error' : undefined" 
+                  <n-form-item
+                    label="Ngày sinh"
+                    path="ngaySinh"
+                    :validation-status="ngaySinhError ? 'error' : undefined"
                     :feedback="ngaySinhError"
                   >
                     <n-date-picker
@@ -536,9 +576,9 @@ const rules = {
                       format="dd-MM-yyyy"
                       placeholder="dd-MM-yyyy"
                       :is-date-disabled="disableFutureDate"
-                      @update:value="val => { 
-                        formModel.ngaySinh = val; 
-                        ngaySinhError = validateNgaySinhManual(val) 
+                      @update:value="val => {
+                        formModel.ngaySinh = val
+                        ngaySinhError = validateNgaySinhManual(val)
                       }"
                     />
                   </n-form-item>
@@ -598,17 +638,17 @@ const rules = {
       </n-card>
 
       <div class="page-footer">
-        <NButton 
-          style="border:1px solid #A98248; color:#A98248; background:#fff;" 
+        <NButton
+          style="border:1px solid #A98248; color:#A98248; background:#fff;"
           @click="$router.back()"
         >
           Quay lại
         </NButton>
-        <NButton 
-          v-if="!isDetail" 
-          :loading="isLoading" 
+        <NButton
+          v-if="!isDetail"
+          :loading="isLoading"
           :disabled="isUploading"
-          style="background-color:#A98248; color:#fff; border:none; font-weight:600;" 
+          style="background-color:#A98248; color:#fff; border:none; font-weight:600;"
           @click="handleSubmit"
         >
           {{ isEdit ? 'Cập nhật' : 'Thêm mới' }}

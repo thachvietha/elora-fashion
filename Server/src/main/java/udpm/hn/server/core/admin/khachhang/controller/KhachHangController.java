@@ -68,31 +68,6 @@ public class KhachHangController {
                 "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"))
         .body(response.getData());
   }
-
-  //    @PostMapping(
-  //            value = "/add-khach-hang",
-  //            consumes = MediaType.MULTIPART_FORM_DATA_VALUE
-  //    )
-  //    public ResponseEntity<?> addKhachHang(
-  //             @ModelAttribute ADAddAndUpdateKhachHangRequest request
-  //    ) {
-  //        return Helper.createResponseEntity(
-  //                adKhachHangService.addKhachHang(request)
-  //        );
-  //    }
-  //
-  //    @PutMapping(
-  //            value = "/update-khach-hang/{id}",
-  //            consumes = MediaType.MULTIPART_FORM_DATA_VALUE
-  //    )
-  //    public ResponseEntity<?> updateKhachHang(
-  //            @PathVariable String id,
-  //            @ModelAttribute ADAddAndUpdateKhachHangRequest request
-  //    ) {
-  //        return Helper.createResponseEntity(
-  //                adKhachHangService.updateKhachHang(request, id)
-  //        );
-  //    }
   @PostMapping("/add-khach-hang")
   public ResponseEntity<?> addKhachHang(
       @Valid @RequestBody ADAddAndUpdateKhachHangRequest request) {
@@ -164,4 +139,9 @@ public class KhachHangController {
       return ResponseEntity.badRequest().body("Import thất bại: " + e.getMessage());
     }
   }
+  @PutMapping("/set-dia-chi-mac-dinh/{id}")
+  public ResponseEntity<?> setDiaChiMacDinh(@PathVariable String id) {
+    return Helper.createResponseEntity(adDiaChiService.setDiaChiMacDinh(id));
+  }
+
 }

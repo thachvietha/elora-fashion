@@ -26,9 +26,9 @@ const formModel = ref<CustomerAddress>({
   id: '',
   diaChiChiTiet: '',
   diaChiMacDinh: false,
-  maTinhThanh: null, // ❌ null → ✅ undefined
+  maTinhThanh: null, 
   tinhThanh: '',
-  maPhuongXa: null, // ❌ null → ✅ undefined
+  maPhuongXa: null, 
   phuongXa: '',
 })
 
@@ -38,20 +38,20 @@ const ready = ref(false)
 
 onMounted(loadTinhThanhPho)
 
-// ✅ Mới
+
 async function loadTinhThanhPho() {
   const res = await fetchTinhThanhPho()
   tinhThanhPhoOptions.value = res.map((p: any) => ({
-    label: p.name, // API v2 trả về đầy đủ rồi
-    value: String(p.code), // ✅ p.code
+    label: p.name, 
+    value: String(p.code), 
   }))
 }
 
 async function loadPhuong(maTinh: string) {
   const res = await fetchPhuongXaQuanHuyen(maTinh)
   phuongOptions.value = res.map((p: any) => ({
-    label: p.name, // ✅ p.name
-    value: String(p.code), // ✅ p.code
+    label: p.name, 
+    value: String(p.code), 
   }))
 }
 
@@ -80,7 +80,6 @@ watch(
 
     ready.value = true
 
-    // 🔥 báo cho cha biết: xong rồi
     emit('ready')
   },
   { immediate: true }
@@ -91,7 +90,7 @@ watch(
   async (newTinh, oldTinh) => {
     if (!newTinh) return
 
-    // nếu user đổi tỉnh khác tỉnh ban đầu → reset phường
+   
     if (oldTinh && newTinh !== oldTinh) {
       formModel.value.maPhuongXa = null
     }
@@ -118,7 +117,7 @@ async function save() {
   try {
     await formDiaChiRef.value?.validate()
   } catch (err) {
-    return // 🔥 nếu validate fail thì dừng
+    return 
   }
 
   const tinh = tinhThanhPhoOptions.value.find((t) => t.value === formModel.value.maTinhThanh)
@@ -232,14 +231,21 @@ const rulesDiaChi: FormRules = {
     </n-form>
 
     <div v-else style="text-align: center; padding: 40px">Đang tải địa chỉ...</div>
-
-    <template #footer>
-      <n-space justify="center">
-        <n-button @click="close">Hủy</n-button>
-        <n-button type="primary" @click="save">
-          {{ isEdit ? 'Cập nhật' : 'Lưu' }}
-        </n-button>
-      </n-space>
-    </template>
+<template #footer>
+  <n-space justify="end">
+    <n-button 
+      style="border:1.5px solid #A88148;color:#A88148;background:#fff;" 
+      @click="close"
+    >
+      Hủy
+    </n-button>
+    <n-button 
+      style="background-color:#A88148;color:#fff;border:none;" 
+      @click="save"
+    >
+      {{ isEdit ? 'Cập nhật' : 'Lưu' }}
+    </n-button>
+  </n-space>
+</template>
   </n-modal>
 </template>

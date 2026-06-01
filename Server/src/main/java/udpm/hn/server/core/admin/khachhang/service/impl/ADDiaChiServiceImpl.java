@@ -143,4 +143,28 @@ public class ADDiaChiServiceImpl implements ADDiaChiService {
     adDiaChiRepository.save(diaChi);
     return new ResponseObject<>(null, HttpStatus.OK, "Cập nhật địa chỉ thành công");
   }
+  @Transactional
+  @Override
+  public ResponseObject<?> setDiaChiMacDinh(String id) {
+    Optional<DiaChi> diaChiOptional = adDiaChiRepository.findById(id);
+    if (diaChiOptional.isEmpty()) {
+      return new ResponseObject<>(null, HttpStatus.NOT_FOUND, "Không tìm thấy địa chỉ");
+    }
+
+    DiaChi diaChi = diaChiOptional.get();
+    String idKhachHang = diaChi.getKhachHang() != null ? diaChi.getKhachHang().getId() : null;
+
+    if (idKhachHang == null) {
+      return new ResponseObject<>(null, HttpStatus.BAD_REQUEST, "Địa chỉ không thuộc khách hàng nào");
+    }
+
+    // Bỏ mặc định tất cả địa chỉ của khách hàng này
+    adDiaChiRepository.resetDiaChiMacDinh(idKhachHang);
+
+    // Set mặc định cho địa chỉ được chọn
+    diaChi.setDiaChiMacDinh(true);
+    adDiaChiRepository.save(diaChi);
+
+    return new ResponseObject<>(null, HttpStatus.OK, "Đặt địa chỉ mặc định thành công");
+  }
 }
