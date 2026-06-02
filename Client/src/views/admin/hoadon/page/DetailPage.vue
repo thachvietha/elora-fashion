@@ -462,17 +462,17 @@ const handleHoanTien = () => {
     <div class="flex gap-2">
       <NButton 
         v-if="(hoaDonDetail?.trangThaiHoaDon === 'DA_HUY' || hoaDonDetail?.trangThaiHoaDon === 'YEU_CAU_HUY') && hoaDonDetail?.daHoanPhi !== 'DA_HOAN_PHI'"
-        size="large" 
-        style="background-color: #fff; border: 1.5px solid #A88148; color: #A88148; border-radius: 6px; font-weight: 600; padding: 0 18px; font-size: 15px; height: 42px;"
+        color="#A88148"
+        ghost
+        style="border-radius: 6px; font-weight: 600; padding: 0 14px; font-size: 14px; height: 34px;"
         @click="handleHoanTien"
       >
         Hoàn tiền
       </NButton>
 
       <NButton 
-        size="large"
-        class="rounded font-medium text-white border-none px-4"
-        :style="`background:${PRIMARY}; height: 42px; font-weight: 600; font-size: 15px;`" 
+        color="#A88148"
+        style="border-radius: 6px; font-weight: 600; padding: 0 14px; font-size: 14px; height: 34px;"
         @click="handleInHoaDon"
       >
         <template #icon><icon-park-outline-printer /></template>
@@ -572,8 +572,9 @@ const handleHoanTien = () => {
               <!-- Nút hủy đơn hàng nếu ở trạng thái chờ xác nhận -->
               <NButton 
                 v-if="hoaDonDetail?.trangThaiHoaDon === 'CHO_XAC_NHAN'" 
-                size="large" 
-                style="background-color: #fff; border: 1.5px solid #A88148; color: #A88148; border-radius: 6px; font-weight: 600; padding: 0 18px; font-size: 15px; height: 42px;"
+                color="#A88148"
+                ghost
+                style="border-radius: 6px; font-weight: 600; padding: 0 14px; font-size: 14px; height: 34px;"
                 @click="handleHuyDonHang"
               >
                 <template #icon><NIcon><CloseCircleOutline /></NIcon></template>
@@ -583,17 +584,19 @@ const handleHoanTien = () => {
               <!-- Nút chuyển trạng thái tiếp theo -->
               <NButton 
                 v-if="nextStatusInfo" 
-                size="large" 
-                class="rounded font-medium text-white border-none px-4" 
-                :style="`background:${PRIMARY};`"
+                color="#A88148"
+                style="border-radius: 6px; font-weight: 600; padding: 0 14px; font-size: 14px; height: 34px;"
                 @click="handleChuyenTrangThai"
               >
                 <template #icon><NIcon><component :is="nextStatusInfo.icon" /></NIcon></template>
                 {{ nextStatusInfo.label }}
               </NButton>
 
-              <NButton size="large" class="rounded font-medium text-white border-none px-4"
-                :style="`background:${PRIMARY};`" @click="openLichSuModal">
+              <NButton 
+                color="#A88148"
+                style="border-radius: 6px; font-weight: 600; padding: 0 14px; font-size: 14px; height: 34px;"
+                @click="openLichSuModal"
+              >
                 <template #icon><NIcon><TimeOutline /></NIcon></template>
                 Lịch sử thao tác
               </NButton>
@@ -633,7 +636,7 @@ const handleHoanTien = () => {
               <span class="flex items-center gap-2">
                 Phí vận chuyển
                 <img
-                  src="https://res.cloudinary.com/dkeb5f3nm/image/upload/v1780068483/g1mrwvzlojuyfymxa5ok.jpg"
+                  src="https://res.cloudinary.com/dkeb5f3nm/image/upload/v1780324701/pezqyuc7yttwgd7p2noj.png"
                   alt="GHN"
                   class="h-5 object-contain"
                   style="max-width: 48px;"
@@ -742,7 +745,7 @@ const handleHoanTien = () => {
           <NIcon class="text-lg" :style="`color:${PRIMARY}`"><CubeOutline /></NIcon>
           <h3 class="font-semibold text-gray-700 text-sm m-0">Danh sách sản phẩm ({{ sanPhamTotalItems }})</h3>
         </div>
-        <NButton size="small" secondary @click="showFilter = !showFilter">
+        <NButton color="#A88148" ghost style="border-radius: 6px; height: 34px; padding: 0 14px;" @click="showFilter = !showFilter">
           <template #icon><NIcon><FilterOutline /></NIcon></template>
           Bộ lọc
         </NButton>
@@ -774,9 +777,9 @@ const handleHoanTien = () => {
               </NFormItemGi>
               <NFormItemGi :span="1" label=" ">
                 <div style="display: flex; justify-content: flex-end; width: 100%;">
-                  <NTooltip trigger="hover">
+                  <NTooltip trigger="hover" style="--n-color: #A88148; background-color: #A88148; color: white;">
                     <template #trigger>
-                      <NButton style="background-color: #A88148; border: 1px solid #A88148; padding: 0 14px; border-radius: 4px; width: 100%; color: white;" @click="handleResetFilter">
+                      <NButton color="#A88148" style="padding: 0 14px; border-radius: 4px; width: 100%; height: 34px;" @click="handleResetFilter">
                         <template #icon><icon-park-outline-refresh style="color: white;" /></template>
                       </NButton>
                     </template>
@@ -853,8 +856,8 @@ const handleHoanTien = () => {
       </div>
       <template #footer>
         <div class="flex justify-end gap-2">
-          <NButton @click="showStatusModal = false">Hủy</NButton>
-          <NButton type="primary" :style="`background-color: ${PRIMARY}; color: white; border: none;`" @click="confirmStatusChange" :loading="isUpdatingStatus">
+          <NButton style="height: 34px; border-radius: 6px; padding: 0 14px;" @click="showStatusModal = false">Hủy</NButton>
+          <NButton color="#A88148" style="height: 34px; border-radius: 6px; padding: 0 14px;" @click="confirmStatusChange" :loading="isUpdatingStatus">
             Xác nhận
           </NButton>
         </div>

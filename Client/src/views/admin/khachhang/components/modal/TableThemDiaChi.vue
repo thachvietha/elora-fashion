@@ -1,28 +1,20 @@
 <script setup lang="ts">
-import { h, onMounted, reactive, ref, watch, computed } from 'vue'
+import { h, onMounted, reactive, ref, watch } from 'vue'
 import { LocalTwo, AddThree } from '@icon-park/vue-next'
 import { Star, StarOutline } from '@vicons/ionicons5'
-import { NIcon, NTag } from 'naive-ui'
-
+// import { NIcon, NTag, NButton, NSelect, NPagination, NTooltip } from 'naive-ui'
+import { NIcon, NTag, NButton, NSelect, NPagination, NTooltip, NPopconfirm } from 'naive-ui'
 import type { DataTableColumns, FormInst, FormRules } from 'naive-ui'
 import { useBoolean } from '@/hooks'
 import {
-  addKhachHang,
   fetchTinhThanhPho,
   fetchPhuongXaQuanHuyen,
-  getAllDiaChiCustomers,
   addDiaChiKhachHang,
-  DiaChiResponse,
-  updateDiaChiKhachHang,
-  changeStatusDiaChiKhachHang,
-  updateKhachHang,
+  setDiaChiMacDinh,
   getDetailCustomers,
-  LichSuKhachHangResponse,
-  getAllLichSuCustomers,
-  uploadImage,
 } from '@/service/api/admin/khachhang'
+import type { DiaChiResponse } from '@/service/api/admin/khachhang'
 
-// ========== INTERFACE ==========
 interface CustomerAddress {
   id?: string
   diaChiChiTiet?: string
@@ -35,7 +27,6 @@ interface CustomerAddress {
   trangThai?: number
 }
 
-// ========== PROPS & EMITS ==========
 const props = defineProps<{
   show: boolean
   customerId?: string
@@ -48,33 +39,35 @@ const emit = defineEmits<{
   (e: 'refresh'): void
 }>()
 
-// ========== STATE ==========
 const { bool: loading, setTrue: startLoading, setFalse: endLoading } = useBoolean(false)
 const tinhThanhPhoOptions = ref<any[]>([])
 const phuongOptions = ref<any[]>([])
 const addressList = ref<CustomerAddress[]>([])
 const totalItems = ref(0)
 const currentPage = ref(1)
-const pageSize = ref(10)
+const pageSize = ref(5)
 
-// ========== FORM ==========
+
+const settingDefaultId = ref<string | null>(null)
+
 const formDiaChiRef = ref<FormInst | null>(null)
-// ✅ Mới
+
 async function loadTinhThanhPho() {
   const res = await fetchTinhThanhPho()
   tinhThanhPhoOptions.value = res.map((p: any) => ({
-    label: p.name, // ✅
-    value: String(p.code), // ✅
+    label: p.name,
+    value: String(p.code),
   }))
 }
 
 async function loadPhuong(maTinh: string) {
   const res = await fetchPhuongXaQuanHuyen(maTinh)
   phuongOptions.value = res.map((p: any) => ({
-    label: p.name, // ✅
-    value: String(p.code), // ✅
+    label: p.name,
+    value: String(p.code),
   }))
 }
+
 const defaultFormModel = () => ({
   diaChiChiTiet: '',
   diaChiMacDinh: false,
@@ -89,24 +82,14 @@ const rulesDiaChi: FormRules = {
   maTinhThanh: [{ required: true, message: 'Vui lòng chọn tỉnh/thành', trigger: 'change' }],
   maPhuongXa: [{ required: true, message: 'Vui lòng chọn phường/xã', trigger: 'change' }],
   diaChiChiTiet: [
-    {
-      required: true,
-      message: 'Vui lòng nhập địa chỉ chi tiết',
-      trigger: ['blur', 'input'],
-    },
+    { required: true, message: 'Vui lòng nhập địa chỉ chi tiết', trigger: ['blur', 'input'] },
     {
       validator: (_: unknown, value: string) => {
         if (!value) return true
         const invalidChars = /[#@!$%^&*(){}\[\]<>?|\\=+"'`~;]/
-        if (invalidChars.test(value)) {
-          return new Error('Địa chỉ không được chứa ký tự đặc biệt')
-        }
-        if (value.trim().length <= 2) {
-          return new Error('Địa chỉ phải có hơn 2 ký tự')
-        }
-        if (value.trim().length >= 70) {
-          return new Error('Địa chỉ không được vượt quá 70 ký tự')
-        }
+        if (invalidChars.test(value)) return new Error('Địa chỉ không được chứa ký tự đặc biệt')
+        if (value.trim().length <= 2) return new Error('Địa chỉ phải có hơn 2 ký tự')
+        if (value.trim().length >= 70) return new Error('Địa chỉ không được vượt quá 70 ký tự')
         return true
       },
       trigger: ['blur', 'input'],
@@ -114,7 +97,6 @@ const rulesDiaChi: FormRules = {
   ],
 }
 
-// ========== WATCH MỞ MODAL ==========
 watch(
   () => props.show,
   (val) => {
@@ -125,19 +107,53 @@ watch(
     }
   }
 )
+
 watch(
   () => formModel.maTinhThanh,
   async (newTinh, oldTinh) => {
     if (!newTinh) return
-
-    if (oldTinh && newTinh !== oldTinh) {
-      formModel.maPhuongXa = null
-    }
-
+    if (oldTinh && newTinh !== oldTinh) formModel.maPhuongXa = null
     await loadPhuong(String(newTinh))
   }
 )
-// ========== COLUMNS ==========
+
+
+async function handleSetMacDinh(row: CustomerAddress) {
+  async function handleSetMacDinh(row: CustomerAddress) {
+  if (row.diaChiMacDinh) return
+  if (!row.id) return
+
+  // ✅ Validate trạng thái
+  if (row.trangThai === 1) {
+    window.$message.warning('Không thể đặt mặc định vì địa chỉ này đang ngưng hoạt động')
+    return
+  }
+
+  settingDefaultId.value = row.id
+  try {
+    await setDiaChiMacDinh(row.id)
+    window.$message.success('Đặt địa chỉ mặc định thành công')
+    await fetchDiaChiCustomers(currentPage.value)
+  } catch {
+    window.$message.error('Đặt địa chỉ mặc định thất bại')
+  } finally {
+    settingDefaultId.value = null
+  }
+}
+  if (row.diaChiMacDinh) return   // đã mặc định rồi, không làm gì
+  if (!row.id) return
+  settingDefaultId.value = row.id
+  try {
+    await setDiaChiMacDinh(row.id)
+    window.$message.success('Đặt địa chỉ mặc định thành công')
+    await fetchDiaChiCustomers(currentPage.value)
+  } catch {
+    window.$message.error('Đặt địa chỉ mặc định thất bại')
+  } finally {
+    settingDefaultId.value = null
+  }
+}
+
 const addressColumns: DataTableColumns<CustomerAddress> = [
   {
     title: 'STT',
@@ -150,24 +166,88 @@ const addressColumns: DataTableColumns<CustomerAddress> = [
     title: 'Địa chỉ',
     key: 'fullAddress',
     align: 'left',
-    render: (row) =>
-      h('div', { style: 'display:flex;align-items:center;gap:6px;' }, [
-        h(LocalTwo, { theme: 'filled', size: 16, fill: '#1BB664' }),
-        h('span', `${row.diaChiChiTiet}, ${row.phuongXa}, ${row.tinhThanh}`),
-      ]),
+    render: (row) => `${row.diaChiChiTiet}, ${row.phuongXa}, ${row.tinhThanh}`,
   },
-  {
-    title: 'Mặc định',
-    key: 'diaChiMacDinh',
-    align: 'center',
-    width: 85,
-    render: (row) =>
-      h(
-        NIcon,
-        { size: 20, color: row.diaChiMacDinh ? '#f5b301' : '#ccc' },
-        { default: () => h(row.diaChiMacDinh ? Star : StarOutline) }
-      ),
+ {
+  title: 'Mặc định',
+  key: 'diaChiMacDinh',
+  align: 'center',
+  width: 90,
+  render: (row) => {
+    const isMacDinh = row.diaChiMacDinh
+    const isLoading = settingDefaultId.value === row.id
+    const isInactive = row.trangThai === 1 
+
+    if (isMacDinh) {
+      return h(
+        NTooltip, { trigger: 'hover' },
+        {
+          default: () => 'Địa chỉ mặc định hiện tại',
+          trigger: () =>
+            h(NIcon,
+              { size: 22, color: '#f5b301', style: { filter: 'drop-shadow(0 0 3px #f5b30188)' } },
+              { default: () => h(Star) }
+            ),
+        }
+      )
+    }
+
+    if (isInactive) {
+      return h(
+        NTooltip, { trigger: 'hover' },
+        {
+          default: () => 'Địa chỉ ngưng hoạt động, không thể đặt mặc định',
+          trigger: () =>
+            h(NIcon,
+              { size: 22, color: '#e5e7eb', style: { cursor: 'not-allowed' } },
+              { default: () => h(StarOutline) }
+            ),
+        }
+      )
+    }
+
+    return h(
+      NPopconfirm,
+      {
+        positiveText: 'Xác nhận',
+        negativeText: 'Hủy',
+        positiveButtonProps: { 
+          style: 'background-color:#A88148;color:#fff;border:none;' 
+        },
+        negativeButtonProps: { 
+          style: 'border:1.5px solid #A88148;color:#A88148;background:#fff;' 
+        },
+        onPositiveClick: async () => { await handleSetMacDinh(row) },
+      },
+      {
+        default: () => 'Đặt địa chỉ này làm mặc định?',
+        trigger: () =>
+          h(
+            NTooltip, { trigger: 'hover' },
+            {
+              default: () => 'Nhấn để đặt làm mặc định',
+              trigger: () =>
+                h('div',
+                  {
+                    style: {
+                      display: 'inline-flex',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      cursor: 'pointer',
+                      opacity: isLoading ? '0.4' : '1',
+                      transition: 'opacity 0.2s, transform 0.15s',
+                      transform: isLoading ? 'scale(0.85)' : 'scale(1)',
+                      pointerEvents: isLoading ? 'none' : 'auto',
+                    },
+                  },
+                  [ h(NIcon, { size: 22, color: '#d1d5db' }, { default: () => h(StarOutline) }) ]
+                ),
+            }
+          ),
+      }
+    )
   },
+},
   {
     title: 'Trạng thái',
     key: 'trangThai',
@@ -184,17 +264,15 @@ const addressColumns: DataTableColumns<CustomerAddress> = [
   },
 ]
 
-// ========== FETCH ĐỊA CHỈ ==========
 async function fetchDiaChiCustomers(page = 1) {
   startLoading()
   try {
     const params: any = { page, size: pageSize.value }
-    const res = await getDetailCustomers(props.customerId, params)
-
+    const res = await getDetailCustomers(props.customerId!, params)
     addressList.value = res.diaChiList?.content || []
     totalItems.value = res.diaChiList?.totalElements || 0
     currentPage.value = (res.diaChiList?.number || 0) + 1
-    pageSize.value = res.diaChiList?.size || 10
+    pageSize.value = res.diaChiList?.size || 5
   } catch {
     window.$message.error('Không thể tải danh sách địa chỉ')
     addressList.value = []
@@ -208,24 +286,21 @@ function changePage(page: number) {
   fetchDiaChiCustomers(page)
 }
 
-// ========== SAVE ==========
 async function save() {
   try {
     await formDiaChiRef.value?.validate()
   } catch {
     return
   }
-
   try {
     const tinh = tinhThanhPhoOptions.value.find((t) => t.value === formModel.maTinhThanh)
     const phuong = phuongOptions.value.find((p) => p.value === formModel.maPhuongXa)
-
     await addDiaChiKhachHang({
       ...formModel,
       tinhThanh: tinh?.label || '',
       phuongXa: phuong?.label || '',
       khachHangId: props.customerId,
-    })
+    } as any)
     window.$message.success('Thêm địa chỉ thành công')
     await fetchDiaChiCustomers(1)
     Object.assign(formModel, defaultFormModel())
@@ -240,16 +315,13 @@ function close() {
   emit('refresh')
 }
 
-// ========== HELPERS ==========
 function removeVietnamese(str: string) {
-  return str
-    .normalize('NFD')
-    .replace(/[\u0300-\u036f]/g, '')
-    .toLowerCase()
+  return str.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()
 }
 function filterVN(pattern: string, option: any) {
   return removeVietnamese(option.label).includes(removeVietnamese(pattern))
 }
+
 onMounted(() => {
   loadTinhThanhPho()
 })
@@ -260,21 +332,18 @@ onMounted(() => {
     :show="show"
     @update:show="close"
     preset="card"
-    style="width: 1100px; max-width: 98vw"
+    style="width:1100px;max-width:98vw;"
     :bordered="false"
     :closable="true"
     :mask-closable="false"
-    content-style="padding: 0;"
+    content-style="padding:0;"
   >
-    <!-- ===== HEADER ===== -->
     <template #header>
-      <div style="display: flex; align-items: center; gap: 10px">
-        <n-icon size="20" color="#e53e3e">
-          <LocalTwo theme="filled" />
-        </n-icon>
+      <div style="display:flex;align-items:center;gap:10px;">
+     
         <div>
-          <div style="font-size: 20px; font-weight: 700">Sổ địa chỉ khách hàng</div>
-          <div style="font-size: 16px; color: #94a3b8; margin-top: 2px">
+          <div style="font-size:18px;font-weight:700;">Địa chỉ khách hàng</div>
+          <div style="font-size:14px;color:#94a3b8;margin-top:2px;">
             <span v-if="customerName">{{ customerName }}</span>
             <span v-if="customerName && customerSdt"> - </span>
             <span v-if="customerSdt">{{ customerSdt }}</span>
@@ -284,37 +353,19 @@ onMounted(() => {
       </div>
     </template>
 
-    <!-- ===== BODY: 2 CỘT ===== -->
-    <div style="display: grid; grid-template-columns: 55% 45%; min-height: 460px">
-      <!-- ===== CỘT TRÁI: Bảng danh sách ===== -->
-      <div style="border-right: 2px solid #e5e7eb; padding: 24px; background: #fafafa">
-        <div
-          style="
-            font-size: 17px;
-            font-weight: 700;
-            color: #374151;
-            display: flex;
-            align-items: center;
-            gap: 8px;
-            padding-bottom: 12px;
-            margin-bottom: 16px;
-            border-bottom: 1px solid #e5e7eb;
-          "
-        >
-          <n-icon size="16" color="#1BB664">
-            <LocalTwo theme="multi-color" />
-          </n-icon>
+    <!-- Body 2 cột -->
+    <div style="display:grid;grid-template-columns:55% 45%;min-height:460px;">
+      <!-- Cột trái: Bảng danh sách -->
+      <div style="border-right:2px solid #e5e7eb;padding:24px;background:#fafafa;">
+        <div style="font-size:15px;font-weight:700;color:#374151;display:flex;align-items:center;gap:8px;padding-bottom:12px;margin-bottom:16px;border-bottom:1px solid #e5e7eb;">
           Danh sách địa chỉ hiện có
+          <span style="font-size:12px;font-weight:400;color:#94a3b8;margin-left:4px;">
+            — Nhấn ☆ để đặt làm mặc định
+          </span>
         </div>
 
-        <div
-          v-if="addressList.length === 0"
-          style="text-align: center; padding: 48px 20px; color: #cbd5e1"
-        >
-          <n-icon size="44" style="display: block; margin: 0 auto 10px">
-            <LocalTwo theme="outline" />
-          </n-icon>
-          <div style="font-size: 13px">Chưa có địa chỉ nào</div>
+        <div v-if="addressList.length === 0" style="text-align:center;padding:48px 20px;color:#cbd5e1;">
+          <div style="font-size:13px;">Chưa có địa chỉ nào</div>
         </div>
 
         <n-data-table
@@ -327,48 +378,39 @@ onMounted(() => {
           striped
         />
 
-        <n-pagination
-          v-model:page="currentPage"
-          style="margin-top: 10px"
-          :page-count="Math.ceil(totalItems / pageSize)"
-          :page-size="pageSize"
-          show-size-picker
-          :page-sizes="[10, 20, 30, 50]"
-          @update:page="changePage"
-          @update:page-size="
-            (size: number) => {
-              pageSize = size
-              fetchDiaChiCustomers(1)
-            }
-          "
-        >
-          <template #prefix>Tổng {{ totalItems }} địa chỉ</template>
-        </n-pagination>
+        <!-- Phân trang 3 cột -->
+        <div class="flex items-center justify-between w-full" style="margin-top:12px;">
+          <span style="font-size:13px;color:#6b7280;">Tổng {{ totalItems }} địa chỉ</span>
+          <NPagination
+            v-model:page="currentPage"
+            :page-count="Math.ceil(totalItems / pageSize)"
+            :page-size="pageSize"
+            :page-slot="7"
+            :show-size-picker="false"
+            @update:page="changePage"
+          />
+          <NSelect
+            v-model:value="pageSize"
+            :options="[
+              { label: '5 / trang', value: 5 },
+              { label: '10 / trang', value: 10 },
+              { label: '20 / trang', value: 20 },
+            ]"
+            size="small"
+            style="width:110px;"
+            @update:value="(size: number) => { pageSize = size; fetchDiaChiCustomers(1) }"
+          />
+        </div>
       </div>
 
-      <!-- ===== CỘT PHẢI: Form thêm nhanh ===== -->
-      <div style="padding: 24px; background: #fff; display: flex; flex-direction: column">
-        <div
-          style="
-            font-size: 17px;
-            font-weight: 700;
-            color: #374151;
-            display: flex;
-            align-items: center;
-            gap: 8px;
-            padding-bottom: 12px;
-            margin-bottom: 16px;
-            border-bottom: 1px solid #e5e7eb;
-          "
-        >
-          <n-icon size="16">
-            <AddThree />
-          </n-icon>
+
+      <div style="padding:24px;background:#fff;display:flex;flex-direction:column;">
+        <div style="font-size:15px;font-weight:700;color:#374151;display:flex;align-items:center;gap:8px;padding-bottom:12px;margin-bottom:16px;border-bottom:1px solid #e5e7eb;">
+          <n-icon size="16"><AddThree /></n-icon>
           Thêm nhanh địa chỉ
         </div>
 
-        <!-- FORM -->
-        <div style="flex: 1; overflow-y: auto">
+        <div style="flex:1;overflow-y:auto;">
           <n-form ref="formDiaChiRef" :model="formModel" :rules="rulesDiaChi" label-placement="top">
             <n-grid :cols="2" :x-gap="16" :y-gap="12">
               <n-gi>
@@ -378,11 +420,10 @@ onMounted(() => {
                     :options="tinhThanhPhoOptions"
                     filterable
                     :filter="filterVN"
-                    placeholder="Chọn hoặc tìm kiếm Tỉnh / Thành phố"
+                    placeholder="Chọn tỉnh / thành phố"
                   />
                 </n-form-item>
               </n-gi>
-
               <n-gi>
                 <n-form-item label="Phường / Xã" path="maPhuongXa">
                   <n-select
@@ -392,45 +433,33 @@ onMounted(() => {
                     :filter="filterVN"
                     :loading="phuongLoading"
                     :disabled="!formModel.maTinhThanh"
-                    placeholder="Chọn hoặc tìm kiếm Phường / Xã"
+                    placeholder="Chọn phường / xã"
                   />
                 </n-form-item>
               </n-gi>
-
               <n-gi :span="2">
                 <n-form-item label="Địa chỉ chi tiết" path="diaChiChiTiet">
-                  <n-input
-                    v-model:value="formModel.diaChiChiTiet"
-                    placeholder="Nhập địa chỉ chi tiết, VD: Số nhà, ngõ, ..."
-                  />
+                  <n-input v-model:value="formModel.diaChiChiTiet" placeholder="Nhập số nhà, ngõ, ..." />
                 </n-form-item>
               </n-gi>
-
               <n-gi :span="2">
-                <div style="display: flex; align-items: center; gap: 8px">
+                <div style="display:flex;align-items:center;gap:8px;">
                   <n-switch v-model:value="formModel.diaChiMacDinh" size="small" />
-                  <span style="font-size: 13px; color: #374151">Đặt làm địa chỉ mặc định</span>
+                  <span style="font-size:13px;color:#374151;">Đặt làm địa chỉ mặc định</span>
                 </div>
               </n-gi>
             </n-grid>
           </n-form>
         </div>
 
-        <!-- FOOTER BUTTONS -->
-        <div
-          style="
-            display: flex;
-            justify-content: flex-end;
-            gap: 8px;
-            margin-top: 16px;
-            padding-top: 14px;
-            border-top: 1px solid #f1f5f9;
-          "
-        >
-          <n-button size="small" @click="close">Hủy</n-button>
-          <n-button size="small" type="primary" :loading="loading" @click="save">
+        <!-- Footer nút -->
+        <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:16px;padding-top:14px;border-top:1px solid #f1f5f9;">
+          <NButton size="small" style="border:1px solid #A88148;color:#A88148;background:#fff;" @click="close">
+            Hủy
+          </NButton>
+          <NButton size="small" style="background-color:#A88148;color:#fff;border:none;" :loading="loading" @click="save">
             Thêm nhanh
-          </n-button>
+          </NButton>
         </div>
       </div>
     </div>
@@ -438,12 +467,15 @@ onMounted(() => {
 </template>
 
 <style scoped>
-:deep(.n-select .n-base-selection) {
-  font-size: 13px;
-}
-
 :deep(.n-data-table-th) {
   background: #f8fafc !important;
   font-weight: 600;
+  font-size: 13px;
+}
+:deep(.n-data-table-td) {
+  font-size: 13px;
+}
+:deep(.n-select .n-base-selection) {
+  font-size: 13px;
 }
 </style>

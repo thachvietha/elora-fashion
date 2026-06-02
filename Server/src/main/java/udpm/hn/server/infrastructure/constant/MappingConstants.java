@@ -13,6 +13,7 @@ public final class MappingConstants {
   public static final String API_VERSION_PREFIX = "/api/v1";
   public static final String API_ADDRESS_PREFIX = API_VERSION_PREFIX + "/address";
   public static final String API_CLOUD_PREFIX = API_VERSION_PREFIX + "/cloud";
+  public static final String API_SHIPPING =API_VERSION_PREFIX + "/shipping"; ;
   /* AUTHENTICATION */
   public static final String API_AUTH_PREFIX = API_VERSION_PREFIX + "/auth";
 
@@ -36,5 +37,6 @@ public final class MappingConstants {
 
   /* API FOR ROLE CUSTOMER */
   public static final String API_CUSTOMER_PREFIX = API_VERSION_PREFIX + CUSTOMER;
+
 
 }

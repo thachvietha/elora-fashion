@@ -114,7 +114,7 @@ public class ADNhanVienServiceImpl implements ADNhanVienService {
       return new ResponseObject<>(null, HttpStatus.CONFLICT, "Email này đã tồn tại trong hệ thống");
     } else if (adNhanVienExtendRepository.existsBySoDienThoai(
         Helper.normalizeSpace(request.getSoDienThoai()))) {
-      return new ResponseObject<>(null, HttpStatus.CONFLICT, "Email này đã tồn tại trong hệ thống");
+      return new ResponseObject<>(null, HttpStatus.CONFLICT, "Số điện thoại này đã tồn tại trong hệ thống");
     }
     VaiTro vaiTro = vaiTroOptional.get();
     NhanVien nhanVien = new NhanVien();
@@ -149,7 +149,7 @@ public class ADNhanVienServiceImpl implements ADNhanVienService {
   public ResponseObject<?> updateNhanVien(AddAndUpdateNhanVienRequest request, String id) {
     Optional<NhanVien> optionalNhanVien = adNhanVienExtendRepository.findById(id);
     if (!optionalNhanVien.isPresent()) {
-      return new ResponseObject<>(null, HttpStatus.NOT_FOUND, "Nhân vien này không tồn tại");
+      return new ResponseObject<>(null, HttpStatus.NOT_FOUND, "Nhân viên này không tồn tại");
     }
     NhanVien nhanVien = optionalNhanVien.get();
     Optional<VaiTro> vaiTroOptional = adVaiTroExtendRepository.findById(request.getVaiTroId());

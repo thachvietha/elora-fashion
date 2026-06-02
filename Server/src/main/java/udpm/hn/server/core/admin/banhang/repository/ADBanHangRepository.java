@@ -3,13 +3,21 @@ package udpm.hn.server.core.admin.banhang.repository;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.Query;
-import udpm.hn.server.core.admin.banhang.dto.request.ThemSanPhamGioHangRequest;
+import org.springframework.data.repository.query.Param;
+import udpm.hn.server.core.admin.banhang.dto.request.SearchSanPhamBanHangRequest;
+import udpm.hn.server.core.admin.banhang.dto.request.SearchSanPhamGioHangRequest;
 import udpm.hn.server.core.admin.banhang.dto.response.ChonSanPhamResponse;
+import udpm.hn.server.core.admin.banhang.dto.response.DanhSachSanPhamGioHangResponse;
+import udpm.hn.server.core.admin.banhang.dto.response.PhieuGiamGiaGoiYResponse;
+import udpm.hn.server.core.admin.banhang.dto.response.PhieuGiamGiaThichHopResponse;
+import udpm.hn.server.core.admin.banhang.dto.response.PhuongThucThanhToanResponse;
 import udpm.hn.server.entity.HoaDon;
 import udpm.hn.server.infrastructure.constant.EntityStatus;
 import udpm.hn.server.infrastructure.constant.EntityTrangThaiHoaDon;
 import udpm.hn.server.repository.HoaDonRepository;
 
+import java.math.BigDecimal;
+import java.time.LocalDateTime;
 import java.util.List;
 
 public interface ADBanHangRepository extends HoaDonRepository {
@@ -95,5 +103,102 @@ public interface ADBanHangRepository extends HoaDonRepository {
            
 
 """,nativeQuery = true)
-    Page<ChonSanPhamResponse>getAllChonSanPhamChoGioHang(Pageable pageable, ThemSanPhamGioHangRequest request);
+    Page<ChonSanPhamResponse>getAllChonSanPhamChoGioHang(Pageable pageable, SearchSanPhamBanHangRequest request);
+
+    @Query("""
+select new udpm.hn.server.core.admin.banhang.dto.response.DanhSachSanPhamGioHangResponse(
+hdct.id,
+ha.duongDanAnh,
+spct.maSanPhamChiTiet,
+sp.tenSanPham,
+ms.tenMauSac,
+kc.tenKichCo,
+hdct.donGia,
+hdct.soLuong,
+hdct.thanhTien,
+spct.soLuong
+)from HoaDonChiTiet hdct
+join HoaDon hd on hd=hdct.hoaDon
+join SanPhamChiTiet spct on hdct.sanPhamChiTiet=spct
+join SanPham  sp on sp=spct.sanPham
+join HinhAnh ha on ha.sanPhamChiTiet=spct
+join MauSac ms on ms=spct.mauSac
+join KichCo kc on kc=spct.kichCo
+where ha.laAnhChinh=true and hd.id=:id
+order by hdct.ngayTao desc
+""")
+    Page<DanhSachSanPhamGioHangResponse>getDanhSachSanPhamGioHang(Pageable pageable, @Param("id") String id, SearchSanPhamGioHangRequest request);
+
+
+    @Query("SELECT SUM(hdct.thanhTien) FROM HoaDonChiTiet  hdct where hdct.hoaDon=:hoaDon")
+    BigDecimal sumAllTotalAmount(HoaDon hoaDon);
+
+
+    @Query("""
+    SELECT new udpm.hn.server.core.admin.banhang.dto.response.PhieuGiamGiaThichHopResponse(
+        pgg.id,
+        pgg.maPhieuGiamGia,
+        pgg.tenPhieuGiamGia,
+        pgg.loaiGiamGia,
+        pgg.doiTuongApDung,
+        pgg.giaTriGiam,
+        pgg.giamToiDa,
+        pgg.giaTriGiamToiThieu,
+        pgg.soLuong,
+        pgg.thoiGianKetThuc,
+        pgg.trangThaiPhieuGiamGia
+    )
+    FROM PhieuGiamGia pgg
+    WHERE pgg.thoiGianBatDau <= :thoiGianHienTai
+      AND pgg.thoiGianKetThuc >= :thoiGianHienTai
+      AND pgg.giaTriGiamToiThieu <= :tongTien
+    AND (pgg.soLuong IS NULL OR pgg.soLuong > 0)
+      AND pgg.trangThaiPhieuGiamGia = 'DANG_AP_DUNG'
+    """)
+    List<PhieuGiamGiaThichHopResponse> findPhieuHopLe(
+            @Param("tongTien") BigDecimal tongTien,
+            @Param("thoiGianHienTai") LocalDateTime thoiGianHienTai
+    );
+
+    @Query("""
+    SELECT new udpm.hn.server.core.admin.banhang.dto.response.PhieuGiamGiaGoiYResponse(
+      pgg.id,
+        pgg.maPhieuGiamGia,
+        pgg.tenPhieuGiamGia,
+        pgg.loaiGiamGia,
+        pgg.doiTuongApDung,
+        pgg.giaTriGiam,
+        pgg.giamToiDa,
+        pgg.giaTriGiamToiThieu,
+        pgg.soLuong,
+        pgg.thoiGianKetThuc,
+        pgg.trangThaiPhieuGiamGia
+    )
+    FROM PhieuGiamGia pgg
+    WHERE pgg.thoiGianBatDau <= :thoiGianHienTai
+      AND pgg.thoiGianKetThuc >= :thoiGianHienTai
+      AND pgg.giaTriGiamToiThieu > :tongTien
+      AND (pgg.soLuong IS NULL OR pgg.soLuong > 0)
+      AND pgg.trangThaiPhieuGiamGia = 'DANG_AP_DUNG'
+    ORDER BY pgg.giaTriGiamToiThieu ASC
+    """)
+    List<PhieuGiamGiaGoiYResponse> findPhieuGoiY(
+            @Param("tongTien") BigDecimal tongTien,
+            @Param("thoiGianHienTai") LocalDateTime thoiGianHienTai
+    );
+
+
+    @Query("""
+    SELECT new udpm.hn.server.core.admin.banhang.dto.response.PhuongThucThanhToanResponse(
+      pttt.id,
+        pttt.tenPhuongThuc,
+        pttt.anhDaiDien
+    )
+    FROM PhuongThucThanhToan pttt
+    WHERE pttt.trangThai=0
+    order by  pttt.ngayTao asc
+
+    """)
+    List<PhuongThucThanhToanResponse> getAllPTTT();
 }
+

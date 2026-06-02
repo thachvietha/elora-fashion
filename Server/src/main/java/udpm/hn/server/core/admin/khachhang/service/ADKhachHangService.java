@@ -7,6 +7,8 @@ import udpm.hn.server.core.admin.khachhang.dto.request.ADSearchDiaChiKhachHangRe
 import udpm.hn.server.core.admin.khachhang.dto.request.ADSearchKhachHangExportExcelRequest;
 import udpm.hn.server.core.admin.khachhang.dto.request.ADSearchKhachHangRequest;
 import udpm.hn.server.core.admin.khachhang.dto.request.ADSearchLichSuKhachHangRequest;
+import udpm.hn.server.core.admin.khachhang.dto.response.ADLichSuKhachHangResponse;
+import udpm.hn.server.core.common.base.PageableObject;
 import udpm.hn.server.core.common.base.ResponseObject;
 
 public interface ADKhachHangService {
