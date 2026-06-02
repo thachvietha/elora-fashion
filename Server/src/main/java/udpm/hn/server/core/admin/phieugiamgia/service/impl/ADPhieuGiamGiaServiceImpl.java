@@ -18,6 +18,7 @@ import udpm.hn.server.core.admin.phieugiamgia.dto.response.ADPhieuGiamGiaRespons
 import udpm.hn.server.core.admin.phieugiamgia.dto.response.PhieuGiamGiaDetailDTO;
 import udpm.hn.server.core.admin.phieugiamgia.repository.ADPhieuGiamGiaRepository;
 import udpm.hn.server.core.admin.phieugiamgia.service.ADPhieuGiamGiaService;
+import udpm.hn.server.core.common.base.ResponseObject;
 import udpm.hn.server.entity.KhachHang;
 import udpm.hn.server.entity.PhieuGiamGia;
 import udpm.hn.server.entity.PhieuGiamGiaKhachHang;
@@ -39,9 +40,11 @@ public class ADPhieuGiamGiaServiceImpl implements ADPhieuGiamGiaService {
   private final PhieuGiamGiaKhachHangRepository phieuKhachHangRepository;
 
   @Override
-  public List<ADPhieuGiamGiaResponse> search(ADSearchPhieuGiamGiaRequest request) {
-    List<PhieuGiamGia> list =
+  public ResponseObject<?> search(ADSearchPhieuGiamGiaRequest request) {
+    Pageable pageable = udpm.hn.server.utils.Helper.createPageable(request, "ngayTao");
+    Page<PhieuGiamGia> list =
         repository.search(
+            pageable,
             request.getKeyword(),
             request.getLoaiGiamGia(),
             request.getDoiTuongApDung(),
@@ -49,13 +52,23 @@ public class ADPhieuGiamGiaServiceImpl implements ADPhieuGiamGiaService {
             request.getThoiGianBatDau(),
             request.getThoiGianKetThuc());
 
-    return list.stream()
+    List<ADPhieuGiamGiaResponse> responses = list.stream()
         .map(
             p -> {
               p.setTrangThaiPhieuGiamGia(tinhTrangThai(p));
               return mapToResponse(p);
             })
         .collect(Collectors.toList());
+
+    org.springframework.data.domain.Page<ADPhieuGiamGiaResponse> responsePage = new org.springframework.data.domain.PageImpl<>(
+        responses,
+        pageable,
+        list.getTotalElements());
+
+    return new udpm.hn.server.core.common.base.ResponseObject<>(
+        udpm.hn.server.core.common.base.PageableObject.of(responsePage),
+        org.springframework.http.HttpStatus.OK,
+        "Thành công");
   }
 
   @Override

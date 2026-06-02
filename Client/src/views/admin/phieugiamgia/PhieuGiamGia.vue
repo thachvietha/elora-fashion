@@ -86,8 +86,13 @@ const fetchData = async () => {
       size: pagination.pageSize,
     }
     const res = await searchPhieuGiamGia(payload)
-    const data = res.data.content ?? res.data
-    listData.value = data.map((item: any) => ({
+    
+    // Check if the response matches ResponseObject -> PageableObject structure
+    const isResponseObject = res.data && res.data.data && typeof res.data.data.data !== 'undefined'
+    
+    const items = isResponseObject ? res.data.data.data : (res.data.content ?? res.data)
+    
+    listData.value = items.map((item: any) => ({
       id: item.id,
       maPhieuGiamGia: item.maPhieuGiamGia,
       tenPhieuGiamGia: item.tenPhieuGiamGia,
@@ -104,7 +109,8 @@ const fetchData = async () => {
       entityStatus: item.entityStatus,
       moTa: item.moTa ?? '',
     }))
-    pagination.itemCount = res.data.totalElements ?? listData.value.length
+    
+    pagination.itemCount = isResponseObject ? res.data.data.totalElements : (res.data.totalElements ?? listData.value.length)
   } finally {
     endLoading()
   }

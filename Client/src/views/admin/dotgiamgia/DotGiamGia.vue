@@ -35,7 +35,7 @@ interface SanPhamChiTiet {
   ghiChu: string | null
   mauSac?: { id: string, tenMauSac: string }
   kichCo?: { id: string, tenKichCo: string }
-  sanPham?: { id: string, tenSanPham: string }
+  sanPham?: { id: string, tenSanPnp,ham: string }
   trangThai: 'ACTIVE' | 'INACTIVE'
 }
 
