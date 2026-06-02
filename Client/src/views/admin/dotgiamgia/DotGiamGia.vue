@@ -1,18 +1,26 @@
 <script setup lang="tsx">
 import type { DataTableColumns } from 'naive-ui'
 import { useBoolean } from '@/hooks'
-import { NButton, NCard, NDataTable, NDatePicker, NForm, NFormItem, NGrid, NGridItem, NInput, NInputNumber, NPagination, NSelect, NSpace, NSwitch, NTag, NTooltip } from 'naive-ui'
+import {
+  NButton, NCard, NDataTable, NDatePicker, NForm, NFormItem,
+  NGrid, NGridItem, NInput, NInputNumber, NPagination, NSelect,
+  NSpace, NSwitch, NTag, NTooltip,
+} from 'naive-ui'
 import { computed, onMounted, reactive, ref, watch } from 'vue'
 import {
   changeStatusDotGiamGia,
   createDotGiamGia,
   getDetailDotGiamGia,
-  getSanPhamChiTietList,
+  getDanhSachMauSac,
+  getDanhSachKichCo,
   searchDotGiamGia,
+  searchSanPhamChiTietDotGiamGia,
   updateDotGiamGia,
 } from '@/service/api/admin/dotgiamgia'
 import { useRoute, useRouter } from 'vue-router'
 import dayjs from 'dayjs'
+
+const PRIMARY = '#A88148'
 
 // ================== INTERFACE ==================
 interface DotGiamGia {
@@ -27,18 +35,6 @@ interface DotGiamGia {
   trangThaiDotGiamGia: 'COMING_SOON' | 'ONGOING' | 'EXPIRED' | 'PAUSED' | 'CANCELLED'
 }
 
-interface SanPhamChiTiet {
-  id: string
-  maSanPhamChiTiet: string
-  soLuong: number
-  giaBan: number
-  ghiChu: string | null
-  mauSac?: { id: string, tenMauSac: string }
-  kichCo?: { id: string, tenKichCo: string }
-  sanPham?: { id: string, tenSanPnp,ham: string }
-  trangThai: 'ACTIVE' | 'INACTIVE'
-}
-
 // ================== STATE ==================
 const { bool: loading, setTrue: startLoading, setFalse: endLoading } = useBoolean(false)
 const showForm = ref(false)
@@ -47,7 +43,7 @@ const listData = ref<DotGiamGia[]>([])
 const route = useRoute()
 const router = useRouter()
 
-// Filtering models
+// Filtering
 const initialFilter = {
   searchText: '',
   trangThai: null as string | null,
@@ -55,25 +51,16 @@ const initialFilter = {
 }
 const filterModel = ref({ ...initialFilter })
 
-// Pagination
+// Main pagination
 const pagination = reactive({
   page: 1,
   pageSize: 10,
   itemCount: 0,
-  showSizePicker: true,
-  pageSizes: [10, 20, 50, 100],
-  onChange: (page: number) => {
-    pagination.page = page
-    fetchList()
-  },
-  onUpdatePageSize: (pageSize: number) => {
-    pagination.pageSize = pageSize
-    pagination.page = 1
-    fetchList()
-  },
+  onChange: (page: number) => { pagination.page = page; fetchList() },
+  onUpdatePageSize: (pageSize: number) => { pagination.pageSize = pageSize; pagination.page = 1; fetchList() },
 })
 
-// Form State
+// Form state
 const isEdit = ref(false)
 const formModel = ref({
   id: '',
@@ -84,31 +71,55 @@ const formModel = ref({
   ngayKetThuc: null as number | null,
   moTa: '',
 })
-
-// Original campaign details for change tracking
 const originalCampaignDetails = ref<any>(null)
 
-// Product catalog selection state (Right side)
-const allProducts = ref<SanPhamChiTiet[]>([])
-const selectedProductIds = ref<string[]>([])
-const productSearchText = ref('')
-const productPage = ref(1)
-const productPageSize = ref(5)
+// ================== BẢNG CHỌN SPCT (phía phải trên) ==================
+const spctFilterKeyword = ref('')
+const spctFilterMauSac = ref<string | null>(null)
+const spctFilterKichCo = ref<string | null>(null)
+const spctPage = ref(1)
+const spctPageSize = ref(5)
+const spctTotalItems = ref(0)
+const spctList = ref<any[]>([])
+const selectedVariantIds = ref<string[]>([])
 
-// ================== FORMAT TIME ==================
+// Danh sách màu sắc / kích cỡ cho dropdown filter
+const mauSacOptions = ref<{ label: string; value: string }[]>([])
+const kichCoOptions = ref<{ label: string; value: string }[]>([])
+
+// ================== BẢNG SPCT ĐÃ CHỌN (phía phải dưới) ==================
+const selectedSpctList = ref<any[]>([])
+const selectedSpctKeyword = ref('')
+const selectedSpctPage = ref(1)
+const selectedSpctPageSize = ref(5)
+const checkedSelectedSpctIds = ref<string[]>([])
+const selectedSpctFilterMauSac = ref<string | null>(null)
+const selectedSpctFilterKichCo = ref<string | null>(null)
+
+// ================== HELPERS ==================
 function formatDateTime(time: string | number | null) {
-  if (!time)
-    return '---'
+  if (!time) return '---'
   return dayjs(time).format('DD/MM/YYYY HH:mm:ss')
 }
-
 function formatDateForApi(time: number | null) {
-  if (!time)
-    return null
+  if (!time) return null
   return dayjs(time).format('YYYY-MM-DD HH:mm:ss')
 }
+function parsePageable(body: any): { data: any[], total: number } {
+  // Cấu trúc: { status, data: { data: [...], totalElements, totalPages, currentPage } }
+  if (body?.data?.data !== undefined) {
+    return { data: body.data.data || [], total: body.data.totalElements || 0 }
+  }
+  if (body?.data?.content !== undefined) {
+    return { data: body.data.content || [], total: body.data.totalElements || 0 }
+  }
+  if (Array.isArray(body?.data)) {
+    return { data: body.data, total: body.totalElements || body.data.length }
+  }
+  return { data: [], total: 0 }
+}
 
-// ================== FETCH DATA ==================
+// ================== FETCH MAIN LIST ==================
 async function fetchList() {
   startLoading()
   try {
@@ -121,23 +132,7 @@ async function fetchList() {
       size: pagination.pageSize,
     }
     const res = await searchDotGiamGia(payload)
-    const responseBody = res.data
-    let items: any[] = []
-    let totalElements = 0
-    if (responseBody) {
-      if (responseBody.data && typeof responseBody.data === 'object' && !Array.isArray(responseBody.data)) {
-        items = responseBody.data.data || responseBody.data.content || []
-        totalElements = responseBody.data.totalElements ?? items.length
-      }
-      else if (Array.isArray(responseBody.data)) {
-        items = responseBody.data
-        totalElements = responseBody.totalElements ?? items.length
-      }
-      else {
-        items = responseBody.content || []
-        totalElements = responseBody.totalElements ?? items.length
-      }
-    }
+    const { data: items, total } = parsePageable(res.data)
     listData.value = items.map((item: any) => ({
       id: item.id,
       maDotGiamGia: item.maDotGiamGia,
@@ -149,7 +144,7 @@ async function fetchList() {
       trangThai: item.trangThai,
       trangThaiDotGiamGia: item.trangThaiDotGiamGia,
     }))
-    pagination.itemCount = totalElements
+    pagination.itemCount = total
   }
   catch (error: any) {
     window.$message?.error(`Lỗi khi tải danh sách: ${error?.response?.data?.message || error.message}`)
@@ -159,16 +154,45 @@ async function fetchList() {
   }
 }
 
-async function fetchAllProducts() {
+// ================== FETCH BẢNG SPCT ==================
+async function fetchSanPhamChiTiet() {
   try {
-    const res = await getSanPhamChiTietList()
-    allProducts.value = res.data || []
+    const res = await searchSanPhamChiTietDotGiamGia({
+      page: spctPage.value,
+      size: spctPageSize.value,
+      keyword: spctFilterKeyword.value || null,
+      idMauSac: spctFilterMauSac.value || null,
+      idKichCo: spctFilterKichCo.value || null,
+    })
+    const { data, total } = parsePageable(res.data)
+    spctList.value = data
+    spctTotalItems.value = total
   }
   catch (error: any) {
-    window.$message?.error(`Lỗi khi tải danh sách sản phẩm: ${error.message}`)
+    console.error('fetchSanPhamChiTiet error:', error)
   }
 }
 
+// ================== FETCH DROPDOWN MÀU SẮC / KÍCH CỠ ==================
+async function fetchMauSac() {
+  try {
+    const res = await getDanhSachMauSac()
+    const list = res.data?.data || res.data || []
+    mauSacOptions.value = list.map((m: any) => ({ label: m.tenMauSac, value: m.id }))
+  }
+  catch (e) { console.error('fetchMauSac error:', e) }
+}
+
+async function fetchKichCo() {
+  try {
+    const res = await getDanhSachKichCo()
+    const list = res.data?.data || res.data || []
+    kichCoOptions.value = list.map((k: any) => ({ label: k.tenKichCo, value: k.id }))
+  }
+  catch (e) { console.error('fetchKichCo error:', e) }
+}
+
+// ================== LOAD DETAIL (khi edit) ==================
 async function loadDetail(id: string) {
   try {
     const res = await getDetailDotGiamGia(id)
@@ -178,48 +202,78 @@ async function loadDetail(id: string) {
       id: data.id,
       maDotGiamGia: data.maDotGiamGia,
       tenDotGiamGia: data.tenDotGiamGia,
-      giaTriGiamGia: data.giaTriGiamGia,
+      giaTriGiamGia: Number(data.giaTriGiamGia),
       ngayBatDau: dayjs(data.ngayBatDau).valueOf(),
       ngayKetThuc: dayjs(data.ngayKetThuc).valueOf(),
       moTa: data.moTa ?? '',
     }
-    selectedProductIds.value = (data.chiTiets || []).map((ct: any) => ct.sanPhamChiTietId)
+    // Ghi nhớ các SPCT đã được lưu trước
+    const chiTiets = data.chiTiets || []
+    selectedVariantIds.value = chiTiets.map((ct: any) => ct.sanPhamChiTietId)
+    // Fetch đủ thông tin SPCT đã chọn để hiện bảng dưới
+    if (selectedVariantIds.value.length > 0) {
+      try {
+        const spctRes = await searchSanPhamChiTietDotGiamGia({
+          page: 1,
+          size: 200,
+          idSanPham: null,
+          keyword: null,
+        })
+        const { data: allSpct } = parsePageable(spctRes.data)
+        const savedPriceMap = new Map(chiTiets.map((ct: any) => [ct.sanPhamChiTietId, ct]))
+        selectedSpctList.value = allSpct
+          .filter((s: any) => selectedVariantIds.value.includes(s.id))
+          .map((s: any) => ({
+            ...s,
+            giaTrcGiamGia: savedPriceMap.get(s.id)?.giaTrcGiamGia,
+            giaSauGiam: savedPriceMap.get(s.id)?.giaSauGiam,
+          }))
+      }
+      catch (e) { console.error('Failed to load selected SPCTs:', e) }
+    }
   }
   catch (error: any) {
     window.$message?.error(`Không thể tải chi tiết đợt giảm giá: ${error.message}`)
   }
 }
 
-// ================== ACTIONS ==================
+// ================== HANDLERS ==================
 function handleResetFilter() {
   filterModel.value = { ...initialFilter }
 }
 
+function resetFormState() {
+  formModel.value = { id: '', maDotGiamGia: '', tenDotGiamGia: '', giaTriGiamGia: null, ngayBatDau: null, ngayKetThuc: null, moTa: '' }
+  selectedVariantIds.value = []
+  selectedSpctList.value = []
+  spctList.value = []
+  spctPage.value = 1
+  spctTotalItems.value = 0
+  spctFilterKeyword.value = ''
+  spctFilterMauSac.value = null
+  spctFilterKichCo.value = null
+  selectedSpctKeyword.value = ''
+  selectedSpctFilterMauSac.value = null
+  selectedSpctFilterKichCo.value = null
+  selectedSpctPage.value = 1
+  checkedSelectedSpctIds.value = []
+  originalCampaignDetails.value = null
+}
+
 function handleAdd() {
   isEdit.value = false
-  formModel.value = {
-    id: '',
-    maDotGiamGia: '',
-    tenDotGiamGia: '',
-    giaTriGiamGia: null as any,
-    ngayBatDau: null,
-    ngayKetThuc: null,
-    moTa: '',
-  }
-  selectedProductIds.value = []
-  originalCampaignDetails.value = null
-  productSearchText.value = ''
-  productPage.value = 1
+  resetFormState()
   showForm.value = true
+  fetchSanPhamChiTiet()
   router.push('/dot-giam-gia/add')
 }
 
 async function handleEdit(row: DotGiamGia) {
   isEdit.value = true
-  productSearchText.value = ''
-  productPage.value = 1
+  resetFormState()
   await loadDetail(row.id)
   showForm.value = true
+  fetchSanPhamChiTiet()
   router.push(`/dot-giam-gia/update/${row.id}`)
 }
 
@@ -229,75 +283,126 @@ function handleCancelForm() {
   fetchList()
 }
 
-const isStartDateDisabled = computed(() => {
-  if (!isEdit.value)
-    return false
-  const original = listData.value.find(d => d.id === formModel.value.id)
-  if (original) {
-    return dayjs(original.ngayBatDau).isBefore(dayjs())
+function handleSpctCheck(keys: Array<string | number>) {
+  const newIds = keys as string[]
+  selectedVariantIds.value = newIds
+
+  // Cập nhật selectedSpctList: giữ lại các phần tử vẫn còn trong newIds
+  let updatedList = selectedSpctList.value.filter(item => newIds.includes(item.id))
+  // Thêm các phần tử mới được check từ trang hiện tại
+  spctList.value.forEach(item => {
+    if (newIds.includes(item.id) && !updatedList.some(x => x.id === item.id)) {
+      updatedList.push(item)
+    }
+  })
+  selectedSpctList.value = updatedList
+}
+
+function handleSpctPageChange(p: number) {
+  spctPage.value = p
+  fetchSanPhamChiTiet()
+}
+
+function handleResetSpctFilter() {
+  spctFilterKeyword.value = ''
+  spctFilterMauSac.value = null
+  spctFilterKichCo.value = null
+  spctPage.value = 1
+  fetchSanPhamChiTiet()
+}
+
+// Tính toán danh sách SPCT đã chọn (filtered by keyword, color, size)
+const filteredSelectedSpct = computed(() => {
+  let list = selectedSpctList.value
+  if (selectedSpctKeyword.value) {
+    const kw = selectedSpctKeyword.value.toLowerCase()
+    list = list.filter(s =>
+      (s.maSanPhamChiTiet || '').toLowerCase().includes(kw)
+      || (s.tenSanPham || '').toLowerCase().includes(kw)
+    )
   }
+  if (selectedSpctFilterMauSac.value) {
+    list = list.filter(s => s.idMauSac === selectedSpctFilterMauSac.value || s.mauSac === selectedSpctFilterMauSac.value)
+  }
+  if (selectedSpctFilterKichCo.value) {
+    list = list.filter(s => s.idKichCo === selectedSpctFilterKichCo.value || s.kichCo === selectedSpctFilterKichCo.value)
+  }
+  return list
+})
+
+function handleDeleteSelectedSpct(id: string) {
+  selectedVariantIds.value = selectedVariantIds.value.filter(x => x !== id)
+  selectedSpctList.value = selectedSpctList.value.filter(x => x.id !== id)
+  checkedSelectedSpctIds.value = checkedSelectedSpctIds.value.filter(x => x !== id)
+}
+
+function handleCheckedSelectedSpctChange(keys: Array<string | number>) {
+  checkedSelectedSpctIds.value = keys as string[]
+}
+
+function handleBulkDeleteSelectedSpct() {
+  if (checkedSelectedSpctIds.value.length === 0) return
+  selectedVariantIds.value = selectedVariantIds.value.filter(id => !checkedSelectedSpctIds.value.includes(id))
+  selectedSpctList.value = selectedSpctList.value.filter(s => !checkedSelectedSpctIds.value.includes(s.id))
+  checkedSelectedSpctIds.value = []
+}
+
+function handleResetSelectedSpctFilter() {
+  selectedSpctKeyword.value = ''
+  selectedSpctFilterMauSac.value = null
+  selectedSpctFilterKichCo.value = null
+  selectedSpctPage.value = 1
+}
+
+const pagedSelectedSpct = computed(() => {
+  const start = (selectedSpctPage.value - 1) * selectedSpctPageSize.value
+  return filteredSelectedSpct.value.slice(start, start + selectedSpctPageSize.value)
+})
+
+// ================== VALIDATE & SAVE ==================
+const isStartDateDisabled = computed(() => {
+  if (!isEdit.value) return false
+  const original = listData.value.find(d => d.id === formModel.value.id)
+  if (original) return dayjs(original.ngayBatDau).isBefore(dayjs())
   return false
 })
 
 async function handleSaveCampaign() {
   if (!formModel.value.tenDotGiamGia) {
-    window.$message?.error('Vui lòng nhập tên đợt giảm giá')
-    return
-  }
-  if (isEdit.value && !formModel.value.maDotGiamGia) {
-    window.$message?.error('Vui lòng nhập mã đợt giảm giá')
-    return
+    window.$message?.error('Vui lòng nhập tên đợt giảm giá'); return
   }
   if (!formModel.value.giaTriGiamGia || formModel.value.giaTriGiamGia <= 0) {
-    window.$message?.error('Giá trị giảm phải lớn hơn 0')
-    return
+    window.$message?.error('Giá trị giảm phải lớn hơn 0'); return
   }
   if (formModel.value.giaTriGiamGia > 100) {
-    window.$message?.error('Giảm theo phần trăm không được vượt quá 100%')
-    return
+    window.$message?.error('Giảm theo phần trăm không được vượt quá 100%'); return
   }
   if (!formModel.value.ngayBatDau || !formModel.value.ngayKetThuc) {
-    window.$message?.error('Vui lòng chọn thời gian bắt đầu và kết thúc')
-    return
+    window.$message?.error('Vui lòng chọn thời gian bắt đầu và kết thúc'); return
   }
-
   const now = dayjs()
-
-  // Validate start date (only if it's new or the campaign has not started yet)
   if (!isEdit.value || !isStartDateDisabled.value) {
-    // 1-minute tolerance for latency
     if (dayjs(formModel.value.ngayBatDau).isBefore(now.subtract(1, 'minute'))) {
-      window.$message?.error('Thời gian bắt đầu không được nhỏ hơn thời gian hiện tại')
-      return
+      window.$message?.error('Thời gian bắt đầu không được nhỏ hơn thời gian hiện tại'); return
     }
   }
-
-  // Validate end date (must always be in the future)
   if (dayjs(formModel.value.ngayKetThuc).isBefore(now)) {
-    window.$message?.error('Thời gian kết thúc không được nhỏ hơn thời gian hiện tại')
-    return
+    window.$message?.error('Thời gian kết thúc không được nhỏ hơn thời gian hiện tại'); return
   }
-
   if (formModel.value.ngayBatDau >= formModel.value.ngayKetThuc) {
-    window.$message?.error('Ngày bắt đầu phải nhỏ hơn ngày kết thúc')
-    return
+    window.$message?.error('Ngày bắt đầu phải nhỏ hơn ngày kết thúc'); return
   }
-
-  // Check start hour cannot be 00h
   const startHour = dayjs(formModel.value.ngayBatDau).hour()
   if (startHour === 0) {
-    window.$message?.error('Không được chọn giờ bắt đầu là 00h')
-    return
+    window.$message?.error('Không được chọn giờ bắt đầu là 00h'); return
   }
-
-  // Check end time cannot be 23h59
   const endDate = dayjs(formModel.value.ngayKetThuc)
   if (endDate.hour() === 23 && endDate.minute() === 59) {
-    window.$message?.error('Không được chọn giờ kết thúc là 23h59')
-    return
+    window.$message?.error('Không được chọn giờ kết thúc là 23h59'); return
   }
-
-  const actualVariantIds = selectedProductIds.value.filter(id => !String(id).startsWith('prod_'))
+  if (selectedVariantIds.value.length === 0) {
+    window.$message?.error('Vui lòng chọn ít nhất 1 sản phẩm chi tiết'); return
+  }
 
   const payload = {
     id: formModel.value.id || undefined,
@@ -307,24 +412,21 @@ async function handleSaveCampaign() {
     ngayBatDau: dayjs(formModel.value.ngayBatDau).format('YYYY-MM-DD HH:mm:ss'),
     ngayKetThuc: dayjs(formModel.value.ngayKetThuc).format('YYYY-MM-DD HH:mm:ss'),
     moTa: formModel.value.moTa || null,
-    sanPhamChiTietIds: actualVariantIds,
+    sanPhamChiTietIds: selectedVariantIds.value,
   }
 
   try {
     if (isEdit.value) {
       await updateDotGiamGia(payload)
       window.$message?.success('Cập nhật đợt giảm giá thành công')
-      showForm.value = false
-      router.push('/dot-giam-gia')
-      fetchList()
     }
     else {
       await createDotGiamGia(payload)
       window.$message?.success('Tạo đợt giảm giá thành công')
-      showForm.value = false
-      router.push('/dot-giam-gia')
-      fetchList()
     }
+    showForm.value = false
+    router.push('/dot-giam-gia')
+    fetchList()
   }
   catch (error: any) {
     window.$message?.error(`${error?.response?.data?.message || error.message}`)
@@ -334,13 +436,11 @@ async function handleSaveCampaign() {
 async function handleToggleStatus(row: any) {
   const newStatus = row.trangThai === 'ACTIVE' ? 'INACTIVE' : 'ACTIVE'
   const actionText = newStatus === 'ACTIVE' ? 'kích hoạt' : 'hủy'
-
   window.$dialog?.warning({
     title: 'Xác nhận thay đổi',
     content: `Bạn có chắc muốn ${actionText} đợt giảm giá này?`,
     positiveText: 'Xác nhận',
     negativeText: 'Đóng',
-    positiveButtonProps: { color: '#b08d57' },
     onPositiveClick: async () => {
       try {
         await changeStatusDotGiamGia(row.id, newStatus)
@@ -354,61 +454,108 @@ async function handleToggleStatus(row: any) {
   })
 }
 
-// ================== RIGHT SIDE PRODUCT SELECTION CATALOG ==================
-const filteredProducts = computed(() => {
-  const txt = productSearchText.value.toLowerCase().trim()
-  let filtered = allProducts.value
+// ================== COLUMNS BẢNG SPCT CHỌN (phía trên) ==================
+const spctColumns = computed(() => [
+  { type: 'selection' as const, width: 40, align: 'center' as const },
+  {
+    title: 'STT', key: 'stt', width: 50, align: 'center' as const,
+    render: (_: any, index: number) => (spctPage.value - 1) * spctPageSize.value + index + 1,
+  },
+  {
+    title: 'Mã', key: 'maSanPhamChiTiet', width: 110, align: 'center' as const,
+    render: (v: any) => <span style="font-family:monospace;color:#111827;font-weight:600;font-size:12px">{v.maSanPhamChiTiet}</span>,
+  },
+  {
+    title: 'Tên SP', key: 'tenSanPham', align: 'left' as const, ellipsis: { tooltip: true },
+    render: (v: any) => <span class="text-slate-800" style="font-size:13px">{v.tenSanPham || '---'}</span>,
+  },
+  {
+    title: 'Thương hiệu', key: 'thuongHieu', width: 130, align: 'left' as const,
+    render: (v: any) => <span style="color:#18a058;font-weight:600">{v.thuongHieu || '---'}</span>,
+  },
+])
 
-  if (txt) {
-    filtered = allProducts.value.filter((v) => {
-      const ma = (v.maSanPhamChiTiet || '').toLowerCase()
-      const color = (v.mauSac?.tenMauSac || '').toLowerCase()
-      const size = (v.kichCo?.tenKichCo || '').toLowerCase()
-      const prodName = (v.sanPham?.tenSanPham || '').toLowerCase()
-      return ma.includes(txt) || color.includes(txt) || size.includes(txt) || prodName.includes(txt)
-    })
-  }
+// ================== COLUMNS BẢNG SPCT ĐÃ CHỌN (phía dưới) ==================
+const selectedSpctColumns = computed(() => [
+  { type: 'selection' as const, width: 40, align: 'center' as const },
+  {
+    title: 'STT', key: 'stt', width: 64, align: 'center' as const,
+    render: (_: any, index: number) => (selectedSpctPage.value - 1) * selectedSpctPageSize.value + index + 1,
+  },
+  {
+    title: 'Ảnh', key: 'hinhAnh', width: 110, align: 'center' as const,
+    render: (v: any) => (
+      <div style="position:relative;width:64px;height:64px;margin:0 auto">
+        <img
+          src={v.hinhAnh || 'https://via.placeholder.com/64'}
+          alt="ảnh"
+          style="width:100%;height:100%;object-fit:cover;border-radius:8px;border:1px solid #e5e7eb;background:#fff;"
+          onError={(e: any) => { e.target.src = 'https://nayemdevs.com/wp-content/uploads/2020/03/default-product-image.png' }}
+        />
+        {formModel.value.giaTriGiamGia && (
+          <span style="position:absolute;top:-6px;right:-8px;background-color:#e11d48;color:white;font-size:10px;font-weight:700;padding:2px 6px;border-radius:999px;line-height:1">
+            -{formModel.value.giaTriGiamGia}%
+          </span>
+        )}
+      </div>
+    ),
+  },
+  {
+    title: 'Mã', key: 'maSanPhamChiTiet', width: 150, align: 'center' as const,
+    render: (v: any) => <span style="font-family:monospace;color:#111827;font-weight:600;font-size:12px">{v.maSanPhamChiTiet}</span>,
+  },
+  {
+    title: 'Tên SP', key: 'tenSanPham', minWidth: 220, align: 'left' as const, ellipsis: { tooltip: true },
+    render: (v: any) => <span class="font-medium" style={`color:${PRIMARY};font-size:13px`}>{v.tenSanPham || '---'}</span>,
+  },
+  {
+    title: 'Thông số kỹ thuật', key: 'thuocTinh', width: 320, align: 'left' as const,
+    render: (v: any) => {
+      const specs = [
+        ['Màu', v.mauSac],
+        ['Kích cỡ', v.kichCo],
+        ['RAM', v.ram || v.tenRam],
+        ['Ổ cứng', v.oCung || v.tenOCung],
+        ['GPU', v.gpu || v.tenGpu],
+        ['CPU', v.cpu || v.tenCpu],
+      ].filter(([, value]) => value)
 
-  const map = new Map<string, any>()
-  filtered.forEach((v) => {
-    const spId = v.sanPham?.id || 'unknown'
-    if (!map.has(spId)) {
-      map.set(spId, {
-        id: `prod_${spId}`,
-        isGroup: true,
-        sanPham: v.sanPham,
-        tenSanPham: v.sanPham?.tenSanPham,
-        variants: [],
-      })
-    }
-    map.get(spId).variants.push(v)
-  })
-  return Array.from(map.values())
-})
-
-const paginatedProducts = computed(() => {
-  const start = (productPage.value - 1) * productPageSize.value
-  const end = start + productPageSize.value
-  return filteredProducts.value.slice(start, end)
-})
-
-const productPageCount = computed(() => {
-  return Math.ceil(filteredProducts.value.length / productPageSize.value)
-})
-
-function handleProductPageChange(page: number) {
-  productPage.value = page
-}
-
-watch(productPageSize, () => {
-  productPage.value = 1
-})
-
-function handleProductSearch() {
-  productPage.value = 1
-}
-
-// Status Display Configuration
+      return (
+        <div style="font-size:12px;color:#4b5563;line-height:1.45">
+          {specs.length
+            ? specs.map(([label, value]) => (
+                <div style="margin-bottom:2px">
+                  <span style="color:#9ca3af">{label}:</span> <span style="font-weight:500">{value}</span>
+                </div>
+              ))
+            : <span style="color:#9ca3af">---</span>}
+        </div>
+      )
+    },
+  },
+  {
+    title: 'Giá áp dụng', key: 'giaApDung', width: 180, align: 'right' as const,
+    render: (v: any) => {
+      const giaBan = Number(v.giaTrcGiamGia ?? v.giaBan) || 0
+      const pct = Number(formModel.value.giaTriGiamGia) || 0
+      const giaGiam = v.giaSauGiam != null
+        ? Number(v.giaSauGiam)
+        : (pct > 0 ? Math.round(giaBan * (1 - pct / 100)) : giaBan)
+      return (
+        <div style="line-height:1.45;font-size:13px;text-align:right;padding-right:12px">
+          {pct > 0 && (
+            <div style="text-decoration:line-through;color:#9ca3af;font-size:11px">
+              {giaBan.toLocaleString('vi-VN')} đ
+            </div>
+          )}
+          <div style="color:#dc2626;font-weight:700">
+            {giaGiam.toLocaleString('vi-VN')} đ
+          </div>
+        </div>
+      )
+    },
+  },
+])
 const statusMap: Record<string, { type: 'default' | 'success' | 'error' | 'warning' | 'info', label: string }> = {
   COMING_SOON: { type: 'warning', label: 'Sắp diễn ra' },
   ONGOING: { type: 'success', label: 'Đang diễn ra' },
@@ -417,309 +564,69 @@ const statusMap: Record<string, { type: 'default' | 'success' | 'error' | 'warni
   CANCELLED: { type: 'error', label: 'Bị hủy' },
 }
 
-// ================== FLAT VARIANT TABLE COLUMNS ==================
-// ================== INNER VARIANT TABLE COLUMNS ==================
-const innerProductColumns = [
-  {
-    type: 'selection' as const,
-    width: 50,
-    align: 'center' as const,
-  },
-  {
-    title: 'Mã biến thể',
-    key: 'maSanPhamChiTiet',
-    width: 120,
-    align: 'center' as const,
-  },
-  {
-    title: 'Màu sắc',
-    key: 'mauSac',
-    width: 100,
-    align: 'center' as const,
-    render: (v: any) => v.mauSac?.tenMauSac || '---',
-  },
-  {
-    title: 'Kích cỡ',
-    key: 'kichCo',
-    width: 100,
-    align: 'center' as const,
-    render: (v: any) => v.kichCo?.tenKichCo || '---',
-  },
-  {
-    title: 'Giá bán',
-    key: 'giaBan',
-    width: 120,
-    align: 'center' as const,
-    render: (v: any) => (
-      <span class="font-semibold text-rose-500">
-        {v.giaBan ? v.giaBan.toLocaleString() : 0}
-        {' '}
-        đ
-      </span>
-    ),
-  },
-  {
-    title: 'Số lượng',
-    key: 'soLuong',
-    width: 100,
-    align: 'center' as const,
-  },
-  {
-    title: 'Trạng thái',
-    key: 'trangThai',
-    width: 120,
-    align: 'center' as const,
-    render: (v: any) => {
-      const isAvailable = v.soLuong > 0
-      return (
-        <NTag type={isAvailable ? 'success' : 'error'} bordered={false}>
-          {isAvailable ? 'Còn hàng' : 'Hết hàng'}
-        </NTag>
-      )
-    },
-  },
-]
-
-function handleInnerSelectionChange(keys: Array<string | number>, rowData: any) {
-  const childIds = rowData.variants.map((c: any) => c.id)
-  const newSelected = selectedProductIds.value.filter(id => !childIds.includes(id))
-  newSelected.push(...(keys as string[]))
-  selectedProductIds.value = newSelected
-}
-
-// ================== FLAT VARIANT TABLE COLUMNS ==================
-const flatProductColumns = [
-  {
-    type: 'expand' as const,
-    renderExpand: (rowData: any) => {
-      return (
-        <div style="padding: 16px; background: #f8fafc; border-radius: 6px; margin: 8px 0; border: 1px solid #e2e8f0;">
-          <NDataTable
-            columns={innerProductColumns}
-            data={rowData.variants}
-            row-key={(row: { id: any }) => row.id}
-            checked-row-keys={selectedProductIds.value}
-            onUpdateCheckedRowKeys={keys => handleInnerSelectionChange(keys, rowData)}
-            size="small"
-            bordered={false}
-          />
-        </div>
-      )
-    },
-  },
-  {
-    title: 'STT',
-    key: 'stt',
-    width: 60,
-    align: 'center' as const,
-    render: (_: any, index: number) => (productPage.value - 1) * productPageSize.value + index + 1,
-  },
-  {
-    title: 'Ảnh',
-    key: 'hinhAnh',
-    width: 60,
-    align: 'center' as const,
-    render: (v: any) => {
-      const imgUrl = v.sanPham?.hinhAnh || 'https://nayemdevs.com/wp-content/uploads/2020/03/default-product-image.png'
-      return (
-        <img
-          src={imgUrl}
-          alt="Hình ảnh"
-          style="width: 40px; height: 40px; object-fit: cover; border-radius: 4px;"
-        />
-      )
-    },
-  },
-  {
-    title: 'Tên sản phẩm',
-    key: 'tenSanPham',
-    align: 'left' as const,
-    render: (v: any) => {
-      return <span class="font-semibold text-slate-800">{v.tenSanPham || '---'}</span>
-    },
-  },
-  {
-    title: 'Giá (Khoảng)',
-    key: 'giaBan',
-    width: 160,
-    align: 'center' as const,
-    render: (v: any) => {
-      if (!v.variants || v.variants.length === 0)
-        return '---'
-      const prices = v.variants.map((c: any) => c.giaBan || 0)
-      const min = Math.min(...prices)
-      const max = Math.max(...prices)
-      if (min === max) {
-        return (
-          <span class="font-semibold text-rose-500">
-            {min.toLocaleString()}
-            {' '}
-            đ
-          </span>
-        )
-      }
-      return (
-        <span class="font-semibold text-rose-500">
-          {min.toLocaleString()}
-          {' '}
-          -
-          {' '}
-          {max.toLocaleString()}
-          {' '}
-          đ
-        </span>
-      )
-    },
-  },
-  {
-    title: 'Tổng số lượng',
-    key: 'soLuong',
-    width: 120,
-    align: 'center' as const,
-    render: (v: any) => {
-      const total = v.variants.reduce((acc: number, c: any) => acc + (c.soLuong || 0), 0)
-      return <span class="font-semibold text-slate-700">{total}</span>
-    },
-  },
-  {
-    title: 'Hành động',
-    key: 'actions',
-    width: 140,
-    align: 'center' as const,
-    render: (v: any) => {
-      const childIds = v.variants.map((c: any) => c.id)
-      const selectedCount = childIds.filter((id: string) => selectedProductIds.value.includes(id)).length
-      const isAllSelected = selectedCount === childIds.length && childIds.length > 0
-      const isSomeSelected = selectedCount > 0 && selectedCount < childIds.length
-
-      return (
-        <NButton
-          size="small"
-          type={isAllSelected ? 'error' : (isSomeSelected ? 'warning' : 'primary')}
-          onClick={() => {
-            let newIds = [...selectedProductIds.value]
-            if (isAllSelected) {
-              newIds = newIds.filter(id => !childIds.includes(id))
-            }
-            else {
-              childIds.forEach((id: string) => {
-                if (!newIds.includes(id))
-                  newIds.push(id)
-              })
-            }
-            selectedProductIds.value = newIds
-          }}
-        >
-          {isAllSelected ? 'Bỏ chọn tất cả' : (isSomeSelected ? `Đã chọn ${selectedCount}` : 'Chọn tất cả')}
-        </NButton>
-      )
-    },
-  },
-]
-
-// ================== MAIN TABLE COLUMNS ==================
 const columns: DataTableColumns<DotGiamGia> = [
   {
-    title: 'STT',
-    key: 'stt',
-    align: 'center',
-    width: 60,
+    title: 'STT', key: 'stt', align: 'center', width: 60,
     render: (_, index) => (pagination.page - 1) * pagination.pageSize + index + 1,
   },
   { title: 'Mã đợt', key: 'maDotGiamGia', align: 'center', width: 130 },
+  { title: 'Tên đợt giảm giá', key: 'tenDotGiamGia', align: 'center', width: 220, ellipsis: { tooltip: true } },
   {
-    title: 'Tên đợt giảm giá',
-    key: 'tenDotGiamGia',
-    align: 'center',
-    width: 220,
-    ellipsis: { tooltip: true },
+    title: 'Giá trị giảm', key: 'giaTriGiamGia', align: 'center', width: 130,
+    render: (row) => (
+      <span style="font-weight:600;color:#d03050">Giảm {row.giaTriGiamGia}%</span>
+    ),
   },
   {
-    title: 'Giá trị giảm',
-    key: 'giaTriGiamGia',
-    align: 'center',
-    width: 160,
-    render: (row) => {
-      return (
-        <div>
-          <div style="font-weight:600;color:#d03050">
-            Giảm:
-            {' '}
-            {row.giaTriGiamGia}
-            %
-          </div>
-        </div>
-      )
-    },
-  },
-  {
-    title: 'Thời gian áp dụng',
-    key: 'thoiGian',
-    align: 'center',
-    width: 320,
+    title: 'Thời gian áp dụng', key: 'thoiGian', align: 'center', width: 320,
     render: row => (
       <div style="text-align:left;padding-left:10px">
-        <div>
-          <span style="display:inline-block;width:35px;color:#888">Từ:</span>
-          {' '}
-          {formatDateTime(row.ngayBatDau)}
-        </div>
-        <div style="margin-top:4px">
-          <span style="display:inline-block;width:35px;color:#888">Đến:</span>
-          {' '}
-          {formatDateTime(row.ngayKetThuc)}
-        </div>
+        <div><span style="display:inline-block;width:35px;color:#888">Từ:</span> {formatDateTime(row.ngayBatDau)}</div>
+        <div style="margin-top:4px"><span style="display:inline-block;width:35px;color:#888">Đến:</span> {formatDateTime(row.ngayKetThuc)}</div>
       </div>
     ),
   },
-
   {
-    title: 'Trạng thái',
-    key: 'trangThai',
-    align: 'center',
-    width: 140,
+    title: 'Trạng thái', key: 'trangThai', align: 'center', width: 140,
     render: (row) => {
       const cfg = statusMap[row.trangThaiDotGiamGia] || { type: 'default', label: 'Không xác định' }
       return <NTag type={cfg.type} bordered={false}>{cfg.label}</NTag>
     },
   },
   {
-    title: 'Hành động',
-    key: 'actions',
-    align: 'center',
-    width: 130,
+    title: 'Hành động', key: 'actions', align: 'center', width: 130,
     render: (row) => {
       const isEnded = row.trangThaiDotGiamGia === 'EXPIRED' || row.trangThaiDotGiamGia === 'CANCELLED'
       return (
         <NSpace justify="center">
           {!isEnded && (
-            <NTooltip trigger="hover">
+            <NTooltip trigger="hover" style="--n-color: #A88148; background-color: #A88148; color: white;">
               {{
                 trigger: () => (
-                  <NButton size="small" color="#b08d57" onClick={() => handleEdit(row)}>
-                    <icon-park-outline-edit />
+                  <NButton size="medium" style="background:#f5ecd9;padding:6px 10px;border:none;border-radius:8px;" onClick={() => handleEdit(row)}>
+                    <icon-park-outline-edit style="color: #A88148; font-size: 18px;" />
                   </NButton>
                 ),
                 default: () => 'Chỉnh sửa đợt giảm giá',
               }}
             </NTooltip>
           )}
-          <NTooltip trigger="hover">
+          <NTooltip trigger="hover" style="--n-color: #A88148; background-color: #A88148; color: white;">
             {{
               trigger: () => (
-                <NSwitch
-                  size="small"
-                  value={row.trangThaiDotGiamGia === 'EXPIRED' ? false : row.trangThai === 'ACTIVE'}
-                  disabled={row.trangThaiDotGiamGia === 'EXPIRED'}
-                  onUpdateValue={() => handleToggleStatus(row)}
-                />
+                <div style="display: flex; align-items: center; justify-content: center; height: 100%;">
+                  <NSwitch
+                    size="small"
+                    value={row.trangThaiDotGiamGia === 'EXPIRED' ? false : row.trangThai === 'ACTIVE'}
+                    disabled={row.trangThaiDotGiamGia === 'EXPIRED'}
+                    onUpdateValue={() => handleToggleStatus(row)}
+                  />
+                </div>
               ),
               default: () =>
                 row.trangThaiDotGiamGia === 'EXPIRED'
                   ? 'Không thể thay đổi trạng thái (Đã kết thúc)'
-                  : row.trangThai === 'ACTIVE'
-                    ? 'Đang hoạt động'
-                    : 'Không hoạt động',
+                  : row.trangThai === 'ACTIVE' ? 'Đang hoạt động' : 'Không hoạt động',
             }}
           </NTooltip>
         </NSpace>
@@ -728,42 +635,30 @@ const columns: DataTableColumns<DotGiamGia> = [
   },
 ]
 
-// Watch filters to refresh
-watch(
-  filterModel,
-  () => {
-    pagination.page = 1
-    fetchList()
-  },
-  { deep: true },
-)
+// ================== WATCHERS ==================
+watch(filterModel, () => { pagination.page = 1; fetchList() }, { deep: true })
+watch(() => route.path, () => processRoute())
 
+// ================== ROUTE HANDLING ==================
 function processRoute() {
   if (route.path === '/dot-giam-gia/add') {
     isEdit.value = false
-    formModel.value = {
-      id: '',
-      maDotGiamGia: '',
-      tenDotGiamGia: '',
-      giaTriGiamGia: null as any,
-      ngayBatDau: null,
-      ngayKetThuc: null,
-      moTa: '',
-    }
-    selectedProductIds.value = []
-    originalCampaignDetails.value = null
-    productSearchText.value = ''
-    productPage.value = 1
+    resetFormState()
     showForm.value = true
+    fetchSanPhamChiTiet()
+    fetchMauSac()
+    fetchKichCo()
   }
   else if (route.path.startsWith('/dot-giam-gia/update/')) {
     const id = route.params.id as string || route.path.split('/').pop()
     if (id) {
       isEdit.value = true
-      productSearchText.value = ''
-      productPage.value = 1
+      resetFormState()
       loadDetail(id).then(() => {
         showForm.value = true
+        fetchSanPhamChiTiet()
+        fetchMauSac()
+        fetchKichCo()
       })
     }
   }
@@ -772,114 +667,101 @@ function processRoute() {
   }
 }
 
-watch(() => route.path, () => {
-  processRoute()
-})
-
 onMounted(() => {
   fetchList()
-  fetchAllProducts()
   processRoute()
 })
 </script>
 
 <template>
   <div class="flex flex-col p-4 bg-gray-50">
+    <!-- ==================== VIEW 1: DANH SÁCH ==================== -->
     <NSpace v-if="!showForm" vertical size="large">
       <div class="mb-2">
         <h1 class="text-2xl font-bold text-gray-800 tracking-tight m-0">
           Quản lý đợt giảm giá
         </h1>
       </div>
-      <div v-if="!showForm" class="space-y-6 animate-fade-in">
-        <NCard title="Bộ lọc tìm kiếm" class="shadow-sm border-none rounded-xl mb-4">
-          <NForm label-placement="top" :show-feedback="false" size="large">
-            <NGrid :cols="24" :x-gap="12" :y-gap="12">
-              <NGridItem :span="8">
-                <NFormItem label="Từ khóa tìm kiếm">
-                  <NInput
-                    v-model:value="filterModel.searchText"
-                    placeholder="Mã hoặc tên đợt giảm giá"
-                    clearable
-                    size="large"
-                  />
-                </NFormItem>
-              </NGridItem>
 
-              <NGridItem :span="8">
-                <NFormItem label="Trạng thái">
-                  <NSelect
-                    v-model:value="filterModel.trangThai"
-                    placeholder="Chọn trạng thái"
-                    :options="[
-                      { label: 'Sắp diễn ra', value: 'COMING_SOON' },
-                      { label: 'Đang diễn ra', value: 'ONGOING' },
-                      { label: 'Kết thúc', value: 'EXPIRED' },
-                      { label: 'Tạm dừng', value: 'PAUSED' },
-                      { label: 'Bị hủy', value: 'CANCELLED' },
-                    ]"
-                    clearable
-                    size="large"
-                  />
-                </NFormItem>
-              </NGridItem>
+      <div class="space-y-6 animate-fade-in">
+        <!-- Bộ lọc -->
+        <NCard title="Bộ lọc tìm kiếm" class="discount-filter-card shadow-sm border-none rounded-xl mb-4">
+          <div class="discount-filter-grid">
+            <div class="filter-field">
+              <span class="filter-label">Từ khóa tìm kiếm</span>
+              <NInput
+                v-model:value="filterModel.searchText"
+                placeholder="Mã hoặc tên đợt giảm giá"
+                clearable
+              />
+            </div>
 
-              <NGridItem :span="8">
-                <NFormItem label="Khoảng thời gian áp dụng">
-                  <div style="display: flex; gap: 8px; width: 100%;">
-                    <NDatePicker
-                      v-model:value="filterModel.thoiGian"
-                      type="datetimerange"
-                      clearable
-                      style="flex: 1"
-                      format="dd/MM/yyyy HH:mm:ss"
-                      :actions="null"
-                      size="large"
-                    />
-                    <NTooltip trigger="hover">
-                      <template #trigger>
-                        <NButton size="large" style="background-color: #A88148; border: 1px solid #A88148; padding: 0 14px; border-radius: 4px;" @click="handleResetFilter">
-                          <template #icon>
-                            <icon-park-outline-refresh style="color: white;" />
-                          </template>
-                        </NButton>
-                      </template>
-                      <span>Làm mới bộ lọc</span>
-                    </NTooltip>
-                  </div>
-                </NFormItem>
-              </NGridItem>
-            </NGrid>
-          </NForm>
+            <div class="filter-field">
+              <span class="filter-label">Thời gian áp dụng</span>
+              <NDatePicker
+                v-model:value="filterModel.thoiGian"
+                type="datetimerange"
+                format="dd-MM-yyyy HH:mm:ss"
+                clearable
+                style="width: 100%"
+                start-placeholder="Ngày bắt đầu"
+                end-placeholder="Ngày kết thúc"
+              />
+            </div>
+
+            <div class="filter-field">
+              <span class="filter-label">Trạng thái</span>
+              <NSelect
+                v-model:value="filterModel.trangThai"
+                placeholder="Chọn trạng thái"
+                :options="[
+                  { label: 'Sắp diễn ra', value: 'COMING_SOON' },
+                  { label: 'Đang diễn ra', value: 'ONGOING' },
+                  { label: 'Kết thúc', value: 'EXPIRED' },
+                  { label: 'Tạm dừng', value: 'PAUSED' },
+                  { label: 'Bị hủy', value: 'CANCELLED' },
+                ]"
+                clearable
+              />
+            </div>
+
+            <div class="filter-action">
+              <NTooltip trigger="hover" style="--n-color: #A88148; background-color: #A88148; color: white;">
+                <template #trigger>
+                  <NButton
+                    color="#A88148"
+                    class="discount-filter-refresh"
+                    @click="handleResetFilter"
+                  >
+                    <template #icon>
+                      <icon-park-outline-refresh style="color: white;" />
+                    </template>
+                  </NButton>
+                </template>
+                <span>Làm mới bộ lọc</span>
+              </NTooltip>
+            </div>
+          </div>
         </NCard>
 
+        <!-- Bảng danh sách -->
         <NCard class="shadow-sm border-none rounded-xl">
-          <div class="mb-6 flex items-start gap-3 flex-col">
-            <div class="flex items-center gap-2 w-full">
-              <div class="w-8 h-8 rounded-lg bg-orange-50 flex items-center justify-center text-[#A88148]">
-                <icon-park-outline-file-editing />
-              </div>
-              <div>
-                <h2 class="text-base font-bold text-gray-800 m-0">
-                  Danh sách đợt giảm giá
-                </h2>
-                <p class="text-xs text-gray-500 m-0">
-                  Quản lý các đợt giảm giá
-                </p>
-              </div>
-
-              <div class="ml-auto flex items-center gap-2">
-                <NTooltip trigger="hover">
-                  <template #trigger>
-                    <NButton size="large" style="background-color: #A88148; border: none; color: white; border-radius: 6px; font-weight: 600; padding: 0 14px; font-size: 15px; height: 42px;" @click="handleAdd">
-                      <template #icon>
-                        <icon-park-outline-plus style="color: white; font-size: 18px;" />
-                      </template>
-                    </NButton>
-                  </template>
-                  <span>Thêm đợt giảm giá mới</span>
-                </NTooltip>
-              </div>
+          <div class="flex items-center justify-between mb-4">
+            <div>
+              <h2 class="text-lg font-bold text-gray-800 m-0">Danh sách đợt giảm giá</h2>
+              <p class="text-sm text-gray-500 m-0">Quản lý các đợt giảm giá</p>
+            </div>
+            <div class="ml-auto flex items-center gap-2">
+              <NTooltip trigger="hover" style="--n-color: #A88148; background-color: #A88148; color: white;">
+                <template #trigger>
+                  <NButton color="#A88148" style="border-radius: 6px; font-weight: 600; padding: 0 14px; font-size: 15px; height: 34px;" @click="handleAdd">
+                    <template #icon>
+                      <icon-park-outline-plus style="color: white; font-size: 18px;" />
+                    </template>
+                  </NButton>
+                </template>
+                <span>Thêm đợt giảm giá mới</span>
+              </NTooltip>
             </div>
           </div>
 
@@ -888,17 +770,14 @@ onMounted(() => {
               :columns="columns"
               :data="listData"
               :loading="loading"
-              :scroll-x="1400"
+              :scroll-x="1200"
               bordered
               striped
               size="small"
             />
 
             <div class="flex items-center justify-between w-full">
-              <!-- Trái: tổng số -->
               <span class="text-sm text-gray-500">Tổng {{ pagination.itemCount }} đợt giảm giá</span>
-
-              <!-- Giữa: số trang -->
               <NPagination
                 v-model:page="pagination.page"
                 :page-count="Math.ceil(pagination.itemCount / pagination.pageSize)"
@@ -907,8 +786,6 @@ onMounted(() => {
                 :show-size-picker="false"
                 @update:page="pagination.onChange"
               />
-
-              <!-- Phải: chọn số phần tử / trang -->
               <NSelect
                 v-model:value="pagination.pageSize"
                 :options="[
@@ -928,7 +805,7 @@ onMounted(() => {
       </div>
     </NSpace>
 
-    <!-- ==================== VIEW 2: FORM CREATE/EDIT (SIDE-BY-SIDE) ==================== -->
+    <!-- ==================== VIEW 2: FORM THÊM / CHỈNH SỬA ==================== -->
     <div v-else class="animate-fade-in space-y-6">
       <div class="flex items-center gap-3 mb-4">
         <NButton circle quaternary size="medium" @click="handleCancelForm">
@@ -941,152 +818,261 @@ onMounted(() => {
         </h1>
       </div>
 
-      <NGrid :cols="24" :x-gap="20" :y-gap="20">
-        <!-- LEFT COLUMN: CAMPAIGN INFO -->
-        <NGridItem :span="8">
-          <NCard class="shadow-md border-slate-100 min-h-[500px]">
+      <NGrid class="discount-top-grid" :cols="24" :x-gap="20" :y-gap="20">
+        <!-- CỘT TRÁI: THÔNG TIN ĐỢT GIẢM GIÁ -->
+        <NGridItem class="discount-top-item" :span="10">
+          <NCard class="discount-top-card discount-info-card shadow-sm border-slate-100 rounded-xl">
             <template #header>
-              <div class="flex items-center gap-2">
-                <div class="w-8 h-8 rounded bg-rose-50 flex items-center justify-center text-rose-500">
-                  <icon-park-outline-ticket-one class="text-lg" />
-                </div>
-                <span class="font-bold text-slate-800 text-lg">Thông tin đợt giảm</span>
-              </div>
+              <span class="font-bold text-slate-800 text-lg">Thông tin đợt giảm giá</span>
             </template>
 
-            <NForm ref="formRef" :model="formModel" label-placement="top" class="mt-4">
-              <NFormItem label="Tên đợt" required>
-                <NInput v-model:value="formModel.tenDotGiamGia" placeholder="Nhập tên đợt giảm giá" />
-              </NFormItem>
-
-              <div class="flex gap-4">
-                <NFormItem label="Giá trị giảm (%)" required class="flex-1">
-                  <NInputNumber
-                    v-model:value="formModel.giaTriGiamGia"
-                    :min="1"
-                    :max="100"
-                    style="width: 100%"
-                  />
-                </NFormItem>
+            <NForm :model="formModel" label-placement="top" class="mt-2">
+              <div class="discount-form-grid discount-form-grid--name">
+                <div>
+                  <NFormItem label="Tên đợt giảm giá" required>
+                    <NInput
+                      v-model:value="formModel.tenDotGiamGia"
+                      placeholder="Đợt giảm giá hay"
+                      show-count
+                      :maxlength="100"
+                    />
+                  </NFormItem>
+                </div>
+                <div>
+                  <NFormItem label="Phần trăm giảm giá (%)" required>
+                    <NInputNumber
+                      v-model:value="formModel.giaTriGiamGia"
+                      :min="1"
+                      :max="100"
+                      style="width: 100%"
+                      placeholder="10"
+                    />
+                  </NFormItem>
+                </div>
               </div>
 
-              <div class="flex gap-4">
-                <NFormItem label="Từ ngày" required class="flex-1">
-                  <NDatePicker
-                    v-model:value="formModel.ngayBatDau"
-                    type="datetime"
-                    format="dd/MM/yyyy HH:mm:ss"
-                    style="width: 100%"
-                    :disabled="isStartDateDisabled"
-                  />
-                </NFormItem>
-                <NFormItem label="Đến ngày" required class="flex-1">
-                  <NDatePicker
-                    v-model:value="formModel.ngayKetThuc"
-                    type="datetime"
-                    format="dd/MM/yyyy HH:mm:ss"
-                    style="width: 100%"
-                  />
-                </NFormItem>
+              <div class="discount-form-grid">
+                <div>
+                  <NFormItem label="Ngày bắt đầu" required>
+                    <NDatePicker
+                      v-model:value="formModel.ngayBatDau"
+                      type="datetime"
+                      format="yyyy-MM-dd HH:mm:ss"
+                      style="width: 100%"
+                      :disabled="isStartDateDisabled"
+                    />
+                  </NFormItem>
+                </div>
+                <div>
+                  <NFormItem label="Ngày kết thúc" required>
+                    <NDatePicker
+                      v-model:value="formModel.ngayKetThuc"
+                      type="datetime"
+                      format="yyyy-MM-dd HH:mm:ss"
+                      style="width: 100%"
+                    />
+                  </NFormItem>
+                </div>
               </div>
 
               <NFormItem label="Mô tả">
                 <NInput
                   v-model:value="formModel.moTa"
                   type="textarea"
-                  placeholder="Nhập mô tả..."
-                  :autosize="{ minRows: 2, maxRows: 4 }"
+                  placeholder="Mô tả..."
+                  show-count
+                  :maxlength="500"
+                  :autosize="{ minRows: 4, maxRows: 6 }"
                 />
               </NFormItem>
             </NForm>
 
-            <NButton
-              color="#b08d57"
-              block
-              size="large"
-              class="mt-6 font-bold"
-              @click="handleSaveCampaign"
-            >
-              <template #icon>
-                <icon-park-outline-check-one />
-              </template>
-              {{ isEdit ? 'Cập nhật đợt giảm giá' : 'Tạo đợt giảm giá' }}
-            </NButton>
-          </NCard>
-        </NGridItem>
-
-        <!-- RIGHT COLUMN: CHỌN SẢN PHẨM ÁP DỤNG -->
-        <NGridItem :span="16">
-          <NCard class="shadow-md border-slate-100 min-h-[500px]">
-            <template #header>
-              <div class="flex justify-between items-center w-full">
-                <div class="flex items-center gap-2">
-                  <div class="w-8 h-8 rounded bg-blue-50 flex items-center justify-center text-blue-500">
-                    <icon-park-outline-search class="text-lg" />
-                  </div>
-                  <div>
-                    <span class="font-bold text-slate-800 text-lg">Chọn sản phẩm áp dụng</span>
-                    <div class="text-sm font-medium text-slate-600">
-                      Đã chọn {{ selectedProductIds.filter(id => !String(id).startsWith('prod_')).length }} biến thể
-                    </div>
-                  </div>
-                </div>
-              </div>
-            </template>
-
-            <!-- PRODUCT SEARCH FILTER -->
-            <div class="flex gap-3 mb-4 mt-2">
-              <NInput
-                v-model:value="productSearchText"
-                placeholder="Tìm theo tên hoặc mã sản phẩm..."
-                clearable
-                class="flex-1"
-                @keyup.enter="handleProductSearch"
-              />
-              <NButton color="#b08d57" @click="handleProductSearch">
-                <template #icon>
-                  <icon-park-outline-search />
-                </template>
-                Tìm kiếm
+            <div class="flex justify-between items-center mt-6">
+              <NButton
+                style="border-radius: 6px; padding: 0 20px; font-weight: 500;"
+                @click="handleCancelForm"
+              >
+                Hủy
+              </NButton>
+              <NButton
+                color="#A88148"
+                style="border-radius: 6px; padding: 0 20px; font-weight: 600;"
+                @click="handleSaveCampaign"
+              >
+                {{ isEdit ? 'Cập nhật và Áp dụng' : 'Tạo và Áp dụng' }}
               </NButton>
             </div>
-
-            <!-- PRODUCTS TABLE -->
-            <NDataTable
-              v-model:checked-row-keys="selectedProductIds"
-              :columns="flatProductColumns"
-              :data="paginatedProducts"
-              :row-key="(row) => row.id"
-              class="border border-slate-100 rounded"
-              :scroll-x="900"
-            />
-
-            <!-- CUSTOM PAGINATION FOR PRODUCTS -->
-            <div class="flex justify-between items-center mt-4">
-              <div class="flex items-center gap-2 text-slate-500">
-                <span>Hiển thị</span>
-                <NSelect
-                  v-model:value="productPageSize"
-                  :options="[
-                    { label: '5 dòng', value: 5 },
-                    { label: '10 dòng', value: 10 },
-                    { label: '20 dòng', value: 20 },
-                    { label: '50 dòng', value: 50 },
-                  ]"
-                  style="width: 100px"
-                  size="small"
-                />
-              </div>
-              <NPagination
-                v-model:page="productPage"
-                :page-count="productPageCount"
-                size="medium"
-                @update:page="handleProductPageChange"
-              />
-            </div>
           </NCard>
         </NGridItem>
+
+        <!-- CỘT PHẢI: CHỌN SPCT -->
+        <NGridItem class="discount-top-item" :span="14">
+          <div class="flex flex-col gap-5 h-full">
+
+            <!-- BẢNG TRÊN: DANH SÁCH SPCT ĐỂ CHỌN -->
+            <NCard class="discount-top-card shadow-sm border-slate-100 rounded-xl">
+              <template #header>
+                <span class="font-bold text-slate-800 text-lg">Danh sách sản phẩm</span>
+              </template>
+
+              <div class="product-filter-grid mb-4">
+                <div class="filter-field product-filter-keyword">
+                  <span class="filter-label">Tên SP / Mã SP</span>
+                  <NInput
+                    v-model:value="spctFilterKeyword"
+                    placeholder="Tìm tên/mã..."
+                    clearable
+                    @update:value="() => { spctPage = 1; fetchSanPhamChiTiet() }"
+                  />
+                </div>
+                <div class="filter-action">
+                  <NTooltip trigger="hover" style="--n-color: #A88148; background-color: #A88148; color: white;">
+                    <template #trigger>
+                      <NButton
+                        color="#A88148"
+                        class="discount-filter-refresh"
+                        @click="handleResetSpctFilter"
+                      >
+                        <template #icon>
+                          <icon-park-outline-refresh style="color: white;" />
+                        </template>
+                      </NButton>
+                    </template>
+                    <span>Làm mới bộ lọc</span>
+                  </NTooltip>
+                </div>
+              </div>
+
+              <NDataTable
+                :columns="spctColumns"
+                :data="spctList"
+                :row-key="(row: any) => row.id"
+                :checked-row-keys="selectedVariantIds"
+                keep-selection
+                size="small"
+                bordered
+                striped
+                :scroll-x="760"
+                @update:checked-row-keys="handleSpctCheck"
+              />
+
+              <div class="flex items-center justify-between mt-4">
+                <span class="text-sm text-gray-500">Tổng: {{ spctTotalItems }} sản phẩm chi tiết</span>
+                <NPagination
+                  v-model:page="spctPage"
+                  :page-count="Math.ceil(spctTotalItems / spctPageSize) || 1"
+                  :page-size="spctPageSize"
+                  :show-size-picker="false"
+                  @update:page="handleSpctPageChange"
+                />
+                <NSelect
+                  v-model:value="spctPageSize"
+                  :options="[{ label: '5 / trang', value: 5 }, { label: '10 / trang', value: 10 }, { label: '20 / trang', value: 20 }]"
+                  size="small"
+                  style="width: 110px"
+                  @update:value="(v: number) => { spctPageSize = v; spctPage = 1; fetchSanPhamChiTiet() }"
+                />
+              </div>
+            </NCard>
+
+          </div>
+        </NGridItem>
       </NGrid>
+
+      <!-- BẢNG DƯỚI: DANH SÁCH SPCT ĐÃ CHỌN -->
+      <NCard v-if="selectedSpctList.length > 0" class="shadow-sm border-slate-100 rounded-xl">
+        <template #header>
+          <span class="font-bold text-slate-800 text-lg">Danh sách Sản Phẩm Chi Tiết đã áp dụng</span>
+        </template>
+        <template #header-extra>
+          <NButton
+            type="error"
+            ghost
+            :disabled="checkedSelectedSpctIds.length === 0"
+            @click="handleBulkDeleteSelectedSpct"
+          >
+            <template #icon>
+              <icon-park-outline-delete />
+            </template>
+            Gỡ bỏ ({{ checkedSelectedSpctIds.length }})
+          </NButton>
+        </template>
+
+        <div class="selected-spct-filter mb-4">
+          <div class="filter-field">
+            <span class="filter-label">Tên SP</span>
+            <NInput
+              v-model:value="selectedSpctKeyword"
+              placeholder="Tìm tên..."
+              clearable
+            />
+          </div>
+          <div class="filter-field">
+            <span class="filter-label">Màu sắc</span>
+            <NSelect
+              v-model:value="selectedSpctFilterMauSac"
+              :options="mauSacOptions"
+              placeholder="Màu"
+              clearable
+            />
+          </div>
+          <div class="filter-field">
+            <span class="filter-label">Kích cỡ</span>
+            <NSelect
+              v-model:value="selectedSpctFilterKichCo"
+              :options="kichCoOptions"
+              placeholder="Kích cỡ"
+              clearable
+            />
+          </div>
+          <div class="filter-action">
+            <NTooltip trigger="hover" style="--n-color: #A88148; background-color: #A88148; color: white;">
+              <template #trigger>
+                <NButton
+                  color="#A88148"
+                  class="discount-filter-refresh"
+                  @click="handleResetSelectedSpctFilter"
+                >
+                  <template #icon>
+                    <icon-park-outline-refresh style="color: white;" />
+                  </template>
+                </NButton>
+              </template>
+              <span>Làm mới bộ lọc</span>
+            </NTooltip>
+          </div>
+        </div>
+
+        <NDataTable
+          :columns="selectedSpctColumns"
+          :data="pagedSelectedSpct"
+          :row-key="(row: any) => row.id"
+          :checked-row-keys="checkedSelectedSpctIds"
+          keep-selection
+          size="small"
+          class="selected-products-table"
+          bordered
+          striped
+          :scroll-x="1120"
+          @update:checked-row-keys="handleCheckedSelectedSpctChange"
+        />
+
+        <div class="flex items-center justify-between mt-4">
+          <span class="text-sm text-gray-500">Tổng: {{ filteredSelectedSpct.length }} sản phẩm đã chọn</span>
+          <NPagination
+            v-model:page="selectedSpctPage"
+            :page-count="Math.ceil(filteredSelectedSpct.length / selectedSpctPageSize) || 1"
+            :page-size="selectedSpctPageSize"
+            :show-size-picker="false"
+          />
+          <NSelect
+            v-model:value="selectedSpctPageSize"
+            :options="[{ label: '5 / trang', value: 5 }, { label: '10 / trang', value: 10 }, { label: '20 / trang', value: 20 }]"
+            size="small"
+            style="width: 110px"
+          />
+        </div>
+      </NCard>
     </div>
   </div>
 </template>
@@ -1096,51 +1082,144 @@ onMounted(() => {
   font-size: 16px;
   font-weight: 600;
 }
-
 :deep(.n-form-item-label) {
   font-size: 15px;
 }
-
+:deep(.n-form-item-label__text) {
+  white-space: nowrap;
+}
 :deep(.n-data-table-th),
 :deep(.n-data-table-td) {
   border-right: 1px solid #e5e7eb;
   font-size: 14px;
 }
-
 :deep(.n-data-table th:last-child),
 :deep(.n-data-table td:last-child) {
   border-right: none;
 }
-
 :deep(.n-data-table-th__title) {
   font-size: 14px;
   font-weight: 600;
 }
-
+:deep(.n-data-table-th) {
+  background-color: #f9fafb;
+  color: #4b5563;
+  padding-top: 12px;
+  padding-bottom: 12px;
+}
+:deep(.n-data-table-td) {
+  color: #4b5563;
+  padding-top: 14px;
+  padding-bottom: 14px;
+}
+:deep(.selected-products-table .n-data-table-td) {
+  padding-top: 12px;
+  padding-bottom: 12px;
+}
 :deep(.n-tag) {
   font-size: 13px;
 }
-
 :deep(.n-pagination) {
   font-size: 14px;
 }
-
-:deep(.n-base-select-option__content) {
-  font-size: 14px;
+.discount-top-grid :deep(.n-grid-item) {
+  display: flex;
 }
-
-/* Animations and other existing styles */
+.discount-top-card {
+  width: 100%;
+  height: 100%;
+}
+.discount-info-card :deep(.n-card__content) {
+  display: flex;
+  flex-direction: column;
+  height: calc(100% - 58px);
+}
+.discount-info-card :deep(.n-form) {
+  flex: 1;
+}
+.discount-filter-card :deep(.n-card-header) {
+  padding-bottom: 8px;
+}
+.discount-filter-card :deep(.n-card__content) {
+  padding-top: 0;
+}
+.discount-filter-grid {
+  display: grid;
+  grid-template-columns: minmax(220px, 1fr) minmax(260px, 1fr) minmax(220px, 1fr) 34px;
+  gap: 12px;
+  align-items: end;
+}
+.filter-field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+.filter-label {
+  color: #6b7280;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1;
+}
+.filter-action {
+  display: flex;
+  align-items: flex-end;
+  justify-content: flex-end;
+  height: 56px;
+}
+.discount-filter-refresh {
+  width: 34px;
+  min-width: 34px;
+  height: 34px;
+  padding: 0;
+  border-radius: 4px;
+}
+.discount-form-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 12px;
+}
+.discount-form-grid--name {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+}
+.discount-form-grid :deep(.n-input),
+.discount-form-grid :deep(.n-input-number),
+.discount-form-grid :deep(.n-date-picker) {
+  width: 100%;
+}
+.product-filter-grid,
+.selected-spct-filter {
+  display: grid;
+  grid-template-columns: minmax(260px, 1.5fr) minmax(180px, 1fr) minmax(180px, 1fr) 34px;
+  gap: 12px;
+  align-items: end;
+  width: 100%;
+}
+.product-filter-grid {
+  grid-template-columns: minmax(0, 1fr) 34px;
+  justify-content: stretch;
+}
 .animate-fade-in {
-  animation: fadeIn 0.4s ease-out;
+  animation: fadeIn 0.35s ease-out;
+}
+@media (max-width: 900px) {
+  .discount-filter-grid,
+  .product-filter-grid,
+  .selected-spct-filter {
+    grid-template-columns: 1fr;
+    max-width: none;
+  }
+  .filter-action {
+    justify-content: flex-start;
+    height: auto;
+  }
+  .discount-form-grid,
+  .discount-form-grid--name {
+    grid-template-columns: 1fr;
+  }
 }
 @keyframes fadeIn {
-  from {
-    opacity: 0;
-    transform: translateY(10px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: translateY(0); }
 }
 </style>

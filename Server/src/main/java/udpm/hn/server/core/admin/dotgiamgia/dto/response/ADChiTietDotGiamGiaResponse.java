@@ -21,6 +21,7 @@ public class ADChiTietDotGiamGiaResponse {
     Long soLuongApDung;
     BigDecimal giaTriGiamRieng;
     BigDecimal soTienDoiDaGiamRieng;
+    BigDecimal giaTrcGiamGia;
+    BigDecimal giaSauGiam;
     String ghiChu;
 }
-

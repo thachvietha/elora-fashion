@@ -16,6 +16,14 @@ import udpm.hn.server.core.admin.dotgiamgia.dto.response.ADChiTietDotGiamGiaResp
 import udpm.hn.server.core.admin.dotgiamgia.dto.response.ADDotGiamGiaDetailResponse;
 import udpm.hn.server.core.admin.dotgiamgia.dto.response.ADDotGiamGiaResponse;
 import udpm.hn.server.core.admin.dotgiamgia.repository.ADChiTietDotGiamGiaRepository;
+import udpm.hn.server.core.admin.dotgiamgia.repository.ADSanPhamDotGiamGiaRepository;
+import udpm.hn.server.core.admin.dotgiamgia.repository.ADSanPhamChiTietDotGiamGiaRepository;
+import udpm.hn.server.core.admin.dotgiamgia.dto.request.ADSearchSanPhamTrongDotGiamGiaRequest;
+import udpm.hn.server.core.admin.dotgiamgia.dto.request.ADSearchSanPhamChiTietTrongDotGiamGiaRequest;
+import udpm.hn.server.core.admin.dotgiamgia.dto.response.ADSanPhamTrongDotGiamGiaResponse;
+import udpm.hn.server.core.admin.dotgiamgia.dto.response.ADSanPhamChiTietTrongDotGiamGiaResponse;
+import java.util.Collections;
+import java.util.stream.Collectors;
 import udpm.hn.server.core.admin.dotgiamgia.repository.ADDotGiamGiaRepository;
 import udpm.hn.server.core.admin.dotgiamgia.service.ADDotGiamGiaService;
 import udpm.hn.server.core.common.base.PageableObject;
@@ -27,13 +35,19 @@ import udpm.hn.server.infrastructure.constant.EntityLoaiGiamGia;
 import udpm.hn.server.infrastructure.constant.EntityStatus;
 import udpm.hn.server.infrastructure.constant.EntityTrangThaiDotGiamGia;
 import udpm.hn.server.repository.SanPhamChiTietRepository;
+import udpm.hn.server.repository.MauSacRepository;
+import udpm.hn.server.repository.KichThuocRepository;
+import udpm.hn.server.repository.HinhAnhRepository;
+import udpm.hn.server.entity.HinhAnh;
 
 import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.LocalTime;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import udpm.hn.server.utils.Helper;
 
 @Slf4j
@@ -45,6 +59,11 @@ public class ADDotGiamGiaServiceImpl implements ADDotGiamGiaService {
     private final ADDotGiamGiaRepository dotGiamGiaRepository;
     private final ADChiTietDotGiamGiaRepository chiTietRepository;
     private final SanPhamChiTietRepository sanPhamChiTietRepository;
+    private final ADSanPhamDotGiamGiaRepository sanPhamRepository;
+    private final ADSanPhamChiTietDotGiamGiaRepository sanPhamChiTietRepo;
+    private final MauSacRepository mauSacRepository;
+    private final KichThuocRepository kichThuocRepository;
+    private final HinhAnhRepository hinhAnhRepository;
 
     @Override
     public ResponseObject<?> layTatCa(ADSearchDotGiamGiaRequest request) {
@@ -123,6 +142,7 @@ public class ADDotGiamGiaServiceImpl implements ADDotGiamGiaService {
                     ctdgg.setDotGiamGia(saved);
                     ctdgg.setSanPhamChiTiet(spct);
                     ctdgg.setSoLuongApDung(spct.getSoLuong() != null ? Long.valueOf(spct.getSoLuong()) : 0L);
+                    ganGiaTruocVaSauGiam(ctdgg, saved, spct, null);
                     ctdgg.setTrangThai(EntityStatus.ACTIVE);
                     chiTietRepository.save(ctdgg);
                 }
@@ -185,6 +205,9 @@ public class ADDotGiamGiaServiceImpl implements ADDotGiamGiaService {
             for (ChiTietDotGiamGia ct : existingChiTiets) {
                 if (!newSpctIds.contains(ct.getSanPhamChiTiet().getId())) {
                     chiTietRepository.delete(ct);
+                } else {
+                    ganGiaTruocVaSauGiam(ct, dgg, ct.getSanPhamChiTiet(), ct.getGiaTriGiamRieng());
+                    chiTietRepository.save(ct);
                 }
             }
 
@@ -196,6 +219,7 @@ public class ADDotGiamGiaServiceImpl implements ADDotGiamGiaService {
                         ctdgg.setDotGiamGia(dgg);
                         ctdgg.setSanPhamChiTiet(spct);
                         ctdgg.setSoLuongApDung(spct.getSoLuong() != null ? Long.valueOf(spct.getSoLuong()) : 0L);
+                        ganGiaTruocVaSauGiam(ctdgg, dgg, spct, null);
                         ctdgg.setTrangThai(EntityStatus.ACTIVE);
                         chiTietRepository.save(ctdgg);
                     }
@@ -285,6 +309,7 @@ public class ADDotGiamGiaServiceImpl implements ADDotGiamGiaService {
         ctdgg.setSoLuongApDung(request.getSoLuongApDung());
         ctdgg.setGiaTriGiamRieng(request.getGiaTriGiamRieng());
         ctdgg.setSoTienDoiDaGiamRieng(request.getSoTienDoiDaGiamRieng());
+        ganGiaTruocVaSauGiam(ctdgg, dgg, spct, request.getGiaTriGiamRieng());
         ctdgg.setGhiChu(request.getGhiChu());
         ctdgg.setTrangThai(EntityStatus.ACTIVE);
 
@@ -329,6 +354,7 @@ public class ADDotGiamGiaServiceImpl implements ADDotGiamGiaService {
         ctdgg.setSoLuongApDung(request.getSoLuongApDung());
         ctdgg.setGiaTriGiamRieng(request.getGiaTriGiamRieng());
         ctdgg.setSoTienDoiDaGiamRieng(request.getSoTienDoiDaGiamRieng());
+        ganGiaTruocVaSauGiam(ctdgg, ctdgg.getDotGiamGia(), spct, request.getGiaTriGiamRieng());
         ctdgg.setGhiChu(request.getGhiChu());
 
         chiTietRepository.save(ctdgg);
@@ -538,8 +564,33 @@ public class ADDotGiamGiaServiceImpl implements ADDotGiamGiaService {
         response.setSoLuongApDung(ctdgg.getSoLuongApDung());
         response.setGiaTriGiamRieng(ctdgg.getGiaTriGiamRieng());
         response.setSoTienDoiDaGiamRieng(ctdgg.getSoTienDoiDaGiamRieng());
+        response.setGiaTrcGiamGia(ctdgg.getGiaTrcGiamGia());
+        response.setGiaSauGiam(ctdgg.getGiaSauGiam());
         response.setGhiChu(ctdgg.getGhiChu());
         return response;
+    }
+
+    private void ganGiaTruocVaSauGiam(
+            ChiTietDotGiamGia ctdgg,
+            DotGiamGia dgg,
+            SanPhamChiTiet spct,
+            BigDecimal giaTriGiamRieng) {
+        BigDecimal giaTruocGiam = spct.getGiaBan() == null ? BigDecimal.ZERO : spct.getGiaBan();
+        BigDecimal phanTramGiam = giaTriGiamRieng != null ? giaTriGiamRieng : dgg.getGiaTriGiamGia();
+        if (phanTramGiam == null) {
+            phanTramGiam = BigDecimal.ZERO;
+        }
+
+        BigDecimal giaSauGiam = giaTruocGiam
+                .multiply(BigDecimal.valueOf(100).subtract(phanTramGiam))
+                .divide(BigDecimal.valueOf(100), 0, RoundingMode.HALF_UP);
+
+        if (giaSauGiam.compareTo(BigDecimal.ZERO) < 0) {
+            giaSauGiam = BigDecimal.ZERO;
+        }
+
+        ctdgg.setGiaTrcGiamGia(giaTruocGiam);
+        ctdgg.setGiaSauGiam(giaSauGiam);
     }
 
     @Override
@@ -547,5 +598,74 @@ public class ADDotGiamGiaServiceImpl implements ADDotGiamGiaService {
         return sanPhamChiTietRepository.findAll().stream()
                 .filter(spct -> spct.getTrangThai() == EntityStatus.ACTIVE)
                 .toList();
+    }
+
+    @Override
+    public ResponseObject<?> getDanhSachSanPham(ADSearchSanPhamTrongDotGiamGiaRequest request) {
+        Pageable pageable = Helper.createPageable(request);
+        Page<udpm.hn.server.entity.SanPham> page = sanPhamRepository.searchSanPham(request.getKeyword(), pageable);
+        Page<ADSanPhamTrongDotGiamGiaResponse> responsePage = page.map(sp -> new ADSanPhamTrongDotGiamGiaResponse(
+                sp.getId(),
+                sp.getMaSanPham(),
+                sp.getTenSanPham(),
+                sp.getThuongHieu() != null ? sp.getThuongHieu().getTenThuongHieu() : null
+        ));
+        return new ResponseObject<>(PageableObject.of(responsePage), HttpStatus.OK, "Thành công");
+    }
+
+    @Override
+    public ResponseObject<?> getDanhSachSanPhamChiTiet(ADSearchSanPhamChiTietTrongDotGiamGiaRequest request) {
+        Pageable pageable = Helper.createPageable(request);
+        List<String> idSanPhamList = (request.getIdSanPham() != null && !request.getIdSanPham().isEmpty())
+                ? request.getIdSanPham() : null;
+        Page<SanPhamChiTiet> page = sanPhamChiTietRepo.searchSanPhamChiTiet(
+                idSanPhamList,
+                request.getKeyword(),
+                request.getIdMauSac(),
+                request.getIdKichCo(),
+                pageable
+        );
+        List<SanPhamChiTiet> content = page.getContent();
+        Map<String, String> imageMap = Collections.emptyMap();
+        if (!content.isEmpty()) {
+            List<HinhAnh> mainImages = hinhAnhRepository.findBySanPhamChiTietInAndLaAnhChinhTrue(content);
+            imageMap = mainImages.stream()
+                .filter(img -> img.getSanPhamChiTiet() != null)
+                .collect(Collectors.toMap(
+                    img -> img.getSanPhamChiTiet().getId(),
+                    HinhAnh::getDuongDanAnh,
+                    (existing, replacement) -> existing
+                ));
+        }
+        final Map<String, String> finalImageMap = imageMap;
+        Page<ADSanPhamChiTietTrongDotGiamGiaResponse> responsePage = page.map(spct -> {
+            String image = finalImageMap.get(spct.getId());
+            String brandName = (spct.getSanPham() != null && spct.getSanPham().getThuongHieu() != null)
+                    ? spct.getSanPham().getThuongHieu().getTenThuongHieu() : null;
+            return new ADSanPhamChiTietTrongDotGiamGiaResponse(
+                spct.getId(),
+                spct.getSanPham() != null ? spct.getSanPham().getId() : null,
+                image,
+                spct.getMaSanPhamChiTiet(),
+                spct.getSanPham() != null ? spct.getSanPham().getTenSanPham() : null,
+                spct.getMauSac() != null ? spct.getMauSac().getTenMauSac() : null,
+                spct.getKichCo() != null ? spct.getKichCo().getTenKichCo() : null,
+                spct.getGiaBan(),
+                brandName,
+                spct.getMauSac() != null ? spct.getMauSac().getId() : null,
+                spct.getKichCo() != null ? spct.getKichCo().getId() : null
+            );
+        });
+        return new ResponseObject<>(PageableObject.of(responsePage), HttpStatus.OK, "Thành công");
+    }
+
+    @Override
+    public ResponseObject<?> layDanhSachMauSac() {
+        return new ResponseObject<>(mauSacRepository.findAll(), HttpStatus.OK, "Thành công");
+    }
+
+    @Override
+    public ResponseObject<?> layDanhSachKichCo() {
+        return new ResponseObject<>(kichThuocRepository.findAll(), HttpStatus.OK, "Thành công");
     }
 }

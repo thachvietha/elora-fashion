@@ -39,6 +39,12 @@ public class ChiTietDotGiamGia extends PrimaryEntity implements Serializable {
     @Column(name = "so_tien_doi_da_giam_rieng")
     BigDecimal soTienDoiDaGiamRieng;
 
+    @Column(name = "gia_ban_trc_giam")
+    BigDecimal giaTrcGiamGia;
+
+    @Column(name = "gia_ban_sau_giam")
+    BigDecimal giaSauGiam;
+
     @Column(name = "ghi_chu")
     String ghiChu;
 
@@ -52,5 +58,4 @@ public class ChiTietDotGiamGia extends PrimaryEntity implements Serializable {
     @ManyToOne
     SanPhamChiTiet sanPhamChiTiet;
 }
-
 

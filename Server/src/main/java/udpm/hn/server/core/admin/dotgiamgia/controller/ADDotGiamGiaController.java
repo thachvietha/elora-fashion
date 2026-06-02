@@ -10,6 +10,8 @@ import udpm.hn.server.core.admin.dotgiamgia.dto.request.ADIdChiTietDotGiamGiaReq
 import udpm.hn.server.core.admin.dotgiamgia.dto.request.ADIdDotGiamGiaRequest;
 import udpm.hn.server.core.admin.dotgiamgia.dto.request.ADSearchDotGiamGiaRequest;
 import udpm.hn.server.core.admin.dotgiamgia.dto.request.ADUpdateDotGiamGiaRequest;
+import udpm.hn.server.core.admin.dotgiamgia.dto.request.ADSearchSanPhamTrongDotGiamGiaRequest;
+import udpm.hn.server.core.admin.dotgiamgia.dto.request.ADSearchSanPhamChiTietTrongDotGiamGiaRequest;
 import udpm.hn.server.core.admin.dotgiamgia.dto.response.ADDotGiamGiaDetailResponse;
 import udpm.hn.server.core.admin.dotgiamgia.service.ADDotGiamGiaService;
 import udpm.hn.server.utils.Helper;
@@ -73,5 +75,25 @@ public class ADDotGiamGiaController {
     @GetMapping("/san-pham-chi-tiet")
     public ResponseEntity<java.util.List<udpm.hn.server.entity.SanPhamChiTiet>> layDanhSachSanPhamChiTiet() {
         return ResponseEntity.ok(service.layDanhSachSanPhamChiTiet());
+    }
+
+    @GetMapping("/san-pham")
+    public ResponseEntity<?> getDanhSachSanPham(@ModelAttribute ADSearchSanPhamTrongDotGiamGiaRequest request) {
+        return Helper.createResponseEntity(service.getDanhSachSanPham(request));
+    }
+
+    @PostMapping("/san-pham-chi-tiet/search")
+    public ResponseEntity<?> getDanhSachSanPhamChiTiet(@RequestBody ADSearchSanPhamChiTietTrongDotGiamGiaRequest request) {
+        return Helper.createResponseEntity(service.getDanhSachSanPhamChiTiet(request));
+    }
+
+    @GetMapping("/mau-sac")
+    public ResponseEntity<?> getDanhSachMauSac() {
+        return Helper.createResponseEntity(service.layDanhSachMauSac());
+    }
+
+    @GetMapping("/kich-co")
+    public ResponseEntity<?> getDanhSachKichCo() {
+        return Helper.createResponseEntity(service.layDanhSachKichCo());
     }
 }

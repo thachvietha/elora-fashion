@@ -82,7 +82,7 @@ const fetchData = async () => {
       trangThaiPhieuGiamGia: model.value.trangThaiPhieuGiamGia || null,
       thoiGianBatDau: model.value.thoiGian ? formatDateForApi(model.value.thoiGian[0]) : null,
       thoiGianKetThuc: model.value.thoiGian ? formatDateForApi(model.value.thoiGian[1]) : null,
-      page: pagination.page - 1,
+      page: pagination.page,
       size: pagination.pageSize,
     }
     const res = await searchPhieuGiamGia(payload)
@@ -181,13 +181,23 @@ const handleToggleStatus = async (row: PhieuGiamGia) => {
     return
   }
   const newStatus = row.entityStatus === 'ACTIVE' ? 'INACTIVE' : 'ACTIVE'
-  try {
-    await changeStatusPhieuGiamGia(row.id, newStatus)
-    window.$message.success('Cập nhật trạng thái thành công')
-    fetchData()
-  } catch {
-    window.$message.error('Cập nhật trạng thái thất bại')
-  }
+  const actionText = newStatus === 'ACTIVE' ? 'kích hoạt' : 'hủy'
+  
+  window.$dialog?.warning({
+    title: 'Xác nhận thay đổi',
+    content: `Bạn có chắc muốn ${actionText} phiếu giảm giá này?`,
+    positiveText: 'Xác nhận',
+    negativeText: 'Đóng',
+    onPositiveClick: async () => {
+      try {
+        await changeStatusPhieuGiamGia(row.id, newStatus)
+        window.$message.success('Cập nhật trạng thái thành công')
+        fetchData()
+      } catch {
+        window.$message.error('Cập nhật trạng thái thất bại')
+      }
+    }
+  })
 }
 
 const trangThaiDongMap: Record<string, { type: any; label: string }> = {
@@ -334,37 +344,39 @@ const columns: DataTableColumns<PhieuGiamGia> = [
       return (
         <NSpace justify="center">
           {!isExpired ? (
-            <NTooltip trigger="hover">
+            <NTooltip trigger="hover" style="--n-color: #A88148; background-color: #A88148; color: white;">
               {{
                 trigger: () => (
-                  <NButton size="small" color="#b08d57" onClick={() => handleEdit(row.id)}>
-                    <icon-park-outline-edit />
+                  <NButton size="medium" style="background:#f5ecd9;padding:6px 10px;border:none;border-radius:8px;" onClick={() => handleEdit(row.id)}>
+                    <icon-park-outline-edit style="color: #A88148; font-size: 18px;" />
                   </NButton>
                 ),
                 default: () => 'Chỉnh sửa',
               }}
             </NTooltip>
           ) : (
-            <NTooltip trigger="hover">
+            <NTooltip trigger="hover" style="--n-color: #A88148; background-color: #A88148; color: white;">
               {{
                 trigger: () => (
-                  <NButton size="small" color="#b08d57" disabled>
-                    <icon-park-outline-edit />
+                  <NButton size="medium" style="background:#f5ecd9;padding:6px 10px;border:none;border-radius:8px; opacity: 0.6;" disabled>
+                    <icon-park-outline-edit style="color: #A88148; font-size: 18px;" />
                   </NButton>
                 ),
                 default: () => 'Phiếu đã hết hạn/hết lượt, không thể chỉnh sửa',
               }}
             </NTooltip>
           )}
-          <NTooltip trigger="hover">
+          <NTooltip trigger="hover" style="--n-color: #A88148; background-color: #A88148; color: white;">
             {{
               trigger: () => (
-                <NSwitch
-                  size="small"
-                  value={isExpired ? false : row.entityStatus === 'ACTIVE'}
-                  disabled={isExpired}
-                  onUpdateValue={() => handleToggleStatus(row)}
-                />
+                <div style="display: flex; align-items: center; justify-content: center; height: 100%;">
+                  <NSwitch
+                    size="small"
+                    value={isExpired ? false : row.entityStatus === 'ACTIVE'}
+                    disabled={isExpired}
+                    onUpdateValue={() => handleToggleStatus(row)}
+                  />
+                </div>
               ),
               default: () =>
                 isExpired
@@ -461,9 +473,9 @@ onMounted(fetchData)
 
             <NFormItemGi :span="2" label=" ">
               <div style="display: flex; justify-content: flex-end; width: 100%;">
-                <NTooltip trigger="hover">
+                <NTooltip trigger="hover" style="--n-color: #A88148; background-color: #A88148; color: white;">
                   <template #trigger>
-                    <NButton size="large" style="background-color: #A88148; border: 1px solid #A88148; padding: 0 14px; border-radius: 4px; width: 100%;" @click="handleReset">
+                    <NButton color="#A88148" style="padding: 0 14px; border-radius: 4px; width: 100%; height: 34px;" @click="handleReset">
                       <template #icon><icon-park-outline-refresh style="color: white;" /></template>
                     </NButton>
                   </template>
@@ -487,18 +499,18 @@ onMounted(fetchData)
             </div>
 
             <div class="ml-auto flex items-center gap-2">
-              <NTooltip trigger="hover">
+              <NTooltip trigger="hover" style="--n-color: #A88148; background-color: #A88148; color: white;">
                 <template #trigger>
-                  <NButton size="large" style="background-color: #fff; border: 1.5px solid #A88148; color: #A88148; border-radius: 6px; font-weight: 600; padding: 0 18px; font-size: 15px; height: 42px;" @click="handleExport">
-                    <template #icon><icon-park-outline-excel /></template>
+                  <NButton color="#A88148" style="border-radius: 6px; font-weight: 600; padding: 0 20px; font-size: 15px; height: 34px;" @click="handleExport">
+                    <template #icon><icon-park-outline-excel style="color: white; font-size: 18px;" /></template>
                   </NButton>
                 </template>
                 <span>Xuất Excel</span>
               </NTooltip>
 
-              <NTooltip trigger="hover">
+              <NTooltip trigger="hover" style="--n-color: #A88148; background-color: #A88148; color: white;">
                 <template #trigger>
-                  <NButton size="large" style="background-color: #A88148; border: none; color: white; border-radius: 6px; font-weight: 600; padding: 0 20px; font-size: 15px; height: 42px;" @click="handleAdd">
+                  <NButton color="#A88148" style="border-radius: 6px; font-weight: 600; padding: 0 14px; font-size: 15px; height: 34px;" @click="handleAdd">
                     <template #icon><icon-park-outline-plus style="color: white; font-size: 18px;" /></template>
                   </NButton>
                 </template>

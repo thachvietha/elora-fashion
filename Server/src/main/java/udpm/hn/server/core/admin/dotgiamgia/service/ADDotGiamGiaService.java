@@ -34,4 +34,12 @@ public interface ADDotGiamGiaService {
     void tuDongCapNhatTrangThai();
 
     List<SanPhamChiTiet> layDanhSachSanPhamChiTiet();
+
+    ResponseObject<?> getDanhSachSanPham(udpm.hn.server.core.admin.dotgiamgia.dto.request.ADSearchSanPhamTrongDotGiamGiaRequest request);
+
+    ResponseObject<?> getDanhSachSanPhamChiTiet(udpm.hn.server.core.admin.dotgiamgia.dto.request.ADSearchSanPhamChiTietTrongDotGiamGiaRequest request);
+
+    ResponseObject<?> layDanhSachMauSac();
+
+    ResponseObject<?> layDanhSachKichCo();
 }

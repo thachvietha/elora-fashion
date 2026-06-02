@@ -51,3 +51,23 @@ export const deleteChiTietDotGiamGia = (chiTietDotGiamGiaId: string) => {
 export const getSanPhamChiTietList = () => {
   return request.get('/api/v1/admin/dot-giam-gia/san-pham-chi-tiet')
 }
+
+// GET SAN PHAM LIST
+export const getSanPhamList = (params: any) => {
+  return request.get('/api/v1/admin/dot-giam-gia/san-pham', { params })
+}
+
+// SEARCH SAN PHAM CHI TIET
+export const searchSanPhamChiTietDotGiamGia = (data: any) => {
+  return request.post('/api/v1/admin/dot-giam-gia/san-pham-chi-tiet/search', data)
+}
+
+// GET DANH SACH MAU SAC
+export const getDanhSachMauSac = () => {
+  return request.get('/api/v1/admin/dot-giam-gia/mau-sac')
+}
+
+// GET DANH SACH KICH CO
+export const getDanhSachKichCo = () => {
+  return request.get('/api/v1/admin/dot-giam-gia/kich-co')
+}
