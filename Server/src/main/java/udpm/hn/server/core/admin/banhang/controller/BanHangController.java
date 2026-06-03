@@ -11,13 +11,17 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
+import udpm.hn.server.core.admin.banhang.dto.request.AddDiaChiKhachHangBanHangRequest;
 import udpm.hn.server.core.admin.banhang.dto.request.AddSanPhamGioHangRequest;
 import udpm.hn.server.core.admin.banhang.dto.request.ChonKhachHangRequest;
+import udpm.hn.server.core.admin.banhang.dto.request.SearchChinhSuaThongTinRequest;
 import udpm.hn.server.core.admin.banhang.dto.request.SearchKhachHangBanHangRequest;
 import udpm.hn.server.core.admin.banhang.dto.request.SearchSanPhamGioHangRequest;
 import udpm.hn.server.core.admin.banhang.dto.request.TangGiamSoLuongSanPhamRequest;
+import udpm.hn.server.core.admin.banhang.dto.request.ThanhToanHoaDonRequest;
 import udpm.hn.server.core.admin.banhang.dto.request.ThemKhachHangBanHangRequest;
 import udpm.hn.server.core.admin.banhang.dto.request.SearchSanPhamBanHangRequest;
+import udpm.hn.server.core.admin.banhang.dto.request.UpdateThongTinNguoiNhanRequest;
 import udpm.hn.server.core.admin.banhang.service.BanHangService;
 import udpm.hn.server.core.admin.banhang.service.KhachHangService;
 import udpm.hn.server.core.common.base.PageableRequest;
@@ -98,5 +102,23 @@ public class BanHangController {
     public ResponseEntity<?> getAllPTTT() {
         return Helper.createResponseEntity(banHangService.getAllPTTT());
     }
+    @GetMapping("/{id}/thong-tin-chinh-sua")
+    public ResponseEntity<?> goiYPgg(@PathVariable String id, SearchChinhSuaThongTinRequest request) {
+        return Helper.createResponseEntity(banHangService.getAllTTChinhSuaNguoiNhan(id,request));
+    }
+    @PostMapping("/{id}/them-dia-chi-giao-hang")
+    public ResponseEntity<?> themDiaChiGiaoHang(@PathVariable String id, @RequestBody AddDiaChiKhachHangBanHangRequest request) {
+        return Helper.createResponseEntity(khachHangService.addDiaChiKhachHangBanHang(id,request));
+    }
 
+    @PatchMapping("/{id}/chinh-sua-nguoi-nhan")
+    public ResponseEntity<?> chonKhachHang(
+            @PathVariable String id,@RequestBody UpdateThongTinNguoiNhanRequest request) {
+        return Helper.createResponseEntity(banHangService.updateThongTinNguoiNhan(id,request));
+    }
+    @PatchMapping("/{id}/thanh-toan")
+    public ResponseEntity<?> thanhToan(
+            @PathVariable String id,@RequestBody ThanhToanHoaDonRequest request) {
+        return Helper.createResponseEntity(banHangService.thanhToan(id,request));
+    }
 }

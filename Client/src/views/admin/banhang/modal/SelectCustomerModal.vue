@@ -124,7 +124,7 @@ watch(
         v-model:value="searchKey"
         placeholder="Tìm kiếm theo tên hoặc số điện thoại..."
         clearable
-        size="large"
+  
         @keyup.enter="handleSearch"
       >
         <template #prefix>
@@ -136,7 +136,7 @@ watch(
       <n-tooltip trigger="hover">
         <template #trigger>
           <n-button
-            size="large"
+       
             style="background-color: #A88148; border: 1px solid #A88148; padding: 0 14px; border-radius: 4px;"
             @click="handleReset"
           >

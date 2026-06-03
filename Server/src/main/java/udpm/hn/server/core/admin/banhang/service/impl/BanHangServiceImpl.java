@@ -9,31 +9,49 @@ import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import udpm.hn.server.core.admin.banhang.dto.request.AddSanPhamGioHangRequest;
 import udpm.hn.server.core.admin.banhang.dto.request.ChonKhachHangRequest;
+import udpm.hn.server.core.admin.banhang.dto.request.SearchChinhSuaThongTinRequest;
 import udpm.hn.server.core.admin.banhang.dto.request.SearchSanPhamBanHangRequest;
 import udpm.hn.server.core.admin.banhang.dto.request.SearchSanPhamGioHangRequest;
 import udpm.hn.server.core.admin.banhang.dto.request.TangGiamSoLuongSanPhamRequest;
+import udpm.hn.server.core.admin.banhang.dto.request.ThanhToanHoaDonRequest;
+import udpm.hn.server.core.admin.banhang.dto.request.UpdateThongTinNguoiNhanRequest;
 import udpm.hn.server.core.admin.banhang.dto.response.DanhSachHoaDonChoResponse;
+import udpm.hn.server.core.admin.banhang.dto.response.KhachHangInfoDTO;
 import udpm.hn.server.core.admin.banhang.dto.response.PhieuGiamGiaBanHangResponse;
 import udpm.hn.server.core.admin.banhang.dto.response.PhieuGiamGiaGoiYResponse;
 import udpm.hn.server.core.admin.banhang.dto.response.PhieuGiamGiaThichHopResponse;
 import udpm.hn.server.core.admin.banhang.mapper.BanHangMapper;
+import udpm.hn.server.core.admin.banhang.repository.ADBanHangKhachHangRepository;
 import udpm.hn.server.core.admin.banhang.repository.ADBanHangRepository;
 import udpm.hn.server.core.admin.banhang.service.BanHangService;
+import udpm.hn.server.core.admin.banhang.service.LichSuHoaDonService;
+import udpm.hn.server.core.admin.hoadon.mapper.HoaDonMapper;
 import udpm.hn.server.core.common.base.PageableObject;
 import udpm.hn.server.core.common.base.ResponseObject;
 import udpm.hn.server.entity.DiaChi;
+import udpm.hn.server.entity.HinhThucThanhToan;
 import udpm.hn.server.entity.HoaDon;
 import udpm.hn.server.entity.HoaDonChiTiet;
 import udpm.hn.server.entity.KhachHang;
+import udpm.hn.server.entity.LichSuHoaDon;
+import udpm.hn.server.entity.NhanVien;
+import udpm.hn.server.entity.PhieuGiamGia;
+import udpm.hn.server.entity.PhuongThucThanhToan;
 import udpm.hn.server.entity.SanPhamChiTiet;
 import udpm.hn.server.exception.AppException;
 import udpm.hn.server.infrastructure.constant.EntityLoaiGiamGia;
 import udpm.hn.server.infrastructure.constant.EntityLoaiHoaDon;
 import udpm.hn.server.infrastructure.constant.EntityStatus;
 import udpm.hn.server.infrastructure.constant.EntityTrangThaiHoaDon;
+import udpm.hn.server.infrastructure.constant.EntityTrangThaiThanhToan;
+import udpm.hn.server.infrastructure.pdf.PdfExportService;
 import udpm.hn.server.repository.DiaChiRepository;
+import udpm.hn.server.repository.HinhThucThanhToanRepository;
 import udpm.hn.server.repository.HoaDonChiTietRepository;
-import udpm.hn.server.repository.KhachHangRepository;
+import udpm.hn.server.repository.LichSuHoaDonRepository;
+import udpm.hn.server.repository.NhanVienRepository;
+import udpm.hn.server.repository.PhieuGiamGiaRepository;
+import udpm.hn.server.repository.PhuongThucThanhToanRepository;
 import udpm.hn.server.repository.SanPhamChiTietRepository;
 import udpm.hn.server.utils.Helper;
 
@@ -55,9 +73,14 @@ public class BanHangServiceImpl implements BanHangService {
     HoaDonChiTietRepository hoaDonChiTietRepository;
     BanHangMapper banHangMapper;
     SanPhamChiTietRepository sanPhamChiTietRepository;
-    KhachHangRepository khachHangRepository;
+    ADBanHangKhachHangRepository khachHangRepository;
     DiaChiRepository diaChiRepository;
-
+    PhieuGiamGiaRepository phieuGiamGiaRepository;
+    PhuongThucThanhToanRepository phuongThucThanhToanRepository;
+    HinhThucThanhToanRepository hinhThucThanhToanRepository;
+    LichSuHoaDonRepository lichSuHoaDonRepository;
+    NhanVienRepository nhanVienRepository;
+    LichSuHoaDonService lichSuHoaDonService;
     @Override
     public ResponseObject<?> taoHoaDonCho() {
         if (aDBanHangRepository.countByTrangThaiHoaDonAndTrangThai(EntityTrangThaiHoaDon.TAO_MOI, EntityStatus.ACTIVE) >= 5) {
@@ -66,6 +89,7 @@ public class BanHangServiceImpl implements BanHangService {
         HoaDon hoaDon = new HoaDon();
         hoaDon.setTrangThaiHoaDon(EntityTrangThaiHoaDon.TAO_MOI);
         aDBanHangRepository.save(hoaDon);
+        lichSuHoaDonService.luuLichSuHoaDon(hoaDon,"Tạo hóa đơn chờ",null);
         return new ResponseObject<>(null, HttpStatus.CREATED, "Tạo hóa đơn chờ thành công");
     }
 
@@ -94,6 +118,20 @@ public class BanHangServiceImpl implements BanHangService {
 
         }
         HoaDon hoaDon = hoaDonOptional.get();
+        List<HoaDonChiTiet> list = hoaDonChiTietRepository.findByHoaDon(hoaDon);
+        Map<SanPhamChiTiet, Long> mapSoLuong = new HashMap<>();
+        if (!list.isEmpty()) {
+            for (HoaDonChiTiet x : list) {
+                SanPhamChiTiet sanPhamChiTiet = x.getSanPhamChiTiet();
+                hoaDon = x.getHoaDon();
+                mapSoLuong.put(sanPhamChiTiet, mapSoLuong.getOrDefault(sanPhamChiTiet, 0L) + x.getSoLuong());
+            }
+            for (Map.Entry<SanPhamChiTiet, Long> entry : mapSoLuong.entrySet()) {
+                SanPhamChiTiet spct = entry.getKey();
+                spct.setSoLuong(spct.getSoLuong() + entry.getValue());
+            }
+            sanPhamChiTietRepository.saveAll(mapSoLuong.keySet());
+        }
         if (hoaDon.getTrangThai().equals(EntityStatus.ACTIVE)) {
             hoaDon.setTrangThai(EntityStatus.INACTIVE);
             aDBanHangRepository.save(hoaDon);
@@ -125,6 +163,7 @@ public class BanHangServiceImpl implements BanHangService {
 
         }
         HoaDon hoaDon = hoaDonOptional.get();
+
         Optional<SanPhamChiTiet> sanPhamChiTietOptional = sanPhamChiTietRepository.findById(request.getSanPhamChiTietId());
         if (!sanPhamChiTietOptional.isPresent()) {
             throw new AppException(HttpStatus.NOT_FOUND, "Không tìm thấy spct ");
@@ -136,6 +175,7 @@ public class BanHangServiceImpl implements BanHangService {
         } else if (sanPhamChiTiet.getSoLuong() < request.getSoLuong()) {
             throw new AppException(HttpStatus.BAD_REQUEST, "Sản phẩm trong kho  không đủ");
         }
+        lichSuHoaDonService.luuLichSuHoaDon(hoaDon,"Thêm sản phẩm","Thêm sản phẩm "+sanPhamChiTiet.getSanPham().getTenSanPham()+" "+sanPhamChiTiet.getMaSanPhamChiTiet()+" vào giỏ hàng");
         Optional<HoaDonChiTiet> hoaDonChiTietOptional = hoaDonChiTietRepository.findByHoaDonAndSanPhamChiTiet(hoaDon, sanPhamChiTiet);
         if (!hoaDonChiTietOptional.isPresent()) {
             BigDecimal thanhTien = sanPhamChiTiet.getGiaBan()
@@ -222,6 +262,7 @@ public class BanHangServiceImpl implements BanHangService {
                     hoaDonChiTiet
                             .getThanhTien()
                             .add(hoaDonChiTiet.getDonGia().multiply(BigDecimal.valueOf(diff))));
+            lichSuHoaDonService.luuLichSuHoaDon(hoaDonChiTiet.getHoaDon(),"Sửa số lượng sản phẩm ",sanPhamChiTiet.getSanPham().getTenSanPham()+" "+sanPhamChiTiet.getMaSanPhamChiTiet());
 
         } else {
             if (request.getAddOrSub()) {
@@ -234,6 +275,8 @@ public class BanHangServiceImpl implements BanHangService {
                                 .getThanhTien()
                                 .add(hoaDonChiTiet.getDonGia().multiply(BigDecimal.valueOf(1))));
                 sanPhamChiTiet.setSoLuong(sanPhamChiTiet.getSoLuong() - 1);
+                lichSuHoaDonService.luuLichSuHoaDon(hoaDonChiTiet.getHoaDon(),"Tăng 1 số lượng sản phẩm ",sanPhamChiTiet.getSanPham().getTenSanPham()+" "+sanPhamChiTiet.getMaSanPhamChiTiet());
+
             } else {
                 hoaDonChiTiet.setSoLuong(hoaDonChiTiet.getSoLuong() - 1);
                 hoaDonChiTiet.setThanhTien(
@@ -241,6 +284,8 @@ public class BanHangServiceImpl implements BanHangService {
                                 .getThanhTien()
                                 .subtract(hoaDonChiTiet.getDonGia().multiply(BigDecimal.valueOf(1))));
                 sanPhamChiTiet.setSoLuong(sanPhamChiTiet.getSoLuong() + 1);
+                lichSuHoaDonService.luuLichSuHoaDon(hoaDonChiTiet.getHoaDon(),"Trừ 1 số lượng sản phẩm ",sanPhamChiTiet.getSanPham().getTenSanPham()+" "+sanPhamChiTiet.getMaSanPhamChiTiet());
+
             }
         }
         sanPhamChiTietRepository.save(sanPhamChiTiet);
@@ -272,6 +317,7 @@ public class BanHangServiceImpl implements BanHangService {
         for (HoaDonChiTiet x : hoaDonChiTietList) {
             SanPhamChiTiet sanPhamChiTiet = x.getSanPhamChiTiet();
             hoaDon = x.getHoaDon();
+            lichSuHoaDonService.luuLichSuHoaDon(hoaDon,"Xóa sản phẩm ",sanPhamChiTiet.getSanPham().getTenSanPham()+" "+sanPhamChiTiet.getMaSanPhamChiTiet());
             mapSoLuong.put(sanPhamChiTiet, mapSoLuong.getOrDefault(sanPhamChiTiet, 0L) + x.getSoLuong());
         }
 
@@ -282,8 +328,10 @@ public class BanHangServiceImpl implements BanHangService {
         sanPhamChiTietRepository.saveAll(mapSoLuong.keySet());
         hoaDonChiTietRepository.deleteAll(hoaDonChiTietList);
         BigDecimal tongTien = aDBanHangRepository.sumAllTotalAmount(hoaDon);
-            hoaDon.setTongTienTruocGiam(tongTien);
-            aDBanHangRepository.save(hoaDon);
+        hoaDon.setTongTienTruocGiam(tongTien);
+        aDBanHangRepository.save(hoaDon);
+
+
         return new ResponseObject<>(null, HttpStatus.OK, "Xóa gior hangf thành công");
     }
 
@@ -315,7 +363,6 @@ public class BanHangServiceImpl implements BanHangService {
         Optional<KhachHang> khachHangOptional = khachHangRepository.findById(request.getKhachHangId());
         if (!hoaDonOptional.isPresent()) {
             throw new AppException(HttpStatus.NOT_FOUND, "Không tìm thấy khách hàng ");
-
         }
         KhachHang khachHang = khachHangOptional.get();
         hoaDon.setKhachHang(khachHang);
@@ -396,6 +443,148 @@ public class BanHangServiceImpl implements BanHangService {
 
     @Override
     public ResponseObject<?> getAllPTTT() {
-        return new ResponseObject<>(aDBanHangRepository.getAllPTTT(),HttpStatus.OK,"Lấy PTTT thành công");
+        return new ResponseObject<>(aDBanHangRepository.getAllPTTT(), HttpStatus.OK, "Lấy PTTT thành công");
+    }
+
+    @Override
+    public ResponseObject<?> getAllTTChinhSuaNguoiNhan(String honDonId, SearchChinhSuaThongTinRequest request) {
+        Optional<HoaDon> hoaDonOptional = aDBanHangRepository.findById(honDonId);
+        if (!hoaDonOptional.isPresent()) {
+            return new ResponseObject<>(null, HttpStatus.OK, "Hóa đơn- không tồn tại");
+        }
+        HoaDon hoaDon = hoaDonOptional.get();
+        KhachHangInfoDTO dto = banHangMapper.hoaDonToKhachHangInfo(hoaDon);
+        if (hoaDon.getKhachHang() != null) {
+            Optional<KhachHang> khachHangOptional = khachHangRepository.findById(hoaDon.getKhachHang().getId());
+            if (!khachHangOptional.isPresent()) {
+                return new ResponseObject<>(null, HttpStatus.OK, "Khách hàng không tồn tại");
+            }
+            KhachHang khachHang = khachHangOptional.get();
+            if (request.getPage() <= 0) {
+                request.setPage(1);
+            }
+
+            Pageable pageable = Helper.createPageable(request, "ngay_tao");
+            dto.setDiaChiList(PageableObject.of(khachHangRepository.getAllDiaChiKhachHangBanHang(pageable, request, khachHang.getId())));
+        }
+
+
+        return new ResponseObject<>(dto
+                ,
+                HttpStatus.OK,
+                "Lấy thành công tt chỉnh sửa");
+    }
+
+    @Override
+    @Transactional
+    public ResponseObject<?> updateThongTinNguoiNhan(String honDonId, UpdateThongTinNguoiNhanRequest request) {
+        Optional<HoaDon> hoaDonOptional = aDBanHangRepository.findById(honDonId);
+        if (!hoaDonOptional.isPresent()) {
+            return new ResponseObject<>(null, HttpStatus.OK, "Hóa đơn- không tồn tại");
+        }
+        HoaDon hoaDon = hoaDonOptional.get();
+        Optional<DiaChi> diaChiOptional = diaChiRepository.findById(request.getDiaChiId());
+        if (!diaChiOptional.isPresent()) {
+            return new ResponseObject<>(null, HttpStatus.OK, "Địa ch k tồn tại");
+        }
+        DiaChi diaChi = diaChiOptional.get();
+        if (!diaChi.getDiaChiMacDinh().equals(Boolean.TRUE)) {
+
+
+            khachHangRepository.resetDiaChiMacDinhBanHang(hoaDon.getKhachHang().getId());
+            diaChi.setDiaChiMacDinh(true);
+            diaChiRepository.save(diaChi);
+        }
+        hoaDon.setHoVaTenKhachHang(Helper.normalizeSpace(request.getHoVaTenKhachHang()));
+        hoaDon.setSoDienThoaiKhachHang(Helper.normalizeSpace(request.getSoDienThoaiKhachHang()));
+        hoaDon.setEmailKhachHang(Helper.normalizeSpace(request.getEmailKhachHang()));
+        hoaDon.setGhiChu(Helper.normalizeSpace(request.getGhiChu()));
+        hoaDon.setDiaChiKhachHang(diaChi.getDiaChiChiTiet() + ", " + diaChi.getPhuongXa() + ", " + diaChi.getTinhThanh());
+        aDBanHangRepository.save(hoaDon);
+        return new ResponseObject<>(null, HttpStatus.OK, "Cập nhật thông tin người  nhận thành công ");
+    }
+
+    @Override
+    @Transactional
+    public ResponseObject<?> thanhToan(String hoaDonId, ThanhToanHoaDonRequest request) {
+        Optional<HoaDon> hoaDonOptional = aDBanHangRepository.findById(hoaDonId);
+        if (!hoaDonOptional.isPresent()) {
+            return new ResponseObject<>(null, HttpStatus.OK, "Hóa đơn không tồn tại");
+        }
+        HoaDon hoaDon = hoaDonOptional.get();
+        Optional<NhanVien> nhanVienOptional = nhanVienRepository.findByEmail(hoaDon.getNguoiCapNhat());
+        if (!nhanVienOptional.isPresent()) {
+            return new ResponseObject<>(null, HttpStatus.OK, "Nhân viên không tồn tại");
+        }
+        NhanVien nhanVien = nhanVienOptional.get();
+        Optional<PhuongThucThanhToan> phuongThucThanhToanOptional = phuongThucThanhToanRepository.findById(request.getPhuongThucThanhToanId());
+        if (!phuongThucThanhToanOptional.isPresent()) {
+            return new ResponseObject<>(null, HttpStatus.OK, "PTTT không tồn tại");
+        }
+        PhuongThucThanhToan phuongThucThanhToan = phuongThucThanhToanOptional.get();
+        if (request.getPhieuGiamGiaId() != null) {
+            Optional<PhieuGiamGia> phieuGiamGiaOptional = phieuGiamGiaRepository.findById(request.getPhieuGiamGiaId());
+            if (!phieuGiamGiaOptional.isPresent()) {
+                return new ResponseObject<>(null, HttpStatus.OK, "Phiếu giảm giá không tồn tại");
+            }
+            PhieuGiamGia phieuGiamGia = phieuGiamGiaOptional.get();
+            LocalDateTime hienTai = LocalDateTime.now();
+            LocalDateTime batDau = phieuGiamGia.getThoiGianBatDau();
+            LocalDateTime ketThuc = phieuGiamGia.getThoiGianKetThuc();
+            if ((hienTai.isAfter(batDau) || hienTai.isEqual(batDau)) && (hienTai.isBefore(ketThuc) || hienTai.isEqual(ketThuc))) {
+                if (phieuGiamGia.getSoLuong() != null) {
+                    phieuGiamGia.setSoLuong(phieuGiamGia.getSoLuong() - 1);
+                    phieuGiamGia.setSoLuongSuDung(phieuGiamGia.getSoLuongSuDung() + 1);
+                    phieuGiamGiaRepository.save(phieuGiamGia);
+                }
+                hoaDon.setPhieuGiamGia(phieuGiamGia);
+                hoaDon.setTongTienGiamGia(request.getSoTienGiamGia());
+            } else {
+                return new ResponseObject<>(null, HttpStatus.BAD_REQUEST, "Phiếu giảm giá đã kết thúc ");
+            }
+
+        }
+        if(hoaDon.getSoDienThoaiKhachHang()==null && hoaDon.getHoVaTenKhachHang()==null){
+            hoaDon.setSoDienThoaiKhachHang("Không rõ");
+            hoaDon.setHoVaTenKhachHang("Khách vãng lãi");
+        }
+        hoaDon.setNhanVien(nhanVien);
+        hoaDon.setLoaiHoaDon(request.getLoaiHoaDon());
+        hoaDon.setTongTienSauGiam(hoaDon.getTongTienTruocGiam().subtract(request.getSoTienGiamGia()));
+        LocalDateTime now = LocalDateTime.now();
+        HinhThucThanhToan hinhThucThanhToan = new HinhThucThanhToan();
+        hinhThucThanhToan.setPhuongThucThanhToan(phuongThucThanhToan);
+        hinhThucThanhToan.setThoiGianThanhToan(now);
+        hinhThucThanhToan.setSoTien(hoaDon.getTongTienTruocGiam().subtract(request.getSoTienGiamGia()));
+        hinhThucThanhToan.setHoaDon(hoaDon);
+        hinhThucThanhToan.setTrangThaiThanhToan(EntityTrangThaiThanhToan.SUCCESS);
+        hinhThucThanhToanRepository.save(hinhThucThanhToan);
+        if (request.getLoaiHoaDon().equals(EntityLoaiHoaDon.TAI_QUAY)) {
+            hoaDon.setTrangThaiHoaDon(EntityTrangThaiHoaDon.DA_HOAN_THANH);
+            hoaDon.setThoiGianThanhToan(now);
+            hoaDon.setThoiGianHoanThanh(now);
+            LichSuHoaDon lichSuHoaDon = new LichSuHoaDon();
+            lichSuHoaDon.setHoaDon(hoaDon);
+            lichSuHoaDon.setThoiGianHanhDong(now);
+            lichSuHoaDon.setHanhDong("Chuyển trạng thái thanh toán tại quầy");
+            lichSuHoaDonRepository.save(lichSuHoaDon);
+        } else if (request.getLoaiHoaDon().equals(EntityLoaiHoaDon.GIAO_HANG)) {
+            hoaDon.setTrangThaiHoaDon(EntityTrangThaiHoaDon.DA_XAC_NHAN);
+            hoaDon.setThoiGianThanhToan(now);
+            hoaDon.setPhiVanChuyen(request.getPhiVanChuyen());
+            LichSuHoaDon lichSuHoaDon = new LichSuHoaDon();
+            lichSuHoaDon.setHoaDon(hoaDon);
+            lichSuHoaDon.setThoiGianHanhDong(now);
+            lichSuHoaDon.setHanhDong("Chuyển trạng thái");
+            lichSuHoaDonRepository.save(lichSuHoaDon);
+            LichSuHoaDon lichSuHoaDon1 = new LichSuHoaDon();
+            lichSuHoaDon1.setHoaDon(hoaDon);
+            lichSuHoaDon1.setThoiGianHanhDong(now);
+            lichSuHoaDon1.setHanhDong("Chuyển trạng thái đã xác nhận");
+            lichSuHoaDonRepository.save(lichSuHoaDon1);
+        }
+        aDBanHangRepository.save(hoaDon);
+lichSuHoaDonService.luuLichSuHoaDon(hoaDon,"Thanh toán hóa đơn",null);
+        return new ResponseObject<>(null, HttpStatus.OK, "Thanh toán hóa đơn thành công");
     }
 }

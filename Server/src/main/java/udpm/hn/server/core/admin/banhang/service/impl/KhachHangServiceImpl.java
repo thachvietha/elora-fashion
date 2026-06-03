@@ -1,11 +1,14 @@
 package udpm.hn.server.core.admin.banhang.service.impl;
 
+import jakarta.transaction.Transactional;
 import lombok.AccessLevel;
 import lombok.RequiredArgsConstructor;
 import lombok.experimental.FieldDefaults;
 import org.springframework.data.domain.Pageable;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
+import udpm.hn.server.core.admin.banhang.dto.request.AddDiaChiKhachHangBanHangRequest;
+import udpm.hn.server.core.admin.banhang.dto.request.SearchChinhSuaThongTinRequest;
 import udpm.hn.server.core.admin.banhang.dto.request.SearchKhachHangBanHangRequest;
 import udpm.hn.server.core.admin.banhang.dto.request.ThemKhachHangBanHangRequest;
 import udpm.hn.server.core.admin.banhang.dto.response.DanhSachHoaDonChoResponse;
@@ -86,7 +89,42 @@ public class KhachHangServiceImpl implements KhachHangService {
 
             diaChiRepository.save(diaChi);
         }
-        return new ResponseObject<>(null, HttpStatus.OK, "Thêm khách hàng thành công");
+        return new ResponseObject<>(khachHang.getId(), HttpStatus.OK, "Thêm khách hàng thành công");
     }
+
+    @Override
+    @Transactional
+    public ResponseObject<?> addDiaChiKhachHangBanHang(String khachHangId, AddDiaChiKhachHangBanHangRequest request) {
+        DiaChi diaChi = new DiaChi();
+        String diaChiChiTiet = Helper.normalizeSpace(request.getDiaChiChiTiet());
+        if (diaChiRepository
+                .existsByDiaChiChiTietIgnoreCaseAndMaPhuongXaAndMaTinhThanhAndKhachHangIdAndIdNot(
+                        diaChiChiTiet,
+                        request.getMaPhuongXa(),
+                        request.getMaTinhThanh(),
+                        khachHangId,
+                        diaChi.getId())) {
+            return new ResponseObject<>(null, HttpStatus.CONFLICT, "Địa chỉ này đã tồn tại ");
+        }
+        Optional<KhachHang> khachHangOptional =
+                adBanHangKhachHangRepository.findById(khachHangId);
+        if (khachHangOptional.isPresent()) {
+            KhachHang khachHang = khachHangOptional.get();
+            diaChi.setKhachHang(khachHang);
+
+            diaChi.setTinhThanh(request.getTinhThanh());
+            diaChi.setMaTinhThanh(request.getMaTinhThanh());
+            diaChi.setPhuongXa(request.getPhuongXa());
+            diaChi.setMaPhuongXa(request.getMaPhuongXa());
+            diaChi.setDiaChiChiTiet(diaChiChiTiet);
+            adBanHangKhachHangRepository.resetDiaChiMacDinhBanHang(khachHangId);
+            diaChi.setDiaChiMacDinh(true);
+            diaChiRepository.save(diaChi);
+            return new ResponseObject<>(null, HttpStatus.CREATED, "Tạo địa chỉ thành công");
+        }else {
+            return new ResponseObject<>(null, HttpStatus.NOT_FOUND, "Không tìm thấy KH");
+        }
+    }
+
 
 }
