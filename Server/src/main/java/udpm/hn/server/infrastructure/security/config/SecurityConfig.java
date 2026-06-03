@@ -127,6 +127,7 @@ public class SecurityConfig {
                     "/api/customer/auth/login-google",
                     "/api/customer/auth/refresh",
                     Helper.appendWildcard(MappingConstants.API_AUTH_PREFIX),
+                    Helper.appendWildcard(MappingConstants.API_CLOUD_PREFIX),
                     "/oauth/**")
                 .permitAll()
 

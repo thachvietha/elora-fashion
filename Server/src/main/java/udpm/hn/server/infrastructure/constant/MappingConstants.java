@@ -36,6 +36,7 @@ public final class MappingConstants {
   public static final String API_ADMIN_HOA_TIET = API_ADMIN_PREFIX + "/hoa-tiet";
   public static final String API_ADMIN_KHOA = API_ADMIN_PREFIX + "/khoa";
   public static final String API_ADMIN_KICH_CO = API_ADMIN_PREFIX + "/kich-co";
+  public static final String API_ADMIN_SAN_PHAM = API_ADMIN_PREFIX + "/san-pham";
   public static final String API_ADMIN_BAN_HANG = API_ADMIN_PREFIX + "/ban-hang";;
   /* API FOR ROLE STAFF */
   public static final String API_STAFF_PREFIX = API_VERSION_PREFIX + STAFF;

@@ -45,6 +45,12 @@ public class SanPhamChiTiet extends PrimaryEntity implements Serializable {
     @Column(name = "ghi chu")
     String ghiChu;
 
+    @Column(name = "qr_code", columnDefinition = "LONGTEXT")
+    String qrCode;
+
+    @Column(name = "anh_san_pham")
+    String anhSanPham;
+
 
     @JoinColumn(name = "mau_sac_id")
     @ManyToOne

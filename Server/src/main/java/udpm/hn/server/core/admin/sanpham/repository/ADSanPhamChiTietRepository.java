@@ -1,0 +1,191 @@
+package udpm.hn.server.core.admin.sanpham.repository;
+
+import java.util.Optional;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.stereotype.Repository;
+import udpm.hn.server.core.admin.sanpham.dto.request.SearchSanPhamChiTietRequest;
+import udpm.hn.server.core.admin.sanpham.dto.response.SanPhamChiTietDetailResponse;
+import udpm.hn.server.core.admin.sanpham.dto.response.SanPhamChiTietResponse;
+import udpm.hn.server.repository.SanPhamChiTietRepository;
+
+@Repository
+public interface ADSanPhamChiTietRepository extends SanPhamChiTietRepository {
+
+  @Query(
+      value =
+          """
+          SELECT COALESCE(MAX(CAST(SUBSTRING(spct.ma_san_pham_chi_tiet, 5) AS UNSIGNED)), 0) + 1
+          FROM san_pham_chi_tiet spct
+          WHERE spct.ma_san_pham_chi_tiet REGEXP '^SPCT[0-9]+$'
+          """,
+      nativeQuery = true)
+  Integer getNextMaSanPhamChiTietSequence();
+
+  boolean existsByMaSanPhamChiTiet(String maSanPhamChiTiet);
+
+  @Query(
+      value =
+          """
+          SELECT
+              ROW_NUMBER() OVER (ORDER BY spct.ngay_tao DESC) AS orderNumber,
+              spct.id AS id,
+              spct.ma_san_pham_chi_tiet AS maSanPhamChiTiet,
+              sp.id AS sanPhamId,
+              sp.ma_san_pham AS maSanPham,
+              sp.ten_san_pham AS tenSanPham,
+              ms.id AS mauSacId,
+              ms.ten_mau_sac AS tenMauSac,
+              kc.id AS kichCoId,
+              kc.ten_kich_co AS tenKichCo,
+              spct.so_luong AS soLuong,
+              spct.gia_ban AS giaBan,
+              spct.anh_san_pham AS anhSanPham,
+              spct.qr_code AS qrCode,
+              spct.trang_thai AS trangThai
+          FROM san_pham_chi_tiet spct
+          LEFT JOIN san_pham sp ON spct.san_pham_id = sp.id
+          LEFT JOIN mau_sac ms ON spct.mau_sac_id = ms.id
+          LEFT JOIN kich_co kc ON spct.kich_co_id = kc.id
+          WHERE
+              spct.san_pham_id = :#{#request.sanPhamId}
+              AND (
+                  :#{#request.keyword} IS NULL
+                  OR :#{#request.keyword} = ''
+                  OR LOWER(spct.ma_san_pham_chi_tiet) LIKE LOWER(CONCAT('%', :#{#request.keyword}, '%'))
+              )
+              AND (:#{#request.mauSacId} IS NULL OR :#{#request.mauSacId} = '' OR spct.mau_sac_id = :#{#request.mauSacId})
+              AND (:#{#request.kichCoId} IS NULL OR :#{#request.kichCoId} = '' OR spct.kich_co_id = :#{#request.kichCoId})
+              AND (:#{#request.trangThai} IS NULL OR spct.trang_thai = :#{#request.trangThai})
+              AND (:#{#request.giaMin} IS NULL OR spct.gia_ban >= :#{#request.giaMin})
+              AND (:#{#request.giaMax} IS NULL OR spct.gia_ban <= :#{#request.giaMax})
+          ORDER BY spct.ngay_tao DESC
+          """,
+      countQuery =
+          """
+          SELECT COUNT(*)
+          FROM san_pham_chi_tiet spct
+          WHERE
+              spct.san_pham_id = :#{#request.sanPhamId}
+              AND (
+                  :#{#request.keyword} IS NULL
+                  OR :#{#request.keyword} = ''
+                  OR LOWER(spct.ma_san_pham_chi_tiet) LIKE LOWER(CONCAT('%', :#{#request.keyword}, '%'))
+              )
+              AND (:#{#request.mauSacId} IS NULL OR :#{#request.mauSacId} = '' OR spct.mau_sac_id = :#{#request.mauSacId})
+              AND (:#{#request.kichCoId} IS NULL OR :#{#request.kichCoId} = '' OR spct.kich_co_id = :#{#request.kichCoId})
+              AND (:#{#request.trangThai} IS NULL OR spct.trang_thai = :#{#request.trangThai})
+              AND (:#{#request.giaMin} IS NULL OR spct.gia_ban >= :#{#request.giaMin})
+              AND (:#{#request.giaMax} IS NULL OR spct.gia_ban <= :#{#request.giaMax})
+          """,
+      nativeQuery = true)
+  Page<SanPhamChiTietResponse> getAllSanPhamChiTiet(SearchSanPhamChiTietRequest request, Pageable pageable);
+
+  @Query(
+      value =
+          """
+          SELECT
+              spct.id AS id,
+              spct.ma_san_pham_chi_tiet AS maSanPhamChiTiet,
+              sp.id AS sanPhamId,
+              sp.ma_san_pham AS maSanPham,
+              sp.ten_san_pham AS tenSanPham,
+              th.id AS thuongHieuId,
+              th.ten_thuong_hieu AS tenThuongHieu,
+              cl.id AS chatLieuId,
+              cl.ten_chat_lieu AS tenChatLieu,
+              ca.id AS coAoId,
+              ca.ten_co_ao AS tenCoAo,
+              ta.id AS tayAoId,
+              ta.ten_tay_ao AS tenTayAo,
+              xx.id AS xuatXuId,
+              xx.ten_xuat_xu AS tenXuatXu,
+              ms.id AS mauSacId,
+              ms.ten_mau_sac AS tenMauSac,
+              kc.id AS kichCoId,
+              kc.ten_kich_co AS tenKichCo,
+              spct.gia_ban AS giaBan,
+              spct.so_luong AS soLuong,
+              sp.mo_ta AS moTa,
+              spct.anh_san_pham AS anhSanPham,
+              spct.qr_code AS qrCode,
+              spct.trang_thai AS trangThai
+          FROM san_pham_chi_tiet spct
+          LEFT JOIN san_pham sp ON spct.san_pham_id = sp.id
+          LEFT JOIN thuong_hieu th ON sp.thuong_hieu_id = th.id
+          LEFT JOIN chat_lieu cl ON sp.chat_lieu_id = cl.id
+          LEFT JOIN co_ao ca ON sp.co_ao_id = ca.id
+          LEFT JOIN ong_tay_ao ta ON sp.ong_tay_ao_id = ta.id
+          LEFT JOIN xuat_xu xx ON sp.xuat_xu_id = xx.id
+          LEFT JOIN mau_sac ms ON spct.mau_sac_id = ms.id
+          LEFT JOIN kich_co kc ON spct.kich_co_id = kc.id
+          WHERE spct.id = :id
+          """,
+      nativeQuery = true)
+  Optional<SanPhamChiTietDetailResponse> getSanPhamChiTietDetail(String id);
+
+  @Query(
+      value =
+          """
+          SELECT
+              ROW_NUMBER() OVER (ORDER BY spct.ngay_tao DESC) AS orderNumber,
+              spct.id AS id,
+              spct.ma_san_pham_chi_tiet AS maSanPhamChiTiet,
+              sp.id AS sanPhamId,
+              sp.ma_san_pham AS maSanPham,
+              sp.ten_san_pham AS tenSanPham,
+              ms.id AS mauSacId,
+              ms.ten_mau_sac AS tenMauSac,
+              kc.id AS kichCoId,
+              kc.ten_kich_co AS tenKichCo,
+              spct.so_luong AS soLuong,
+              spct.gia_ban AS giaBan,
+              spct.anh_san_pham AS anhSanPham,
+              spct.qr_code AS qrCode,
+              spct.trang_thai AS trangThai
+          FROM san_pham_chi_tiet spct
+          LEFT JOIN san_pham sp ON spct.san_pham_id = sp.id
+          LEFT JOIN mau_sac ms ON spct.mau_sac_id = ms.id
+          LEFT JOIN kich_co kc ON spct.kich_co_id = kc.id
+          LEFT JOIN thuong_hieu th ON sp.thuong_hieu_id = th.id
+          LEFT JOIN chat_lieu cl ON sp.chat_lieu_id = cl.id
+          WHERE
+              (
+                  :#{#request.keyword} IS NULL
+                  OR :#{#request.keyword} = ''
+                  OR LOWER(spct.ma_san_pham_chi_tiet) LIKE LOWER(CONCAT('%', :#{#request.keyword}, '%'))
+                  OR LOWER(sp.ten_san_pham) LIKE LOWER(CONCAT('%', :#{#request.keyword}, '%'))
+              )
+              AND (:#{#request.mauSacId} IS NULL OR :#{#request.mauSacId} = '' OR spct.mau_sac_id = :#{#request.mauSacId})
+              AND (:#{#request.kichCoId} IS NULL OR :#{#request.kichCoId} = '' OR spct.kich_co_id = :#{#request.kichCoId})
+              AND (:#{#request.thuongHieuId} IS NULL OR :#{#request.thuongHieuId} = '' OR sp.thuong_hieu_id = :#{#request.thuongHieuId})
+              AND (:#{#request.chatLieuId} IS NULL OR :#{#request.chatLieuId} = '' OR sp.chat_lieu_id = :#{#request.chatLieuId})
+              AND (:#{#request.trangThai} IS NULL OR spct.trang_thai = :#{#request.trangThai})
+              AND (:#{#request.giaMin} IS NULL OR spct.gia_ban >= :#{#request.giaMin})
+              AND (:#{#request.giaMax} IS NULL OR spct.gia_ban <= :#{#request.giaMax})
+          ORDER BY spct.ngay_tao DESC
+          """,
+      countQuery =
+          """
+          SELECT COUNT(*)
+          FROM san_pham_chi_tiet spct
+          LEFT JOIN san_pham sp ON spct.san_pham_id = sp.id
+          WHERE
+              (
+                  :#{#request.keyword} IS NULL
+                  OR :#{#request.keyword} = ''
+                  OR LOWER(spct.ma_san_pham_chi_tiet) LIKE LOWER(CONCAT('%', :#{#request.keyword}, '%'))
+                  OR LOWER(sp.ten_san_pham) LIKE LOWER(CONCAT('%', :#{#request.keyword}, '%'))
+              )
+              AND (:#{#request.mauSacId} IS NULL OR :#{#request.mauSacId} = '' OR spct.mau_sac_id = :#{#request.mauSacId})
+              AND (:#{#request.kichCoId} IS NULL OR :#{#request.kichCoId} = '' OR spct.kich_co_id = :#{#request.kichCoId})
+              AND (:#{#request.thuongHieuId} IS NULL OR :#{#request.thuongHieuId} = '' OR sp.thuong_hieu_id = :#{#request.thuongHieuId})
+              AND (:#{#request.chatLieuId} IS NULL OR :#{#request.chatLieuId} = '' OR sp.chat_lieu_id = :#{#request.chatLieuId})
+              AND (:#{#request.trangThai} IS NULL OR spct.trang_thai = :#{#request.trangThai})
+              AND (:#{#request.giaMin} IS NULL OR spct.gia_ban >= :#{#request.giaMin})
+              AND (:#{#request.giaMax} IS NULL OR spct.gia_ban <= :#{#request.giaMax})
+          """,
+      nativeQuery = true)
+  Page<SanPhamChiTietResponse> getToanBoSanPhamChiTiet(SearchSanPhamChiTietRequest request, Pageable pageable);
+}

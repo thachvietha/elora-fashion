@@ -1,0 +1,312 @@
+import { API_ADMIN_SAN_PHAM } from '@/constants/url'
+import request from '@/service/request'
+import type { AxiosResponse } from 'axios'
+import type { DefaultResponse } from '@/typings/api/api.common'
+
+export interface SanPhamParams {
+  page?: number
+  size?: number
+  keyword?: string
+  chatLieuId?: string
+  thuongHieuId?: string
+  xuatXuId?: string
+  trangThai?: number | null
+}
+
+export interface SanPhamResponse {
+  orderNumber: number
+  id: string
+  maSanPham: string
+  tenSanPham: string
+  thuongHieuId: string
+  tenThuongHieu: string
+  chatLieuId: string
+  tenChatLieu: string
+  xuatXuId: string
+  tenXuatXu: string
+  soLuongTon: number
+  trangThai: number
+}
+
+type PageableData<T> = {
+  data: T[]
+  totalPages: number
+  currentPage: number
+  totalElements: number
+}
+
+export async function getAllSanPham(params: SanPhamParams) {
+  try {
+    const res = (await request({
+      url: API_ADMIN_SAN_PHAM,
+      method: 'GET',
+      params,
+    })) as AxiosResponse<DefaultResponse<PageableData<SanPhamResponse>>>
+
+    return {
+      items: res.data.data.data || [],
+      totalItems: res.data.data.totalElements || 0,
+      totalPages: res.data.data.totalPages || 0,
+      currentPage: params.page || 1,
+    }
+  } catch (error: any) {
+    throw new Error(error.response?.data?.message || 'Không thể tải danh sách sản phẩm')
+  }
+}
+
+export async function changeStatusSanPham(id: string) {
+  try {
+    const res = (await request({
+      url: `${API_ADMIN_SAN_PHAM}/${id}/trang-thai`,
+      method: 'PATCH',
+    })) as AxiosResponse<DefaultResponse<null>>
+
+    return res.data
+  } catch (error: any) {
+    throw new Error(error.response?.data?.message || 'Không thể đổi trạng thái sản phẩm')
+  }
+}
+
+export async function exportSanPham(params: SanPhamParams) {
+  try {
+    return await request({
+      url: `${API_ADMIN_SAN_PHAM}/export-excel`,
+      method: 'POST',
+      params,
+      responseType: 'blob',
+    })
+  } catch (error: any) {
+    throw new Error(error.response?.data?.message || 'Không thể xuất Excel sản phẩm')
+  }
+}
+
+
+export interface AddSanPhamRequest {
+  tenSanPham: string
+  moTa?: string
+  thuongHieuId?: string
+  xuatXuId?: string
+  chatLieuId?: string
+  coAoId?: string
+  tayAoId?: string
+  khoaId?: string
+  hoaTietId?: string
+  chiTietList: ChiTietSanPhamRequest[]
+}
+
+export interface ChiTietSanPhamRequest {
+  mauSacId: string
+  kichCoId: string
+  soLuong: number
+  giaNhap: number
+  giaBan: number
+  anhSanPham?: string
+}
+
+export async function addSanPham(data: AddSanPhamRequest) {
+  try {
+    const res = (await request({
+      url: API_ADMIN_SAN_PHAM,
+      method: 'POST',
+      data,
+    })) as AxiosResponse<DefaultResponse<null>>
+
+    return res.data
+  } catch (error: any) {
+    throw new Error(error.response?.data?.message || 'Không thể tạo sản phẩm')
+  }
+}
+
+export interface SanPhamDetailResponse {
+  id: string
+  maSanPham: string
+  tenSanPham: string
+  moTa: string
+  thuongHieuId: string
+  tenThuongHieu: string
+  xuatXuId: string
+  tenXuatXu: string
+  chatLieuId: string
+  tenChatLieu: string
+  coAoId: string
+  tenCoAo: string
+  tayAoId: string
+  tenTayAo: string
+  khoaId: string
+  tenKhoa: string
+  hoaTietId: string
+  tenHoaTiet: string
+  trangThai: number
+}
+
+export async function getSanPhamDetail(id: string) {
+  try {
+    const res = (await request({
+      url: `${API_ADMIN_SAN_PHAM}/${id}`,
+      method: 'GET',
+    })) as AxiosResponse<DefaultResponse<SanPhamDetailResponse>>
+
+    return res.data.data
+  } catch (error: any) {
+    throw new Error(error.response?.data?.message || 'Không thể tải chi tiết sản phẩm')
+  }
+}
+
+export interface SanPhamChiTietParams {
+  page?: number
+  size?: number
+  keyword?: string
+  mauSacId?: string
+  kichCoId?: string
+  trangThai?: number | null
+  giaMin?: number
+  giaMax?: number
+}
+
+export interface SanPhamChiTietResponse {
+  orderNumber: number
+  id: string
+  maSanPhamChiTiet: string
+  sanPhamId: string
+  maSanPham: string
+  tenSanPham: string
+  mauSacId: string
+  tenMauSac: string
+  kichCoId: string
+  tenKichCo: string
+  soLuong: number
+  giaBan: number
+  anhSanPham: string
+  qrCode: string
+  trangThai: number
+}
+
+export async function getAllSanPhamChiTiet(id: string, params: SanPhamChiTietParams) {
+  try {
+    const res = (await request({
+      url: `${API_ADMIN_SAN_PHAM}/${id}/chi-tiet`,
+      method: 'GET',
+      params,
+    })) as AxiosResponse<DefaultResponse<PageableData<SanPhamChiTietResponse>>>
+
+    return {
+      items: res.data.data.data || [],
+      totalItems: res.data.data.totalElements || 0,
+      totalPages: res.data.data.totalPages || 0,
+      currentPage: params.page || 1,
+    }
+  } catch (error: any) {
+    throw new Error(error.response?.data?.message || 'Không thể tải danh sách chi tiết sản phẩm')
+  }
+}
+
+export interface AddSanPhamChiTietRequest {
+  mauSacId: string
+  kichCoId: string
+  soLuong: number
+  giaNhap: number
+  giaBan: number
+  anhSanPham?: string
+}
+
+export async function addSanPhamChiTiet(sanPhamId: string, data: AddSanPhamChiTietRequest) {
+  try {
+    const res = (await request({
+      url: `${API_ADMIN_SAN_PHAM}/${sanPhamId}/chi-tiet`,
+      method: 'POST',
+      data,
+    })) as AxiosResponse<DefaultResponse<null>>
+
+    return res.data
+  } catch (error: any) {
+    throw new Error(error.response?.data?.message || 'Không thể thêm biến thể')
+  }
+}
+
+export interface SanPhamChiTietDetailResponse {
+  id: string
+  maSanPhamChiTiet: string
+  sanPhamId: string
+  maSanPham: string
+  tenSanPham: string
+  thuongHieuId: string
+  tenThuongHieu: string
+  chatLieuId: string
+  tenChatLieu: string
+  coAoId: string
+  tenCoAo: string
+  tayAoId: string
+  tenTayAo: string
+  xuatXuId: string
+  tenXuatXu: string
+  mauSacId: string
+  tenMauSac: string
+  kichCoId: string
+  tenKichCo: string
+  giaBan: number
+  soLuong: number
+  moTa: string
+  anhSanPham: string
+  qrCode: string
+  trangThai: number
+}
+
+export async function getSanPhamChiTietDetail(id: string) {
+  try {
+    const res = (await request({
+      url: `${API_ADMIN_SAN_PHAM}/chi-tiet/${id}`,
+      method: 'GET',
+    })) as AxiosResponse<DefaultResponse<SanPhamChiTietDetailResponse>>
+
+    return res.data.data
+  } catch (error: any) {
+    throw new Error(error.response?.data?.message || 'Không thể tải chi tiết biến thể')
+  }
+}
+
+export interface UpdateSanPhamChiTietRequest {
+  thuongHieuId?: string
+  chatLieuId?: string
+  coAoId?: string
+  tayAoId?: string
+  xuatXuId?: string
+  mauSacId?: string
+  kichCoId?: string
+  giaBan?: number
+  soLuong?: number
+  moTa?: string
+  anhSanPham?: string
+}
+
+export async function updateSanPhamChiTiet(id: string, data: UpdateSanPhamChiTietRequest) {
+  try {
+    const res = (await request({
+      url: `${API_ADMIN_SAN_PHAM}/chi-tiet/${id}`,
+      method: 'PUT',
+      data,
+    })) as AxiosResponse<DefaultResponse<null>>
+
+    return res.data
+  } catch (error: any) {
+    throw new Error(error.response?.data?.message || 'Không thể cập nhật biến thể')
+  }
+}
+
+export async function getToanBoSanPhamChiTiet(params: SanPhamChiTietParams) {
+  try {
+    const res = (await request({
+      url: `${API_ADMIN_SAN_PHAM}/toan-bo-chi-tiet`,
+      method: 'GET',
+      params,
+    })) as AxiosResponse<DefaultResponse<PageableData<SanPhamChiTietResponse>>>
+
+    return {
+      items: res.data.data.data || [],
+      totalItems: res.data.data.totalElements || 0,
+      totalPages: res.data.data.totalPages || 0,
+      currentPage: params.page || 1,
+    }
+  } catch (error: any) {
+    throw new Error(error.response?.data?.message || 'Không thể tải danh sách biến thể')
+  }
+}
