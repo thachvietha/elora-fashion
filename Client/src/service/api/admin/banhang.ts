@@ -514,7 +514,8 @@ export interface UpdateThongTinNguoiNhanRequest {
 
    emailKhachHang: string;
 
-   diaChiId: string;
+   diaChiId?: string | null;
+   diaChiKhachHang?: string | null;
    ghiChu: string;
 }
   

@@ -21,6 +21,7 @@ public class UpdateThongTinNguoiNhanRequest {
 
     String emailKhachHang;
     String ghiChu;
+    String diaChiKhachHang;
 
     String diaChiId;
 }

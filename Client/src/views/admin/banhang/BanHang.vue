@@ -12,6 +12,7 @@ import SelectCustomerModal from './modal/SelectCustomerModal.vue'
 import AddCustomerModal from './modal/AddCustomerModal.vue'
 import SelectProductModal from './modal/SelectProductModal.vue'
 import EditRecipientModal from './modal/EditRecipientModal.vue'
+import VNPayModal from './modal/VNPayModal.vue'
 import { tinhPhiVanChuyen } from '@/service/api/admin/phivanchuyen'
 import { DeleteOutlined, MinusOutlined, PlusOutlined } from '@vicons/antd'
 
@@ -345,22 +346,34 @@ async function handleProductSelected(product: any) {
 
 async function calculateShippingFee(addressString: string) {
   try {
-    const parts = addressString.split(',').map(s => s.trim());
     let province = '';
     let district = '';
     let address = '';
-    if (parts.length >= 3) {
-      province = parts[parts.length - 1];
-      district = parts[parts.length - 2];
-      address = parts.slice(0, parts.length - 2).join(', ');
-    } else if (parts.length === 2) {
-      province = parts[1];
-      district = parts[0];
-      address = parts[0];
-    } else {
-      province = addressString;
-      district = addressString;
-      address = addressString;
+    
+    // Check if it's a JSON string
+    try {
+      const obj = JSON.parse(addressString);
+      if (obj && obj.diaChiChiTiet) {
+        province = obj.tinhThanh || '';
+        district = ''; // We don't have district for guest
+        address = obj.diaChiChiTiet || '';
+      }
+    } catch (e) {
+      // Not JSON, fallback to split
+      const parts = addressString.split(',').map(s => s.trim());
+      if (parts.length >= 3) {
+        province = parts[parts.length - 1];
+        district = parts[parts.length - 2];
+        address = parts.slice(0, parts.length - 2).join(', ');
+      } else if (parts.length === 2) {
+        province = parts[1];
+        district = parts[0];
+        address = parts[0];
+      } else {
+        province = addressString;
+        district = addressString;
+        address = addressString;
+      }
     }
     
     const feeRes = await tinhPhiVanChuyen({ province, district, address });
@@ -371,6 +384,19 @@ async function calculateShippingFee(addressString: string) {
     message.warning('Không thể tự động tính phí vận chuyển: ' + e.message);
     phiVanChuyen.value = 0;
   }
+}
+
+function formatAddress(addressString: string | undefined | null): string {
+  if (!addressString) return 'Chưa có địa chỉ';
+  try {
+    const obj = JSON.parse(addressString);
+    if (obj && obj.diaChiChiTiet) {
+      return `${obj.diaChiChiTiet}, ${obj.phuongXa}, ${obj.tinhThanh}`;
+    }
+  } catch(e) {
+    // Not JSON
+  }
+  return addressString;
 }
 
 async function handleCustomerSelected(customer: any) {
@@ -517,6 +543,28 @@ const tienThua = computed(() => {
 
 const showVNPayModal = ref(false)
 
+const handleVNPayConfirm = async () => {
+  if (!activeHoaDonId.value || !selectedPtttId.value) return
+  
+  try {
+    loading.value = true
+    await thanhToan(activeHoaDonId.value, {
+      phuongThucThanhToanId: selectedPtttId.value!,
+      phiVanChuyen: phiVanChuyen.value || 0,
+      phieuGiamGiaId: phieuGiamGiaData.value?.phieuGiamGiaThichHopResponse?.id || null,
+      soTienGiamGia: tienGiam.value,
+      loaiHoaDon: isDelivery.value ? 'GIAO_HANG' : 'TAI_QUAY'
+    })
+    
+    message.success('Thanh toán thành công')
+    fetchHoaDonCho()
+  } catch (error: any) {
+    message.error(error.message || 'Lỗi khi thanh toán')
+  } finally {
+    loading.value = false
+  }
+}
+
 const showEditRecipientModal = ref(false)
 
 const handleSaveRecipient = async (formData: any) => {
@@ -614,6 +662,12 @@ onUnmounted(() => {
     <AddCustomerModal v-model:show="showAddCustomer" @created="handleCustomerCreated" />
     <SelectCustomerModal v-model:show="showSelectCustomer" @selected="handleCustomerSelected" />
     <SelectProductModal v-model:show="showSelectProduct" @selected="handleProductSelected" />
+    <VNPayModal
+      v-model:show="showVNPayModal"
+      :amount="tongThanhToan"
+      :order-code="activeHoaDon?.maHoaDon || ''"
+      @confirm-payment="handleVNPayConfirm"
+    />
     <div class="p-4 bg-gray-50/50 min-h-screen">
       <div class="mb-4">
         <h1 class="text-2xl font-bold text-black">Bán hàng tại quầy</h1>
@@ -623,7 +677,7 @@ onUnmounted(() => {
       <div class="w-full lg:w-[70%]">
         <n-space vertical size="large">
           <!-- Hóa đơn chờ -->
-          <n-card size="small" :segmented="{ content: true, footer: 'soft' }">
+          <n-card size="small" style="height: 196px;" :segmented="{ content: true, footer: 'soft' }">
             <template #header>
               <n-text class="font-bold text-lg text-black">Hóa đơn chờ</n-text>
             </template>
@@ -668,8 +722,8 @@ onUnmounted(() => {
                 </div>
               </template>
               <template v-else>
-                <div class="text-gray-400 text-sm italic w-full text-center py-4">
-                  Chưa có hóa đơn chờ nào
+                <div class="flex items-center justify-center w-full h-full min-h-[90px]">
+                  <n-empty description="Chưa có hóa đơn chờ nào" />
                 </div>
               </template>
             </div>
@@ -800,7 +854,7 @@ onUnmounted(() => {
                 <div class="flex flex-wrap items-baseline gap-1">
                   <span class="text-black text-sm">Địa chỉ:</span> 
                   <span class="font-medium text-sm ">
-                    {{ recipientInfo?.diaChiKhachHang || 'Chưa có địa chỉ' }}
+                    {{ formatAddress(recipientInfo?.diaChiKhachHang) }}
                   </span>
                 </div>
               </div>
@@ -814,7 +868,7 @@ onUnmounted(() => {
       <div class="w-full lg:w-[30%]">
         <n-space vertical size="large">
           <!-- Khách hàng -->
-          <n-card size="small" :segmented="{ content: true, footer: 'soft' }">
+          <n-card size="small" style="height: 196px;" :segmented="{ content: true, footer: 'soft' }">
             <template #header>
               <div class="flex justify-between items-center w-full">
                 <n-text class="font-bold text-lg text-black">Khách hàng</n-text>
@@ -1027,17 +1081,6 @@ onUnmounted(() => {
       </div>
     </div>
   </div>
-
-  <n-modal v-model:show="showVNPayModal" preset="card" title="Thanh toán VNPAY" style="width: 400px; border-radius: 8px;">
-    <div class="flex flex-col items-center justify-center p-4">
-      <div class="w-48 h-48 bg-gray-100 flex items-center justify-center border-2 border-dashed border-gray-300 rounded-lg mb-4">
-        <span class="text-gray-400 font-medium">Mã QR VNPAY</span>
-      </div>
-      <p class="text-center text-gray-600">Tính năng đang phát triển (Làm sau)</p>
-    </div>
-  </n-modal>
-
-
   <EditRecipientModal v-model:show="showEditRecipientModal" :hoa-don-id="activeHoaDonId" @saved="handleSaveRecipient" />
   </div>
 </template>

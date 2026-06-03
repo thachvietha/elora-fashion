@@ -23,7 +23,7 @@ export const API_URL = `${DOMAIN_BACKEND}${API_VERSION_PREFIX}` as string
 export const PREFIX_API_AUTH = `${API_URL}/auth` as string
     export const API_CLOUD_PREFIX = `${API_VERSION_PREFIX}/cloud` as string
     export const API_SHIPPING = `${API_VERSION_PREFIX}/shipping` as string
-
+export const API_VNPAY = `${API_VERSION_PREFIX}/vnpay` as string
 // ADMIN API
 export const PREFIX_API_ADMIN = `${API_URL}${ROLE_PREFIX_ADMIN}` as string
 export const API_ADMIN_KHACH_HANG = `${PREFIX_API_ADMIN}/khach-hang` as string

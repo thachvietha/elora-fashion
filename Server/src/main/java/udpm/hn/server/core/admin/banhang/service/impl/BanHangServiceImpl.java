@@ -344,8 +344,8 @@ public class BanHangServiceImpl implements BanHangService {
         }
         HoaDon hoaDon = hoaDonOptional.get();
         hoaDon.setKhachHang(null);
-        hoaDon.setHoVaTenKhachHang("Khách vãng lai");
-        hoaDon.setSoDienThoaiKhachHang("Không rõ");
+        hoaDon.setHoVaTenKhachHang(null);
+        hoaDon.setSoDienThoaiKhachHang(null);
         hoaDon.setDiaChiKhachHang(null);
         hoaDon.setEmailKhachHang(null);
         aDBanHangRepository.save(hoaDon);
@@ -483,23 +483,30 @@ public class BanHangServiceImpl implements BanHangService {
             return new ResponseObject<>(null, HttpStatus.OK, "Hóa đơn- không tồn tại");
         }
         HoaDon hoaDon = hoaDonOptional.get();
-        Optional<DiaChi> diaChiOptional = diaChiRepository.findById(request.getDiaChiId());
-        if (!diaChiOptional.isPresent()) {
-            return new ResponseObject<>(null, HttpStatus.OK, "Địa ch k tồn tại");
+        if(request.getDiaChiId()!=null) {
+            Optional<DiaChi> diaChiOptional = diaChiRepository.findById(request.getDiaChiId());
+            if (!diaChiOptional.isPresent()) {
+                return new ResponseObject<>(null, HttpStatus.OK, "Địa ch k tồn tại");
+            }
+            DiaChi diaChi = diaChiOptional.get();
+            if (!diaChi.getDiaChiMacDinh().equals(Boolean.TRUE)) {
+
+
+                khachHangRepository.resetDiaChiMacDinhBanHang(hoaDon.getKhachHang().getId());
+                diaChi.setDiaChiMacDinh(true);
+                diaChiRepository.save(diaChi);
+
+            }
+            hoaDon.setDiaChiKhachHang(diaChi.getDiaChiChiTiet() + ", " + diaChi.getPhuongXa() + ", " + diaChi.getTinhThanh());
         }
-        DiaChi diaChi = diaChiOptional.get();
-        if (!diaChi.getDiaChiMacDinh().equals(Boolean.TRUE)) {
-
-
-            khachHangRepository.resetDiaChiMacDinhBanHang(hoaDon.getKhachHang().getId());
-            diaChi.setDiaChiMacDinh(true);
-            diaChiRepository.save(diaChi);
+        else{
+            hoaDon.setDiaChiKhachHang(request.getDiaChiKhachHang());
         }
         hoaDon.setHoVaTenKhachHang(Helper.normalizeSpace(request.getHoVaTenKhachHang()));
         hoaDon.setSoDienThoaiKhachHang(Helper.normalizeSpace(request.getSoDienThoaiKhachHang()));
         hoaDon.setEmailKhachHang(Helper.normalizeSpace(request.getEmailKhachHang()));
         hoaDon.setGhiChu(Helper.normalizeSpace(request.getGhiChu()));
-        hoaDon.setDiaChiKhachHang(diaChi.getDiaChiChiTiet() + ", " + diaChi.getPhuongXa() + ", " + diaChi.getTinhThanh());
+
         aDBanHangRepository.save(hoaDon);
         return new ResponseObject<>(null, HttpStatus.OK, "Cập nhật thông tin người  nhận thành công ");
     }
@@ -545,8 +552,8 @@ public class BanHangServiceImpl implements BanHangService {
 
         }
         if(hoaDon.getSoDienThoaiKhachHang()==null && hoaDon.getHoVaTenKhachHang()==null){
-            hoaDon.setSoDienThoaiKhachHang("Không rõ");
-            hoaDon.setHoVaTenKhachHang("Khách vãng lãi");
+            hoaDon.setSoDienThoaiKhachHang(null);
+            hoaDon.setHoVaTenKhachHang(null);
         }
         hoaDon.setNhanVien(nhanVien);
         hoaDon.setLoaiHoaDon(request.getLoaiHoaDon());

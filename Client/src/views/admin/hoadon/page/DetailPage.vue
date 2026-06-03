@@ -103,6 +103,19 @@ const PRIMARY = '#A88148'
 const formatCurrency = (val: number) =>
   new Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND' }).format(val || 0)
 
+const formatAddress = (addressString: string | undefined | null) => {
+  if (!addressString) return '—'
+  try {
+    const obj = JSON.parse(addressString)
+    if (obj && obj.diaChiChiTiet) {
+      return `${obj.diaChiChiTiet}, ${obj.phuongXa}, ${obj.tinhThanh}`
+    }
+  } catch(e) {
+    // Not JSON
+  }
+  return addressString
+}
+
 const fetchOptions = async () => {
   try {
     const res1 = await getAllMauSacCombobox()
@@ -693,7 +706,7 @@ const handleHoanTien = () => {
           <div class="space-y-6 text-[13px] mt-6" v-if="hoaDonDetail">
             <div class="flex justify-between items-center">
               <span class="text-gray-500">Địa chỉ</span>
-              <span class="font-medium text-gray-800">{{ hoaDonDetail.diaChiKhachHang || '—' }}</span>
+              <span class="font-medium text-gray-800">{{ formatAddress(hoaDonDetail.diaChiKhachHang) }}</span>
             </div>
             <div class="flex justify-between items-center">
               <span class="text-gray-500">Loại đơn</span>

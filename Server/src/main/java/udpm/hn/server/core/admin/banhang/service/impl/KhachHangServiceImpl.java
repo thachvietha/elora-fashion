@@ -55,9 +55,12 @@ public class KhachHangServiceImpl implements KhachHangService {
 
     @Override
     public ResponseObject<?> themKhachHang(ThemKhachHangBanHangRequest request) {
-        if (adBanHangKhachHangRepository.existsKhachHangByEmailIgnoreCase(
-                Helper.normalizeSpace(request.getEmail()))) {
-            return new ResponseObject<>(null, HttpStatus.CONFLICT, "Email này đã tồn tại trong hệ thống");
+        if(request.getEmail()!=null && !request.getEmail().isBlank()) {
+            if (adBanHangKhachHangRepository.existsKhachHangByEmailIgnoreCase(
+                    Helper.normalizeSpace(request.getEmail()))) {
+                return new ResponseObject<>(null, HttpStatus.CONFLICT, "Email này đã tồn tại trong hệ thống");
+            }
+
         }
         if (adBanHangKhachHangRepository.existsKhachHangBySoDienThoai(
                 Helper.normalizeSpace(request.getSoDienThoai()))) {
