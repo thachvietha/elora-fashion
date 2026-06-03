@@ -1,16 +1,18 @@
 <script setup lang="ts">
-import { ref, onMounted, computed, watch, h, resolveComponent } from 'vue'
-import { useMessage, useDialog, NButton, NIcon, NSelect, NPagination, NInputNumber, NDataTable, NImage, NText, NTooltip, NScrollbar } from 'naive-ui'
+import { ref, onMounted, computed, watch, h, resolveComponent, onUnmounted } from 'vue'
+import { useMessage, useDialog, NButton, NIcon, NSelect, NPagination, NInputNumber, NDataTable, NImage, NText, NTooltip, NScrollbar, NModal } from 'naive-ui'
 import {
   getAllHoaDonCho, taoHoaDonCho, xoaHoaDonCho,
   getSanPhamGioHang, themSanPhamGioHang,
   tangGiamSoLuongSanPhamGioHang, xoaSanPhamGioHang,
-  defaultKhachHangLai, chonKhachHang, getGoiYPgg, getAllPTTT
+  defaultKhachHangLai, chonKhachHang, getGoiYPgg, getAllPTTT, thanhToan
 } from '@/service/api/admin/banhang'
 import type { DanhSachHoaDonChoResponse, DanhSachSanPhamGioHangResponse, PhieuGiamGiaBanHangResponse, PhuongThucThanhToanResponse } from '@/service/api/admin/banhang'
 import SelectCustomerModal from './modal/SelectCustomerModal.vue'
 import AddCustomerModal from './modal/AddCustomerModal.vue'
 import SelectProductModal from './modal/SelectProductModal.vue'
+import EditRecipientModal from './modal/EditRecipientModal.vue'
+import VNPayModal from './modal/VNPayModal.vue'
 import { tinhPhiVanChuyen } from '@/service/api/admin/phivanchuyen'
 import { DeleteOutlined, MinusOutlined, PlusOutlined } from '@vicons/antd'
 
@@ -168,15 +170,28 @@ const tienGiam = computed(() => {
 
 const phiVanChuyen = ref<number | null>(null)
 const tongThanhToan = computed(() => {
-  const sum = tongTienHang.value - tienGiam.value
+  const sum = tongTienHang.value - tienGiam.value 
   return sum > 0 ? sum : 0
 })
 
 watch(activeHoaDonId, async (newId) => {
   selectedIds.value = []
   gioHangPage.value = 1
-  if (newId) await fetchGioHang(newId)
-  else gioHangList.value = []
+  if (newId) {
+    await fetchGioHang(newId)
+    const hd = hoaDonChoList.value.find(h => h.id === newId)
+    if (hd) {
+      recipientInfo.value = {
+        hoVaTenKhachHang: hd.hoVaTenKhachHang,
+        soDienThoaiKhachHang: hd.soDienThoaiKhachHang,
+        diaChiKhachHang: hd.diaChiKhachHang,
+        emailKhachHang: hd.emailKhachHang
+      } as any
+    }
+  } else {
+    gioHangList.value = []
+    recipientInfo.value = null
+  }
 })
 
 async function fetchGioHang(id: string) {
@@ -290,14 +305,29 @@ function handleXoaNhieu() {
   })
 }
 
-const customerName = ref('Khách vãng lai')
-const customerPhone = ref('Không rõ')
-const customerId = ref<string | null>(null)
+const customerName = computed(() => activeHoaDon.value?.hoVaTenKhachHang || 'Khách vãng lai')
+const customerPhone = computed(() => activeHoaDon.value?.soDienThoaiKhachHang || 'Không rõ')
+const customerId = computed(() => activeHoaDon.value?.idKhachHang || null)
 
-function handleCustomerCreated(customer: any) {
-  customerName.value = customer.tenKhachHang
-  customerPhone.value = customer.soDienThoai
-  customerId.value = customer.id
+async function handleCustomerCreated(customer: any) {
+  if (activeHoaDonId.value) {
+    try {
+      const res = await chonKhachHang(activeHoaDonId.value, { 
+        khachHangId: customer.id, 
+        loaiHoaDon: isDelivery.value ? 'GIAO_HANG' : 'TAI_QUAY' 
+      })
+      if (res.data) {
+        recipientInfo.value = res.data
+        if (isDelivery.value && res.data.diaChiKhachHang) {
+          calculateShippingFee(res.data.diaChiKhachHang);
+        }
+      }
+     
+      await fetchHoaDonCho()
+    } catch (e: any) {
+      message.error(e.message || 'Lỗi khi gán khách hàng')
+    }
+  }
 }
 
 async function handleProductSelected(product: any) {
@@ -316,22 +346,34 @@ async function handleProductSelected(product: any) {
 
 async function calculateShippingFee(addressString: string) {
   try {
-    const parts = addressString.split(',').map(s => s.trim());
     let province = '';
     let district = '';
     let address = '';
-    if (parts.length >= 3) {
-      province = parts[parts.length - 1];
-      district = parts[parts.length - 2];
-      address = parts.slice(0, parts.length - 2).join(', ');
-    } else if (parts.length === 2) {
-      province = parts[1];
-      district = parts[0];
-      address = parts[0];
-    } else {
-      province = addressString;
-      district = addressString;
-      address = addressString;
+    
+    // Check if it's a JSON string
+    try {
+      const obj = JSON.parse(addressString);
+      if (obj && obj.diaChiChiTiet) {
+        province = obj.tinhThanh || '';
+        district = ''; // We don't have district for guest
+        address = obj.diaChiChiTiet || '';
+      }
+    } catch (e) {
+      // Not JSON, fallback to split
+      const parts = addressString.split(',').map(s => s.trim());
+      if (parts.length >= 3) {
+        province = parts[parts.length - 1];
+        district = parts[parts.length - 2];
+        address = parts.slice(0, parts.length - 2).join(', ');
+      } else if (parts.length === 2) {
+        province = parts[1];
+        district = parts[0];
+        address = parts[0];
+      } else {
+        province = addressString;
+        district = addressString;
+        address = addressString;
+      }
     }
     
     const feeRes = await tinhPhiVanChuyen({ province, district, address });
@@ -342,6 +384,19 @@ async function calculateShippingFee(addressString: string) {
     message.warning('Không thể tự động tính phí vận chuyển: ' + e.message);
     phiVanChuyen.value = 0;
   }
+}
+
+function formatAddress(addressString: string | undefined | null): string {
+  if (!addressString) return 'Chưa có địa chỉ';
+  try {
+    const obj = JSON.parse(addressString);
+    if (obj && obj.diaChiChiTiet) {
+      return `${obj.diaChiChiTiet}, ${obj.phuongXa}, ${obj.tinhThanh}`;
+    }
+  } catch(e) {
+    // Not JSON
+  }
+  return addressString;
 }
 
 async function handleCustomerSelected(customer: any) {
@@ -357,10 +412,8 @@ async function handleCustomerSelected(customer: any) {
         calculateShippingFee(res.data.diaChiKhachHang);
       }
     }
-    customerName.value = customer.hoVaTen
-    customerPhone.value = customer.soDienThoai
-    customerId.value = customer.id
     message.success('Đã chọn khách hàng thành công')
+    await fetchHoaDonCho()
   } catch (error: any) {
     message.error(error.message || 'Lỗi khi chọn khách hàng')
   }
@@ -373,10 +426,8 @@ async function handleGuestCustomer() {
   }
   try {
     await defaultKhachHangLai(activeHoaDonId.value)
-    customerName.value = 'Khách vãng lai'
-    customerPhone.value = 'Không rõ'
-    customerId.value = null
     message.success('Đã chọn khách vãng lai')
+    await fetchHoaDonCho()
   } catch (error: any) {
     message.error(error.message || 'Lỗi khi chọn khách vãng lai')
   }
@@ -463,9 +514,146 @@ async function fetchPTTT() {
   }
 }
 
+const selectedPtttId = ref<string | null>(null)
+const tienKhachDuaRaw = ref<string>('')
+
+const tienKhachDua = computed(() => {
+  const val = tienKhachDuaRaw.value.replace(/\D/g, '')
+  return val ? Number(val) : null
+})
+
+const handleTienKhachDuaUpdate = (val: string) => {
+  const num = val.replace(/\D/g, '')
+  if (num) {
+    tienKhachDuaRaw.value = new Intl.NumberFormat('vi-VN').format(Number(num))
+  } else {
+    tienKhachDuaRaw.value = ''
+  }
+}
+
+const isTienMatSelected = computed(() => {
+  const pttt = ptttList.value.find(p => p.id === selectedPtttId.value)
+  return pttt && pttt.tenPhuongThuc?.toLowerCase().includes('tiền mặt')
+})
+
+const tienThua = computed(() => {
+  if (tienKhachDua.value == null) return -tongThanhToan.value
+  return tienKhachDua.value - tongThanhToan.value
+})
+
+const showVNPayModal = ref(false)
+
+const handleVNPayConfirm = async () => {
+  if (!activeHoaDonId.value || !selectedPtttId.value) return
+  
+  try {
+    loading.value = true
+    await thanhToan(activeHoaDonId.value, {
+      phuongThucThanhToanId: selectedPtttId.value!,
+      phiVanChuyen: phiVanChuyen.value || 0,
+      phieuGiamGiaId: phieuGiamGiaData.value?.phieuGiamGiaThichHopResponse?.id || null,
+      soTienGiamGia: tienGiam.value,
+      loaiHoaDon: isDelivery.value ? 'GIAO_HANG' : 'TAI_QUAY'
+    })
+    
+    message.success('Thanh toán thành công')
+    fetchHoaDonCho()
+  } catch (error: any) {
+    message.error(error.message || 'Lỗi khi thanh toán')
+  } finally {
+    loading.value = false
+  }
+}
+
+const showEditRecipientModal = ref(false)
+
+const handleSaveRecipient = async (formData: any) => {
+  // Gán tạm data từ form sang recipientInfo để hiển thị trên UI
+  if (!recipientInfo.value) {
+    recipientInfo.value = {
+      hoVaTenKhachHang: '',
+      soDienThoaiKhachHang: '',
+      diaChiKhachHang: '',
+      emailKhachHang: ''
+    } as any
+  }
+  
+  if (recipientInfo.value) {
+    recipientInfo.value.hoVaTenKhachHang = formData.name
+    recipientInfo.value.soDienThoaiKhachHang = formData.phone
+    recipientInfo.value.emailKhachHang = formData.email
+    if (formData.addressString) {
+      recipientInfo.value.diaChiKhachHang = formData.addressString
+    }
+  }
+
+  if (isDelivery.value && formData.addressString) {
+    await calculateShippingFee(formData.addressString)
+  }
+  await fetchHoaDonCho()
+}
+
+const isXacNhanDisabled = computed(() => {
+  if (!activeHoaDonId.value) return true
+  if (gioHangList.value.length === 0) return true
+  if (!selectedPtttId.value) return true
+  
+  if (isTienMatSelected.value) {
+    if (tienKhachDua.value == null) return true
+    if (tienKhachDua.value !== tongThanhToan.value) return true
+  }
+  return false
+})
+
+function handleXacNhanThanhToan() {
+  if (!selectedPtttId.value) {
+    message.warning('Vui lòng chọn phương thức thanh toán')
+    return
+  }
+  
+  dialog.warning({
+    title: 'Xác nhận thanh toán',
+    content: 'Bạn có chắc chắn muốn thanh toán hóa đơn này?',
+    positiveText: 'Thanh toán',
+    negativeText: 'Hủy',
+    onPositiveClick: async () => {
+      const pttt = ptttList.value.find(p => p.id === selectedPtttId.value)
+      if (pttt && (pttt.tenPhuongThuc?.toLowerCase().includes('vnpay') || pttt.tenPhuongThuc?.toLowerCase().includes('chuyển khoản'))) {
+        showVNPayModal.value = true
+        return
+      }
+
+      if (!activeHoaDonId.value) return
+      
+      try {
+        loading.value = true
+        await thanhToan(activeHoaDonId.value, {
+          phuongThucThanhToanId: selectedPtttId.value!,
+          phiVanChuyen: phiVanChuyen.value || 0,
+          phieuGiamGiaId: phieuGiamGiaData.value?.phieuGiamGiaThichHopResponse?.id || null,
+          soTienGiamGia: tienGiam.value,
+          loaiHoaDon: isDelivery.value ? 'GIAO_HANG' : 'TAI_QUAY'
+        })
+        
+        message.success('Thanh toán thành công')
+        fetchHoaDonCho()
+      } catch (error: any) {
+        message.error(error.message || 'Lỗi khi thanh toán')
+      } finally {
+        loading.value = false
+      }
+    }
+  })
+}
+
 onMounted(() => {
+  document.body.classList.add('hide-back-top')
   fetchHoaDonCho()
   fetchPTTT()
+})
+
+onUnmounted(() => {
+  document.body.classList.remove('hide-back-top')
 })
 </script>
 
@@ -474,6 +662,12 @@ onMounted(() => {
     <AddCustomerModal v-model:show="showAddCustomer" @created="handleCustomerCreated" />
     <SelectCustomerModal v-model:show="showSelectCustomer" @selected="handleCustomerSelected" />
     <SelectProductModal v-model:show="showSelectProduct" @selected="handleProductSelected" />
+    <VNPayModal
+      v-model:show="showVNPayModal"
+      :amount="tongThanhToan"
+      :order-code="activeHoaDon?.maHoaDon || ''"
+      @confirm-payment="handleVNPayConfirm"
+    />
     <div class="p-4 bg-gray-50/50 min-h-screen">
       <div class="mb-4">
         <h1 class="text-2xl font-bold text-black">Bán hàng tại quầy</h1>
@@ -483,12 +677,12 @@ onMounted(() => {
       <div class="w-full lg:w-[70%]">
         <n-space vertical size="large">
           <!-- Hóa đơn chờ -->
-          <n-card size="small" :segmented="{ content: true, footer: 'soft' }">
+          <n-card size="small" style="height: 196px;" :segmented="{ content: true, footer: 'soft' }">
             <template #header>
               <n-text class="font-bold text-lg text-black">Hóa đơn chờ</n-text>
             </template>
             <template #header-extra>
-              <n-tooltip trigger="hover">
+              <n-tooltip trigger="hover" style="--n-color: #A88148; background-color: #A88148; color: white;">
                 <template #trigger>
                   <n-button
                     @click="handleTaoHoaDonMoi"
@@ -528,8 +722,8 @@ onMounted(() => {
                 </div>
               </template>
               <template v-else>
-                <div class="text-gray-400 text-sm italic w-full text-center py-4">
-                  Chưa có hóa đơn chờ nào
+                <div class="flex items-center justify-center w-full h-full min-h-[90px]">
+                  <n-empty description="Chưa có hóa đơn chờ nào" />
                 </div>
               </template>
             </div>
@@ -543,7 +737,7 @@ onMounted(() => {
             <template #header-extra>
               <n-space>
                 <!-- Nút xóa nhiều — chỉ hiện khi có item được chọn -->
-                <n-tooltip v-if="selectedIds.length > 0" trigger="hover">
+                <n-tooltip v-if="selectedIds.length > 0" trigger="hover" style="--n-color: #A88148; background-color: #A88148; color: white;">
                   <template #trigger>
                     <n-button
                       @click="handleXoaNhieu"
@@ -554,7 +748,7 @@ onMounted(() => {
                   </template>
                   Xóa {{ selectedIds.length }} sản phẩm đã chọn
                 </n-tooltip>
-                <n-tooltip trigger="hover">
+                <n-tooltip trigger="hover" style="--n-color: #A88148; background-color: #A88148; color: white;">
                   <template #trigger>
                     <n-button
                       @click="showSelectProduct = true"
@@ -565,7 +759,7 @@ onMounted(() => {
                   </template>
                   Chọn sản phẩm
                 </n-tooltip>
-                <n-tooltip trigger="hover">
+                <n-tooltip trigger="hover" style="--n-color: #A88148; background-color: #A88148; color: white;">
                   <template #trigger>
                     <n-button
                       style="background-color: #fff; border: 1.5px solid #A88148; color: #A88148; border-radius: 6px; padding: 0 12px; height: 36px;"
@@ -624,7 +818,7 @@ onMounted(() => {
             <template #header>
               <div class="flex justify-between items-center w-full">
                 <n-text class="font-bold text-lg text-black">Thông tin người nhận</n-text>
-                <n-button text type="info" @click="showSelectCustomer = true">Chỉnh sửa</n-button>
+                <n-button color="#A88148" ghost style="border-radius: 6px; height: 32px; padding: 0 12px; font-weight: 500;" @click="showEditRecipientModal = true">Chỉnh sửa</n-button>
               </div>
             </template>
             <div class="grid grid-cols-1 lg:grid-cols-3 gap-4 bg-gray-50/50 p-4 rounded-md border border-gray-100">
@@ -657,11 +851,11 @@ onMounted(() => {
               </div>
               <div class="flex items-start gap-2 col-span-1 lg:col-span-3">
                 <icon-park-outline-local-two class="text-black mt-1" />
-                <div>
+                <div class="flex flex-wrap items-baseline gap-1">
                   <span class="text-black text-sm">Địa chỉ:</span> 
-                  <div class="font-medium mt-1 text-sm ">
-                    {{ recipientInfo?.diaChiKhachHang || 'Chưa có địa chỉ' }}
-                  </div>
+                  <span class="font-medium text-sm ">
+                    {{ formatAddress(recipientInfo?.diaChiKhachHang) }}
+                  </span>
                 </div>
               </div>
             </div>
@@ -674,12 +868,12 @@ onMounted(() => {
       <div class="w-full lg:w-[30%]">
         <n-space vertical size="large">
           <!-- Khách hàng -->
-          <n-card size="small" :segmented="{ content: true, footer: 'soft' }">
+          <n-card size="small" style="height: 196px;" :segmented="{ content: true, footer: 'soft' }">
             <template #header>
               <div class="flex justify-between items-center w-full">
                 <n-text class="font-bold text-lg text-black">Khách hàng</n-text>
                 <div class="flex gap-2">
-                  <n-tooltip trigger="hover">
+                  <n-tooltip trigger="hover" style="--n-color: #A88148; background-color: #A88148; color: white;">
                     <template #trigger>
                       <n-button 
                         @click="handleGuestCustomer"
@@ -692,7 +886,7 @@ onMounted(() => {
                     </template>
                     Khách vãng lai
                   </n-tooltip>
-                  <n-tooltip trigger="hover">
+                  <n-tooltip trigger="hover" style="--n-color: #A88148; background-color: #A88148; color: white;">
                     <template #trigger>
                       <n-button 
                         @click="showSelectCustomer = true"
@@ -705,7 +899,7 @@ onMounted(() => {
                     </template>
                     Chọn khách hàng
                   </n-tooltip>
-                  <n-tooltip trigger="hover">
+                  <n-tooltip trigger="hover" style="--n-color: #A88148; background-color: #A88148; color: white;">
                     <template #trigger>
                       <n-button 
                         @click="showAddCustomer = true"
@@ -830,18 +1024,54 @@ onMounted(() => {
               <div>
                 <div class="text-xs text-gray-500 mb-2">Phương thức thanh toán:</div>
                 <n-space>
-                  <n-button v-for="pt in ptttList" :key="pt.id" style="border: 1px solid #d1d5db; border-radius: 6px; padding: 0 12px; height: 36px; min-width: 60px;">
+                  <n-button 
+                    v-for="pt in ptttList" 
+                    :key="pt.id" 
+                    :style="[
+                      'border-radius: 6px; padding: 0 12px; height: 36px; min-width: 60px; transition: all 0.3s ease;',
+                      selectedPtttId === pt.id ? `border: 2px solid ${PRIMARY}; background-color: #FDF9F1; color: ${PRIMARY}; box-shadow: 0 0 5px rgba(168, 129, 72, 0.3);` : 'border: 1px solid #d1d5db; background-color: white;'
+                    ]"
+                    @click="selectedPtttId = pt.id"
+                  >
                     <template #icon>
                       <n-image v-if="pt.anhDaiDien" :src="pt.anhDaiDien" width="24" height="24" object-fit="contain" preview-disabled />
                       <icon-park-outline-wallet v-else />
                     </template>
-                    {{ pt.tenPhuongThuc }}
+                    <span :style="selectedPtttId === pt.id ? 'font-weight: 600;' : ''">{{ pt.tenPhuongThuc }}</span>
                   </n-button>
                 </n-space>
+
+                <div v-if="isTienMatSelected" class="mt-4 flex flex-col gap-3 p-3 bg-gray-50 rounded-lg border border-gray-200">
+                  <div class="flex items-center justify-between">
+                    <span class="text-sm text-gray-600">Tiền khách đưa:</span>
+                    <n-input 
+                      :value="tienKhachDuaRaw" 
+                      @update:value="handleTienKhachDuaUpdate"
+                      placeholder="Nhập số tiền" 
+                      style="width: 150px"
+                    >
+                      <template #suffix>đ</template>
+                    </n-input>
+                  </div>
+                  <div class="flex items-center justify-between">
+                    <span class="text-sm text-gray-600">{{ tienThua >= 0 ? 'Tiền thừa:' : 'Tiền thiếu:' }}</span>
+                    <span :class="tienThua >= 0 ? 'font-bold text-green-600' : 'font-bold text-red-500'">
+                      {{ tienThua >= 0 ? fmt(tienThua) : fmt(Math.abs(tienThua)) }}
+                    </span>
+                  </div>
+                </div>
               </div>
 
               <div class="mt-6">
-                <n-button block size="large" style="background-color: #A88148; border: none; color: white; border-radius: 6px; font-weight: bold; height: 50px; font-size: 16px;">
+                <n-button 
+                  block 
+                  size="large" 
+                  :disabled="isXacNhanDisabled"
+                  :style="isXacNhanDisabled 
+                    ? 'background-color: #e5e7eb; border: none; color: #9ca3af; border-radius: 6px; font-weight: bold; height: 50px; font-size: 16px; cursor: not-allowed;' 
+                    : 'background-color: #A88148; border: none; color: white; border-radius: 6px; font-weight: bold; height: 50px; font-size: 16px; cursor: pointer;'"
+                  @click="handleXacNhanThanhToan"
+                >
                   Xác nhận thanh toán
                 </n-button>
               </div>
@@ -851,8 +1081,15 @@ onMounted(() => {
       </div>
     </div>
   </div>
+  <EditRecipientModal v-model:show="showEditRecipientModal" :hoa-don-id="activeHoaDonId" @saved="handleSaveRecipient" />
   </div>
 </template>
 
 <style scoped>
+</style>
+
+<style>
+body.hide-back-top .n-back-top {
+  display: none !important;
+}
 </style>

@@ -37,6 +37,9 @@ import java.util.HashMap;
 import java.util.Locale;
 import java.util.Map;
 
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
+
 @Service
 public class PdfExportService {
     private static final String FONT_PATH = "fonts/arial.ttf";
@@ -115,7 +118,7 @@ public class PdfExportService {
 
                 addLabelValue(doc, font, fontBold, pageWidth, "Họ tên:", data.getHoVaTenKhachHang());
                 addLabelValue(doc, font, fontBold, pageWidth, "SĐT:", data.getSoDienThoaiKhachHang());
-                addLabelValue(doc, font, fontBold, pageWidth, "Địa chỉ:", data.getDiaChiKhachHang());
+                addLabelValue(doc, font, fontBold, pageWidth, "Địa chỉ:", formatAddress(data.getDiaChiKhachHang()));
                 if (data.getGhiChu() != null && !data.getGhiChu().isBlank()) {
                     addLabelValue(doc, font, fontBold, pageWidth, "Ghi chú:", data.getGhiChu());
                 }
@@ -371,5 +374,26 @@ public class PdfExportService {
             case GIAO_HANG -> "Giao Hàng";
             case TRUC_TUYEN -> "Trực Tuyến";
         };
+    }
+
+    // ─────────────────────────────────────────────
+    // HELPER: format địa chỉ JSON
+    // ─────────────────────────────────────────────
+    private String formatAddress(String addressStr) {
+        if (addressStr == null) return "";
+        String trimmed = addressStr.trim();
+        if (trimmed.startsWith("{") && trimmed.endsWith("}")) {
+            try {
+                ObjectMapper mapper = new ObjectMapper();
+                JsonNode node = mapper.readTree(trimmed);
+                String chiTiet = node.has("diaChiChiTiet") && !node.get("diaChiChiTiet").isNull() ? node.get("diaChiChiTiet").asText() : "";
+                String phuongXa = node.has("phuongXa") && !node.get("phuongXa").isNull() ? node.get("phuongXa").asText() : "";
+                String tinhThanh = node.has("tinhThanh") && !node.get("tinhThanh").isNull() ? node.get("tinhThanh").asText() : "";
+                return String.format("%s, %s, %s", chiTiet, phuongXa, tinhThanh).replaceAll("^, |, $|(?<=, )(?=,)", "").trim();
+            } catch (Exception e) {
+                // Return original string if parse fails
+            }
+        }
+        return addressStr;
     }
 }

@@ -184,12 +184,14 @@ async function handleSubmit() {
       payload.diaChiRequests = { ...addressForm.value }
     }
 
-    const res = await addKhachHangDatSan(payload)
+    const res = await addKhachHangBanHang(payload)
     message.success('Thêm khách hàng thành công')
 
-    const created = res?.data?.data || res?.data || {}
+    const responseData = res?.data?.data || res?.data || {}
+    const newId = typeof responseData === 'string' ? responseData : responseData.id
+
     emit('created', {
-      id: created.id,
+      id: newId,
       tenKhachHang: form.value.hoVaTen,
       soDienThoai: form.value.soDienThoai,
     })
@@ -247,7 +249,7 @@ watch(showAddress, (v) => {
       <NGrid :cols="2" :x-gap="16" :y-gap="4">
         <NGi>
           <NFormItem label="Họ và tên" path="hoVaTen">
-            <NInput v-model:value="form.hoVaTen" placeholder="Nguyễn Văn A" size="large" />
+            <NInput v-model:value="form.hoVaTen" placeholder="Nguyễn Văn A"  />
           </NFormItem>
         </NGi>
 
@@ -261,7 +263,7 @@ watch(showAddress, (v) => {
               value-format="x"
               placeholder="dd-MM-yyyy"
               clearable
-              size="large"
+              
               :default-calendar-start-time="new Date(2000, 0, 1).getTime()"
               :is-date-disabled="disableFutureDate"
             />
@@ -270,13 +272,13 @@ watch(showAddress, (v) => {
 
         <NGi :span="2">
           <NFormItem label="Email" path="email">
-            <NInput v-model:value="form.email" placeholder="vi-du@gmail.com" size="large" />
+            <NInput v-model:value="form.email" placeholder="vi-du@gmail.com"  />
           </NFormItem>
         </NGi>
 
         <NGi>
           <NFormItem label="Số điện thoại" path="soDienThoai">
-            <NInput v-model:value="form.soDienThoai" placeholder="09xxxxxxxx" size="large" />
+            <NInput v-model:value="form.soDienThoai" placeholder="09xxxxxxxx"  />
           </NFormItem>
         </NGi>
 
@@ -284,7 +286,7 @@ watch(showAddress, (v) => {
           <NFormItem label="Giới tính" path="gioiTinh">
             <NSelect
               v-model:value="form.gioiTinh"
-              size="large"
+              
               :options="[
                 { label: 'Nam', value: 'NAM' },
                 { label: 'Nữ', value: 'NU' },
@@ -335,7 +337,7 @@ watch(showAddress, (v) => {
               <NSelect
                 filterable
                 placeholder="Chọn Tỉnh / Thành phố"
-                size="large"
+                
                 :options="listTinhThanh"
                 label-field="name"
                 value-field="code"
@@ -350,7 +352,7 @@ watch(showAddress, (v) => {
             <NFormItem label="Phường / Xã / Quận" path="maPhuongXa">
               <NSelect
                 filterable
-                size="large"
+                
                 :loading="loadingDiaChi"
                 :disabled="!addressForm.maTinhThanh"
                 placeholder="Chọn Phường / Xã"
@@ -369,7 +371,7 @@ watch(showAddress, (v) => {
               <NInput
                 v-model:value="addressForm.diaChiChiTiet"
                 placeholder="Số nhà, tên đường..."
-                size="large"
+                
               />
             </NFormItem>
           </NGi>

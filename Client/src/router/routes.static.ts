@@ -2,7 +2,7 @@ import { RoleType } from '@/constants/types'
 
 export const staticRoutes: AppRoute.RowRoute[] = [
 
-    {
+  {
     name: 'thongKe',
     path: '/thong-ke',
     title: 'Thống kê',
@@ -14,7 +14,7 @@ export const staticRoutes: AppRoute.RowRoute[] = [
     pid: null,
     roles: [RoleType.ADMIN],
   },
-    {
+  {
     name: 'banHang',
     path: '/ban-hang',
     title: 'Bán hàng',
@@ -50,7 +50,7 @@ export const staticRoutes: AppRoute.RowRoute[] = [
     menuType: 'page',
     roles: [RoleType.ADMIN],
   },
-    {
+  {
     name: 'sanPham',
     path: '/san-pham',
     title: 'Sản phẩm',
@@ -74,7 +74,7 @@ export const staticRoutes: AppRoute.RowRoute[] = [
     pid: null,
     roles: [RoleType.ADMIN],
   },
-  
+
   {
     name: 'dotGiamGia',
     path: '/dot-giam-gia',
@@ -160,7 +160,7 @@ export const staticRoutes: AppRoute.RowRoute[] = [
     menuType: 'page',
     roles: [RoleType.ADMIN, RoleType.STAFF],
   },
-  
+
   {
     name: 'saveKhachHang',
     path: '/tai-khoan/khach-hang/save',
