@@ -16,6 +16,7 @@ import udpm.hn.server.core.common.base.PageableRequest;
 @NoArgsConstructor
 @FieldDefaults(level = AccessLevel.PRIVATE)
 public class ADSearchLichSuKhachHangRequest extends PageableRequest {
+  String loaiHoaDon;
   String trangThaiHoaDon;
   BigDecimal tongCong;
   LocalDateTime ngayXuatFrom;

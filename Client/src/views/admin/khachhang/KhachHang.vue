@@ -186,13 +186,13 @@ const columns: DataTableColumns<KhachHangResponse> = [
         '1': { label: 'Ngưng HĐ', type: 'error' },
       }
       const s = map[String(row.trangThai)] || { label: '-', type: 'info' as any }
-      return h(NTag, { type: s.type, size: 'small' }, { default: () => s.label })
+      return h(NTag, { type: s.type, size: 'medium' ,round: true}, { default: () => s.label })
     },
   },
   {
     title: 'Thao tác', align: 'center', width: 175, fixed: 'right', key: 'actions',
     render: (row: KhachHangResponse) =>
-      h('div', { style: 'display:flex;align-items:center;justify-content:center;gap:4px;flex-wrap:nowrap;' }, [
+      h('div', { style: 'display:flex;align-items:center;justify-content:center;gap:10px;flex-wrap:nowrap;' }, [
 
         h(NTooltip, { trigger: 'hover', themeOverrides: tipOv }, {
           default: () => 'Xem chi tiết',
@@ -224,7 +224,12 @@ const columns: DataTableColumns<KhachHangResponse> = [
             onPositiveClick: async () => { await handleChangeStatusCustomer(row.id) },
           }, {
             default: () => 'Bạn có chắc muốn đổi trạng thái?',
-            trigger: () => h(NSwitch, { size: 'medium', value: row.trangThai === 0 }),
+            trigger: () => h(NSwitch, { size: 'medium', value: row.trangThai === 0 ,
+              themeOverrides: {
+    railColorActive: '#A88148',
+  }
+            }),
+            
           }),
         }),
 
@@ -305,7 +310,7 @@ onMounted(() => { fetchCustomers() })
             <n-form-item-gi :span="4" label="Giới tính">
               <n-radio-group v-model:value="model.gioiTinh">
                 <n-space>
-                  <n-radio v-for="item in gioiTinhToOptions" :key="item.value" :value="item.value">{{ item.label }}</n-radio>
+                  <n-radio v-for="item in gioiTinhToOptions" :key="item.value" :value="item.value" :theme-overrides="{ radioColorActive: '#A88148', dotColorActive: '#A88148' }">{{ item.label }}</n-radio>
                 </n-space>
               </n-radio-group>
             </n-form-item-gi>
@@ -317,7 +322,7 @@ onMounted(() => { fetchCustomers() })
             <n-form-item-gi :span="5" label="Trạng thái" path="status">
               <n-radio-group v-model:value="model.status">
                 <n-space>
-                  <n-radio v-for="item in statusOptions" :key="item.value" :value="item.value">{{ item.label }}</n-radio>
+                  <n-radio v-for="item in statusOptions" :key="item.value" :value="item.value" :theme-overrides="{ radioColorActive: '#A88148', dotColorActive: '#A88148' }">{{ item.label }}</n-radio>
                 </n-space>
               </n-radio-group>
             </n-form-item-gi>
@@ -456,7 +461,6 @@ onMounted(() => { fetchCustomers() })
   overflow: visible !important;
 }
 
-/* Cột fixed right không bị che */
 :deep(.n-data-table-td.n-data-table-td--fixed-right) {
   overflow: visible !important;
 }
@@ -464,5 +468,7 @@ onMounted(() => { fetchCustomers() })
 :deep(.n-tag) { font-size: 13px; }
 :deep(.n-pagination) { font-size: 14px; }
 :deep(.n-base-select-option__content) { font-size: 14px; }
-:deep(.n-data-table-tr:hover .n-data-table-td) { background-color: #fef8ed !important; }
+:deep(.n-data-table-tr:hover .n-data-table-td) { background-color: #f3f4f6 !important; }
+
+
 </style>

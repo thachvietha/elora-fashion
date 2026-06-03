@@ -2,7 +2,6 @@
 import { h, onMounted, reactive, ref, watch } from 'vue'
 import { LocalTwo, AddThree } from '@icon-park/vue-next'
 import { Star, StarOutline } from '@vicons/ionicons5'
-// import { NIcon, NTag, NButton, NSelect, NPagination, NTooltip } from 'naive-ui'
 import { NIcon, NTag, NButton, NSelect, NPagination, NTooltip, NPopconfirm } from 'naive-ui'
 import type { DataTableColumns, FormInst, FormRules } from 'naive-ui'
 import { useBoolean } from '@/hooks'
@@ -123,7 +122,7 @@ async function handleSetMacDinh(row: CustomerAddress) {
   if (row.diaChiMacDinh) return
   if (!row.id) return
 
-  // ✅ Validate trạng thái
+  
   if (row.trangThai === 1) {
     window.$message.warning('Không thể đặt mặc định vì địa chỉ này đang ngưng hoạt động')
     return
@@ -140,7 +139,7 @@ async function handleSetMacDinh(row: CustomerAddress) {
     settingDefaultId.value = null
   }
 }
-  if (row.diaChiMacDinh) return   // đã mặc định rồi, không làm gì
+  if (row.diaChiMacDinh) return   
   if (!row.id) return
   settingDefaultId.value = row.id
   try {
@@ -256,10 +255,10 @@ const addressColumns: DataTableColumns<CustomerAddress> = [
     render: (row: any) => {
       const map: Record<string, { label: string; type: 'success' | 'error' }> = {
         '0': { label: 'Hoạt động', type: 'success' },
-        '1': { label: 'Ngưng', type: 'error' },
+        '1': { label: 'Ngưng hoạt động', type: 'error' },
       }
       const s = map[String(row.trangThai)] || { label: '-', type: 'success' }
-      return h(NTag, { type: s.type, size: 'small' }, { default: () => s.label })
+      return h(NTag, { type: s.type, size: 'medium',round: true }, { default: () => s.label })
     },
   },
 ]
@@ -395,6 +394,7 @@ onMounted(() => {
               { label: '5 / trang', value: 5 },
               { label: '10 / trang', value: 10 },
               { label: '20 / trang', value: 20 },
+              { label: '50 / trang', value: 50 },
             ]"
             size="small"
             style="width:110px;"
@@ -444,7 +444,8 @@ onMounted(() => {
               </n-gi>
               <n-gi :span="2">
                 <div style="display:flex;align-items:center;gap:8px;">
-                  <n-switch v-model:value="formModel.diaChiMacDinh" size="small" />
+                  <n-switch v-model:value="formModel.diaChiMacDinh" size="small" 
+                  :rail-style="({ checked }) => checked ? { backgroundColor: '#A88148' } : {}" />
                   <span style="font-size:13px;color:#374151;">Đặt làm địa chỉ mặc định</span>
                 </div>
               </n-gi>
