@@ -1,7 +1,7 @@
 <script setup lang="tsx">
 import type { DataTableColumns } from 'naive-ui'
 import { useBoolean } from '@/hooks'
-import { NButton, NTag, NTooltip, NSpace, NSwitch } from 'naive-ui'
+import { NButton, NTag, NTooltip, NSpace, NSwitch, NCard, NForm, NGrid, NFormItemGi, NInput, NSelect, NDatePicker, NDataTable, NIcon } from 'naive-ui'
 import { useRouter } from 'vue-router'
 import { ref, reactive, onMounted, watch } from 'vue'
 import { searchPhieuGiamGia, changeStatusPhieuGiamGia } from '@/service/api/admin/phieugiamgia'
@@ -46,6 +46,7 @@ const initialModel = {
   searchText: '',
   loaiGiamGia: null as 'PHAN_TRAM' | 'TIEM' | null,
   doiTuongApDung: null as 'TAT_CA' | 'CA_NHAN' | null,
+  trangThaiPhieuGiamGia: null as string | null,
   thoiGian: null as [number, number] | null,
 }
 
@@ -78,14 +79,20 @@ const fetchData = async () => {
       keyword: model.value.searchText || null,
       loaiGiamGia: model.value.loaiGiamGia || null,
       doiTuongApDung: model.value.doiTuongApDung || null,
+      trangThaiPhieuGiamGia: model.value.trangThaiPhieuGiamGia || null,
       thoiGianBatDau: model.value.thoiGian ? formatDateForApi(model.value.thoiGian[0]) : null,
       thoiGianKetThuc: model.value.thoiGian ? formatDateForApi(model.value.thoiGian[1]) : null,
-      page: pagination.page - 1,
+      page: pagination.page,
       size: pagination.pageSize,
     }
     const res = await searchPhieuGiamGia(payload)
-    const data = res.data.content ?? res.data
-    listData.value = data.map((item: any) => ({
+    
+    // Check if the response matches ResponseObject -> PageableObject structure
+    const isResponseObject = res.data && res.data.data && typeof res.data.data.data !== 'undefined'
+    
+    const items = isResponseObject ? res.data.data.data : (res.data.content ?? res.data)
+    
+    listData.value = items.map((item: any) => ({
       id: item.id,
       maPhieuGiamGia: item.maPhieuGiamGia,
       tenPhieuGiamGia: item.tenPhieuGiamGia,
@@ -102,7 +109,8 @@ const fetchData = async () => {
       entityStatus: item.entityStatus,
       moTa: item.moTa ?? '',
     }))
-    pagination.itemCount = res.data.totalElements ?? listData.value.length
+    
+    pagination.itemCount = isResponseObject ? res.data.data.totalElements : (res.data.totalElements ?? listData.value.length)
   } finally {
     endLoading()
   }
@@ -173,13 +181,23 @@ const handleToggleStatus = async (row: PhieuGiamGia) => {
     return
   }
   const newStatus = row.entityStatus === 'ACTIVE' ? 'INACTIVE' : 'ACTIVE'
-  try {
-    await changeStatusPhieuGiamGia(row.id, newStatus)
-    window.$message.success('Cập nhật trạng thái thành công')
-    fetchData()
-  } catch {
-    window.$message.error('Cập nhật trạng thái thất bại')
-  }
+  const actionText = newStatus === 'ACTIVE' ? 'kích hoạt' : 'hủy'
+  
+  window.$dialog?.warning({
+    title: 'Xác nhận thay đổi',
+    content: `Bạn có chắc muốn ${actionText} phiếu giảm giá này?`,
+    positiveText: 'Xác nhận',
+    negativeText: 'Đóng',
+    onPositiveClick: async () => {
+      try {
+        await changeStatusPhieuGiamGia(row.id, newStatus)
+        window.$message.success('Cập nhật trạng thái thành công')
+        fetchData()
+      } catch {
+        window.$message.error('Cập nhật trạng thái thất bại')
+      }
+    }
+  })
 }
 
 const trangThaiDongMap: Record<string, { type: any; label: string }> = {
@@ -236,7 +254,7 @@ const columns: DataTableColumns<PhieuGiamGia> = [
     render: (row) => (
       <div style="text-align:center">
         <div>{row.soLuong === 0 ? 'Vô hạn' : row.soLuong}</div>
-        <div style="font-size:12px;color:#888">Đã dùng: {row.soLuongSuDung}</div>
+        <div style="color:#888">Đã dùng: {row.soLuongSuDung}</div>
       </div>
     ),
   },
@@ -320,46 +338,47 @@ const columns: DataTableColumns<PhieuGiamGia> = [
     align: 'center',
     width: 120,
     render: (row) => {
-      const isExpired =
-        row.trangThaiPhieuGiamGia === 'HET_HAN' || row.trangThaiPhieuGiamGia === 'HET_LUOT'
+      const isFullyLocked = row.trangThaiPhieuGiamGia === 'HET_LUOT'
 
       return (
         <NSpace justify="center">
-          {!isExpired ? (
-            <NTooltip trigger="hover">
+          {!isFullyLocked ? (
+            <NTooltip trigger="hover" style="--n-color: #A88148; background-color: #A88148; color: white;">
               {{
                 trigger: () => (
-                  <NButton size="small" type="primary" onClick={() => handleEdit(row.id)}>
-                    <icon-park-outline-edit />
+                  <NButton size="medium" style="background:#f5ecd9;padding:6px 10px;border:none;border-radius:8px;" onClick={() => handleEdit(row.id)}>
+                    <icon-park-outline-edit style="color: #A88148; font-size: 18px;" />
                   </NButton>
                 ),
-                default: () => 'Chỉnh sửa',
+                default: () => row.trangThaiPhieuGiamGia === 'HET_HAN' ? 'Gia hạn phiếu' : 'Chỉnh sửa',
               }}
             </NTooltip>
           ) : (
-            <NTooltip trigger="hover">
+            <NTooltip trigger="hover" style="--n-color: #A88148; background-color: #A88148; color: white;">
               {{
                 trigger: () => (
-                  <NButton size="small" type="primary" disabled>
-                    <icon-park-outline-edit />
+                  <NButton size="medium" style="background:#f5ecd9;padding:6px 10px;border:none;border-radius:8px; opacity: 0.6;" disabled>
+                    <icon-park-outline-edit style="color: #A88148; font-size: 18px;" />
                   </NButton>
                 ),
-                default: () => 'Phiếu đã hết hạn/hết lượt, không thể chỉnh sửa',
+                default: () => 'Phiếu đã hết lượt, không thể chỉnh sửa',
               }}
             </NTooltip>
           )}
-          <NTooltip trigger="hover">
+          <NTooltip trigger="hover" style="--n-color: #A88148; background-color: #A88148; color: white;">
             {{
               trigger: () => (
-                <NSwitch
-                  size="small"
-                  value={isExpired ? false : row.entityStatus === 'ACTIVE'}
-                  disabled={isExpired}
-                  onUpdateValue={() => handleToggleStatus(row)}
-                />
+                <div style="display: flex; align-items: center; justify-content: center; height: 100%;">
+                  <NSwitch
+                    size="small"
+                    value={(row.trangThaiPhieuGiamGia === 'HET_HAN' || row.trangThaiPhieuGiamGia === 'HET_LUOT') ? false : row.entityStatus === 'ACTIVE'}
+                    disabled={row.trangThaiPhieuGiamGia === 'HET_HAN' || row.trangThaiPhieuGiamGia === 'HET_LUOT'}
+                    onUpdateValue={() => handleToggleStatus(row)}
+                  />
+                </div>
               ),
               default: () =>
-                isExpired
+                (row.trangThaiPhieuGiamGia === 'HET_HAN' || row.trangThaiPhieuGiamGia === 'HET_LUOT')
                   ? 'Không thể thay đổi trạng thái'
                   : row.entityStatus === 'ACTIVE'
                     ? 'Đang hoạt động'
@@ -385,120 +404,202 @@ onMounted(fetchData)
 </script>
 
 <template>
-  <div class="p-4 custom-font">
-    <n-card title="Bộ lọc tìm kiếm" class="mb-4">
-      <n-form label-placement="top">
-        <n-grid :cols="24" :x-gap="16" :y-gap="8">
-          <n-grid-item :span="7">
-            <n-input
-              v-model:value="model.searchText"
-              placeholder="Tên hoặc mã phiếu giảm giá"
-              clearable
-            />
-          </n-grid-item>
-          <n-grid-item :span="4">
-            <n-select
-              v-model:value="model.loaiGiamGia"
-              placeholder="Kiểu giảm"
-              :options="[
-                { label: 'Phần trăm', value: 'PHAN_TRAM' },
-                { label: 'Tiền mặt', value: 'TIEM' },
-              ]"
-              clearable
-            />
-          </n-grid-item>
-          <n-grid-item :span="4">
-            <n-select
-              v-model:value="model.doiTuongApDung"
-              placeholder="Đối tượng"
-              :options="[
-                { label: 'Công khai', value: 'TAT_CA' },
-                { label: 'Cá nhân', value: 'CA_NHAN' },
-              ]"
-              clearable
-            />
-          </n-grid-item>
-          <n-grid-item :span="7">
-            <n-date-picker
-              v-model:value="model.thoiGian"
-              type="datetimerange"
-              clearable
-              style="width: 100%"
-              format="dd/MM/yyyy HH:mm:ss"
-              :actions="null"
-            />
-          </n-grid-item>
-          <n-grid-item :span="2">
-            <NTooltip trigger="hover">
-              <template #trigger>
-                <n-button @click="handleReset">
-                  <icon-park-outline-refresh />
-                </n-button>
-              </template>
-              Làm mới bộ lọc
-            </NTooltip>
-          </n-grid-item>
-        </n-grid>
-      </n-form>
-    </n-card>
+  <div class="flex flex-col p-4 bg-gray-50">
+    <NSpace vertical size="large">
+      <div class="mb-2">
+        <h1 class="text-2xl font-bold text-gray-800 tracking-tight m-0">Quản lý phiếu giảm giá</h1>
+      </div>
 
-    <n-card title="Danh sách phiếu giảm giá">
-      <template #header-extra>
-        <n-space>
-          <NTooltip trigger="hover">
-            <template #trigger>
-              <NButton type="primary" @click="handleAdd">
-                <template #icon><icon-park-outline-plus /></template>
-                Thêm mới
-              </NButton>
-            </template>
-            Thêm mới phiếu giảm giá
-          </NTooltip>
-          <NTooltip trigger="hover">
-            <template #trigger>
-              <NButton type="success" ghost @click="handleExport">
-                <template #icon><icon-park-outline-excel /></template>
-                Xuất Excel
-              </NButton>
-            </template>
-            Xuất dữ liệu ra Excel
-          </NTooltip>
-        </n-space>
-      </template>
+      <NCard title="Bộ lọc tìm kiếm" class="shadow-sm border-none rounded-xl mb-4">
+        <NForm label-placement="top" :show-feedback="false" size="large">
+          <NGrid :cols="24" :x-gap="12" :y-gap="12">
+            <NFormItemGi :span="5" label="Tên hoặc mã phiếu">
+              <NInput v-model:value="model.searchText" placeholder="Nhập tên hoặc mã" clearable size="large" />
+            </NFormItemGi>
 
-      <n-data-table
-        :columns="columns"
-        :data="listData"
-        :loading="loading"
-        :pagination="pagination"
-        :scroll-x="1420"
-        :single-line="false"
-        class="custom-table"
-      />
-    </n-card>
+            <NFormItemGi :span="4" label="Kiểu giảm">
+              <NSelect
+                v-model:value="model.loaiGiamGia"
+                placeholder="Tất cả"
+                :options="[
+                  { label: 'Phần trăm', value: 'PHAN_TRAM' },
+                  { label: 'Tiền mặt', value: 'TIEM' },
+                ]"
+                clearable
+                size="large"
+              />
+            </NFormItemGi>
+
+            <NFormItemGi :span="3" label="Đối tượng">
+              <NSelect
+                v-model:value="model.doiTuongApDung"
+                placeholder="Tất cả"
+                :options="[
+                  { label: 'Công khai', value: 'TAT_CA' },
+                  { label: 'Cá nhân', value: 'CA_NHAN' },
+                ]"
+                clearable
+                size="large"
+              />
+            </NFormItemGi>
+
+            <NFormItemGi :span="4" label="Trạng thái">
+              <NSelect
+                v-model:value="model.trangThaiPhieuGiamGia"
+                placeholder="Tất cả"
+                :options="[
+                  { label: 'Chưa kích hoạt', value: 'CHUA_KICH_HOAT' },
+                  { label: 'Đang áp dụng', value: 'DANG_AP_DUNG' },
+                  { label: 'Hết hạn', value: 'HET_HAN' },
+                  { label: 'Hết lượt', value: 'HET_LUOT' },
+                ]"
+                clearable
+                size="large"
+              />
+            </NFormItemGi>
+
+            <NFormItemGi :span="6" label="Thời gian">
+              <NDatePicker
+                v-model:value="model.thoiGian"
+                type="datetimerange"
+                clearable
+                style="width: 100%"
+                format="dd/MM/yyyy HH:mm:ss"
+                :actions="null"
+                size="large"
+              />
+            </NFormItemGi>
+
+            <NFormItemGi :span="2" label=" ">
+              <div style="display: flex; justify-content: flex-end; width: 100%;">
+                <NTooltip trigger="hover" style="--n-color: #A88148; background-color: #A88148; color: white;">
+                  <template #trigger>
+                    <NButton color="#A88148" style="padding: 0 14px; border-radius: 4px; width: 100%; height: 34px;" @click="handleReset">
+                      <template #icon><icon-park-outline-refresh style="color: white;" /></template>
+                    </NButton>
+                  </template>
+                  <span>Làm mới bộ lọc</span>
+                </NTooltip>
+              </div>
+            </NFormItemGi>
+          </NGrid>
+        </NForm>
+      </NCard>
+
+      <NCard class="shadow-sm border-none rounded-xl">
+        <div class="mb-6 flex items-start gap-3 flex-col">
+          <div class="flex items-center gap-2 w-full">
+            <div class="w-8 h-8 rounded-lg bg-orange-50 flex items-center justify-center text-[#A88148]">
+              <icon-park-outline-file-editing />
+            </div>
+            <div>
+              <h2 class="text-base font-bold text-gray-800 m-0">Danh sách phiếu giảm giá</h2>
+              <p class="text-xs text-gray-500 m-0">Quản lý các phiếu giảm giá</p>
+            </div>
+
+            <div class="ml-auto flex items-center gap-2">
+              <NTooltip trigger="hover" style="--n-color: #A88148; background-color: #A88148; color: white;">
+                <template #trigger>
+                  <NButton color="#A88148" style="border-radius: 6px; font-weight: 600; padding: 0 20px; font-size: 15px; height: 34px;" @click="handleExport">
+                    <template #icon><icon-park-outline-excel style="color: white; font-size: 18px;" /></template>
+                  </NButton>
+                </template>
+                <span>Xuất Excel</span>
+              </NTooltip>
+
+              <NTooltip trigger="hover" style="--n-color: #A88148; background-color: #A88148; color: white;">
+                <template #trigger>
+                  <NButton color="#A88148" style="border-radius: 6px; font-weight: 600; padding: 0 14px; font-size: 15px; height: 34px;" @click="handleAdd">
+                    <template #icon><icon-park-outline-plus style="color: white; font-size: 18px;" /></template>
+                  </NButton>
+                </template>
+                <span>Thêm phiếu giảm giá</span>
+              </NTooltip>
+            </div>
+          </div>
+        </div>
+
+        <NSpace vertical size="large">
+          <NDataTable
+            :columns="columns"
+            :data="listData"
+            :loading="loading"
+            :scroll-x="1420"
+            bordered
+            striped
+            size="small"
+          />
+
+          <div class="flex items-center justify-between w-full">
+            <!-- Trái: tổng số -->
+            <span class="text-sm text-gray-500">Tổng {{ pagination.itemCount }} phiếu giảm giá</span>
+
+            <!-- Giữa: số trang -->
+            <NPagination
+              v-model:page="pagination.page"
+              :page-count="Math.ceil(pagination.itemCount / pagination.pageSize)"
+              :page-size="pagination.pageSize"
+              :page-slot="7"
+              :show-size-picker="false"
+              @update:page="pagination.onChange"
+            />
+
+            <!-- Phải: chọn số phần tử / trang -->
+            <NSelect
+              v-model:value="pagination.pageSize"
+              :options="[
+                { label: '5 / trang', value: 5 },
+                { label: '10 / trang', value: 10 },
+                { label: '20 / trang', value: 20 },
+                { label: '30 / trang', value: 30 },
+                { label: '50 / trang', value: 50 },
+              ]"
+              size="small"
+              style="width: 120px;"
+              @update:value="pagination.onUpdatePageSize"
+            />
+          </div>
+        </NSpace>
+      </NCard>
+    </NSpace>
   </div>
 </template>
 
 <style scoped>
-.custom-font {
-  font-size: 17px;
-}
 :deep(.n-card-header__main) {
-  font-size: 18px;
-  font-weight: 600;
-}
-:deep(.n-data-table .n-data-table-th) {
   font-size: 16px;
   font-weight: 600;
 }
-:deep(.n-data-table .n-data-table-td) {
-  font-size: 16px;
-}
+
 :deep(.n-form-item-label) {
-  font-size: 16px;
-  font-weight: 500;
+  font-size: 15px;
 }
+
+:deep(.n-data-table-th),
+:deep(.n-data-table-td) {
+  border-right: 1px solid #e5e7eb;
+  font-size: 14px;
+}
+
+:deep(.n-data-table th:last-child),
+:deep(.n-data-table td:last-child) {
+  border-right: none;
+}
+
+:deep(.n-data-table-th__title) {
+  font-size: 14px;
+  font-weight: 600;
+}
+
 :deep(.n-tag) {
+  font-size: 13px;
+}
+
+:deep(.n-pagination) {
+  font-size: 14px;
+}
+
+:deep(.n-base-select-option__content) {
   font-size: 14px;
 }
 </style>

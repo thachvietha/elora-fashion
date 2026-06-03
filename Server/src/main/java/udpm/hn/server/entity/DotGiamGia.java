@@ -14,8 +14,8 @@ import lombok.Setter;
 import lombok.experimental.FieldDefaults;
 import org.hibernate.annotations.DynamicUpdate;
 import udpm.hn.server.entity.base.PrimaryEntity;
-import udpm.hn.server.infrastructure.constant.EntityLoaiGiamGia;
-import udpm.hn.server.infrastructure.listener.CreateMaCaLamListener;
+import udpm.hn.server.infrastructure.constant.EntityTrangThaiDotGiamGia;
+import udpm.hn.server.infrastructure.listener.CreateMaDotGiamGiaEntityListener;
 
 import java.io.Serializable;
 import java.math.BigDecimal;
@@ -29,7 +29,7 @@ import java.time.LocalDateTime;
 @DynamicUpdate
 @Table(name = "dot_giam_gia")
 @FieldDefaults(level = AccessLevel.PRIVATE)
-//@EntityListeners(CreateMaCaLamListener.class)
+@EntityListeners(udpm.hn.server.infrastructure.listener.CreateMaDotGiamGiaEntityListener.class)
 public class DotGiamGia extends PrimaryEntity implements Serializable {
 
     @Column(name = "ma_dot_giam_gia")
@@ -37,10 +37,6 @@ public class DotGiamGia extends PrimaryEntity implements Serializable {
 
     @Column(name = "ten_dot_giam_gia")
     String tenDotGiamGia;
-
-    @Column(name = "loai_giam_gia")
-    @Enumerated(EnumType.STRING)
-    EntityLoaiGiamGia loaiGiamGia;
 
     @Column(name = "gia_tri_giam_gia")
     BigDecimal giaTriGiamGia;
@@ -51,7 +47,10 @@ public class DotGiamGia extends PrimaryEntity implements Serializable {
     @Column(name = "ngay_ket_thuc")
     LocalDateTime ngayKetThuc;
 
-    @Column(name = "muc_do_uu_tien")
-    Boolean mucDoUuTien;
+    @Column(name = "trang_thai_dot_giam_gia")
+    @Enumerated(EnumType.STRING)
+    EntityTrangThaiDotGiamGia trangThaiDotGiamGia;
 
+    @Column(name = "mo_ta")
+    String moTa;
 }

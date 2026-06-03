@@ -6,6 +6,7 @@ import {
   NButton,
   NDataTable,
   NPagination,
+  NSelect,
   NTooltip,
   NIcon,
   useMessage,
@@ -159,18 +160,26 @@ watch(
     />
 
     <!-- Footer: tổng + phân trang -->
-    <div class="flex items-center justify-between mt-4">
-      <span class="text-sm text-gray-500">
-        Tổng <span class="font-semibold text-gray-700">{{ totalItems }}</span> khách hàng
-      </span>
+    <div class="flex items-center justify-between w-full mt-3 px-1">
+      <span class="text-sm text-gray-500">Tổng <span class="font-semibold text-gray-700">{{ totalItems }}</span> khách hàng</span>
       <n-pagination
         v-model:page="currentPage"
         :page-count="Math.ceil(totalItems / pageSize)"
         :page-size="pageSize"
-        show-size-picker
-        :page-sizes="[5, 10, 20]"
+        :page-slot="5"
+        :show-size-picker="false"
         @update:page="fetchData"
-        @update:page-size="(size: number) => { pageSize = size; fetchData(1) }"
+      />
+      <n-select
+        v-model:value="pageSize"
+        :options="[
+          { label: '5 / trang', value: 5 },
+          { label: '10 / trang', value: 10 },
+          { label: '20 / trang', value: 20 },
+        ]"
+        size="small"
+        style="width: 120px;"
+        @update:value="(s: number) => { pageSize = s; fetchData(1) }"
       />
     </div>
   </n-modal>

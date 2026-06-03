@@ -6,6 +6,7 @@ import {
   NFormItemGi,
   NInput,
   NPagination,
+  NSelect,
   NSpace,
   NTooltip,
   NGrid,
@@ -131,17 +132,18 @@ const lichSuColumns = [
       <NForm :model="lichSuParams" label-placement="top" :show-feedback="false">
         <NGrid :cols="24" :x-gap="11" :y-gap="12">
           <NFormItemGi :span="11" label="Tên người thao tác" path="maOrTen">
-            <NInput v-model:value="lichSuParams.maOrTen" placeholder="Nhập tên người thao tác" clearable size="large" />
+            <NInput v-model:value="lichSuParams.maOrTen" placeholder="Nhập tên người thao tác" clearable />
           </NFormItemGi>
           <NFormItemGi :span="11" label="Hành động" path="hanhDong">
-            <NInput v-model:value="lichSuParams.hanhDong" placeholder="Nhập hành động" clearable size="large" />
+            <NInput v-model:value="lichSuParams.hanhDong" placeholder="Nhập hành động" clearable />
           </NFormItemGi>
           <NFormItemGi :span="2" label=" ">
             <div style="display: flex; justify-content: flex-end; width: 100%;">
-              <NTooltip trigger="hover">
+              <NTooltip trigger="hover" style="--n-color: #A88148; background-color: #A88148; color: white;">
                 <template #trigger>
-                  <NButton size="large"
-                    style="background-color: #A88148; border: 1px solid #A88148; padding: 0 14px; border-radius: 4px; width: 100%;"
+                  <NButton
+                    color="#A88148"
+                    style="padding: 0 14px; border-radius: 4px; width: 100%; height: 34px;"
                     @click="handleResetLichSu">
                     <template #icon>
                       <icon-park-outline-refresh style="color: white;" />
@@ -166,19 +168,30 @@ const lichSuColumns = [
         :max-height="400"
       />
 
-      <div class="flex justify-end mt-2">
-        <NPagination 
-          v-model:page="lichSuParams.page" 
-          :page-count="Math.ceil(lichSuTotalItems / (lichSuParams.size || 5))" 
+      <div class="flex items-center justify-between w-full mt-2">
+        <!-- Trái: tổng số -->
+        <span class="text-sm text-gray-500">Tổng {{ lichSuTotalItems }} mục</span>
+
+        <!-- Giữa: số trang -->
+        <NPagination
+          v-model:page="lichSuParams.page"
+          :page-count="Math.ceil(lichSuTotalItems / (lichSuParams.size || 5))"
           :page-size="lichSuParams.size"
-          show-size-picker 
-          :page-sizes="[5, 10, 20]" 
-          @update:page-size="(size: number) => { lichSuParams.size = size }"
-        >
-          <template #prefix>
-            Tổng {{ lichSuTotalItems }} mục
-          </template>
-        </NPagination>
+          :page-slot="7"
+          :show-size-picker="false"
+        />
+
+        <!-- Phải: chọn số phần tử / trang -->
+        <NSelect
+          v-model:value="lichSuParams.size"
+          :options="[
+            { label: '5 / trang', value: 5 },
+            { label: '10 / trang', value: 10 },
+            { label: '20 / trang', value: 20 },
+          ]"
+          size="small"
+          style="width: 120px;"
+        />
       </div>
     </NSpace>
   </NModal>

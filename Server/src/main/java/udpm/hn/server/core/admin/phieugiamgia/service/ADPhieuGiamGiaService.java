@@ -2,6 +2,7 @@ package udpm.hn.server.core.admin.phieugiamgia.service;
 
 import java.util.List;
 import org.springframework.data.domain.Page;
+import udpm.hn.server.core.common.base.ResponseObject;
 import udpm.hn.server.core.admin.phieugiamgia.dto.request.ADAddAndUpdatePhieuGiamGiaRequest;
 import udpm.hn.server.core.admin.phieugiamgia.dto.request.ADSearchPhieuGiamGiaRequest;
 import udpm.hn.server.core.admin.phieugiamgia.dto.response.ADKhachHangPhieuResponse;
@@ -21,7 +22,7 @@ public interface ADPhieuGiamGiaService {
 
   void update(String id, ADAddAndUpdatePhieuGiamGiaRequest request);
 
-  List<ADPhieuGiamGiaResponse> search(ADSearchPhieuGiamGiaRequest request);
+  ResponseObject<?> search(ADSearchPhieuGiamGiaRequest request);
 
   void delete(String id);
 

@@ -2,6 +2,7 @@ package udpm.hn.server.entity;
 
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
+import jakarta.persistence.EntityListeners;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
@@ -13,6 +14,7 @@ import lombok.Setter;
 import lombok.experimental.FieldDefaults;
 import org.hibernate.annotations.DynamicUpdate;
 import udpm.hn.server.entity.base.PrimaryEntity;
+import udpm.hn.server.infrastructure.listener.CreateMaHoaDonChiTietListener;
 
 import java.io.Serializable;
 import java.math.BigDecimal;
@@ -25,7 +27,7 @@ import java.math.BigDecimal;
 @DynamicUpdate
 @Table(name = "hoa_don_chi_tiet")
 @FieldDefaults(level = AccessLevel.PRIVATE)
-//@EntityListeners(CreateMaHoaTietListener.class)
+@EntityListeners(CreateMaHoaDonChiTietListener.class)
 public class HoaDonChiTiet extends PrimaryEntity implements Serializable {
 
     @Column(name = "ma_hoa_don_chi_tiet")

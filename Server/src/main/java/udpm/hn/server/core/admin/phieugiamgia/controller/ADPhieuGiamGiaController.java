@@ -18,7 +18,6 @@ import udpm.hn.server.infrastructure.constant.EntityTrangThaiPhieuGiamGia;
 @RestController
 @RequestMapping("/api/v1/admin/phieu-giam-gia")
 @RequiredArgsConstructor
-@CrossOrigin("*")
 public class ADPhieuGiamGiaController {
 
   private final ADPhieuGiamGiaService service;
@@ -69,7 +68,7 @@ public class ADPhieuGiamGiaController {
   }
 
   @PostMapping("/search")
-  public ResponseEntity<List<ADPhieuGiamGiaResponse>> search(
+  public ResponseEntity<?> search(
       @RequestBody ADSearchPhieuGiamGiaRequest request) {
     return ResponseEntity.ok(service.search(request));
   }

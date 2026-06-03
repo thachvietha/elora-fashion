@@ -8,6 +8,9 @@ import lombok.Setter;
 import lombok.experimental.FieldDefaults;
 import udpm.hn.server.infrastructure.constant.EntityTrangThaiHoaDon;
 
+import java.math.BigDecimal;
+import java.util.List;
+
 @Setter
 @Getter
 @AllArgsConstructor
@@ -18,4 +21,7 @@ public class DanhSachHoaDonChoResponse {
     String maHoaDon;
     EntityTrangThaiHoaDon trangThaiHoaDon;
     Long soLuongSanPham;
+    BigDecimal tongTienTruocGiam;
+
+
 }

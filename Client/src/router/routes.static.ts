@@ -1,18 +1,7 @@
 import { RoleType } from '@/constants/types'
 
 export const staticRoutes: AppRoute.RowRoute[] = [
-  {
-    name: 'trangChu',
-    path: '/trang-chu',
-    title: 'Trang chủ',
-    requiresAuth: true,
-    icon: 'icon-park-outline:dashboard',
-    componentPath: '/admin/tongquan/TongQuan.vue',
-    id: 2,
-    pid: null,
-    menuType: 'page',
-    roles: [RoleType.ADMIN],
-  },
+
     {
     name: 'thongKe',
     path: '/thong-ke',
@@ -253,6 +242,30 @@ export const staticRoutes: AppRoute.RowRoute[] = [
     menuType: 'page',
     id: 128,
     pid: null,
+    roles: [RoleType.ADMIN],
+  },
+  {
+    name: 'createDotGiamGia',
+    path: '/dot-giam-gia/add',
+    title: 'Thêm đợt giảm giá',
+    requiresAuth: true,
+    componentPath: '/admin/dotgiamgia/DotGiamGia.vue',
+    hide: true,
+    id: 1281,
+    pid: null,
+    menuType: 'page',
+    roles: [RoleType.ADMIN],
+  },
+  {
+    name: 'updateDotGiamGia',
+    path: '/dot-giam-gia/update/:id',
+    title: 'Cập nhật đợt giảm giá',
+    requiresAuth: true,
+    componentPath: '/admin/dotgiamgia/DotGiamGia.vue',
+    hide: true,
+    id: 1282,
+    pid: null,
+    menuType: 'page',
     roles: [RoleType.ADMIN],
   },
   {

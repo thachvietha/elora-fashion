@@ -30,6 +30,8 @@ public class PhuongThucThanhToan extends PrimaryEntity implements Serializable {
 String maPhuongThuc;
 @Column(name = "ten_phuong_thuc")
 String tenPhuongThuc;
+    @Column(name = "anh_dai_dien")
+    String anhDaiDien;
 @Column(name = "mo_ta")
     String moTa;
 

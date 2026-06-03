@@ -63,9 +63,9 @@ async function handleLogin() {
           router.push(redirect)
         } else {
           if (role.toUpperCase() === 'ADMIN') {
-            router.push('/tong-quan')
+            router.push('/ban-hang')
           } else if (role.toUpperCase() === 'STAFF') {
-            router.push('/tong-quan')
+            router.push('/ban-hang')
           } else {
             router.push('/')
           }
@@ -110,9 +110,9 @@ async function checkOAuthCallback() {
     const role = authStore.userRole
 
     if (role?.toUpperCase() === 'ADMIN') {
-      router.push('/tong-quan')
+      router.push('/ban-hang')
     } else if (role?.toUpperCase() === 'STAFF') {
-      router.push('/tong-quan')
+      router.push('/ban-hang')
     } else {
       router.push('/')
     }

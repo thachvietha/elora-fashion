@@ -7,6 +7,6 @@ import udpm.hn.server.utils.Helper;
 public class CreateMaKHEntityListener {
   @PrePersist
   public void prePersist(KhachHang entity) {
-    entity.setMaKhachHang(Helper.randomMaALLEntity("KH"));
+    entity.setMaKhachHang(Helper.randomMaALLEntity("KH001"));
   }
 }

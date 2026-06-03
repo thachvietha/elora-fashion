@@ -17,8 +17,10 @@ import java.util.List;
 
 @Mapper(componentModel = "spring")
 public interface HoaDonMapper {
+    @Mapping(source = "phieuGiamGia.maPhieuGiamGia",target = "maPhieuGiamGia")
     HoaDonDetailResponse hoaDonToHoaDonDetailResponse(HoaDon don);
-
+@Mapping(source = "phuongThucThanhToan.tenPhuongThuc",target = "tenPhuongThuc")
+@Mapping(source = "phuongThucThanhToan.anhDaiDien",target = "anhDaiDien")
     LichSuThanhToanHoaDonResponse hinhThucThanhToanToLichSuThanhToanHoaDonResponse(HinhThucThanhToan hinhThucThanhToan);
 
     List<LichSuThanhToanHoaDonResponse> hinhThucThanhToanToLichSuThanhToanHoaDonResponse(List<HinhThucThanhToan> hinhThucThanhToan);

@@ -21,7 +21,7 @@ import {
 } from 'naive-ui'
 import { EyeOutline, QrCodeOutline, PrintOutline, CloseOutline } from '@vicons/ionicons5'
 import dayjs from 'dayjs'
-import { getAllHoaDon, exportHoaDon, inHoaDonAPI } from '@/service/api/admin/hoadon'
+import { getAllHoaDon, exportHoaDon, inHoaDonAPI, hienThiSoLuongTrangThai } from '@/service/api/admin/hoadon'
 import QrScannerModal from './components/QrScannerModal.vue'
 
 const dialog = useDialog()
@@ -34,8 +34,8 @@ const qrScannerRef = ref<InstanceType<typeof QrScannerModal> | null>(null)
 
 const model = reactive({
   maHoaDon: '',
-  ngayBatDau: null as number | null,
-  ngayKetThuc: null as number | null,
+  ngayBatDau: dayjs().startOf('day').valueOf() as number | null,
+  ngayKetThuc: dayjs().endOf('day').valueOf() as number | null,
   loaiDon: null as string | null,
 })
 
@@ -45,6 +45,7 @@ function handleResetSearch() {
   model.ngayKetThuc = null
   model.loaiDon = null
   activeTab.value = ''
+  fetchData(1)
 }
 
 async function handleExport() {
@@ -100,11 +101,53 @@ async function handleExport() {
       const res = await getAllHoaDon(params)
       listData.value = res.items
       totalItems.value = res.totalItems
+      fetchStatusCounts()
     } catch (error: any) {
       console.error(error)
       window.$message?.error(error.message || 'Không thể tải danh sách hóa đơn')
     } finally {
       loading.value = false
+    }
+  }
+
+  const statusCounts = ref({
+    soLuongChoXacNhan: 0,
+    soLuongDaXacNhan: 0,
+    soLuongChoGiaoHang: 0,
+    soLuongDangGiaoHang: 0,
+    soLuongDaGiaoHang: 0,
+    soLuongDaHoanThanh: 0,
+    soLuongDaHuy: 0
+  })
+
+  async function fetchStatusCounts() {
+    try {
+      const params = {
+        maHoaDon: model.maHoaDon.trim() || undefined,
+        ngayBatDau: model.ngayBatDau ? dayjs(model.ngayBatDau).startOf('day').valueOf() : undefined,
+        ngayKetThuc: model.ngayKetThuc ? dayjs(model.ngayKetThuc).endOf('day').valueOf() : undefined,
+        loaiHoaDon: model.loaiDon || undefined,
+      }
+      const res = await hienThiSoLuongTrangThai(params)
+      if (res) {
+        statusCounts.value = res
+      }
+    } catch (error) {
+      console.error('Lỗi lấy số lượng trạng thái:', error)
+    }
+  }
+
+  const getStatusCount = (value: string) => {
+    if (!statusCounts.value) return null
+    switch (value) {
+      case 'CHO_XAC_NHAN': return statusCounts.value.soLuongChoXacNhan || 0
+      case 'DA_XAC_NHAN': return statusCounts.value.soLuongDaXacNhan || 0
+      case 'CHO_GIAO_HANG': return statusCounts.value.soLuongChoGiaoHang || 0
+      case 'DANG_GIAO_HANG': return statusCounts.value.soLuongDangGiaoHang || 0
+      case 'DA_GIAO_HANG': return statusCounts.value.soLuongDaGiaoHang || 0
+      case 'DA_HOAN_THANH': return statusCounts.value.soLuongDaHoanThanh || 0
+      case 'DA_HUY': return statusCounts.value.soLuongDaHuy || 0
+      default: return null
     }
   }
 
@@ -196,52 +239,61 @@ async function handleExport() {
     {
       title: 'STT',
       key: 'stt',
-      width: 60,
+  
       align: 'center',
+      titleAlign: 'center',
       render: (row: any) => row.orderNumber,
     },
     {
       title: 'Mã hóa đơn',
       key: 'maHoaDon',
-      width: 130,
+
       align: 'center',
-      render: (row: any) => <span class="font-medium text-gray-700">{row.maHoaDon}</span>,
+      titleAlign: 'center',
+      render: (row: any) => row.maHoaDon,
     },
     {
       title: 'Tên nhân viên',
       key: 'hoVaTen',
-      width: 180,
-      render: (row: any) => <span>{row.hoVaTen || 'Hệ thống'}</span>,
+
+      align: 'center',
+      titleAlign: 'center',
+      render: (row: any) =>row.hoVaTen || 'Hệ thống',
     },
     {
       title: 'Tên khách hàng',
       key: 'hoVaTenKhachHang',
-      width: 180,
-      render: (row: any) => <span class="font-medium text-gray-700">{row.hoVaTenKhachHang || 'Khách lẻ'}</span>,
+
+      align: 'center',
+      titleAlign: 'center',
+      render: (row: any) => row.hoVaTenKhachHang ,
     },
     {
       title: 'SĐT khách hàng',
       key: 'soDienThoaiKhachHang',
-      width: 140,
+
       align: 'center',
-      render: (row: any) => <span class="text-gray-500">{row.soDienThoaiKhachHang || '-'}</span>,
+      titleAlign: 'center',
+      render: (row: any) => row.soDienThoaiKhachHang || '-',
     },
     {
       title: 'Tổng tiền',
       key: 'tongTienSauGiam',
-      width: 140,
-      align: 'right',
+
+      align: 'center',
+      titleAlign: 'center',
       render: (row: any) => (
-        <span class="font-medium text-gray-700">
-          {new Intl.NumberFormat('vi-VN').format(row.tongTienSauGiam || 0)}đ
-        </span>
+ 
+          new Intl.NumberFormat('vi-VN').format(row.tongTienSauGiam || 0) + 'đ'
+
       ),
     },
     {
       title: 'Loại đơn',
       key: 'loaiHoaDon',
-      width: 130,
+   
       align: 'center',
+      titleAlign: 'center',
       render: (row: any) => {
         let styleObj = {}
         let text = ''
@@ -265,19 +317,21 @@ async function handleExport() {
     {
       title: 'Ngày tạo',
       key: 'ngayTao',
-      width: 150,
+
       align: 'center',
+      titleAlign: 'center',
       render: (row: any) => (
-        <span class="text-gray-500">
-          {row.ngayTao ? dayjs(row.ngayTao).format('DD-MM-YYYY HH:mm') : ''}
-        </span>
+   
+          row.ngayTao ? dayjs(row.ngayTao).format('HH:mm:ss DD/MM/YYYY') : ''
+    
       ),
     },
     {
       title: 'Trạng thái',
       key: 'trangThaiHoaDon',
-      width: 150,
+  
       align: 'center',
+      titleAlign: 'center',
       render: (row: any) => {
         let styles = {}
         let text = ''
@@ -326,36 +380,35 @@ async function handleExport() {
     {
       title: 'Hành động',
       key: 'actions',
-      width: 150,
+
       align: 'center',
+      titleAlign: 'center',
       render: (row: any) => (
         <NSpace justify="center" align="center" size="small">
-          <NTooltip trigger="hover">
+          <NTooltip trigger="hover" style="--n-color: #A88148; background-color: #A88148; color: white;">
             {{
               trigger: () => (
                 <NButton
-                  size="small"
-                  circle
-                  tertiary
+                  size="medium"
+                  style="background:#f5ecd9;padding:6px 10px;border:none;border-radius:8px;"
                   onClick={() => router.push(`/hoa-don/${row.id}`)}
                 >
-                  <NIcon component={EyeOutline} />
+                  <NIcon component={EyeOutline} size="18" color="#A88148" />
                 </NButton>
               ),
               default: () => 'Xem chi tiết'
             }}
           </NTooltip>
 
-          <NTooltip trigger="hover">
+          <NTooltip trigger="hover" style="--n-color: #A88148; background-color: #A88148; color: white;">
             {{
               trigger: () => (
                 <NButton
-                  size="small"
-                  circle
-                  tertiary
+                  size="medium"
+                  style="background:#f5ecd9;padding:6px 10px;border:none;border-radius:8px;"
                   onClick={() => handleInHoaDon(row.id)}
                 >
-                  <NIcon component={PrintOutline} />
+                  <NIcon component={PrintOutline} size="18" color="#A88148" />
                 </NButton>
               ),
               default: () => 'In hóa đơn'
@@ -370,7 +423,7 @@ async function handleExport() {
 </script>
 
 <template>
-  <div class="h-full flex flex-col p-4 bg-gray-50 min-h-screen">
+  <div class="flex flex-col p-4 bg-gray-50">
     <NSpace vertical size="large">
       <!-- Top Actions -->
       <div class="mb-2">
@@ -381,24 +434,24 @@ async function handleExport() {
 
       <!-- Filter Card -->
       <NCard title="Bộ lọc tìm kiếm" class="shadow-sm border-none rounded-xl mb-4">
-        <NForm :model="model" label-placement="top" :show-feedback="false" size="large">
+        <NForm :model="model" label-placement="top" :show-feedback="false" >
           <NGrid :cols="24" :x-gap="12" :y-gap="12">
             <NFormItemGi :span="6" label="Mã hóa đơn" path="maHoaDon">
-              <NInput v-model:value="model.maHoaDon" placeholder="Nhập mã hóa đơn" clearable size="large" />
+              <NInput v-model:value="model.maHoaDon" placeholder="Nhập mã hóa đơn" clearable  />
             </NFormItemGi>
 
             <NFormItemGi :span="6" label="Ngày bắt đầu">
               <NDatePicker v-model:value="model.ngayBatDau" style="width: 100%" type="date" format="dd-MM-yyyy"
-                placeholder="dd-MM-yyyy" clearable size="large" />
+                placeholder="dd-MM-yyyy" clearable />
             </NFormItemGi>
 
             <NFormItemGi :span="6" label="Ngày kết thúc">
               <NDatePicker v-model:value="model.ngayKetThuc" style="width: 100%" type="date" format="dd-MM-yyyy"
-                placeholder="dd-MM-yyyy" clearable size="large" />
+                placeholder="dd-MM-yyyy" clearable  />
             </NFormItemGi>
 
             <NFormItemGi :span="5" label="Loại đơn" path="loaiDon">
-              <NSelect v-model:value="model.loaiDon" placeholder="Tất cả" clearable size="large" :options="[
+              <NSelect v-model:value="model.loaiDon" placeholder="Tất cả" clearable  :options="[
                 { label: 'Tại quầy', value: 'TAI_QUAY' },
 
                 { label: 'Giao hàng', value: 'GIAO_HANG' },
@@ -408,10 +461,11 @@ async function handleExport() {
 
             <NFormItemGi :span="1" label=" ">
               <div style="display: flex; justify-content: flex-end; width: 100%;">
-                <NTooltip trigger="hover">
+                <NTooltip trigger="hover" style="--n-color: #A88148; background-color: #A88148; color: white;">
                   <template #trigger>
-                    <NButton size="large"
-                      style="background-color: #A88148; border: 1px solid #A88148;  padding: 0 14px; border-radius: 4px; width: 100%;"
+                    <NButton
+                      color="#A88148"
+                      style="padding: 0 14px; border-radius: 4px; width: 100%; height: 34px;"
                       @click="handleResetSearch">
                       <template #icon>
                         <icon-park-outline-refresh style="color: white;" />
@@ -444,30 +498,31 @@ async function handleExport() {
 
             <div class="ml-auto flex items-center gap-2">
               <!-- Quét QR -->
-              <NTooltip trigger="hover">
+              <NTooltip trigger="hover" style="--n-color: #A88148; background-color: #A88148; color: white;">
                 <template #trigger>
-                  <NButton size="large"
-                    style="background-color: #fff; border: 1.5px solid #A88148; color: #A88148; border-radius: 6px; font-weight: 600; padding: 0 18px; font-size: 15px; height: 42px;"
+                  <NButton 
+                    color="#A88148"
+                    ghost
+                    style="border-radius: 6px; font-weight: 600; padding: 0 18px; font-size: 15px; height: 34px;"
                     @click="qrScannerRef?.openModal()">
                     <template #icon>
                       <NIcon><QrCodeOutline /></NIcon>
                     </template>
-                
                   </NButton>
                 </template>
                 <span>Quét mã QR hóa đơn</span>
               </NTooltip>
 
               <!-- Xuất Excel -->
-              <NTooltip trigger="hover">
+              <NTooltip trigger="hover" style="--n-color: #A88148; background-color: #A88148; color: white;">
                 <template #trigger>
-                  <NButton size="large"
-                    style="background-color: #A88148; border: none; color: white; border-radius: 6px; font-weight: 600; padding: 0 20px; font-size: 15px; height: 42px;"
+                  <NButton
+                    color="#A88148"
+                    style="border-radius: 6px; font-weight: 600; padding: 0 20px; font-size: 15px; height: 34px;"
                     @click="handleExport">
                     <template #icon>
                       <icon-park-outline-excel style="color: white; font-size: 18px;" />
                     </template>
-                 
                   </NButton>
                 </template>
                 <span>Xuất Excel</span>
@@ -478,32 +533,57 @@ async function handleExport() {
           <div class="flex flex-wrap items-center w-full gap-3 mt-2">
             <!-- Tabs -->
             <button v-for="tab in tabs" :key="tab.value"
-              class="px-5 py-1.5 rounded-full text-[13px] font-medium transition-all duration-200 border cursor-pointer"
+              class="px-5 py-1.5 rounded-full text-[13px] font-medium transition-all duration-200 border cursor-pointer relative"
               :class="activeTab === tab.value ? 'bg-[#A88148] text-white border-[#A88148] shadow-md' : 'bg-white text-gray-500 border-gray-200 hover:border-gray-300'"
               @click="activeTab = tab.value">
               {{ tab.label }}
+              <span v-if="getStatusCount(tab.value) !== null && getStatusCount(tab.value)! > 0"
+                class="absolute -top-1.5 -right-1.5 flex items-center justify-center min-w-[18px] h-[18px] px-1 text-[10px] font-bold text-white bg-[#A88148] rounded-full shadow-sm z-10">
+                {{ getStatusCount(tab.value) }}
+              </span>
             </button>
-
-            <!-- Export Excel Button moved here -->
           </div>
         </div>
 
         <NSpace vertical size="large">
-          <NDataTable :columns="columns" :data="listData" :loading="loading" bordered striped size="small"
-            class="custom-table" :scroll-x="1250" />
+          <NDataTable
+            :columns="columns"
+            :data="listData"
+            :loading="loading"
+            bordered
+            striped
+            size="small"
+  
+          />
 
-          <div class="flex justify-start">
-            <NPagination v-model:page="currentPage" :page-count="Math.ceil(totalItems / pageSize)" :page-size="pageSize"
-              show-size-picker :page-sizes="[5,10, 20, 30, 50]" @update:page="changePage" @update:page-size="
-                (size: number) => {
-                  pageSize = size
-                  fetchData(1)
-                }
-              ">
-              <template #prefix>
-                Tổng {{ totalItems }} hóa đơn
-              </template>
-            </NPagination>
+          <div class="flex items-center justify-between w-full">
+            <!-- Trái: tổng số -->
+            <span class="text-sm text-gray-500">Tổng {{ totalItems }} hóa đơn</span>
+
+            <!-- Giữa: số trang -->
+            <NPagination
+              v-model:page="currentPage"
+              :page-count="Math.ceil(totalItems / pageSize)"
+              :page-size="pageSize"
+              :page-slot="7"
+              :show-size-picker="false"
+              @update:page="changePage"
+            />
+
+            <!-- Phải: chọn số phần tử / trang -->
+            <NSelect
+              v-model:value="pageSize"
+              :options="[
+                { label: '5 / trang', value: 5 },
+                { label: '10 / trang', value: 10 },
+                { label: '20 / trang', value: 20 },
+                { label: '30 / trang', value: 30 },
+                { label: '50 / trang', value: 50 },
+              ]"
+              size="small"
+              style="width: 120px;"
+              @update:value="(size: number) => { pageSize = size; fetchData(1) }"
+            />
           </div>
         </NSpace>
       </NCard>
@@ -515,10 +595,40 @@ async function handleExport() {
 </template>
 
 <style scoped>
-/* :deep(.n-data-table-th) {
-  @apply bg-gray-50/50 text-gray-500 font-bold text-[12px] py-4;
+:deep(.n-card-header__main) {
+  font-size: 16px;
+  font-weight: 600;
 }
+
+:deep(.n-form-item-label) {
+  font-size: 15px;
+}
+
+:deep(.n-data-table-th),
 :deep(.n-data-table-td) {
-  @apply py-4 text-[13px];
-} */
+  border-right: 1px solid #e5e7eb;
+  font-size: 14px;
+}
+
+:deep(.n-data-table th:last-child),
+:deep(.n-data-table td:last-child) {
+  border-right: none;
+}
+
+:deep(.n-data-table-th__title) {
+  font-size: 14px;
+  font-weight: 600;
+}
+
+:deep(.n-tag) {
+  font-size: 13px;
+}
+
+:deep(.n-pagination) {
+  font-size: 14px;
+}
+
+:deep(.n-base-select-option__content) {
+  font-size: 14px;
+}
 </style>

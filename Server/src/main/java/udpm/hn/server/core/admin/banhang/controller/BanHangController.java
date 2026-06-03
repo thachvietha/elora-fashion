@@ -11,12 +11,20 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
+import udpm.hn.server.core.admin.banhang.dto.request.AddSanPhamGioHangRequest;
+import udpm.hn.server.core.admin.banhang.dto.request.ChonKhachHangRequest;
 import udpm.hn.server.core.admin.banhang.dto.request.SearchKhachHangBanHangRequest;
+import udpm.hn.server.core.admin.banhang.dto.request.SearchSanPhamGioHangRequest;
+import udpm.hn.server.core.admin.banhang.dto.request.TangGiamSoLuongSanPhamRequest;
 import udpm.hn.server.core.admin.banhang.dto.request.ThemKhachHangBanHangRequest;
+import udpm.hn.server.core.admin.banhang.dto.request.SearchSanPhamBanHangRequest;
 import udpm.hn.server.core.admin.banhang.service.BanHangService;
 import udpm.hn.server.core.admin.banhang.service.KhachHangService;
+import udpm.hn.server.core.common.base.PageableRequest;
 import udpm.hn.server.infrastructure.constant.MappingConstants;
 import udpm.hn.server.utils.Helper;
+
+import java.util.List;
 
 @RestController
 @RequiredArgsConstructor
@@ -46,4 +54,49 @@ public class BanHangController {
     public ResponseEntity<?> xoaHoaDonCho(@PathVariable String id) {
         return Helper.createResponseEntity(banHangService.xoaHoaDonCho(id));
     }
+    @GetMapping("/san-pham")
+    public ResponseEntity<?> getAllSanPhamChonGioHang(SearchSanPhamBanHangRequest request) {
+        return Helper.createResponseEntity(banHangService.chonSanPhamAddGioHang(request));
+    }
+
+
+    @PostMapping("/{id}/add-gio-hang")
+    public ResponseEntity<?> themSanPhamVaoGioHang(@PathVariable String id , @RequestBody AddSanPhamGioHangRequest request) {
+        return Helper.createResponseEntity(banHangService.themSanPhamVaoGioHang(id,request));
+    }
+    @GetMapping("/{id}/gio-hang")
+    public ResponseEntity<?> getSanPhamGioHang(@PathVariable String id, SearchSanPhamGioHangRequest  request) {
+        return Helper.createResponseEntity(banHangService.getSanPhamGioHang(id,request));
+    }
+
+    @PatchMapping("/{id}/them-so-luong")
+    public ResponseEntity<?> tangGiamSoLuongSanPhamGioHang(
+            @PathVariable String id, @RequestBody TangGiamSoLuongSanPhamRequest request) {
+        return Helper.createResponseEntity(banHangService.tangGiamSoLuongSanPham(id,request));
+    }
+    @PostMapping("/xoa-san-pham-gio-hang")
+    public ResponseEntity<?> xoaSanPhamGioHang(@RequestBody List<String> ids) {
+        return Helper.createResponseEntity(banHangService.xoaSanPhamGioHang(ids));
+    }
+
+    @PatchMapping("/{id}/mac-dich-khach-hang")
+    public ResponseEntity<?> defaultKhachVangLai(
+            @PathVariable String id) {
+        return Helper.createResponseEntity(banHangService.defaultKhachVangLai(id));
+    }
+
+    @PatchMapping("/{id}/chon-khach-hang")
+    public ResponseEntity<?> chonKhachHang(
+            @PathVariable String id,@RequestBody ChonKhachHangRequest request) {
+        return Helper.createResponseEntity(banHangService.chonKhachHang(id,request));
+    }
+    @GetMapping("/{id}/goi-y-pgg")
+    public ResponseEntity<?> goiYPgg(@PathVariable String id) {
+        return Helper.createResponseEntity(banHangService.goiYPhieuGiamGia(id));
+    }
+    @GetMapping("/pttt")
+    public ResponseEntity<?> getAllPTTT() {
+        return Helper.createResponseEntity(banHangService.getAllPTTT());
+    }
+
 }

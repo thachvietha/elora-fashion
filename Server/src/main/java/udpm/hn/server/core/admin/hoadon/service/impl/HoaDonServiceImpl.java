@@ -34,6 +34,7 @@ import org.springframework.stereotype.Service;
 import udpm.hn.server.core.admin.hoadon.dto.request.ChuyenTrangThaiHoaDonRequest;
 import udpm.hn.server.core.admin.hoadon.dto.request.SanPhamHoaDonChiTietRequest;
 import udpm.hn.server.core.admin.hoadon.dto.request.SearchHoaDonRequest;
+import udpm.hn.server.core.admin.hoadon.dto.request.SearchHoaDonSoLuongRequest;
 import udpm.hn.server.core.admin.hoadon.dto.request.SearchHoaDonXuatExcelRequest;
 import udpm.hn.server.core.admin.hoadon.dto.request.SearchLichSuHoaDonRequest;
 import udpm.hn.server.core.admin.hoadon.dto.response.HoaDonDetailResponse;
@@ -618,7 +619,7 @@ public class HoaDonServiceImpl implements HoaDonService {
 
         HinhThucThanhToan hinhThucThanhToan=new HinhThucThanhToan();
         hinhThucThanhToan.setHoaDon(hoaDon);
-        hinhThucThanhToan.setHinhThucThucTe(EntityHinhThucThucTe.CHUYEN_KHOAN);
+
         hinhThucThanhToan.setSoTien(hoaDon.getTongTienSauGiam());
         hinhThucThanhToan.setThoiGianThanhToan(LocalDateTime.now());
         hinhThucThanhToan.setPhuongThucThanhToan(hinhThucThanhToans.get(0).getPhuongThucThanhToan());
@@ -626,6 +627,11 @@ public class HoaDonServiceImpl implements HoaDonService {
         hoaDon.setDaHoanPhi(EntityDaHoanPhi.DA_HOAN_PHI);
         aDHoaDonRepository.save(hoaDon);
         return new ResponseObject<>(null, HttpStatus.OK, "Hoàn tiền thành công ");
+    }
+
+    @Override
+    public ResponseObject<?> hienThiSoLuongDon(SearchHoaDonSoLuongRequest request) {
+       return new ResponseObject<>(aDHoaDonRepository.getHienThiSoLuong(request),HttpStatus.OK,"Lấy số lượng trạng thái thành công");
     }
 
 }

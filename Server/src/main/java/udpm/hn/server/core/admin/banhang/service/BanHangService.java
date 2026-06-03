@@ -1,9 +1,25 @@
 package udpm.hn.server.core.admin.banhang.service;
 
+import udpm.hn.server.core.admin.banhang.dto.request.AddSanPhamGioHangRequest;
+import udpm.hn.server.core.admin.banhang.dto.request.ChonKhachHangRequest;
+import udpm.hn.server.core.admin.banhang.dto.request.SearchSanPhamBanHangRequest;
+import udpm.hn.server.core.admin.banhang.dto.request.SearchSanPhamGioHangRequest;
+import udpm.hn.server.core.admin.banhang.dto.request.TangGiamSoLuongSanPhamRequest;
 import udpm.hn.server.core.common.base.ResponseObject;
+
+import java.util.List;
 
 public interface BanHangService {
     ResponseObject<?>taoHoaDonCho();
     ResponseObject<?>dahhSachHoaDonCho();
     ResponseObject<?>xoaHoaDonCho(String id);
+    ResponseObject<?>chonSanPhamAddGioHang(SearchSanPhamBanHangRequest request);
+    ResponseObject<?>themSanPhamVaoGioHang(String id,AddSanPhamGioHangRequest request);
+    ResponseObject<?>getSanPhamGioHang(String id, SearchSanPhamGioHangRequest request);
+    ResponseObject<?>tangGiamSoLuongSanPham(String hoaDonChiTietId, TangGiamSoLuongSanPhamRequest request);
+    ResponseObject<?>xoaSanPhamGioHang(List<String> ids);
+    ResponseObject<?>defaultKhachVangLai(String hoaDonId);
+    ResponseObject<?>chonKhachHang(String hoaDonId,ChonKhachHangRequest request);
+    ResponseObject<?>goiYPhieuGiamGia(String hoaDonId);
+    ResponseObject<?>getAllPTTT();
 }
