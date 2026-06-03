@@ -493,7 +493,7 @@ const addressColumns: DataTableColumns<DiaChiResponse> = [
         '1': { label: 'Ngưng hoạt động', type: 'error' },
       }
       const status = statusMap[row.trangThai] || { label: '-', type: 'info' }
-      return h(NTag, { type: status.type, size: 'small' }, { default: () => status.label })
+      return h(NTag, { type: status.type, size: 'medium',round: true }, { default: () => status.label })
     },
   },
   {
@@ -519,6 +519,9 @@ const addressColumns: DataTableColumns<DiaChiResponse> = [
               size: 'small',
               value: row.trangThai === 0,
               onUpdateValue: () => deleteAddress(row),
+              themeOverrides: {
+    railColorActive: '#A88148',
+  }
             }),
         }),
       ])
@@ -564,7 +567,7 @@ const addressColumnsDetail: DataTableColumns<DiaChiResponse> = [
         '1': { label: 'Ngưng hoạt động', type: 'error' },
       }
       const status = statusMap[row.trangThai] || { label: '-', type: 'info' }
-      return h(NTag, { type: status.type, size: 'small' }, { default: () => status.label })
+      return h(NTag, { type: status.type, size: 'medium',round: true}, { default: () => status.label })
     },
   },
 ]
@@ -609,40 +612,48 @@ const lichSuColumns: DataTableColumns<LichSuKhachHangResponse> = [
     render: (row) => {
       const typeMap: Record<string, { label: string; type: 'success' | 'warning' | 'info' }> = {
         TAI_QUAY: { label: 'Tại quầy', type: 'success' },
-        ONLINE: { label: 'Online', type: 'info' },
+        TRUC_TUYEN: { label: 'Trực tuyến', type: 'info' },
+        GIAO_HANG: { label: 'Giao hàng', type: 'warning' },
       }
       const type = typeMap[row.loaiHoaDon] || { label: '-', type: 'info' }
-      return h(NTag, { type: type.type, size: 'small' }, { default: () => type.label })
+      return h(NTag, { type: type.type, size: 'medium',round: true,  }, { default: () => type.label })
     },
   },
   {
-    title: 'Thanh toán',
-    key: 'thanhToan',
-    align: 'center',
-    width: 200,
-    render: (row) =>
-      h('div', { style: 'display:flex;flex-direction:column;align-items:flex-start;line-height:1.6;' }, [
-        h('div', { style: 'color:#666;' }, `Trước giảm: ${formatVND(row.tongTienTruocGiam)}`),
-        h('div', { style: 'color:#d03050;' }, `Giảm: -${formatVND(row.soTienGiamGia)}`),
-        h('div', { style: 'font-weight:600;color:#A88148;' }, `Tổng cộng: ${formatVND(row.tongCong)}`),
-      ]),
+  title: 'Tổng tiền',
+  key: 'thanhToan',
+  align: 'center',
+  width: 150,
+  render: (row) => h('span', { style: 'font-weight:600;color:#A88148;' }, formatVND(row.tongCong)),
+},
+ {
+  title: 'Trạng thái hóa đơn',
+  align: 'center',
+  key: 'trangThaiHoaDon',
+  width: 140,
+  render: (row) => {
+    const statusMap: Record<string, { label: string; type: 'success' | 'error' | 'warning' | 'info' | 'default' }> = {
+      TAO_MOI: { label: 'Tạo mới', type: 'default' },
+      CHO_XAC_NHAN: { label: 'Chờ xác nhận', type: 'warning' },
+      DA_XAC_NHAN: { label: 'Đã xác nhận', type: 'info' },
+      CHO_GIAO_HANG: { label: 'Chờ giao hàng', type: 'warning' },
+      DANG_GIAO_HANG: { label: 'Đang giao hàng', type: 'info' },
+      DA_GIAO_HANG: { label: 'Đã giao hàng', type: 'success' },
+      DA_HOAN_THANH: { label: 'Đã hoàn thành', type: 'success' },
+      DA_HUY: { label: 'Đã hủy', type: 'error' },
+    }
+    
+    const status = statusMap[row.trangThaiHoaDon] || { label: row.trangThaiHoaDon || '-', type: 'default' }
+    
+    return h(NTag, { 
+      type: status.type, 
+      round: true, 
+      bordered: false, 
+      size: 'medium',
+      style: 500
+    }, { default: () => status.label })
   },
-  {
-    title: 'Trạng thái hóa đơn',
-    align: 'center',
-    key: 'trangThaiHoaDon',
-    width: 130,
-    render: (row) => {
-      const statusMap: Record<string, { label: string; type: 'success' | 'error' | 'warning' | 'info' | 'default' }> = {
-        CHO_XAC_NHAN: { label: 'Chờ xác nhận', type: 'warning' },
-        DA_THANH_TOAN: { label: 'Đã thanh toán', type: 'success' },
-        DA_HUY: { label: 'Đã hủy', type: 'error' },
-        DA_COC: { label: 'Đã cọc', type: 'info' },
-      }
-      const status = statusMap[row.trangThaiHoaDon] || { label: '-', type: 'default' }
-      return h(NTag, { type: status.type, round: true, bordered: false, size: 'small' }, { default: () => status.label })
-    },
-  },
+},
   {
     title: 'Ngày xuất hóa đơn',
     key: 'ngayXuatHoaDon',
@@ -774,7 +785,7 @@ watch(activeTab, (tab) => {
     <!-- Modal confirm -->
     <n-modal v-model:show="showConfirmModal" preset="dialog" :title="isEdit ? 'Xác nhận cập nhật' : 'Xác nhận thêm mới'">
       <template #default>
-        Bạn có chắc muốn <b>{{ isEdit ? 'cập nhật' : 'thêm mới' }}</b> khách hàng này không?
+        Bạn có chắc muốn {{ isEdit ? 'cập nhật' : 'thêm mới' }} khách hàng này không?
       </template>
       <template #action>
         <NButton style="border:1.5px solid #A88148;color:#A88148;background:#fff;" @click="showConfirmModal = false">
@@ -797,7 +808,6 @@ watch(activeTab, (tab) => {
     <div class="page-wrapper">
       <!-- Header -->
       <div class="page-header">
-        <n-icon><UserBusiness theme="multi-color" size="20" /></n-icon>
         <span class="title">
           {{ isDetail ? 'Chi tiết khách hàng' : isEdit ? 'Cập nhật khách hàng' : 'Thêm khách hàng' }}
         </span>
@@ -867,7 +877,7 @@ watch(activeTab, (tab) => {
                 <n-gi :span="2">
                   <n-form-item label="Giới tính" path="gioiTinh">
                     <n-radio-group v-model:value="formModel.gioiTinh" :style="isDetail ? 'pointer-events:none' : ''">
-                      <n-radio v-for="item in gioiTinhToOptions" :key="item.value" :value="item.value">
+                      <n-radio v-for="item in gioiTinhToOptions" :key="item.value" :value="item.value" :theme-overrides="{ radioColorActive: '#A88148', dotColorActive: '#A88148' }">
                         {{ item.label }}
                       </n-radio>
                     </n-radio-group>
@@ -881,13 +891,12 @@ watch(activeTab, (tab) => {
 
       <!-- Card địa chỉ / lịch sử -->
       <n-card class="card">
-        <!-- DETAIL MODE -->
+
         <n-tabs v-if="isDetail" v-model:value="activeTab" type="line" animated>
           <!-- Tab Địa chỉ -->
           <n-tab-pane name="address">
             <template #tab>
               <div class="tab-label">
-                <n-icon size="16"><LocalTwo theme="multi-color" /></n-icon>
                 Địa chỉ
               </div>
             </template>
@@ -937,7 +946,6 @@ watch(activeTab, (tab) => {
           <n-tab-pane name="history">
             <template #tab>
               <div class="tab-label">
-                <n-icon size="16"><HistoryQuery theme="multi-color" /></n-icon>
                 Lịch sử giao dịch
               </div>
             </template>
@@ -996,8 +1004,7 @@ watch(activeTab, (tab) => {
             v-if="addressList.length && !showAddressForm"
             style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;"
           >
-            <div style="display:flex;align-items:center;gap:8px;font-weight:600;font-size:15px;">
-              <n-icon size="18"><LocalTwo theme="multi-color" /></n-icon>
+            <div style="display:flex;align-items:center;gap:8px;font-weight:600;font-size:15px;">          
               Danh sách địa chỉ
             </div>
             <NTooltip trigger="hover" :theme-overrides="{ color:'#A88148', textColor:'#fff' }">
@@ -1082,6 +1089,7 @@ watch(activeTab, (tab) => {
                     <n-radio
                       :checked="form.diaChiMacDinh"
                       @update:checked="() => handleSetMacDinh(index)"
+                      :theme-overrides="{ radioColorActive: '#A88148', dotColorActive: '#A88148' }"
                     />
                     <span style="font-size:13px;color:#374151;">Đặt làm địa chỉ mặc định</span>
                     <n-tag
