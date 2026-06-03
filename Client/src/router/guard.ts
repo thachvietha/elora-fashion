@@ -1,5 +1,6 @@
 import type { Router } from 'vue-router'
 import { useAppStore, useRouteStore, useTabStore } from '@/store'
+import { refreshAccessToken } from '@/service/auth-refresh'
 import { local } from '@/utils'
 
 const title = import.meta.env.VITE_APP_NAME
@@ -20,7 +21,17 @@ export function setupRouterGuard(router: Router) {
     appStore.showProgress && window.$loadingBar?.start()
 
     // 判断有无TOKEN,登录鉴权
-    const isLogin = Boolean(local.get('accessToken') || local.get('refreshToken'))
+    // Nếu accessToken hết hạn nhưng còn refreshToken → thử refresh trước
+    let isLogin = Boolean(local.get('accessToken'))
+    if (!isLogin && local.get('refreshToken')) {
+      try {
+        const newToken = await refreshAccessToken()
+        isLogin = Boolean(newToken)
+      }
+      catch {
+        isLogin = false
+      }
+    }
 
     // 处理根路由重定向
     if (to.name === 'root') {

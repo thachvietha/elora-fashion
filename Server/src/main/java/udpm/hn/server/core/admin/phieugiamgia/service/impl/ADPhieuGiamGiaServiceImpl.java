@@ -1,5 +1,6 @@
 package udpm.hn.server.core.admin.phieugiamgia.service.impl;
 
+import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
@@ -22,7 +23,9 @@ import udpm.hn.server.core.common.base.ResponseObject;
 import udpm.hn.server.entity.KhachHang;
 import udpm.hn.server.entity.PhieuGiamGia;
 import udpm.hn.server.entity.PhieuGiamGiaKhachHang;
+import udpm.hn.server.exception.AppException;
 import udpm.hn.server.infrastructure.constant.EntityDoiTuongApDung;
+import udpm.hn.server.infrastructure.constant.EntityLoaiGiamGia;
 import udpm.hn.server.infrastructure.constant.EntityStatus;
 import udpm.hn.server.infrastructure.constant.EntityTrangThaiPhieuGiamGia;
 import udpm.hn.server.infrastructure.email.AccountEmailService;
@@ -170,6 +173,48 @@ public class ADPhieuGiamGiaServiceImpl implements ADPhieuGiamGiaService {
             .findById(id)
             .orElseThrow(() -> new RuntimeException("Không tìm thấy phiếu giảm giá"));
 
+    EntityTrangThaiPhieuGiamGia trangThaiHienTai = tinhTrangThai(p);
+
+    // ===== CHẶN: Phiếu HET_HAN — chỉ cho gia hạn bằng thoiGianKetThuc mới =====
+    if (trangThaiHienTai == EntityTrangThaiPhieuGiamGia.HET_HAN) {
+      LocalDateTime ketThucMoi = request.getThoiGianKetThuc();
+      if (ketThucMoi == null || !ketThucMoi.isAfter(LocalDateTime.now())) {
+        throw AppException.badRequest(
+            "Phiếu đã hết hạn. Ngày kết thúc mới phải sau thời điểm hiện tại để gia hạn phiếu.");
+      }
+
+      // Chỉ cập nhật thoiGianKetThuc, giữ nguyên toàn bộ field khác
+      p.setThoiGianKetThuc(ketThucMoi);
+      p.setTrangThaiPhieuGiamGia(EntityTrangThaiPhieuGiamGia.DANG_AP_DUNG);
+      p.setTrangThai(EntityStatus.ACTIVE);
+      repository.save(p);
+      return;
+    }
+    // ==========================================================================
+
+    // ===== CHẶN: Phiếu đang chạy không được thay đổi các trường nhạy cảm =====
+    if (trangThaiHienTai == EntityTrangThaiPhieuGiamGia.DANG_AP_DUNG) {
+      boolean loaiGiamGiaThayDoi = !Objects.equals(p.getLoaiGiamGia(), request.getLoaiGiamGia());
+      boolean giaTriGiamThayDoi = !bigDecimalEquals(p.getGiaTriGiam(), request.getGiaTriGiam());
+      // giamToiDa chỉ có ý nghĩa khi loại giảm là PHAN_TRAM, FE gửi null khi là TIEM → bỏ qua
+      boolean giamToiDaThayDoi = p.getLoaiGiamGia() == EntityLoaiGiamGia.PHAN_TRAM
+          && !bigDecimalEquals(p.getGiamToiDa(), request.getGiamToiDa());
+      boolean hoaDonToiThieuThayDoi = !bigDecimalEquals(p.getGiaTriGiamToiThieu(), request.getGiaTriGiamToiThieu());
+      boolean doiTuongThayDoi = !Objects.equals(p.getDoiTuongApDung(), request.getDoiTuongApDung());
+      boolean batDauThayDoi = !Objects.equals(
+          p.getThoiGianBatDau() != null ? p.getThoiGianBatDau().truncatedTo(java.time.temporal.ChronoUnit.SECONDS) : null,
+          request.getThoiGianBatDau() != null ? request.getThoiGianBatDau().truncatedTo(java.time.temporal.ChronoUnit.SECONDS) : null
+      );
+
+      if (loaiGiamGiaThayDoi || giaTriGiamThayDoi || giamToiDaThayDoi
+          || hoaDonToiThieuThayDoi || doiTuongThayDoi || batDauThayDoi) {
+        throw AppException.badRequest(
+            "Phiếu đang được áp dụng. Không thể thay đổi hình thức giảm, giá trị giảm, "
+                + "hóa đơn tối thiểu, loại phiếu và ngày bắt đầu.");
+      }
+    }
+    // ==========================================================================
+
     boolean phieuCoThayDoi = isPhieuThayDoi(p, request);
 
     mapRequestToEntity(request, p);
@@ -239,6 +284,12 @@ public class ADPhieuGiamGiaServiceImpl implements ADPhieuGiamGiaService {
             .findById(id)
             .orElseThrow(() -> new RuntimeException("Không tìm thấy phiếu giảm giá"));
 
+    EntityTrangThaiPhieuGiamGia trangThaiHienTai = tinhTrangThai(p);
+    if (trangThaiHienTai == EntityTrangThaiPhieuGiamGia.HET_HAN
+        || trangThaiHienTai == EntityTrangThaiPhieuGiamGia.HET_LUOT) {
+      throw AppException.badRequest("Không thể thay đổi trạng thái phiếu đã hết hạn hoặc hết lượt.");
+    }
+
     p.setTrangThai(status);
     PhieuGiamGia saved = repository.save(p);
     if (saved.getDoiTuongApDung() != EntityDoiTuongApDung.CA_NHAN) return;
@@ -307,6 +358,12 @@ public class ADPhieuGiamGiaServiceImpl implements ADPhieuGiamGiaService {
   }
 
   private EntityTrangThaiPhieuGiamGia tinhTrangThai(PhieuGiamGia p) {
+    // Nếu DB đã đánh dấu hết hạn/hết lượt (do scheduler), tin vào DB
+    if (p.getTrangThaiPhieuGiamGia() == EntityTrangThaiPhieuGiamGia.HET_HAN
+        || p.getTrangThaiPhieuGiamGia() == EntityTrangThaiPhieuGiamGia.HET_LUOT) {
+      return p.getTrangThaiPhieuGiamGia();
+    }
+
     LocalDateTime now = LocalDateTime.now();
     LocalDateTime batDau = p.getThoiGianBatDau();
     LocalDateTime ketThuc = p.getThoiGianKetThuc();
@@ -377,6 +434,12 @@ public class ADPhieuGiamGiaServiceImpl implements ADPhieuGiamGiaService {
     if (!Objects.equals(ketThucCu, ketThucMoi)) return true;
 
     return false;
+  }
+
+  private boolean bigDecimalEquals(BigDecimal a, BigDecimal b) {
+    if (a == null && b == null) return true;
+    if (a == null || b == null) return false;
+    return a.compareTo(b) == 0;
   }
 
   @Override

@@ -338,12 +338,11 @@ const columns: DataTableColumns<PhieuGiamGia> = [
     align: 'center',
     width: 120,
     render: (row) => {
-      const isExpired =
-        row.trangThaiPhieuGiamGia === 'HET_HAN' || row.trangThaiPhieuGiamGia === 'HET_LUOT'
+      const isFullyLocked = row.trangThaiPhieuGiamGia === 'HET_LUOT'
 
       return (
         <NSpace justify="center">
-          {!isExpired ? (
+          {!isFullyLocked ? (
             <NTooltip trigger="hover" style="--n-color: #A88148; background-color: #A88148; color: white;">
               {{
                 trigger: () => (
@@ -351,7 +350,7 @@ const columns: DataTableColumns<PhieuGiamGia> = [
                     <icon-park-outline-edit style="color: #A88148; font-size: 18px;" />
                   </NButton>
                 ),
-                default: () => 'Chỉnh sửa',
+                default: () => row.trangThaiPhieuGiamGia === 'HET_HAN' ? 'Gia hạn phiếu' : 'Chỉnh sửa',
               }}
             </NTooltip>
           ) : (
@@ -362,7 +361,7 @@ const columns: DataTableColumns<PhieuGiamGia> = [
                     <icon-park-outline-edit style="color: #A88148; font-size: 18px;" />
                   </NButton>
                 ),
-                default: () => 'Phiếu đã hết hạn/hết lượt, không thể chỉnh sửa',
+                default: () => 'Phiếu đã hết lượt, không thể chỉnh sửa',
               }}
             </NTooltip>
           )}
@@ -372,14 +371,14 @@ const columns: DataTableColumns<PhieuGiamGia> = [
                 <div style="display: flex; align-items: center; justify-content: center; height: 100%;">
                   <NSwitch
                     size="small"
-                    value={isExpired ? false : row.entityStatus === 'ACTIVE'}
-                    disabled={isExpired}
+                    value={(row.trangThaiPhieuGiamGia === 'HET_HAN' || row.trangThaiPhieuGiamGia === 'HET_LUOT') ? false : row.entityStatus === 'ACTIVE'}
+                    disabled={row.trangThaiPhieuGiamGia === 'HET_HAN' || row.trangThaiPhieuGiamGia === 'HET_LUOT'}
                     onUpdateValue={() => handleToggleStatus(row)}
                   />
                 </div>
               ),
               default: () =>
-                isExpired
+                (row.trangThaiPhieuGiamGia === 'HET_HAN' || row.trangThaiPhieuGiamGia === 'HET_LUOT')
                   ? 'Không thể thay đổi trạng thái'
                   : row.entityStatus === 'ACTIVE'
                     ? 'Đang hoạt động'

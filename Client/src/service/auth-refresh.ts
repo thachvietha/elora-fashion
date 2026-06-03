@@ -41,6 +41,10 @@ export async function refreshAccessToken() {
 
         return newAccessToken
       })
+      .catch((err) => {
+        // Refresh token hết hạn hoặc server lỗi → propagate để caller xử lý redirect
+        throw err
+      })
       .finally(() => {
         refreshPromise = null
       })

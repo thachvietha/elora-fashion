@@ -407,8 +407,9 @@ const doSave = async () => {
     await createPhieuGiamGia(payload)
     message.success('Thêm mới thành công')
     router.back()
-  } catch {
-    message.error('Thêm mới thất bại')
+  } catch (error: any) {
+    const msg = error?.response?.data?.message || 'Thêm mới thất bại'
+    message.error(msg)
   }
 }
 
