@@ -21,6 +21,7 @@ import { useRoute, useRouter } from 'vue-router'
 import dayjs from 'dayjs'
 
 const PRIMARY = '#A88148'
+const DEFAULT_PRODUCT_IMAGE = '/default-product.svg'
 
 // ================== INTERFACE ==================
 interface DotGiamGia {
@@ -466,11 +467,11 @@ const spctColumns = computed(() => [
     render: (v: any) => <span style="font-family:monospace;color:#111827;font-weight:600;font-size:12px">{v.maSanPhamChiTiet}</span>,
   },
   {
-    title: 'Tên SP', key: 'tenSanPham', align: 'left' as const, ellipsis: { tooltip: true },
+    title: 'Tên SP', key: 'tenSanPham', align: 'center' as const, ellipsis: { tooltip: true },
     render: (v: any) => <span class="text-slate-800" style="font-size:13px">{v.tenSanPham || '---'}</span>,
   },
   {
-    title: 'Thương hiệu', key: 'thuongHieu', width: 130, align: 'left' as const,
+    title: 'Thương hiệu', key: 'thuongHieu', width: 130, align: 'center' as const,
     render: (v: any) => <span style="color:#18a058;font-weight:600">{v.thuongHieu || '---'}</span>,
   },
 ])
@@ -487,10 +488,14 @@ const selectedSpctColumns = computed(() => [
     render: (v: any) => (
       <div style="position:relative;width:64px;height:64px;margin:0 auto">
         <img
-          src={v.hinhAnh || 'https://via.placeholder.com/64'}
+          src={v.hinhAnh || DEFAULT_PRODUCT_IMAGE}
           alt="ảnh"
           style="width:100%;height:100%;object-fit:cover;border-radius:8px;border:1px solid #e5e7eb;background:#fff;"
-          onError={(e: any) => { e.target.src = 'https://nayemdevs.com/wp-content/uploads/2020/03/default-product-image.png' }}
+          onError={(e: any) => {
+            if (e.target.src.endsWith(DEFAULT_PRODUCT_IMAGE))
+              return
+            e.target.src = DEFAULT_PRODUCT_IMAGE
+          }}
         />
         {formModel.value.giaTriGiamGia && (
           <span style="position:absolute;top:-6px;right:-8px;background-color:#e11d48;color:white;font-size:10px;font-weight:700;padding:2px 6px;border-radius:999px;line-height:1">
@@ -505,36 +510,19 @@ const selectedSpctColumns = computed(() => [
     render: (v: any) => <span style="font-family:monospace;color:#111827;font-weight:600;font-size:12px">{v.maSanPhamChiTiet}</span>,
   },
   {
-    title: 'Tên SP', key: 'tenSanPham', minWidth: 220, align: 'left' as const, ellipsis: { tooltip: true },
+    title: 'Tên SP', key: 'tenSanPham', minWidth: 220, align: 'center' as const, ellipsis: { tooltip: true },
     render: (v: any) => <span class="font-medium" style={`color:${PRIMARY};font-size:13px`}>{v.tenSanPham || '---'}</span>,
   },
   {
-    title: 'Thông số kỹ thuật', key: 'thuocTinh', width: 320, align: 'left' as const,
-    render: (v: any) => {
-      const specs = [
-        ['Màu', v.mauSac],
-        ['Kích cỡ', v.kichCo],
-        ['RAM', v.ram || v.tenRam],
-        ['Ổ cứng', v.oCung || v.tenOCung],
-        ['GPU', v.gpu || v.tenGpu],
-        ['CPU', v.cpu || v.tenCpu],
-      ].filter(([, value]) => value)
-
-      return (
-        <div style="font-size:12px;color:#4b5563;line-height:1.45">
-          {specs.length
-            ? specs.map(([label, value]) => (
-                <div style="margin-bottom:2px">
-                  <span style="color:#9ca3af">{label}:</span> <span style="font-weight:500">{value}</span>
-                </div>
-              ))
-            : <span style="color:#9ca3af">---</span>}
-        </div>
-      )
-    },
+    title: 'Màu sắc', key: 'mauSac', width: 140, align: 'center' as const,
+    render: (v: any) => <span style="font-size:12px;color:#4b5563;font-weight:500">{v.mauSac || '---'}</span>,
   },
   {
-    title: 'Giá áp dụng', key: 'giaApDung', width: 180, align: 'right' as const,
+    title: 'Kích cỡ', key: 'kichCo', width: 120, align: 'center' as const,
+    render: (v: any) => <span style="font-size:12px;color:#4b5563;font-weight:500">{v.kichCo || '---'}</span>,
+  },
+  {
+    title: 'Giá áp dụng', key: 'giaApDung', width: 180, align: 'center' as const,
     render: (v: any) => {
       const giaBan = Number(v.giaTrcGiamGia ?? v.giaBan) || 0
       const pct = Number(formModel.value.giaTriGiamGia) || 0
@@ -542,7 +530,7 @@ const selectedSpctColumns = computed(() => [
         ? Number(v.giaSauGiam)
         : (pct > 0 ? Math.round(giaBan * (1 - pct / 100)) : giaBan)
       return (
-        <div style="line-height:1.45;font-size:13px;text-align:right;padding-right:12px">
+        <div style="line-height:1.45;font-size:13px;text-align:center">
           {pct > 0 && (
             <div style="text-decoration:line-through;color:#9ca3af;font-size:11px">
               {giaBan.toLocaleString('vi-VN')} đ
@@ -1003,7 +991,7 @@ onMounted(() => {
             <span class="filter-label">Tên SP</span>
             <NInput
               v-model:value="selectedSpctKeyword"
-              placeholder="Tìm tên..."
+              placeholder="Tìm kiếm theo mã hoặc tên..."
               clearable
             />
           </div>
