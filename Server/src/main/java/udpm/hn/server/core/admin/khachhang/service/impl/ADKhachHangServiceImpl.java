@@ -278,7 +278,7 @@ public class ADKhachHangServiceImpl implements ADKhachHangService {
       request.setPage(1);
     }
 
-    Pageable pageable = Helper.createPageable(request, "ngay_xuat_hoa_don");
+    Pageable pageable = Helper.createPageable(request, "thoi_gian_hoan_thanh");
 
     Page<ADLichSuKhachHangResponse> page =
             adKhachHangRepository.getAllLichSuKhachHang(

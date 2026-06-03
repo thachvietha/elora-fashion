@@ -149,7 +149,7 @@ const columns: DataTableColumns<NhanVienResponse> = [
         1: { label: 'Ngưng HĐ', type: 'error' },
       }
       const s = map[row.trangThai] || { label: '-', type: 'error' as any }
-      return h(NTag, { type: s.type, size: 'small' }, { default: () => s.label })
+      return h(NTag, { type: s.type, size: 'medium',round: true }, { default: () => s.label })
     },
   },
   {
@@ -173,7 +173,9 @@ const columns: DataTableColumns<NhanVienResponse> = [
             onPositiveClick: async () => { await handleChangeStatusNhanVien(row.id) },
           }, {
             default: () => 'Bạn có chắc muốn đổi trạng thái?',
-            trigger: () => h(NSwitch, { size: 'medium', value: row.trangThai === 0 }),
+            trigger: () => h(NSwitch, { size: 'medium', value: row.trangThai === 0 ,themeOverrides: {
+    railColorActive: '#A88148',
+  }}),
           }),
         }),
 
@@ -237,7 +239,7 @@ onMounted(() => { fetchNhanVien() })
             <n-form-item-gi :span="4" label="Giới tính">
               <n-radio-group v-model:value="model.gioiTinh">
                 <n-space>
-                  <n-radio v-for="item in gioiTinhToOptions" :key="String(item.value)" :value="item.value">{{ item.label }}</n-radio>
+                  <n-radio v-for="item in gioiTinhToOptions" :key="String(item.value)" :value="item.value" :theme-overrides="{ radioColorActive: '#A88148', dotColorActive: '#A88148' }">{{ item.label }}</n-radio>
                 </n-space>
               </n-radio-group>
             </n-form-item-gi>
@@ -249,7 +251,7 @@ onMounted(() => { fetchNhanVien() })
             <n-form-item-gi :span="5" label="Trạng thái" path="status">
               <n-radio-group v-model:value="model.status">
                 <n-space>
-                  <n-radio v-for="item in statusOptions" :key="String(item.value)" :value="item.value">{{ item.label }}</n-radio>
+                  <n-radio v-for="item in statusOptions" :key="String(item.value)" :value="item.value" :theme-overrides="{ radioColorActive: '#A88148', dotColorActive: '#A88148' }">{{ item.label }}</n-radio>
                 </n-space>
               </n-radio-group>
             </n-form-item-gi>
@@ -397,5 +399,5 @@ onMounted(() => { fetchNhanVien() })
 :deep(.n-tag) { font-size: 13px; }
 :deep(.n-pagination) { font-size: 14px; }
 :deep(.n-base-select-option__content) { font-size: 14px; }
-:deep(.n-data-table-tr:hover .n-data-table-td) { background-color: #fef8ed !important; }
+:deep(.n-data-table-tr:hover .n-data-table-td) { background-color: #f3f4f6 !important; }
 </style>

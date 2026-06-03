@@ -18,14 +18,12 @@ import { CameraOutline, QrCodeOutline } from '@vicons/ionicons5'
 import type { FormInst } from 'naive-ui'
 import { NButton, NIcon, NInput, NRadio, NSelect } from 'naive-ui'
 import CccdScanner from '@/components/custom/CccdScanner.vue'
-import CccdOCR from '@/components/custom/CccdOCR.vue'
 
 const router = useRouter()
 const route = useRoute()
 const customerId = computed(() => route.params.id as string | undefined)
 
 const showScanner = ref(false)
-const showOCRModal = ref(false)
 const isUploading = ref(false)
 const showConfirmModal = ref(false)
 const isLoading = ref(false)
@@ -170,7 +168,6 @@ watch(
   },
 )
 
-// FIX 1: validate tất cả trường cùng lúc, không return sớm chỉ vì ngày sinh lỗi
 async function handleSubmit() {
   ngaySinhError.value = validateNgaySinhManual(formModel.value.ngaySinh)
 
@@ -269,10 +266,6 @@ function disableFutureDate(ts: number) {
 
 function handleQuetCCCD() {
   showScanner.value = true
-}
-
-function handleOCRCCCD() {
-  showOCRModal.value = true
 }
 
 async function doiDiaChiCuSangMoi(params: string) {
@@ -507,12 +500,10 @@ const rules = {
       </template>
     </n-modal>
 
-    <CccdOCR v-model="showOCRModal" @result="onOCRResult" @close="showOCRModal = false" />
     <CccdScanner v-model="showScanner" @scan-result="onScanResult" />
 
     <div class="page-wrapper">
       <div class="page-header">
-        <NIcon><UserBusiness theme="multi-color" size="20" /></NIcon>
         <span class="title">{{ isEdit ? 'Cập nhật nhân viên' : 'Thêm nhân viên' }}</span>
       </div>
 
@@ -555,9 +546,6 @@ const rules = {
                       <NButton style="background-color:#A98248; color:#fff; border:none;" @click="handleQuetCCCD">
                         <template #icon><NIcon><QrCodeOutline /></NIcon></template>
                       </NButton>
-                      <NButton style="background-color:#A98248; color:#fff; border:none;" @click="handleOCRCCCD">
-                        <template #icon><NIcon><CameraOutline /></NIcon></template>
-                      </NButton>
                     </div>
                   </n-form-item>
                 </n-gi>
@@ -593,7 +581,7 @@ const rules = {
                 <n-gi :span="12">
                   <n-form-item label="Giới tính" path="gioiTinh">
                     <n-radio-group v-model:value="formModel.gioiTinh">
-                      <NRadio v-for="item in gioiTinhToOptions" :key="item.value" :value="item.value">
+                      <NRadio v-for="item in gioiTinhToOptions" :key="item.value" :value="item.value" :theme-overrides="{ radioColorActive: '#A88148', dotColorActive: '#A88148' }">
                         {{ item.label }}
                       </NRadio>
                     </n-radio-group>
