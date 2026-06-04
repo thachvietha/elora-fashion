@@ -13,6 +13,7 @@ import AddCustomerModal from './modal/AddCustomerModal.vue'
 import SelectProductModal from './modal/SelectProductModal.vue'
 import EditRecipientModal from './modal/EditRecipientModal.vue'
 import VNPayModal from './modal/VNPayModal.vue'
+import BetterVoucherModal from './modal/BetterVoucherModal.vue'
 import { tinhPhiVanChuyen } from '@/service/api/admin/phivanchuyen'
 import { DeleteOutlined, MinusOutlined, PlusOutlined } from '@vicons/antd'
 
@@ -139,6 +140,9 @@ const columns = computed(() => [
 ])
 
 const phieuGiamGiaData = ref<PhieuGiamGiaBanHangResponse | null>(null)
+const showBetterVoucherModal = ref(false)
+const newBetterVoucher = ref<any>(null)
+const currentVoucherBeforeCheck = ref<any>(null)
 
 async function fetchGoiYPgg(id: string) {
   try {
@@ -244,7 +248,8 @@ async function handleEditSoLuong(item: DanhSachSanPhamGioHangResponse, newVal: n
     return
   }
   if (newVal === item.soLuong) return
-  if (newVal > item.soLuongKho) {
+  const maxSoLuong = item.soLuongKho + item.soLuong
+  if (newVal > maxSoLuong) {
     message.warning(`Chỉ còn ${item.soLuongKho} sản phẩm trong kho`)
     // Revert về giá trị cũ
     editingSoLuong.value[item.id] = item.soLuong
@@ -617,33 +622,77 @@ function handleXacNhanThanhToan() {
     positiveText: 'Thanh toán',
     negativeText: 'Hủy',
     onPositiveClick: async () => {
-      const pttt = ptttList.value.find(p => p.id === selectedPtttId.value)
-      if (pttt && (pttt.tenPhuongThuc?.toLowerCase().includes('vnpay') || pttt.tenPhuongThuc?.toLowerCase().includes('chuyển khoản'))) {
-        showVNPayModal.value = true
-        return
-      }
-
       if (!activeHoaDonId.value) return
       
+      // Kiểm tra xem có voucher tốt hơn không trước khi thanh toán
       try {
         loading.value = true
-        await thanhToan(activeHoaDonId.value, {
-          phuongThucThanhToanId: selectedPtttId.value!,
-          phiVanChuyen: phiVanChuyen.value || 0,
-          phieuGiamGiaId: phieuGiamGiaData.value?.phieuGiamGiaThichHopResponse?.id || null,
-          soTienGiamGia: tienGiam.value,
-          loaiHoaDon: isDelivery.value ? 'GIAO_HANG' : 'TAI_QUAY'
-        })
+        const res = await getGoiYPgg(activeHoaDonId.value)
+        const latestBestPgg = res.data?.phieuGiamGiaThichHopResponse
+        const currentPgg = phieuGiamGiaData.value?.phieuGiamGiaThichHopResponse
         
-        message.success('Thanh toán thành công')
-        fetchHoaDonCho()
-      } catch (error: any) {
-        message.error(error.message || 'Lỗi khi thanh toán')
+        if (latestBestPgg && currentPgg && latestBestPgg.id !== currentPgg.id) {
+          // Có voucher tốt hơn -> Hiển thị modal
+          newBetterVoucher.value = latestBestPgg
+          currentVoucherBeforeCheck.value = currentPgg
+          showBetterVoucherModal.value = true
+          loading.value = false
+          return // Ngưng luồng thanh toán hiện tại
+        }
+      } catch (e: any) {
+        console.error('Lỗi khi kiểm tra PGG:', e)
       } finally {
         loading.value = false
       }
+
+      // Tiếp tục thanh toán với voucher hiện tại
+      processThanhToan(phieuGiamGiaData.value?.phieuGiamGiaThichHopResponse?.id || null, tienGiam.value)
     }
   })
+}
+
+async function processThanhToan(finalPggId: string | null, finalTienGiam: number) {
+  const pttt = ptttList.value.find(p => p.id === selectedPtttId.value)
+  if (pttt && (pttt.tenPhuongThuc?.toLowerCase().includes('vnpay') || pttt.tenPhuongThuc?.toLowerCase().includes('chuyển khoản'))) {
+    showVNPayModal.value = true
+    return
+  }
+
+  if (!activeHoaDonId.value) return
+  
+  try {
+    loading.value = true
+    await thanhToan(activeHoaDonId.value, {
+      phuongThucThanhToanId: selectedPtttId.value!,
+      phiVanChuyen: phiVanChuyen.value || 0,
+      phieuGiamGiaId: finalPggId,
+      soTienGiamGia: finalTienGiam,
+      loaiHoaDon: isDelivery.value ? 'GIAO_HANG' : 'TAI_QUAY'
+    })
+    
+    message.success('Thanh toán thành công')
+    fetchHoaDonCho()
+  } catch (error: any) {
+    message.error(error.message || 'Lỗi khi thanh toán')
+  } finally {
+    loading.value = false
+  }
+}
+
+function onKeepOldVoucher() {
+  showBetterVoucherModal.value = false
+  processThanhToan(currentVoucherBeforeCheck.value?.id || null, tienGiam.value)
+}
+
+function onUseNewVoucher() {
+  showBetterVoucherModal.value = false
+  if (phieuGiamGiaData.value) {
+    phieuGiamGiaData.value.phieuGiamGiaThichHopResponse = newBetterVoucher.value
+  }
+  
+  setTimeout(() => {
+    processThanhToan(newBetterVoucher.value?.id || null, tienGiam.value)
+  }, 50)
 }
 
 onMounted(() => {
@@ -667,6 +716,15 @@ onUnmounted(() => {
       :amount="tongThanhToan"
       :order-code="activeHoaDon?.maHoaDon || ''"
       @confirm-payment="handleVNPayConfirm"
+    />
+    <BetterVoucherModal
+      v-if="currentVoucherBeforeCheck && newBetterVoucher"
+      v-model:show="showBetterVoucherModal"
+      :current-voucher="currentVoucherBeforeCheck"
+      :new-voucher="newBetterVoucher"
+      :tong-tien-hang="tongTienHang"
+      @keep-old="onKeepOldVoucher"
+      @use-new="onUseNewVoucher"
     />
     <div class="p-4 bg-gray-50/50 min-h-screen">
       <div class="mb-4">

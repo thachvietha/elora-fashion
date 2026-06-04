@@ -248,11 +248,12 @@ public class BanHangServiceImpl implements BanHangService {
 
         }
         SanPhamChiTiet sanPhamChiTiet = sanPhamChiTietOptional.get();
+        //98
         if (request.getIsManualEdit()) {
+            Long oldSoLuong = hoaDonChiTiet.getSoLuong(); // 1
+            Long newSoLuong = request.getSoLuong(); //99
+            Long diff = newSoLuong - oldSoLuong; // 98
 
-            Long oldSoLuong = hoaDonChiTiet.getSoLuong();
-            Long newSoLuong = request.getSoLuong();
-            Long diff = newSoLuong - oldSoLuong;
             if (sanPhamChiTiet.getSoLuong() - diff < 0) {
                 return new ResponseObject<>(null, HttpStatus.BAD_REQUEST, "Số lượng trong kho không đủ");
             }

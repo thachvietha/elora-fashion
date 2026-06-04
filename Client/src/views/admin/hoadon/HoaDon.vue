@@ -266,7 +266,7 @@ async function handleExport() {
 
       align: 'center',
       titleAlign: 'center',
-      render: (row: any) => row.hoVaTenKhachHang ,
+      render: (row: any) => row.hoVaTenKhachHang || 'Khách vãng lai' ,
     },
     {
       title: 'SĐT khách hàng',
@@ -274,7 +274,7 @@ async function handleExport() {
 
       align: 'center',
       titleAlign: 'center',
-      render: (row: any) => row.soDienThoaiKhachHang || '-',
+      render: (row: any) => row.soDienThoaiKhachHang || 'Không rõ',
     },
     {
       title: 'Tổng tiền',

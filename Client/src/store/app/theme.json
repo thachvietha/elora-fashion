@@ -35,5 +35,8 @@
     "itemColorActive": "rgba(200, 164, 106, 0.1)",
     "itemColorActiveHover": "rgba(200, 164, 106, 0.15)",
     "itemColorActiveCollapsed": "rgba(200, 164, 106, 0.1)"
+  },
+  "Message": {
+    "iconColorSuccess": "#A88148"
   }
 }

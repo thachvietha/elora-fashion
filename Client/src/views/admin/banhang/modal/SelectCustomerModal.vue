@@ -133,11 +133,11 @@ watch(
       </n-input>
 
       <!-- Nút Reset giống màn Hóa Đơn -->
-      <n-tooltip trigger="hover">
+      <n-tooltip trigger="hover" style="--n-color: #A88148; background-color: #A88148; color: white;">
         <template #trigger>
           <n-button
-       
-            style="background-color: #A88148; border: 1px solid #A88148; padding: 0 14px; border-radius: 4px;"
+            color="#A88148"
+            style="padding: 0 14px; border-radius: 4px; height: 34px;"
             @click="handleReset"
           >
             <template #icon>

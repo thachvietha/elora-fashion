@@ -431,7 +431,7 @@ public class HoaDonServiceImpl implements HoaDonService {
         }
         HoaDon hoaDon = hoaDonOptional.get();
         InThongTinHoaDonResponse inThongTinHoaDonResponse = hoaDonMapper.hoaDonToInThongTinHoaDonResponse(hoaDon);
-        List<HoaDonChiTiet> chiTietList = hoaDonChiTietRepository.findByHoaDon(hoaDon);
+        List<HoaDonChiTiet> chiTietList = hoaDonChiTietRepository.findByHoaDonOrderByNgayTaoDesc(hoaDon);
         List<ThongTinSanPhamInHoaDonResponse> listSp = new ArrayList<>();
         for (int i = 0; i < chiTietList.size(); i++) {
             ThongTinSanPhamInHoaDonResponse sp = hoaDonMapper.hoaDonChiTietToThongTinSanPhamInHoaDonResponse(chiTietList.get(i));

@@ -232,10 +232,15 @@ onMounted(() => {
             </NFormItemGi>
             <NFormItemGi :span="2" label=" ">
               <div style="display: flex; justify-content: flex-end; width: 100%;">
-                <NTooltip trigger="hover">
+                <NTooltip trigger="hover" style="--n-color: #A88148; background-color: #A88148; color: white;">
                   <template #trigger>
-                    <NButton style="background-color: #A88148; border: 1px solid #A88148; padding: 0 14px; border-radius: 4px; width: 100%; color: white;" @click="handleResetFilter">
-                      <template #icon><icon-park-outline-refresh style="color: white;" /></template>
+                    <NButton
+                      color="#A88148"
+                      style="padding: 0 14px; border-radius: 4px; width: 100%; height: 34px;"
+                      @click="handleResetFilter">
+                      <template #icon>
+                        <icon-park-outline-refresh style="color: white;" />
+                      </template>
                     </NButton>
                   </template>
                   <span>Làm mới bộ lọc</span>

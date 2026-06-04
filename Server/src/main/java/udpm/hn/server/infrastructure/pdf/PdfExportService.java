@@ -63,7 +63,28 @@ public class PdfExportService {
             PdfWriter writer = new PdfWriter(baos);
             PdfDocument pdf = new PdfDocument(writer);
 
-            PageSize pageSize = new PageSize(226.77f, 900f);
+            float estimatedHeight = 300f; // Tăng base height để an toàn
+            for (ThongTinSanPhamInHoaDonResponse sp : data.getListSp()) {
+                // Ước lượng số dòng của tên sản phẩm (chiếm khoảng 50% độ rộng)
+                int nameLines = (sp.getTenSanPham() != null) ? (sp.getTenSanPham().length() / 20) + 1 : 1;
+                int variantLines = (sp.getTenMauSac() != null || sp.getTenKichCo() != null) ? 1 : 0;
+                estimatedHeight += ((nameLines + variantLines) * 12f) + 15f; 
+            }
+            
+            if (data.getLoaiHoaDon() != EntityLoaiHoaDon.TAI_QUAY && data.getHoVaTenKhachHang() != null) {
+                estimatedHeight += 70f;
+                if (data.getGhiChu() != null && !data.getGhiChu().isBlank()) {
+                    estimatedHeight += 30f;
+                }
+            }
+            if (data.getTongTienGiamGia() != null && data.getTongTienGiamGia().compareTo(BigDecimal.ZERO) > 0) {
+                estimatedHeight += 20f;
+            }
+            if (data.getPhiVanChuyen() != null && data.getPhiVanChuyen().compareTo(BigDecimal.ZERO) > 0) {
+                estimatedHeight += 20f;
+            }
+
+            PageSize pageSize = new PageSize(226.77f, estimatedHeight);
             Document doc = new Document(pdf, pageSize);
             doc.setMargins(12, 10, 12, 10);
 
