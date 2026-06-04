@@ -1,9 +1,9 @@
 {
   "common": {
-    "primaryColor": "#1E2A44",
-    "primaryColorHover": "#2A3A5C",
-    "primaryColorPressed": "#151E33",
-    "primaryColorSuppl": "#2A3A5C",
+    "primaryColor": "#A88148",
+    "primaryColorHover": "#B8915A",
+    "primaryColorPressed": "#97713A",
+    "primaryColorSuppl": "#B8915A",
     "infoColor": "#2080f0",
     "infoColorHover": "#4098fc",
     "infoColorPressed": "#1060c9",

@@ -681,17 +681,17 @@ const handleHoanTien = () => {
             <h3 class="font-semibold text-gray-700 text-sm m-0">Thông tin khách hàng</h3>
           </div>
           <div class="space-y-6 text-[13px] mt-6" v-if="hoaDonDetail">
-            <div class="flex justify-between items-center">
-              <span class="text-gray-500">Tên khách hàng</span>
-              <span class="font-semibold text-gray-800">{{ hoaDonDetail.hoVaTenKhachHang || 'Khách vãng lẻ' }}</span>
+            <div class="flex justify-between items-start gap-4">
+              <span class="text-gray-500 whitespace-nowrap">Tên khách hàng:</span>
+              <span class="font-semibold text-gray-800 text-right break-words">{{ hoaDonDetail.hoVaTenKhachHang || 'Khách vãng lẻ' }}</span>
             </div>
-            <div class="flex justify-between items-center">
-              <span class="text-gray-500">Số điện thoại</span>
-              <span class="font-medium text-gray-800">{{ hoaDonDetail.soDienThoaiKhachHang || 'Không rõ' }}</span>
+            <div class="flex justify-between items-start gap-4">
+              <span class="text-gray-500 whitespace-nowrap">Số điện thoại:</span>
+              <span class="font-medium text-gray-800 text-right break-words">{{ hoaDonDetail.soDienThoaiKhachHang || 'Không rõ' }}</span>
             </div>
-            <div class="flex justify-between items-center">
-              <span class="text-gray-500">Email</span>
-              <span class="font-medium text-gray-800">{{ hoaDonDetail.emailKhachHang || '—' }}</span>
+            <div class="flex justify-between items-start gap-4">
+              <span class="text-gray-500 whitespace-nowrap">Email:</span>
+              <span class="font-medium text-gray-800 text-right break-all">{{ hoaDonDetail.emailKhachHang || '—' }}</span>
             </div>
           </div>
         </NCard>
@@ -704,19 +704,19 @@ const handleHoanTien = () => {
             <h3 class="font-semibold text-gray-700 text-sm m-0">Thông tin giao hàng</h3>
           </div>
           <div class="space-y-6 text-[13px] mt-6" v-if="hoaDonDetail">
-            <div class="flex justify-between items-center">
-              <span class="text-gray-500">Địa chỉ</span>
-              <span class="font-medium text-gray-800">{{ formatAddress(hoaDonDetail.diaChiKhachHang) }}</span>
+            <div class="flex justify-between items-start gap-4">
+              <span class="text-gray-500 whitespace-nowrap">Địa chỉ:</span>
+              <span class="font-medium text-gray-800 text-right break-words">{{ formatAddress(hoaDonDetail.diaChiKhachHang) }}</span>
             </div>
-            <div class="flex justify-between items-center">
-              <span class="text-gray-500">Loại đơn</span>
-              <span class="font-medium text-gray-800">
+            <div class="flex justify-between items-start gap-4">
+              <span class="text-gray-500 whitespace-nowrap">Loại đơn:</span>
+              <span class="font-medium text-gray-800 text-right break-words">
                 {{ hoaDonDetail.loaiHoaDon === 'TAI_QUAY' ? 'Tại quầy' : hoaDonDetail.loaiHoaDon === 'GIAO_HANG' ? 'Giao hàng' : 'Trực tuyến' }}
               </span>
             </div>
-            <div class="flex justify-between items-center">
-              <span class="text-gray-500">Ghi chú</span>
-              <span >{{ hoaDonDetail.ghiChu || '—' }}</span>
+            <div class="flex justify-between items-start gap-4">
+              <span class="text-gray-500 whitespace-nowrap">Ghi chú:</span>
+              <span class="text-gray-800 text-right break-all">{{ hoaDonDetail.ghiChu || '—' }}</span>
             </div>
           </div>
         </NCard>

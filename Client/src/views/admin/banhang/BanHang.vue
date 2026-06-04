@@ -181,6 +181,13 @@ const tongThanhToan = computed(() => {
 watch(activeHoaDonId, async (newId) => {
   selectedIds.value = []
   gioHangPage.value = 1
+  
+  // Reset các số liệu thanh toán và giao hàng
+  selectedPtttId.value = null
+  tienKhachDuaRaw.value = ''
+  phiVanChuyen.value = null
+  isDelivery.value = false
+
   if (newId) {
     await fetchGioHang(newId)
     const hd = hoaDonChoList.value.find(h => h.id === newId)
@@ -454,21 +461,52 @@ watch(isDelivery, async (val) => {
   }
 })
 
-async function fetchHoaDonCho() {
+async function fetchHoaDonCho(autoSelectNext = true) {
   try {
     loading.value = true
     const res = await getAllHoaDonCho()
     hoaDonChoList.value = res
-    if (res.length > 0 && !activeHoaDonId.value) {
-      activeHoaDonId.value = res[0].id
-    } else if (res.length === 0) {
-      activeHoaDonId.value = null
+    
+    if (autoSelectNext) {
+      // Kiểm tra xem activeHoaDonId hiện tại có còn trong danh sách không
+      const isExist = res.some(hd => hd.id === activeHoaDonId.value)
+      if (!isExist) {
+        activeHoaDonId.value = res.length > 0 ? res[0].id : null
+      }
     }
   } catch (error: any) {
     message.error(error.message || 'Lỗi khi tải danh sách hóa đơn chờ')
   } finally {
     loading.value = false
   }
+}
+
+// Reset toàn bộ dữ liệu sau khi thanh toán xong
+async function resetSauThanhToan() {
+  // Reset ID hóa đơn đang chọn
+  activeHoaDonId.value = null
+
+  // Reset giỏ hàng
+  gioHangList.value = []
+  gioHangTotal.value = 0
+  gioHangPage.value = 1
+  selectedIds.value = []
+  editingSoLuong.value = {}
+
+  // Reset thông tin thanh toán
+  selectedPtttId.value = null
+  tienKhachDuaRaw.value = ''
+  phiVanChuyen.value = null
+  isDelivery.value = false
+
+  // Reset giảm giá
+  phieuGiamGiaData.value = null
+
+  // Reset thông tin người nhận về mặc định khách vãng lai
+  recipientInfo.value = null
+
+  // Reload danh sách hóa đơn chờ, không tự chọn tiếp
+  await fetchHoaDonCho(false)
 }
 
 async function handleTaoHoaDonMoi() {
@@ -562,7 +600,7 @@ const handleVNPayConfirm = async () => {
     })
     
     message.success('Thanh toán thành công')
-    fetchHoaDonCho()
+    await resetSauThanhToan()
   } catch (error: any) {
     message.error(error.message || 'Lỗi khi thanh toán')
   } finally {
@@ -603,6 +641,13 @@ const isXacNhanDisabled = computed(() => {
   if (gioHangList.value.length === 0) return true
   if (!selectedPtttId.value) return true
   
+  // Nếu giao hàng: bắt buộc phải có họ tên, sđt, địa chỉ
+  if (isDelivery.value) {
+    if (!recipientInfo.value?.hoVaTenKhachHang?.trim()) return true
+    if (!recipientInfo.value?.soDienThoaiKhachHang?.trim()) return true
+    if (!recipientInfo.value?.diaChiKhachHang?.trim()) return true
+  }
+
   if (isTienMatSelected.value) {
     if (tienKhachDua.value == null) return true
     if (tienKhachDua.value !== tongThanhToan.value) return true
@@ -614,6 +659,21 @@ function handleXacNhanThanhToan() {
   if (!selectedPtttId.value) {
     message.warning('Vui lòng chọn phương thức thanh toán')
     return
+  }
+
+  if (isDelivery.value) {
+    if (!recipientInfo.value?.hoVaTenKhachHang?.trim()) {
+      message.warning('Vui lòng nhập họ tên người nhận')
+      return
+    }
+    if (!recipientInfo.value?.soDienThoaiKhachHang?.trim()) {
+      message.warning('Vui lòng nhập số điện thoại người nhận')
+      return
+    }
+    if (!recipientInfo.value?.diaChiKhachHang?.trim()) {
+      message.warning('Vui lòng nhập địa chỉ giao hàng')
+      return
+    }
   }
   
   dialog.warning({
@@ -671,7 +731,7 @@ async function processThanhToan(finalPggId: string | null, finalTienGiam: number
     })
     
     message.success('Thanh toán thành công')
-    fetchHoaDonCho()
+    await resetSauThanhToan()
   } catch (error: any) {
     message.error(error.message || 'Lỗi khi thanh toán')
   } finally {

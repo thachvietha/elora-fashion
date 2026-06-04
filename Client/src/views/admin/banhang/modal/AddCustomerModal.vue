@@ -60,23 +60,44 @@ const addressForm = ref(initAddressForm())
 /* ─── RULES ──────────────────────────────────────────────────────────────── */
 const rulesMain: FormRules = {
   hoVaTen: [
-    { required: true, message: 'Vui lòng nhập họ và tên', trigger: ['blur', 'input'] },
-    { min: 2, message: 'Họ và tên ít nhất 2 ký tự', trigger: ['blur', 'input'] },
+    { required: true, message: 'Vui lòng nhập họ tên', trigger: ['blur', 'input'] },
+    {
+      validator: (_: unknown, value: string) => {
+        if (!value) return true
+        const trimmed = value.trim()
+        if (!trimmed) return new Error('Họ tên không được để trống')
+        if (trimmed.length <= 2) return new Error('Họ tên phải có hơn 2 ký tự')
+        if (trimmed.length >= 50) return new Error('Họ tên không được đạt 50 ký tự trở lên')
+        if (/[^a-zA-ZÀ-ỹ\s]/.test(trimmed)) return new Error('Họ tên không được chứa số hoặc ký tự đặc biệt')
+        return true
+      },
+      trigger: ['blur', 'input'],
+    },
   ],
   soDienThoai: [
     { required: true, message: 'Vui lòng nhập số điện thoại', trigger: ['blur', 'input'] },
     {
-      pattern: /^(0[3|5|7|8|9])[0-9]{8}$/,
-      message: 'Số điện thoại không hợp lệ (VD: 0912345678)',
+      validator: (_: unknown, value: string) => {
+        if (!value) return true
+        const trimmed = value.trim()
+        if (/[^0-9]/.test(trimmed)) return new Error('Số điện thoại chỉ được chứa chữ số')
+        if (trimmed.length !== 10) return new Error('Số điện thoại phải đúng 10 chữ số')
+        const regexPhone = /^(0[3|5|7|8|9])[0-9]{8}$/
+        if (!regexPhone.test(trimmed)) return new Error('Số điện thoại không hợp lệ (phải bắt đầu bằng 03, 05, 07, 08, 09)')
+        return true
+      },
       trigger: ['blur', 'input'],
     },
   ],
   email: [
     {
-      validator: (_rule, value) => {
+      validator: (_: unknown, value: string) => {
         if (!value) return true
-        const pattern = /^[a-zA-Z0-9._%+-]+@gmail\.com$/
-        if (!pattern.test(value)) return new Error('Email phải có dạng @gmail.com')
+        const trimmed = value.trim()
+        if (trimmed.length > 100) return new Error('Email không được vượt quá 100 ký tự')
+        if (/\s/.test(trimmed)) return new Error('Email không được chứa khoảng trắng')
+        const regexEmail = /^[a-zA-Z0-9._%+-]+@gmail\.com$/
+        if (!regexEmail.test(trimmed)) return new Error('Email không hợp lệ, phải là địa chỉ @gmail.com')
         return true
       },
       trigger: ['blur', 'input'],
@@ -84,9 +105,14 @@ const rulesMain: FormRules = {
   ],
   ngaySinh: [
     {
-      validator: (_rule, value) => {
+      validator: (_: unknown, value: number) => {
         if (!value) return true
-        if (value > Date.now()) return new Error('Ngày sinh không được ở tương lai')
+        const now = new Date()
+        const today = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime()
+        const birthDate = new Date(value)
+        const birthDay = new Date(birthDate.getFullYear(), birthDate.getMonth(), birthDate.getDate()).getTime()
+        if (birthDay > today) return new Error('Ngày sinh không được là ngày trong tương lai')
+        if (birthDay === today) return new Error('Ngày sinh không được là ngày hôm nay')
         if (value < new Date('1900-01-01').getTime()) return new Error('Ngày sinh không hợp lệ')
         return true
       },
@@ -116,6 +142,19 @@ const rulesAddress: FormRules = {
   ],
   diaChiChiTiet: [
     { required: true, message: 'Vui lòng nhập địa chỉ chi tiết', trigger: ['blur', 'input'] },
+    {
+      validator: (_: unknown, value: string) => {
+        if (!value) return true
+        const trimmed = value.trim()
+        if (!trimmed) return new Error('Địa chỉ không được để trống')
+        if (trimmed.length <= 2) return new Error('Địa chỉ phải có hơn 2 ký tự')
+        if (trimmed.length >= 70) return new Error('Địa chỉ không được vượt quá 70 ký tự')
+        const invalidChars = /[#@!$%^&*(){}\[\]<>?|\\=+"'`~;]/
+        if (invalidChars.test(trimmed)) return new Error('Địa chỉ không được chứa ký tự đặc biệt')
+        return true
+      },
+      trigger: ['blur', 'input']
+    }
   ],
 }
 
