@@ -111,10 +111,10 @@ const hidenCollapaseButton = computed(
         <template v-else>
           <!-- <Search /> -->
           <Notices />
-          <FullScreen />
+          <!-- <FullScreen /> -->
           <!-- <DarkModeSwitch /> -->
           <!-- <LangsSwitch /> -->
-          <Setting />
+          <!-- <Setting /> -->
           <UserCenter />
         </template>
       </div>

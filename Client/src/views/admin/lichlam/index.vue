@@ -457,16 +457,22 @@ const listColumns = computed<any>(() => [
     render: (row: any) => {
       const shiftObj = findShiftById(row.caLamId)
       return h(
-        NButton,
+        NTooltip,
+        { trigger: 'hover', style: '--n-color: #A88148; background-color: #A88148; color: white;' },
         {
-          size: 'medium',
-          type: 'primary',
-          onClick: () => {
-            if (shiftObj) openAssignment(row.ngayLamViec, shiftObj)
-          },
-        },
-        {
-          default: () => h(EditTwo, { theme: 'outline', size: 18 }),
+          default: () => 'Sửa lịch làm',
+          trigger: () =>
+            h(
+              NButton,
+              {
+                size: 'medium',
+                style: 'background:#f5ecd9; padding:6px 10px; border:none; border-radius:8px;',
+                onClick: () => {
+                  if (shiftObj) openAssignment(row.ngayLamViec, shiftObj)
+                },
+              },
+              { default: () => h(EditTwo, { theme: 'outline', size: 18, fill: '#A88148' }) }
+            ),
         }
       )
     },
@@ -496,52 +502,38 @@ const listColumns = computed<any>(() => [
       <div class="header-right">
         <!-- Action Button Group -->
         <n-space align="center">
-          <n-tooltip v-if="timeScope === 'week'" trigger="hover">
+          <n-tooltip v-if="timeScope === 'week'" trigger="hover" style="--n-color: #A88148; background-color: #A88148; color: white;">
             <template #trigger>
-              <n-button
-                type="primary"
-                @click="handleCopyPreviousWeek"
-              >
-                <template #icon>
-                  <Copy />
-                </template>
+              <n-button color="#A88148" style="height:34px; padding: 0 14px; border-radius: 4px;" @click="handleCopyPreviousWeek">
+                <template #icon><Copy style="color: white;" /></template>
               </n-button>
             </template>
             Sao chép tuần trước
           </n-tooltip>
 
-          <n-tooltip v-if="timeScope === 'month'" trigger="hover">
+          <n-tooltip v-if="timeScope === 'month'" trigger="hover" style="--n-color: #A88148; background-color: #A88148; color: white;">
             <template #trigger>
-              <n-button
-                type="primary"
-                @click="handleCopyPreviousMonth"
-              >
-                <template #icon>
-                  <Copy />
-                </template>
+              <n-button color="#A88148" style="height:34px; padding: 0 14px; border-radius: 4px;" @click="handleCopyPreviousMonth">
+                <template #icon><Copy style="color: white;" /></template>
               </n-button>
             </template>
             Sao chép tháng trước
           </n-tooltip>
 
-          <n-tooltip trigger="hover">
+          <n-tooltip trigger="hover" style="--n-color: #A88148; background-color: #A88148; color: white;">
             <template #trigger>
-              <n-button type="success" @click="handleDownloadTemplate">
-                <template #icon>
-                  <Download />
-                </template>
+              <n-button color="#A88148" style="height:34px; padding: 0 14px; border-radius: 4px;" @click="handleDownloadTemplate">
+                <template #icon><Download style="color: white;" /></template>
               </n-button>
             </template>
             Tải Template
           </n-tooltip>
 
           <n-upload action="" :show-file-list="false" @before-upload="handleImportExcel">
-            <n-tooltip trigger="hover">
+            <n-tooltip trigger="hover" style="--n-color: #A88148; background-color: #A88148; color: white;">
               <template #trigger>
-                <n-button type="primary">
-                  <template #icon>
-                    <Upload />
-                  </template>
+                <n-button color="#A88148" style="height:34px; padding: 0 14px; border-radius: 4px;">
+                  <template #icon><Upload style="color: white;" /></template>
                 </n-button>
               </template>
               Import Excel
@@ -550,19 +542,11 @@ const listColumns = computed<any>(() => [
 
           <!-- View Toggle Tabs moved here -->
           <div class="view-tabs" style="margin-left: 8px;">
-            <button
-              class="tab-btn"
-              :class="{ active: viewMode === 'grid' }"
-              @click="viewMode = 'grid'"
-            >
+            <button class="tab-btn" :class="{ active: viewMode === 'grid' }" @click="viewMode = 'grid'">
               <Table class="mr-2" size="18" />
               Lịch biểu
             </button>
-            <button
-              class="tab-btn"
-              :class="{ active: viewMode === 'list' }"
-              @click="viewMode = 'list'"
-            >
+            <button class="tab-btn" :class="{ active: viewMode === 'list' }" @click="viewMode = 'list'">
               <List class="mr-2" size="18" />
               Danh sách
             </button>
@@ -622,12 +606,10 @@ const listColumns = computed<any>(() => [
           </div>
 
           <!-- Refresh button moved here -->
-          <n-tooltip trigger="hover">
+          <n-tooltip trigger="hover" style="--n-color: #A88148; background-color: #A88148; color: white;">
             <template #trigger>
-              <n-button @click="fetchData">
-                <template #icon>
-                  <Refresh />
-                </template>
+              <n-button color="#A88148" style="height:34px; padding: 0 14px; border-radius: 4px;" @click="fetchData">
+                <template #icon><Refresh style="color: white;" /></template>
               </n-button>
             </template>
             Làm mới dữ liệu
