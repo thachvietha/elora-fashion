@@ -1,53 +1,43 @@
 <script setup lang="ts">
+import { ref } from 'vue'
 import { useAuthStore } from '@/store'
 import { renderIcon } from '@/utils/icon'
-import IconBookOpen from '~icons/icon-park-outline/book-open'
-import IconGithub from '~icons/icon-park-outline/github'
+import IconLock from '~icons/icon-park-outline/lock'
 import IconLogout from '~icons/icon-park-outline/logout'
 import IconUser from '~icons/icon-park-outline/user'
+import ChangePasswordModal from './ChangePasswordModal.vue'
 
 const { t } = useI18n()
 
 const { userInfo, logout } = useAuthStore()
 const router = useRouter()
 
+const showPasswordModal = ref(false)
+
 const options = computed(() => {
   return [
     {
-      label: t('app.userCenter'),
+      label: 'Hồ sơ cá nhân',
       key: 'userCenter',
       icon: () => h(IconUser),
     },
     {
-      type: 'divider',
-      key: 'd1',
-    },
-    {
-      label: 'Github',
-      key: 'guthub',
-      icon: () => h(IconGithub),
-    },
-    {
-      label: 'Gitee',
-      key: 'gitee',
-      icon: renderIcon('simple-icons:gitee'),
-    },
-    {
-      label: 'Docs',
-      key: 'docs',
-      icon: () => h(IconBookOpen),
+      label: 'Đổi mật khẩu',
+      key: 'changePassword',
+      icon: () => h(IconLock),
     },
     {
       type: 'divider',
       key: 'd1',
     },
     {
-      label: t('app.loginOut'),
+      label: 'Đăng xuất',
       key: 'loginOut',
       icon: () => h(IconLogout),
     },
   ]
 })
+
 function handleSelect(key: string | number) {
   if (key === 'loginOut') {
     window.$dialog?.warning({
@@ -56,7 +46,7 @@ function handleSelect(key: string | number) {
       positiveText: t('common.confirm'),
       negativeText: t('common.cancel'),
       positiveButtonProps: {
-        type: 'success',
+        type: 'primary',
       },
       negativeButtonProps: {
         type: 'default',
@@ -66,26 +56,35 @@ function handleSelect(key: string | number) {
       },
     })
   }
-  if (key === 'userCenter') router.push('/user-center')
-
-  if (key === 'guthub') window.open('https://github.com/chansee97/nova-admin')
-
-  if (key === 'gitee') window.open('https://gitee.com/chansee97/nova-admin')
-
-  if (key === 'docs') window.open('https://nova-admin-docs.pages.dev/')
+  if (key === 'userCenter') {
+    router.push('/user-center')
+  }
+  if (key === 'changePassword') {
+    showPasswordModal.value = true
+  }
 }
 </script>
 
 <template>
-  <n-dropdown trigger="click" :options="options" @select="handleSelect">
-    <n-avatar round class="cursor-pointer" :src="userInfo?.avatar">
-      <template #fallback>
-        <div class="wh-full flex-center">
-          <icon-park-outline-user />
+  <div>
+    <n-dropdown trigger="click" :options="options" @select="handleSelect">
+      <div class="flex items-center gap-2 cursor-pointer px-2 py-1 hover:bg-gray-100 rounded-md transition-colors">
+        <n-avatar round :size="32" :src="userInfo?.picture || userInfo?.avatar || userInfo?.anhNhanVien">
+          <template #fallback>
+            <div class="wh-full flex-center bg-gray-200">
+              <icon-park-outline-user class="text-gray-500" />
+            </div>
+          </template>
+        </n-avatar>
+        <div class="flex flex-col text-left">
+          <span class="text-sm font-medium text-gray-700 leading-tight">{{ userInfo?.name || userInfo?.hoVaTen || 'Admin' }}</span>
+          <span class="text-xs text-gray-500 leading-tight mt-0.5">{{ userInfo?.role === 'ADMIN' ? 'Quản trị viên' : 'Nhân viên' }}</span>
         </div>
-      </template>
-    </n-avatar>
-  </n-dropdown>
+      </div>
+    </n-dropdown>
+
+    <ChangePasswordModal v-model:show="showPasswordModal" />
+  </div>
 </template>
 
 <style scoped></style>

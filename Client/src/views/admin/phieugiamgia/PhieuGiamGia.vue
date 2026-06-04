@@ -373,6 +373,7 @@ const columns: DataTableColumns<PhieuGiamGia> = [
                     size="small"
                     value={(row.trangThaiPhieuGiamGia === 'HET_HAN' || row.trangThaiPhieuGiamGia === 'HET_LUOT') ? false : row.entityStatus === 'ACTIVE'}
                     disabled={row.trangThaiPhieuGiamGia === 'HET_HAN' || row.trangThaiPhieuGiamGia === 'HET_LUOT'}
+                    themeOverrides={{ railColorActive: '#A88148' }}
                     onUpdateValue={() => handleToggleStatus(row)}
                   />
                 </div>

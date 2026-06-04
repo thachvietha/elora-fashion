@@ -195,7 +195,7 @@ const rules: FormRules = {
     {
       trigger: ['blur', 'input'],
       validator: (_: any, value: string) => {
-        if (value && value.length > 500) return new Error('Mô tả không được vượt quá 500 ký tự')
+        if (value && value.length > 255) return new Error('Mô tả không được vượt quá 255 ký tự')
         return true
       },
     },
@@ -595,7 +595,7 @@ const handleCancel = () => {
             type="textarea"
             placeholder="Nhập ghi chú hoặc điều kiện áp dụng phiếu..."
             :rows="3"
-            :maxlength="500"
+            :maxlength="255"
             show-count
           />
         </n-form-item>

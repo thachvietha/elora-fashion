@@ -23,6 +23,7 @@ import dayjs from 'dayjs'
 import 'dayjs/locale/vi'
 import { utils, writeFile } from 'xlsx'
 import AssignmentModal from './components/AssignmentModal.vue'
+import { useAuthStore } from '@/store'
 
 dayjs.locale('vi')
 
@@ -32,6 +33,9 @@ function getMonday(d: dayjs.Dayjs) {
   const diff = day === 0 ? -6 : 1 - day
   return d.add(diff, 'day').startOf('day')
 }
+
+const authStore = useAuthStore()
+const isAdmin = computed(() => authStore.userRole === 'ADMIN')
 
 // Core states
 const currentDate = ref(dayjs().format('YYYY-MM-DD'))
@@ -457,16 +461,21 @@ const listColumns = computed<any>(() => [
     render: (row: any) => {
       const shiftObj = findShiftById(row.caLamId)
       return h(
-        NButton,
+        NTooltip,
+        { trigger: 'hover', style: '--n-color: #A88148; background-color: #A88148; color: white;' },
         {
-          size: 'medium',
-          type: 'primary',
-          onClick: () => {
-            if (shiftObj) openAssignment(row.ngayLamViec, shiftObj)
-          },
-        },
-        {
-          default: () => h(EditTwo, { theme: 'outline', size: 18 }),
+          default: () => isAdmin.value ? 'Sửa lịch làm việc' : 'Xem chi tiết',
+          trigger: () => h(
+              NButton,
+              {
+                size: 'medium',
+                style: 'background:#f5ecd9;padding:6px 10px;border:none;border-radius:8px;',
+                onClick: () => {
+                  if (shiftObj) openAssignment(row.ngayLamViec, shiftObj)
+                },
+              },
+              () => h(EditTwo, { theme: 'outline', size: 18, fill: '#A88148' })
+            ),
         }
       )
     },
@@ -475,7 +484,7 @@ const listColumns = computed<any>(() => [
 </script>
 
 <template>
-  <div class="schedule-view">
+  <div class="flex flex-col p-4 bg-gray-50">
     <!-- Assignment Modal Component -->
     <AssignmentModal
       v-model:visible="showAssignmentModal"
@@ -487,296 +496,266 @@ const listColumns = computed<any>(() => [
     />
 
     <!-- Header Section -->
-    <div class="header-card">
-      <div class="header-left">
-        <h1 class="main-title">Xếp lịch nhân viên</h1>
-        <p class="subtitle">Quản lý và phân chia ca làm việc cho nhân viên</p>
-      </div>
+    <NCard class="shadow-sm border-none rounded-xl mb-4" :content-style="{ padding: '20px 24px' }">
+      <div class="flex justify-between items-center">
+        <div class="header-left">
+          <h1 class="text-2xl font-bold text-gray-800 tracking-tight m-0">Xếp lịch nhân viên</h1>
+          <p class="text-sm text-gray-500 m-0 mt-1">Quản lý và phân chia ca làm việc cho nhân viên</p>
+        </div>
 
-      <div class="header-right">
-        <!-- Action Button Group -->
-        <n-space align="center">
-          <n-tooltip v-if="timeScope === 'week'" trigger="hover">
-            <template #trigger>
-              <n-button
-                type="primary"
-                @click="handleCopyPreviousWeek"
-              >
-                <template #icon>
-                  <Copy />
+        <div class="header-right flex items-center gap-4">
+          <!-- Action Button Group -->
+          <n-space align="center">
+            <template v-if="isAdmin">
+              <n-tooltip v-if="timeScope === 'week'" trigger="hover" style="--n-color: #A88148; background-color: #A88148; color: white;">
+                <template #trigger>
+                  <n-button
+                    color="#A88148"
+                    style="border-radius: 6px;"
+                    @click="handleCopyPreviousWeek"
+                  >
+                    <template #icon>
+                      <Copy />
+                    </template>
+                  </n-button>
                 </template>
-              </n-button>
-            </template>
-            Sao chép tuần trước
-          </n-tooltip>
+                Sao chép tuần trước
+              </n-tooltip>
 
-          <n-tooltip v-if="timeScope === 'month'" trigger="hover">
-            <template #trigger>
-              <n-button
-                type="primary"
-                @click="handleCopyPreviousMonth"
-              >
-                <template #icon>
-                  <Copy />
-                </template>
-              </n-button>
-            </template>
-            Sao chép tháng trước
-          </n-tooltip>
-
-          <n-tooltip trigger="hover">
-            <template #trigger>
-              <n-button type="success" @click="handleDownloadTemplate">
-                <template #icon>
-                  <Download />
-                </template>
-              </n-button>
-            </template>
-            Tải Template
-          </n-tooltip>
-
-          <n-upload action="" :show-file-list="false" @before-upload="handleImportExcel">
-            <n-tooltip trigger="hover">
+            <n-tooltip v-if="timeScope === 'month'" trigger="hover" style="--n-color: #A88148; background-color: #A88148; color: white;">
               <template #trigger>
-                <n-button type="primary">
+                <n-button
+                  color="#A88148"
+                  style="border-radius: 6px;"
+                  @click="handleCopyPreviousMonth"
+                >
                   <template #icon>
-                    <Upload />
+                    <Copy />
                   </template>
                 </n-button>
               </template>
-              Import Excel
+              Sao chép tháng trước
             </n-tooltip>
-          </n-upload>
 
-          <!-- View Toggle Tabs moved here -->
-          <div class="view-tabs" style="margin-left: 8px;">
-            <button
-              class="tab-btn"
-              :class="{ active: viewMode === 'grid' }"
-              @click="viewMode = 'grid'"
-            >
-              <Table class="mr-2" size="18" />
-              Lịch biểu
-            </button>
-            <button
-              class="tab-btn"
-              :class="{ active: viewMode === 'list' }"
-              @click="viewMode = 'list'"
-            >
-              <List class="mr-2" size="18" />
-              Danh sách
-            </button>
-          </div>
-        </n-space>
+            <n-tooltip trigger="hover" style="--n-color: #A88148; background-color: #A88148; color: white;">
+              <template #trigger>
+                <n-button color="#A88148" style="border-radius: 6px;" ghost @click="handleDownloadTemplate">
+                  <template #icon>
+                    <Download />
+                  </template>
+                </n-button>
+              </template>
+              Tải Template
+            </n-tooltip>
+
+              <n-upload action="" :show-file-list="false" @before-upload="handleImportExcel">
+                <n-tooltip trigger="hover" style="--n-color: #A88148; background-color: #A88148; color: white;">
+                  <template #trigger>
+                    <n-button color="#A88148" style="border-radius: 6px;">
+                      <template #icon>
+                        <Upload />
+                      </template>
+                    </n-button>
+                  </template>
+                  Import Excel
+                </n-tooltip>
+              </n-upload>
+            </template>
+
+            <!-- View Toggle Tabs moved here -->
+            <div class="view-tabs ml-2">
+              <button
+                class="tab-btn"
+                :class="{ active: viewMode === 'grid' }"
+                @click="viewMode = 'grid'"
+              >
+                <Table class="mr-2" size="18" />
+                Lịch biểu
+              </button>
+              <button
+                class="tab-btn"
+                :class="{ active: viewMode === 'list' }"
+                @click="viewMode = 'list'"
+              >
+                <List class="mr-2" size="18" />
+                Danh sách
+              </button>
+            </div>
+          </n-space>
+        </div>
       </div>
-    </div>
+    </NCard>
 
     <!-- Date Control Toolbar -->
-    <div class="toolbar-card">
-      <div class="toolbar-left">
-        <div class="week-label">{{ weekRangeLabel }}</div>
-      </div>
+    <NCard class="shadow-sm border-none rounded-xl mb-4" :content-style="{ padding: '14px 24px' }">
+      <div class="flex justify-between items-center flex-wrap gap-3">
+        <div class="flex items-center gap-2">
+          <div class="text-[15px] font-semibold text-[#A88148] bg-orange-50 px-4 py-2 rounded-lg whitespace-nowrap border border-[#f5ecd9]">
+            {{ weekRangeLabel }}
+          </div>
+        </div>
 
-      <div class="toolbar-right">
-        <div class="toolbar-controls">
+        <div class="flex items-center flex-wrap gap-3">
           <!-- Date Picker with Nav Arrows -->
-          <div class="date-picker-group">
-            <n-button class="nav-btn" @click="handlePrev" circle>
+          <div class="flex items-center gap-1.5">
+            <NButton @click="handlePrev" circle color="#f1f5f9" text-color="#64748b" style="border: 1px solid #e2e8f0;">
               <template #icon>
                 <Left />
               </template>
-            </n-button>
-            <n-date-picker
+            </NButton>
+            <NDatePicker
               v-model:value="datePickerValue"
               :type="timeScope === 'week' ? 'daterange' : 'month'"
               :placeholder="timeScope === 'week' ? 'Chọn khoảng ngày' : 'Chọn tháng'"
               :format="timeScope === 'week' ? 'dd-MM-yyyy' : 'MM-yyyy'"
               input-readonly
-              class="custom-picker"
               :style="{ width: timeScope === 'week' ? '240px' : '140px' }"
               @update:value="handleDatePickerChange"
             />
-            <n-button class="nav-btn" @click="handleNext" circle>
+            <NButton @click="handleNext" circle color="#f1f5f9" text-color="#64748b" style="border: 1px solid #e2e8f0;">
               <template #icon>
                 <Right />
               </template>
-            </n-button>
+            </NButton>
           </div>
 
           <!-- Scope toggles -->
-          <div class="scope-toggle-group">
+          <div class="flex items-center bg-gray-100 p-1 rounded-lg border border-gray-200 gap-0.5">
             <button
-              class="scope-btn"
-              :class="{ active: timeScope === 'week' }"
+              class="px-3 py-1 text-sm font-medium rounded-md transition-all whitespace-nowrap border-none cursor-pointer"
+              :class="timeScope === 'week' ? 'bg-[#A88148] text-white shadow-sm' : 'bg-transparent text-gray-500 hover:text-gray-700'"
               @click="handleGoThisWeek"
             >
               Tuần này
             </button>
             <button
-              class="scope-btn"
-              :class="{ active: timeScope === 'month' }"
+              class="px-3 py-1 text-sm font-medium rounded-md transition-all whitespace-nowrap border-none cursor-pointer"
+              :class="timeScope === 'month' ? 'bg-[#A88148] text-white shadow-sm' : 'bg-transparent text-gray-500 hover:text-gray-700'"
               @click="handleGoThisMonth"
             >
               Tháng này
             </button>
           </div>
 
-          <!-- Refresh button moved here -->
-          <n-tooltip trigger="hover">
+          <!-- Refresh button -->
+          <NTooltip trigger="hover" style="--n-color: #A88148; background-color: #A88148; color: white;">
             <template #trigger>
-              <n-button @click="fetchData">
+              <NButton @click="fetchData" color="#A88148" ghost style="border-radius: 6px;">
                 <template #icon>
                   <Refresh />
                 </template>
-              </n-button>
+              </NButton>
             </template>
             Làm mới dữ liệu
-          </n-tooltip>
+          </NTooltip>
         </div>
       </div>
-    </div>
+    </NCard>
 
     <!-- Main Content Area -->
-    <n-spin :show="isLoading">
-      <!-- 1. GRID VIEW -->
-      <div v-if="viewMode === 'grid'" class="grid-container">
-        <div class="table-responsive">
-          <table class="schedule-table" :style="{ minWidth: tableMinWidth }">
-            <colgroup>
-              <col style="width: 160px; min-width: 160px; max-width: 160px;" />
-              <col v-for="day in weekDays" :key="day.dateStr" />
-            </colgroup>
-            <thead>
-              <tr>
-                <th class="header-cell corner-cell">
-                  <div class="corner-cell-content">CA / NGÀY</div>
-                </th>
-                <th
-                  v-for="day in weekDays"
-                  :key="day.dateStr"
-                  class="header-cell"
-                  :class="{ 'is-today': day.isToday }"
-                >
-                  <div class="day-label">{{ day.dayLabel }}</div>
-                  <div class="date-label">{{ day.dateLabel }}</div>
-                </th>
-              </tr>
-            </thead>
-            <tbody>
-              <tr v-for="shift in activeShifts" :key="shift.id">
-                <td
-                  class="shift-cell"
-                >
-                  <div class="shift-cell-content">
-                    <div
-                      class="shift-name-badge"
-                      :style="shift.maMau ? { backgroundColor: shift.maMau + '22', color: shift.maMau, borderRadius: '6px', padding: '2px 10px', display: 'inline-block', fontWeight: 700, fontSize: '15px' } : {}"
-                    >{{ shift.tenCaLam }}</div>
-                    <div class="shift-time">
-                      {{ shift.thoiGianBatDau.substring(0, 5) }} -
-                      {{ shift.thoiGianKetThuc.substring(0, 5) }}
-                    </div>
-                  </div>
-                </td>
-                <td
-                  v-for="day in weekDays"
-                  :key="day.dateStr"
-                  class="cell-clickable"
-                  @click="openAssignment(day.dateStr, shift)"
-                >
-                  <div class="cell-content">
-                    <!-- Check if anyone assigned -->
-                    <template
-                      v-if="getAssignmentsForCell(day.dateStr, shift.id).length > 0"
-                    >
+    <NCard class="shadow-sm border-none rounded-xl" :content-style="{ padding: '16px' }">
+      <n-spin :show="isLoading">
+        <!-- 1. GRID VIEW -->
+        <div v-if="viewMode === 'grid'" class="grid-container border border-gray-100 rounded-xl overflow-hidden">
+          <div class="table-responsive">
+            <table class="schedule-table" :style="{ minWidth: tableMinWidth }">
+              <colgroup>
+                <col style="width: 160px; min-width: 160px; max-width: 160px;" />
+                <col v-for="day in weekDays" :key="day.dateStr" />
+              </colgroup>
+              <thead>
+                <tr>
+                  <th class="header-cell corner-cell">
+                    <div class="corner-cell-content">CA / NGÀY</div>
+                  </th>
+                  <th
+                    v-for="day in weekDays"
+                    :key="day.dateStr"
+                    class="header-cell"
+                    :class="{ 'is-today': day.isToday }"
+                  >
+                    <div class="day-label">{{ day.dayLabel }}</div>
+                    <div class="date-label">{{ day.dateLabel }}</div>
+                  </th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr v-for="shift in activeShifts" :key="shift.id">
+                  <td
+                    class="shift-cell"
+                  >
+                    <div class="shift-cell-content">
                       <div
-                        v-for="nv in getAssignmentsForCell(day.dateStr, shift.id)"
-                        :key="nv.id"
-                        class="employee-card"
-                        :style="shift.maMau ? { backgroundColor: shift.maMau + '18', borderLeftColor: shift.maMau } : {}"
-                        :title="`${nv.hoVaTen} (${nv.maNhanVien})`"
+                        class="shift-name-badge"
+                        :style="shift.maMau ? { backgroundColor: shift.maMau + '22', color: shift.maMau, borderRadius: '6px', padding: '2px 10px', display: 'inline-block', fontWeight: 700, fontSize: '15px' } : {}"
+                      >{{ shift.tenCaLam }}</div>
+                      <div class="shift-time">
+                        {{ shift.thoiGianBatDau.substring(0, 5) }} -
+                        {{ shift.thoiGianKetThuc.substring(0, 5) }}
+                      </div>
+                    </div>
+                  </td>
+                  <td
+                    v-for="day in weekDays"
+                    :key="day.dateStr"
+                    class="cell-clickable"
+                    @click="openAssignment(day.dateStr, shift)"
+                  >
+                    <div class="cell-content">
+                      <!-- Check if anyone assigned -->
+                      <template
+                        v-if="getAssignmentsForCell(day.dateStr, shift.id).length > 0"
                       >
                         <div
-                          class="employee-avatar"
-                          :style="{ backgroundColor: shift.maMau || getAvatarBgColor(nv.hoVaTen) }"
+                          v-for="nv in getAssignmentsForCell(day.dateStr, shift.id)"
+                          :key="nv.id"
+                          class="employee-card"
+                          :style="shift.maMau ? { backgroundColor: shift.maMau + '18', borderLeftColor: shift.maMau } : {}"
+                          :title="`${nv.hoVaTen} (${nv.maNhanVien})`"
                         >
-                          <img v-if="nv.anhNhanVien" :src="nv.anhNhanVien" style="width: 100%; height: 100%; border-radius: 50%; object-fit: cover;" />
-                          <span v-else>{{ nv.hoVaTen.charAt(0).toUpperCase() }}</span>
+                          <div
+                            class="employee-avatar"
+                            :style="{ backgroundColor: shift.maMau || getAvatarBgColor(nv.hoVaTen) }"
+                          >
+                            <img v-if="nv.anhNhanVien" :src="nv.anhNhanVien" style="width: 100%; height: 100%; border-radius: 50%; object-fit: cover;" />
+                            <span v-else>{{ nv.hoVaTen.charAt(0).toUpperCase() }}</span>
+                          </div>
+                          <div class="employee-info">
+                            <div class="employee-name">{{ nv.hoVaTen }}</div>
+                            <div class="employee-code">{{ nv.maNhanVien }}</div>
+                          </div>
                         </div>
-                        <div class="employee-info">
-                          <div class="employee-name">{{ nv.hoVaTen }}</div>
-                          <div class="employee-code">{{ nv.maNhanVien }}</div>
-                        </div>
+                      </template>
+
+                      <!-- Empty state hover indicator -->
+                      <div v-if="isAdmin" class="empty-cell-hint">
+                        <Plus size="16" class="mr-1" />
+                        <span>Phân ca</span>
                       </div>
-                    </template>
-
-                    <!-- Empty state hover indicator -->
-                    <div class="empty-cell-hint">
-                      <Plus size="16" class="mr-1" />
-                      <span>Phân ca</span>
                     </div>
-                  </div>
-                </td>
-              </tr>
-            </tbody>
-          </table>
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
         </div>
-      </div>
 
-      <!-- 2. LIST VIEW -->
-      <div v-else class="list-container">
-        <n-card>
-          <n-data-table
+        <!-- 2. LIST VIEW -->
+        <div v-else class="list-container">
+          <NDataTable
             :columns="listColumns"
             :data="listData"
             bordered
             striped
-            size="large"
+            size="small"
           />
-        </n-card>
-      </div>
-    </n-spin>
+        </div>
+      </n-spin>
+    </NCard>
   </div>
 </template>
 
 <style scoped>
-.schedule-view {
-  display: flex;
-  flex-direction: column;
-  gap: 16px;
-  padding: 8px;
-}
-
-/* Header design */
-.header-card {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  background-color: #fff;
-  border-radius: 12px;
-  padding: 20px 24px;
-  box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05), 0 2px 4px -1px rgba(0, 0, 0, 0.03);
-}
-
-.main-title {
-  font-size: 24px;
-  font-weight: 700;
-  color: #0f172a;
-  margin: 0 0 4px 0;
-}
-
-.subtitle {
-  font-size: 14px;
-  color: #64748b;
-  margin: 0;
-}
-
-.header-right {
-  display: flex;
-  align-items: center;
-  gap: 20px;
-}
-
 /* View tabs */
 .view-tabs {
   display: flex;
@@ -802,88 +781,8 @@ const listColumns = computed<any>(() => [
 
 .tab-btn.active {
   background-color: #fff;
-  color: #C8A46A;
+  color: #A88148;
   box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
-}
-
-/* Toolbar design */
-.toolbar-card {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 12px;
-  background-color: #fff;
-  border-radius: 12px;
-  padding: 14px 24px;
-  box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05), 0 2px 4px -1px rgba(0, 0, 0, 0.03);
-}
-
-.toolbar-left {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 10px;
-}
-
-.toolbar-controls {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 10px;
-}
-
-.date-picker-group {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-}
-
-.scope-toggle-group {
-  display: flex;
-  align-items: center;
-  background-color: #f1f5f9;
-  padding: 3px;
-  border-radius: 8px;
-  border: 1px solid #e2e8f0;
-  gap: 2px;
-}
-
-.scope-btn {
-  display: inline-flex;
-  align-items: center;
-  background: none;
-  border: none;
-  padding: 4px 12px;
-  font-size: 14px;
-  font-weight: 500;
-  color: #64748b;
-  cursor: pointer;
-  border-radius: 6px;
-  transition: all 0.2s ease;
-  white-space: nowrap;
-}
-
-.scope-btn.active {
-  background-color: #C8A46A;
-  color: #fff;
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.15);
-}
-
-.toolbar-right {
-  display: flex;
-  align-items: center;
-  flex-shrink: 0;
-}
-
-.week-label {
-  font-size: 15px;
-  font-weight: 600;
-  color: #C8A46A;
-  background-color: #f0fdf4;
-  padding: 8px 16px;
-  border-radius: 8px;
-  white-space: nowrap;
 }
 
 /* Table styling */
@@ -953,7 +852,7 @@ const listColumns = computed<any>(() => [
 }
 
 .header-cell.is-today {
-  background-color: #f0fdf4;
+  background-color: #fff8ed;
   border-bottom: 3px solid #C8A46A;
 }
 
@@ -1056,7 +955,7 @@ const listColumns = computed<any>(() => [
   display: flex;
   align-items: center;
   gap: 8px;
-  background-color: #f0fdf4;
+  background-color: #fff8ed;
   border-left: 4px solid #C8A46A;
   border-radius: 6px;
   padding: 6px 10px;

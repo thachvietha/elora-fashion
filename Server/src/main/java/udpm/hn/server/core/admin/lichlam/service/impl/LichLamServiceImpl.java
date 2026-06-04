@@ -96,6 +96,9 @@ public class LichLamServiceImpl implements LichLamService {
     public ResponseObject<?> saveLichLam(SaveLichLamRequest request) {
         try {
             LocalDate date = LocalDate.parse(request.getNgayLamViec());
+            if (date.isBefore(LocalDate.now())) {
+                return new ResponseObject<>(null, HttpStatus.BAD_REQUEST, "Không thể phân ca cho ngày trong quá khứ");
+            }
             String caLamId = request.getCaLamId();
 
             Optional<LichLamViec> existingScheduleOpt = adLichLamViecRepository.findByDateAndCaLamId(date, caLamId);

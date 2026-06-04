@@ -10,6 +10,7 @@ import udpm.hn.server.core.auth.dto.RegisterRequest;
 import udpm.hn.server.entity.NhanVien;
 import udpm.hn.server.entity.RefreshToken;
 import udpm.hn.server.entity.VaiTro;
+import udpm.hn.server.exception.AppException;
 import udpm.hn.server.infrastructure.constant.AuthProvider;
 import udpm.hn.server.infrastructure.constant.EntityUserType;
 import udpm.hn.server.repository.VaiTroRepository;
@@ -27,7 +28,7 @@ public class AuthService {
   public AuthResponse register(RegisterRequest request) {
 
     if (repository.existsByEmail(request.getEmail())) {
-      throw new RuntimeException("Email đã tồn tại");
+      throw AppException.badRequest("Email đã tồn tại");
     }
 
     VaiTro role = vaiTroRepository.findByTenVaiTro("ADMIN").orElseThrow();
@@ -55,10 +56,10 @@ public class AuthService {
     NhanVien nv =
         repository
             .findByEmail(request.getEmail())
-            .orElseThrow(() -> new RuntimeException("Email không tồn tại"));
+            .orElseThrow(() -> AppException.notFound("Email không tồn tại"));
 
     if (!passwordEncoder.matches(request.getPassword(), nv.getMatKhau())) {
-      throw new RuntimeException("Sai mật khẩu");
+      throw AppException.badRequest("Sai mật khẩu");
     }
 
     String token = jwtService.generateToken(nv);
@@ -74,17 +75,58 @@ public class AuthService {
     RefreshToken token =
         authRefreshTokenService
             .findByToken(refreshToken)
-            .orElseThrow(() -> new RuntimeException("Refresh token không hợp lệ"));
+            .orElseThrow(() -> AppException.badRequest("Refresh token không hợp lệ"));
 
     authRefreshTokenService.verifyExpiration(token);
 
     NhanVien nv =
         repository
             .findById(token.getUserId())
-            .orElseThrow(() -> new RuntimeException("Người dùng không tồn tại"));
+            .orElseThrow(() -> AppException.notFound("Người dùng không tồn tại"));
 
     String newToken = jwtService.generateToken(nv);
 
     return new AuthResponse(newToken, nv.getEmail(), nv.getVaiTro().getMaVaiTro(), refreshToken);
+  }
+
+  public udpm.hn.server.core.common.base.ResponseObject<String> changePassword(String email, udpm.hn.server.core.auth.dto.ChangePasswordRequest request) {
+    NhanVien nv =
+        repository
+            .findByEmail(email)
+            .orElseThrow(() -> AppException.notFound("Người dùng không tồn tại"));
+
+    if (!passwordEncoder.matches(request.getOldPassword(), nv.getMatKhau())) {
+      throw AppException.badRequest("Mật khẩu cũ không chính xác");
+    }
+
+    if (!request.getNewPassword().equals(request.getConfirmPassword())) {
+      throw AppException.badRequest("Mật khẩu xác nhận không khớp");
+    }
+
+    nv.setMatKhau(passwordEncoder.encode(request.getNewPassword()));
+    repository.save(nv);
+
+    return udpm.hn.server.core.common.base.ResponseObject.successForward(null, "Đổi mật khẩu thành công");
+  }
+
+  public udpm.hn.server.core.common.base.ResponseObject<udpm.hn.server.core.auth.dto.NhanVienProfileResponse> getProfile(String email) {
+    NhanVien nv = repository.findByEmail(email).orElseThrow(() -> AppException.notFound("Tài khoản không tồn tại"));
+    udpm.hn.server.core.auth.dto.NhanVienProfileResponse response = new udpm.hn.server.core.auth.dto.NhanVienProfileResponse(
+      nv.getId(), nv.getMaNhanVien(), nv.getHoVaTen(), nv.getEmail(), nv.getSoDienThoai(), nv.getAnhNhanVien(),
+      nv.getGioiTinh(), nv.getNgaySinh(), nv.getDiaChi(), nv.getVaiTro() != null ? nv.getVaiTro().getTenVaiTro() : null
+    );
+    return udpm.hn.server.core.common.base.ResponseObject.successForward(response, "Lấy thông tin tài khoản thành công");
+  }
+
+  public udpm.hn.server.core.common.base.ResponseObject<String> updateProfile(String email, udpm.hn.server.core.auth.dto.UpdateNhanVienProfileRequest request) {
+    NhanVien nv = repository.findByEmail(email).orElseThrow(() -> AppException.notFound("Tài khoản không tồn tại"));
+    nv.setHoVaTen(request.getHoVaTen());
+    nv.setSoDienThoai(request.getSoDienThoai());
+    nv.setAnhNhanVien(request.getAnhNhanVien());
+    nv.setGioiTinh(request.getGioiTinh());
+    nv.setNgaySinh(request.getNgaySinh());
+    nv.setDiaChi(request.getDiaChi());
+    repository.save(nv);
+    return udpm.hn.server.core.common.base.ResponseObject.successForward(null, "Cập nhật thông tin cá nhân thành công");
   }
 }

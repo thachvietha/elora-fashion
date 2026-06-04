@@ -65,7 +65,7 @@ public class CaLamServiceImpl implements CaLamService {
     @Override
     public ResponseObject<?> updateCaLam(AddAndUpdateCaLamRequest request, String id) {
         Optional<CaLam>caLamOptional = adCaLamRepository.findById(id);
-        if (!caLamOptional.isPresent()) {
+        if (caLamOptional.isEmpty()) {
             return new ResponseObject<>(null, HttpStatus.NOT_FOUND, "Ca làm không tồn tại");
 
         }
@@ -94,7 +94,7 @@ public class CaLamServiceImpl implements CaLamService {
     @Override
     public ResponseObject<?> changeStatusCaLam(String id) {
         Optional<CaLam>caLamOptional = adCaLamRepository.findById(id);
-        if (!caLamOptional.isPresent()) {
+        if (caLamOptional.isEmpty()) {
             return new ResponseObject<>(null, HttpStatus.NOT_FOUND, "Ca làm không tồn tại");
 
         }

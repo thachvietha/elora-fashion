@@ -97,3 +97,23 @@ export function fetchLogout() {
 export function fetchUserRoutes(params: { id: number }) {
   return request.Get<Service.ResponseResult<AppRoute.RowRoute[]>>('/auth/user-routes', { params })
 }
+
+// ================= CHANGE PASSWORD =================
+export interface ChangePasswordRequest {
+  oldPassword?: string
+  newPassword?: string
+  confirmPassword?: string
+}
+
+export function fetchChangePassword(data: ChangePasswordRequest) {
+  return request.Put('/auth/change-password', data)
+}
+
+// ================= PROFILE =================
+export function fetchUserProfile() {
+  return request.Get<any>('/auth/profile')
+}
+
+export function fetchUpdateProfile(data: any) {
+  return request.Put('/auth/profile', data)
+}

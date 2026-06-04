@@ -39,7 +39,7 @@ public interface ADPhieuGiamGiaRepository extends JpaRepository<PhieuGiamGia, St
         SELECT p FROM PhieuGiamGia p
         WHERE p.thoiGianBatDau <= :now
         AND p.thoiGianKetThuc > :now
-        AND (p.soLuongSuDung < p.soLuong OR p.soLuong IS NULL)
+        AND (p.soLuongSuDung < p.soLuong OR p.soLuong IS NULL OR p.soLuong = 0)
         AND p.trangThaiPhieuGiamGia = udpm.hn.server.infrastructure.constant.EntityTrangThaiPhieuGiamGia.CHUA_KICH_HOAT
     """)
   List<PhieuGiamGia> findPhieuCanBatDau(@Param("now") LocalDateTime now);
@@ -55,7 +55,8 @@ public interface ADPhieuGiamGiaRepository extends JpaRepository<PhieuGiamGia, St
   @Query(
       """
         SELECT p FROM PhieuGiamGia p
-        WHERE p.soLuongSuDung >= p.soLuong
+        WHERE p.soLuong IS NOT NULL AND p.soLuong > 0
+        AND p.soLuongSuDung >= p.soLuong
         AND p.trangThaiPhieuGiamGia = udpm.hn.server.infrastructure.constant.EntityTrangThaiPhieuGiamGia.DANG_AP_DUNG
     """)
   List<PhieuGiamGia> findPhieuCanHetLuot();

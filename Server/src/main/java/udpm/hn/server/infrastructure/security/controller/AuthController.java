@@ -60,7 +60,7 @@ public class AuthController {
     Map<String, Object> userInfo = new HashMap<>();
     userInfo.put("id", userPrincipal.getId());
     userInfo.put("email", userPrincipal.getEmail());
-    userInfo.put("name", userPrincipal.getUsername());
+    userInfo.put("name", userPrincipal.getHoVaTen());
 
     String role =
         userPrincipal.getAuthorities().stream()

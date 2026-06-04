@@ -3,18 +3,24 @@ import { h, onMounted, reactive, ref, watch } from 'vue'
 import type { DataTableColumns } from 'naive-ui'
 import { useBoolean } from '@/hooks'
 import {
-  NSwitch,
   NButton,
+  NCard,
+  NDataTable,
+  NForm,
+  NFormItemGi,
+  NGrid,
   NInput,
-  NInputNumber,
+  NPagination,
   NPopconfirm,
+  NSelect,
   NSpace,
+  NSwitch,
   NTag,
   NTooltip,
 } from 'naive-ui'
-import { getAllCaLam, changeStatusCaLam } from '@/service/api/admin/calam'
+import { changeStatusCaLam, getAllCaLam } from '@/service/api/admin/calam'
 import type { CaLamResponse } from '@/service/api/admin/calam'
-import { EditTwo, PreviewOpen } from '@icon-park/vue-next'
+import { EditTwo } from '@icon-park/vue-next'
 import ModalCauHinh from './components/TableModal.vue'
 
 const { bool: loading, setTrue: startLoading, setFalse: endLoading } = useBoolean(false)
@@ -30,7 +36,7 @@ const model = reactive({ ...initialModel })
 const listData = ref<CaLamResponse[]>([])
 const totalItems = ref(0)
 const currentPage = ref(1)
-const pageSize = ref(10)
+const pageSize = ref(5)
 const errorMessage = ref('')
 
 // Modal state
@@ -39,7 +45,7 @@ const modalType = ref<'add' | 'edit'>('add')
 const modalData = ref<CaLamResponse | null>(null)
 
 const statusOptions = [
-  { label: 'Hoạt động', value: 0},
+  { label: 'Hoạt động', value: 0 },
   { label: 'Ngưng hoạt động', value: 1 },
 ]
 
@@ -51,8 +57,10 @@ async function fetchCaLam(page = 1) {
       page,
       size: pageSize.value,
     }
-    if (model.maOrTen) params.maOrTen = model.maOrTen
-    if (model.trangThai !== null) params.trangThai = model.trangThai
+    if (model.maOrTen)
+      params.maOrTen = model.maOrTen
+    if (model.trangThai !== null)
+      params.trangThai = model.trangThai
 
     const res = await getAllCaLam(params)
     if (res.items.length === 0 && page === 1)
@@ -61,11 +69,13 @@ async function fetchCaLam(page = 1) {
     listData.value = res.items
     totalItems.value = res.totalItems
     currentPage.value = res.currentPage
-  } catch (error: any) {
+  }
+  catch (error: any) {
     errorMessage.value = error.message || 'Không thể tải danh sách ca làm'
-    window.$message.error(errorMessage.value)
+    window.$message?.error(errorMessage.value)
     listData.value = []
-  } finally {
+  }
+  finally {
     endLoading()
   }
 }
@@ -75,7 +85,7 @@ watch(
   () => {
     fetchCaLam(1)
   },
-  { deep: true }
+  { deep: true },
 )
 
 function handleAdd() {
@@ -93,10 +103,11 @@ function handleEdit(row: CaLamResponse) {
 async function handleChangeStatus(id: string) {
   try {
     const res = await changeStatusCaLam(id)
-    window.$message.success(res?.message || 'Thay đổi trạng thái thành công!')
+    window.$message?.success(res?.message || 'Thay đổi trạng thái thành công!')
     fetchCaLam(currentPage.value)
-  } catch (error: any) {
-    window.$message.error(error.message || 'Đã xảy ra lỗi khi thay đổi trạng thái!')
+  }
+  catch (error: any) {
+    window.$message?.error(error.message || 'Đã xảy ra lỗi khi thay đổi trạng thái!')
   }
 }
 
@@ -112,65 +123,71 @@ function changePage(page: number) {
 const columns: DataTableColumns<CaLamResponse> = [
   {
     title: 'STT',
-    width: '100px',
+    width: 80,
     align: 'center',
+    titleAlign: 'center',
     key: 'orderNumber',
-    render: (row) => row.orderNumber,
+    render: row => row.orderNumber,
   },
-   {
+  {
     title: 'Mã ca làm',
-        width: '220px',
+    width: 150,
     align: 'center',
+    titleAlign: 'center',
     key: 'maCaLam',
-    render: (row) => row.maCaLam || '-',
+    render: row => row.maCaLam || '-',
   },
   {
     title: 'Tên ca làm',
     align: 'center',
+    titleAlign: 'center',
     key: 'tenCaLam',
-    render: (row) =>
+    render: row =>
       row.maMau
         ? h(
             NTag,
             {
-              color: { color: row.maMau, textColor: '#fff' },
+              color: { color: `${row.maMau}22`, textColor: row.maMau },
               bordered: false,
-              style: 'padding: 6px 14px; border-radius: 6px; font-size: 16px; font-weight: 500; box-shadow: 0 2px 4px rgba(0,0,0,0.1);',
+              style: 'padding: 4px 12px; border-radius: 6px; font-weight: 600;',
             },
-            { default: () => row.tenCaLam || '-' }
+            { default: () => row.tenCaLam || '-' },
           )
         : row.tenCaLam || '-',
   },
   {
     title: 'Thời gian',
     align: 'center',
+    titleAlign: 'center',
     key: 'thoiGian',
-    render: (row) => (row.thoiGianBatDau != null && row.thoiGianKetThuc != null ? `${row.thoiGianBatDau} - ${row.thoiGianKetThuc}` : '-'),
+    render: row => (row.thoiGianBatDau != null && row.thoiGianKetThuc != null ? `${row.thoiGianBatDau.substring(0, 5)} - ${row.thoiGianKetThuc.substring(0, 5)}` : '-'),
   },
   {
     title: 'Trạng thái',
     align: 'center',
+    titleAlign: 'center',
     key: 'trangThai',
     render: (row) => {
-      const statusMap: Record<string, { label: string; type: 'success' | 'error' }> = {
-        '0': { label: 'Hoạt động', type: 'success' },
-        '1': { label: 'Ngưng hoạt động', type: 'error' },
+      const statusMap: Record<string, { label: string, style: any }> = {
+        0: { label: 'Hoạt động', style: { backgroundColor: '#dcfce7', color: '#16a34a', border: 'none' } },
+        1: { label: 'Ngưng hoạt động', style: { backgroundColor: '#fee2e2', color: '#dc2626', border: 'none' } },
       }
-      const status = statusMap[String(row.trangThai)] || { label: '-', type: 'default' as any }
-      return h(NTag, { type: status.type }, { default: () => status.label })
+      const status = statusMap[String(row.trangThai)] || { label: '-', style: { backgroundColor: '#f3f4f6', color: '#374151', border: 'none' } }
+      return h(NTag, { round: true, size: 'small', class: 'px-3', style: status.style }, { default: () => status.label })
     },
   },
   {
-    title: 'Thao tác',
+    title: 'Hành động',
     align: 'center',
+    titleAlign: 'center',
     width: 160,
     key: 'actions',
     render: (row: CaLamResponse) =>
-      h('div', { style: 'display:flex;align-items:center;justify-content:center;gap:16px;' }, [
+      h(NSpace, { justify: 'center', align: 'center', size: 'small' }, [
         // Nút sửa
         h(
           NTooltip,
-          { trigger: 'hover', themeOverrides: { color: '#1BB664', textColor: '#fff' } },
+          { trigger: 'hover', style: '--n-color: #A88148; background-color: #A88148; color: white;' },
           {
             default: () => 'Sửa ca làm',
             trigger: () =>
@@ -178,21 +195,21 @@ const columns: DataTableColumns<CaLamResponse> = [
                 NButton,
                 {
                   size: 'medium',
-                  style: 'background:#BFDDCF;padding:8px 14px;border:none;',
+                  style: 'background:#f5ecd9;padding:6px 10px;border:none;border-radius:8px;',
                   onClick: (e: MouseEvent) => {
                     e.stopPropagation()
                     handleEdit(row)
                   },
                 },
-                () => h(EditTwo, { theme: 'outline', size: 22, fill: '#1BB664' })
+                () => h(EditTwo, { theme: 'outline', size: 18, fill: '#A88148' }),
               ),
-          }
+          },
         ),
 
         // Switch trạng thái
         h(
           NTooltip,
-          { trigger: 'hover', themeOverrides: { color: '#f59e0b', textColor: '#fff' } },
+          { trigger: 'hover', style: '--n-color: #f59e0b; background-color: #f59e0b; color: white;' },
           {
             default: () => 'Thay đổi trạng thái',
             trigger: () =>
@@ -211,11 +228,11 @@ const columns: DataTableColumns<CaLamResponse> = [
                     h(NSwitch, {
                       size: 'medium',
                       value: row.trangThai === 0,
-                      style: { transform: 'scale(1.1)' },
+                      themeOverrides: { railColorActive: '#A88148' },
                     }),
-                }
+                },
               ),
-          }
+          },
         ),
       ]),
   },
@@ -227,7 +244,7 @@ onMounted(() => {
 </script>
 
 <template>
-  <div>
+  <div class="flex flex-col p-4 bg-gray-50">
     <ModalCauHinh
       v-model:visible="showModal"
       :type="modalType"
@@ -236,64 +253,94 @@ onMounted(() => {
     />
 
     <NSpace vertical size="large">
+      <!-- Top Actions -->
+      <div class="mb-2">
+        <h1 class="text-2xl font-bold text-gray-800 tracking-tight m-0">
+          Quản lý ca làm
+        </h1>
+      </div>
+
       <!-- Bộ lọc -->
-      <n-card title="Bộ lọc tìm kiếm" class="mb-4">
-        <n-form label-placement="top" :model="model" :show-feedback="false" size="large">
-          <n-grid :cols="24" :x-gap="12" :y-gap="12">
-            <n-form-item-gi :span="16" label="Mã hoặc tên ca làm">
-              <NInput v-model:value="model.maOrTen" placeholder="Nhập mã hoặc tên ca làm" clearable />
-            </n-form-item-gi>
+      <NCard title="Bộ lọc tìm kiếm" class="shadow-sm border-none rounded-xl mb-4">
+        <NForm :model="model" label-placement="top" :show-feedback="false" size="large">
+          <NGrid :cols="24" :x-gap="17" :y-gap="12">
+            <NFormItemGi :span="17" label="Mã hoặc tên ca làm" class="filter-item">
+              <NInput v-model:value="model.maOrTen" placeholder="Nhập mã hoặc tên ca làm" clearable size="large" />
+            </NFormItemGi>
 
-          
-       
+            <NFormItemGi :span="5" label="Trạng thái" class="filter-item">
+              <NSelect
+                v-model:value="model.trangThai"
+                :options="statusOptions"
+                placeholder="Chọn trạng thái"
+                clearable
+                size="large"
+              />
+            </NFormItemGi>
 
-            <n-form-item-gi :span="5" label="Trạng thái">
-              <n-radio-group v-model:value="model.trangThai">
-                <n-space>
-                  <n-radio v-for="item in statusOptions" :key="item.value" :value="item.value">
-                    {{ item.label }}
-                  </n-radio>
-                </n-space>
-              </n-radio-group>
-            </n-form-item-gi>
-
-            <n-gi :span="2" style="display: flex; justify-content: flex-end; align-items: flex-end">
-              <n-tooltip trigger="hover">
-                <template #trigger>
-                  <n-button @click="handleResetSearch" style="width: 100%">
-                    <template #icon>
-                      <icon-park-outline-refresh style="color: #1bb664" />
-                    </template>
-                  </n-button>
-                </template>
-                <span>Làm mới bộ lọc</span>
-              </n-tooltip>
-            </n-gi>
-          </n-grid>
-        </n-form>
-      </n-card>
+            <NFormItemGi :span="2" class="filter-action-item">
+              <template #label>
+                <span class="filter-hidden-label">Làm mới</span>
+              </template>
+              <div class="filter-action">
+                <NTooltip trigger="hover" style="--n-color: #A88148; background-color: #A88148; color: white;">
+                  <template #trigger>
+                    <NButton
+                      color="#A88148"
+                      size="large"
+                      class="filter-reset-button"
+                      @click="handleResetSearch"
+                    >
+                      <template #icon>
+                        <icon-park-outline-refresh style="color: white;" />
+                      </template>
+                    </NButton>
+                  </template>
+                  <span>Làm mới bộ lọc</span>
+                </NTooltip>
+              </div>
+            </NFormItemGi>
+          </NGrid>
+        </NForm>
+      </NCard>
 
       <!-- Bảng danh sách -->
-      <n-card title="Danh sách ca làm" class="mb-4">
-        <template #header-extra>
-          <NTooltip
-            trigger="hover"
-            :delay="200"
-            :theme-overrides="{ color: '#1BB664', textColor: '#fff' }"
-          >
-            <template #trigger>
-              <NButton type="primary" @click="handleAdd">
-                <template #icon>
-                  <icon-park-outline-plus />
+      <NCard class="shadow-sm border-none rounded-xl">
+        <div class="mb-6 flex items-start gap-3 flex-col">
+          <div class="flex items-center gap-2 w-full">
+            <div class="w-8 h-8 rounded-lg bg-orange-50 flex items-center justify-center text-[#A88148]">
+              <icon-park-outline-time />
+            </div>
+            <div>
+              <h2 class="text-base font-bold text-gray-800 m-0">
+                Danh sách ca làm
+              </h2>
+              <p class="text-xs text-gray-500 m-0">
+                Quản lý thiết lập các ca làm việc
+              </p>
+            </div>
+
+            <div class="ml-auto flex items-center gap-2">
+              <NTooltip trigger="hover" style="--n-color: #A88148; background-color: #A88148; color: white;">
+                <template #trigger>
+                  <NButton
+                    color="#A88148"
+                    style="border-radius: 6px; font-weight: 600; padding: 0 18px; font-size: 15px; height: 34px;"
+                    @click="handleAdd"
+                  >
+                    <template #icon>
+                      <icon-park-outline-plus style="color: white; font-size: 18px;" />
+                    </template>
+                  </NButton>
                 </template>
-              </NButton>
-            </template>
-            <span>Thêm cấu hình mới</span>
-          </NTooltip>
-        </template>
+                <span>Thêm cấu hình mới</span>
+              </NTooltip>
+            </div>
+          </div>
+        </div>
 
         <NSpace vertical size="large">
-          <n-data-table
+          <NDataTable
             :columns="columns"
             :data="listData"
             :loading="loading"
@@ -302,56 +349,96 @@ onMounted(() => {
             size="small"
           />
 
-          <n-pagination
-            v-model:page="currentPage"
-            :page-count="Math.ceil(totalItems / pageSize)"
-            :page-size="pageSize"
-            show-size-picker
-            :page-sizes="[10, 20, 30, 50]"
-            @update:page="changePage"
-            @update:page-size="
-              (size: number) => {
-                pageSize = size
-                fetchCaLam(1)
-              }
-            "
-          >
-            <template #prefix>Tổng {{ totalItems }} ca làm</template>
-          </n-pagination>
+          <div class="flex items-center justify-between w-full">
+            <span class="text-sm text-gray-500">Tổng {{ totalItems }} ca làm</span>
+
+            <NPagination
+              v-model:page="currentPage"
+              :page-count="Math.ceil(totalItems / pageSize)"
+              :page-size="pageSize"
+              :page-slot="7"
+              :show-size-picker="false"
+              @update:page="changePage"
+            />
+
+            <NSelect
+              v-model:value="pageSize"
+              :options="[
+                { label: '5 / trang', value: 5 },
+                { label: '10 / trang', value: 10 },
+                { label: '20 / trang', value: 20 },
+                { label: '30 / trang', value: 30 },
+                { label: '50 / trang', value: 50 },
+              ]"
+              size="small"
+              style="width: 120px;"
+              @update:value="(size: number) => { pageSize = size; fetchCaLam(1) }"
+            />
+          </div>
         </NSpace>
-      </n-card>
+      </NCard>
     </NSpace>
   </div>
 </template>
 
 <style scoped>
 :deep(.n-card-header__main) {
-  font-size: 18px;
+  font-size: 16px;
   font-weight: 600;
 }
+
 :deep(.n-form-item-label) {
-  font-size: 17px;
+  font-size: 15px;
 }
+
 :deep(.n-data-table-th),
 :deep(.n-data-table-td) {
   border-right: 1px solid #e5e7eb;
-  font-size: 17px;
+  font-size: 14px;
 }
+
 :deep(.n-data-table th:last-child),
 :deep(.n-data-table td:last-child) {
   border-right: none;
 }
+
 :deep(.n-data-table-th__title) {
-  font-size: 17px;
+  font-size: 14px;
   font-weight: 600;
 }
+
 :deep(.n-tag) {
-  font-size: 17px;
+  font-size: 13px;
 }
+
 :deep(.n-pagination) {
-  font-size: 17px;
+  font-size: 14px;
 }
-:deep(.n-popconfirm__body) {
-  font-size: 17px;
+
+:deep(.n-base-select-option__content) {
+  font-size: 14px;
+}
+
+.filter-action {
+  display: flex;
+  justify-content: flex-end;
+  width: 100%;
+}
+
+.filter-hidden-label {
+  visibility: hidden;
+}
+
+.filter-reset-button {
+  width: 100%;
+  min-width: 82px;
+  border-radius: 4px;
+  padding: 0 14px;
+}
+
+:deep(.filter-item .n-input),
+:deep(.filter-item .n-base-selection),
+:deep(.filter-action-item .n-button) {
+  width: 100%;
 }
 </style>

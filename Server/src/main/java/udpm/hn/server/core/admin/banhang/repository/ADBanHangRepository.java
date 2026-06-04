@@ -152,7 +152,7 @@ order by hdct.ngayTao desc
     WHERE pgg.thoiGianBatDau <= :thoiGianHienTai
       AND pgg.thoiGianKetThuc >= :thoiGianHienTai
       AND pgg.giaTriGiamToiThieu <= :tongTien
-    AND (pgg.soLuong IS NULL OR pgg.soLuong > 0)
+    AND (pgg.soLuong IS NULL OR pgg.soLuong >= 0)
       AND pgg.trangThaiPhieuGiamGia = 'DANG_AP_DUNG'
     """)
     List<PhieuGiamGiaThichHopResponse> findPhieuHopLe(
@@ -178,7 +178,7 @@ order by hdct.ngayTao desc
     WHERE pgg.thoiGianBatDau <= :thoiGianHienTai
       AND pgg.thoiGianKetThuc >= :thoiGianHienTai
       AND pgg.giaTriGiamToiThieu > :tongTien
-      AND (pgg.soLuong IS NULL OR pgg.soLuong > 0)
+      AND (pgg.soLuong IS NULL OR pgg.soLuong >= 0)
       AND pgg.trangThaiPhieuGiamGia = 'DANG_AP_DUNG'
     ORDER BY pgg.giaTriGiamToiThieu ASC
     """)
