@@ -1,5 +1,5 @@
 <script setup lang="tsx">
-import { reactive, ref, watch, onMounted } from 'vue'
+import { reactive, ref, watch, onMounted, h } from 'vue'
 import { useRouter } from 'vue-router'
 import {
   NButton,
@@ -190,6 +190,7 @@ async function handleExport() {
       content: 'Bạn có chắc chắn muốn in hóa đơn này không?',
       positiveText: 'In hóa đơn',
       negativeText: 'Hủy',
+      positiveButtonProps: { color: '#A88148' },
       onPositiveClick: () => {
         const loadingMsg = message.loading('Đang xuất hóa đơn...', { duration: 0 })
 
@@ -222,6 +223,7 @@ async function handleExport() {
       content: `Bạn có chắc chắn muốn hủy hóa đơn ${row.maHoaDon} không?`,
       positiveText: 'Hủy hóa đơn',
       negativeText: 'Quay lại',
+      positiveButtonProps: { color: '#A88148' },
       onPositiveClick: () => {
         const loadingMsg = message.loading('Đang xử lý hủy hóa đơn...', { duration: 0 })
         
@@ -266,7 +268,7 @@ async function handleExport() {
 
       align: 'center',
       titleAlign: 'center',
-      render: (row: any) => row.hoVaTenKhachHang ,
+      render: (row: any) => row.hoVaTenKhachHang || 'Khách vãng lai' ,
     },
     {
       title: 'SĐT khách hàng',
@@ -274,7 +276,7 @@ async function handleExport() {
 
       align: 'center',
       titleAlign: 'center',
-      render: (row: any) => row.soDienThoaiKhachHang || '-',
+      render: (row: any) => row.soDienThoaiKhachHang || 'Không rõ',
     },
     {
       title: 'Tổng tiền',

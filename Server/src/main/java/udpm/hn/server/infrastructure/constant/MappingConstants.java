@@ -13,7 +13,8 @@ public final class MappingConstants {
   public static final String API_VERSION_PREFIX = "/api/v1";
   public static final String API_ADDRESS_PREFIX = API_VERSION_PREFIX + "/address";
   public static final String API_CLOUD_PREFIX = API_VERSION_PREFIX + "/cloud";
-  public static final String API_SHIPPING =API_VERSION_PREFIX + "/shipping"; ;
+  public static final String API_SHIPPING =API_VERSION_PREFIX + "/shipping";
+  public static final String API_VNPAY = API_VERSION_PREFIX + "/vnpay";
   /* AUTHENTICATION */
   public static final String API_AUTH_PREFIX = API_VERSION_PREFIX + "/auth";
 

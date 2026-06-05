@@ -103,6 +103,19 @@ const PRIMARY = '#A88148'
 const formatCurrency = (val: number) =>
   new Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND' }).format(val || 0)
 
+const formatAddress = (addressString: string | undefined | null) => {
+  if (!addressString) return '—'
+  try {
+    const obj = JSON.parse(addressString)
+    if (obj && obj.diaChiChiTiet) {
+      return `${obj.diaChiChiTiet}, ${obj.phuongXa}, ${obj.tinhThanh}`
+    }
+  } catch(e) {
+    // Not JSON
+  }
+  return addressString
+}
+
 const fetchOptions = async () => {
   try {
     const res1 = await getAllMauSacCombobox()
@@ -606,7 +619,7 @@ const handleHoanTien = () => {
       </NGridItem>
 
       <NGridItem :span="8">
-        <NCard class="shadow-sm border-none rounded-xl h-full">
+        <NCard class="shadow-sm border-none rounded-xl h-full" content-style="display: flex; flex-direction: column; height: 100%;">
           <div class="flex items-center justify-between mb-4">
             <div class="flex items-center gap-2">
               <icon-park-outline-wallet class="text-gray-500 text-lg" />
@@ -614,43 +627,46 @@ const handleHoanTien = () => {
             </div>
             <NTag v-if="hoaDonDetail?.daHoanPhi === 'DA_HOAN_PHI'" type="warning" size="small" class="font-semibold" :bordered="false" style="color: #ea580c; background-color: #ffedd5;">Đã hoàn phí</NTag>
           </div>
-          <div class="space-y-4 text-sm mt-6" v-if="hoaDonDetail">
-            <div class="flex justify-between items-center text-gray-600">
-              <span>Tổng tiền hàng</span>
-              <span class="font-medium text-gray-800">{{ formatCurrency(hoaDonDetail.tongTienTruocGiam) }}</span>
-            </div>
-            <div class="flex justify-between items-center text-gray-600">
-              <span class="flex items-center gap-2">
-                Giảm giá
-                <span
-                  v-if="hoaDonDetail.maPhieuGiamGia"
-                  class="text-xs font-semibold px-2 py-0.5 rounded-full border"
-                  style="background:#fff7ed; color:#A88148; border-color:#A88148;"
-                >
-                  {{ hoaDonDetail.maPhieuGiamGia }}
+          <div class="flex flex-col flex-1 text-sm mt-2" v-if="hoaDonDetail">
+            <div class="flex flex-col justify-around flex-1">
+              <div class="flex justify-between items-center text-gray-600 py-2">
+                <span>Tổng tiền hàng</span>
+                <span class="font-medium text-gray-800">{{ formatCurrency(hoaDonDetail.tongTienTruocGiam) }}</span>
+              </div>
+              <div class="flex justify-between items-center text-gray-600 py-2">
+                <span class="flex items-center gap-2">
+                  Giảm giá
+                  <span
+                    v-if="hoaDonDetail.maPhieuGiamGia"
+                    class="text-xs font-semibold px-2 py-0.5 rounded-full border"
+                    style="background:#fff7ed; color:#A88148; border-color:#A88148;"
+                  >
+                    {{ hoaDonDetail.maPhieuGiamGia }}
+                  </span>
                 </span>
-              </span>
-              <span class="font-medium text-green-600">- {{ formatCurrency(hoaDonDetail.tongTienGiamGia) }}</span>
-            </div>
-            <div class="flex justify-between items-center text-gray-600">
-              <span class="flex items-center gap-2">
-                Phí vận chuyển
-                <img
-                  src="https://res.cloudinary.com/dkeb5f3nm/image/upload/v1780324701/pezqyuc7yttwgd7p2noj.png"
-                  alt="GHN"
-                  class="h-5 object-contain"
-                  style="max-width: 48px;"
-                />
-              </span>
-              <span class="font-medium text-gray-800">+ {{ formatCurrency(hoaDonDetail.phiVanChuyen) }}</span>
-            </div>
-            <NDivider class="!my-4" />
-            <div class="flex justify-between items-center">
-              <span class="font-bold text-base uppercase" :style="`color:${PRIMARY}`">TỔNG TIỀN</span>
-              <span class="font-bold text-lg" :style="`color:${PRIMARY}`">{{ formatCurrency(hoaDonDetail.tongTienSauGiam) }}</span>
+                <span class="font-medium text-green-600">- {{ formatCurrency(hoaDonDetail.tongTienGiamGia) }}</span>
+              </div>
+              <div v-if="hoaDonDetail.loaiHoaDon !== 'TAI_QUAY'" class="flex justify-between items-center text-gray-600 py-2">
+                <span class="flex items-center gap-2">
+                  Phí vận chuyển
+                  <img
+                    src="https://res.cloudinary.com/dkeb5f3nm/image/upload/v1780324701/pezqyuc7yttwgd7p2noj.png"
+                    alt="GHTK"
+                    class="h-5 object-contain"
+                    style="max-width: 48px;"
+                  />
+                </span>
+                <span class="font-medium text-gray-800">+ {{ formatCurrency(hoaDonDetail.phiVanChuyen) }}</span>
+              </div>
             </div>
             
-         
+            <div class="mt-2 pb-2">
+              <NDivider class="!my-4" />
+              <div class="flex justify-between items-center">
+                <span class="font-bold text-base uppercase" :style="`color:${PRIMARY}`">TỔNG TIỀN</span>
+                <span class="font-bold text-lg" :style="`color:${PRIMARY}`">{{ formatCurrency(hoaDonDetail.tongTienSauGiam) }}</span>
+              </div>
+            </div>
           </div>
         </NCard>
       </NGridItem>
@@ -665,17 +681,17 @@ const handleHoanTien = () => {
             <h3 class="font-semibold text-gray-700 text-sm m-0">Thông tin khách hàng</h3>
           </div>
           <div class="space-y-6 text-[13px] mt-6" v-if="hoaDonDetail">
-            <div class="flex justify-between items-center">
-              <span class="text-gray-500">Tên khách hàng</span>
-              <span class="font-semibold text-gray-800">{{ hoaDonDetail.hoVaTenKhachHang || 'Khách lẻ' }}</span>
+            <div class="flex justify-between items-start gap-4">
+              <span class="text-gray-500 whitespace-nowrap">Tên khách hàng:</span>
+              <span class="font-semibold text-gray-800 text-right break-words">{{ hoaDonDetail.hoVaTenKhachHang || 'Khách vãng lẻ' }}</span>
             </div>
-            <div class="flex justify-between items-center">
-              <span class="text-gray-500">Số điện thoại</span>
-              <span class="font-medium text-gray-800">{{ hoaDonDetail.soDienThoaiKhachHang || '—' }}</span>
+            <div class="flex justify-between items-start gap-4">
+              <span class="text-gray-500 whitespace-nowrap">Số điện thoại:</span>
+              <span class="font-medium text-gray-800 text-right break-words">{{ hoaDonDetail.soDienThoaiKhachHang || 'Không rõ' }}</span>
             </div>
-            <div class="flex justify-between items-center">
-              <span class="text-gray-500">Email</span>
-              <span class="font-medium text-gray-800">{{ hoaDonDetail.emailKhachHang || '—' }}</span>
+            <div class="flex justify-between items-start gap-4">
+              <span class="text-gray-500 whitespace-nowrap">Email:</span>
+              <span class="font-medium text-gray-800 text-right break-all">{{ hoaDonDetail.emailKhachHang || '—' }}</span>
             </div>
           </div>
         </NCard>
@@ -688,19 +704,19 @@ const handleHoanTien = () => {
             <h3 class="font-semibold text-gray-700 text-sm m-0">Thông tin giao hàng</h3>
           </div>
           <div class="space-y-6 text-[13px] mt-6" v-if="hoaDonDetail">
-            <div class="flex justify-between items-center">
-              <span class="text-gray-500">Địa chỉ</span>
-              <span class="font-medium text-gray-800">{{ hoaDonDetail.diaChiKhachHang || 'Tại quầy' }}</span>
+            <div class="flex justify-between items-start gap-4">
+              <span class="text-gray-500 whitespace-nowrap">Địa chỉ:</span>
+              <span class="font-medium text-gray-800 text-right break-words">{{ formatAddress(hoaDonDetail.diaChiKhachHang) }}</span>
             </div>
-            <div class="flex justify-between items-center">
-              <span class="text-gray-500">Loại đơn</span>
-              <span class="font-medium text-gray-800">
+            <div class="flex justify-between items-start gap-4">
+              <span class="text-gray-500 whitespace-nowrap">Loại đơn:</span>
+              <span class="font-medium text-gray-800 text-right break-words">
                 {{ hoaDonDetail.loaiHoaDon === 'TAI_QUAY' ? 'Tại quầy' : hoaDonDetail.loaiHoaDon === 'GIAO_HANG' ? 'Giao hàng' : 'Trực tuyến' }}
               </span>
             </div>
-            <div class="flex justify-between items-center">
-              <span class="text-gray-500">Ghi chú</span>
-              <span class="text-gray-400">{{ hoaDonDetail.ghiChu || '—' }}</span>
+            <div class="flex justify-between items-start gap-4">
+              <span class="text-gray-500 whitespace-nowrap">Ghi chú:</span>
+              <span class="text-gray-800 text-right break-all">{{ hoaDonDetail.ghiChu || '—' }}</span>
             </div>
           </div>
         </NCard>
@@ -772,7 +788,7 @@ const handleHoanTien = () => {
                   :max="maxDonGia"
                   :step="Math.max(1000, Math.floor(maxDonGia / 200))"
                   :format-tooltip="(v: number) => new Intl.NumberFormat('vi-VN').format(v) + 'đ'"
-                  :style="`--n-fill-color: #A88148; --n-handle-color: #A88148;`"
+                  :style="`--n-fill-color: #A88148; --n-handle-color: #A88148; --n-indicator-color: #A88148; --n-indicator-text-color: #ffffff;`"
                 />
               </NFormItemGi>
               <NFormItemGi :span="1" label=" ">

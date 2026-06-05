@@ -54,10 +54,20 @@ const columns = [
     title: 'Ảnh SP',
     key: 'duongDanAnh',
     align: 'center',
-    render(row: SanPhamChonGioHangResponse) {
-      return row.duongDanAnh 
-        ? h('img', { src: row.duongDanAnh, class: 'w-10 h-10 object-cover rounded mx-auto' })
-        : h('div', { class: 'w-10 h-10 bg-gray-200 rounded mx-auto' })
+    render(row: any) {
+      const imgNode = row.duongDanAnh 
+        ? h('img', { src: row.duongDanAnh, class: 'w-10 h-10 object-cover rounded' })
+        : h('div', { class: 'w-10 h-10 bg-gray-200 rounded' });
+
+      if (row.giaTriGiamGia) {
+        const badgeNode = h('div', {
+          class: 'absolute -top-2 -right-2 bg-red-500 text-white text-[10px] font-bold px-1 rounded',
+          style: 'line-height: 1.2; z-index: 1;'
+        }, `-${row.giaTriGiamGia}%`);
+        
+        return h('div', { class: 'relative inline-block w-10 h-10' }, [imgNode, badgeNode]);
+      }
+      return h('div', { class: 'relative inline-block w-10 h-10' }, [imgNode]);
     }
   },
   {
@@ -83,9 +93,18 @@ const columns = [
   {
     title: 'Đơn giá',
     key: 'giaBan',
-    align: 'right',
-    render(row: SanPhamChonGioHangResponse) {
-      return new Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND' }).format(row.giaBan || 0)
+    align: 'center',
+    render(row: any) {
+      const formatPrice = (price: number) => new Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND' }).format(price);
+      
+      if (row.giaBanSauGiam !== null && row.giaBanSauGiam !== undefined) {
+        return h('div', { class: 'flex items-center justify-center gap-2' }, [
+          h('span', { class: 'text-gray-400 line-through text-xs' }, formatPrice(row.giaBan)),
+          h('span', { class: 'text-red-500 font-medium' }, formatPrice(row.giaBanSauGiam))
+        ]);
+      }
+      
+      return formatPrice(row.giaBan || 0)
     }
   },
   {
@@ -227,15 +246,20 @@ onMounted(() => {
                 :max="maxDonGia"
                 :step="1000"
                 :format-tooltip="(v: number) => new Intl.NumberFormat('vi-VN').format(v) + 'đ'"
-                :style="`--n-fill-color: #A88148; --n-handle-color: #A88148;`"
+                :style="`--n-fill-color: #A88148; --n-handle-color: #A88148; --n-indicator-color: #A88148; --n-indicator-text-color: #ffffff;`"
               />
             </NFormItemGi>
             <NFormItemGi :span="2" label=" ">
               <div style="display: flex; justify-content: flex-end; width: 100%;">
-                <NTooltip trigger="hover">
+                <NTooltip trigger="hover" style="--n-color: #A88148; background-color: #A88148; color: white;">
                   <template #trigger>
-                    <NButton style="background-color: #A88148; border: 1px solid #A88148; padding: 0 14px; border-radius: 4px; width: 100%; color: white;" @click="handleResetFilter">
-                      <template #icon><icon-park-outline-refresh style="color: white;" /></template>
+                    <NButton
+                      color="#A88148"
+                      style="padding: 0 14px; border-radius: 4px; width: 100%; height: 34px;"
+                      @click="handleResetFilter">
+                      <template #icon>
+                        <icon-park-outline-refresh style="color: white;" />
+                      </template>
                     </NButton>
                   </template>
                   <span>Làm mới bộ lọc</span>

@@ -145,14 +145,14 @@ const columns: DataTableColumns<CaLamResponse> = [
     render: row =>
       row.maMau
         ? h(
-            NTag,
-            {
-              color: { color: `${row.maMau}22`, textColor: row.maMau },
-              bordered: false,
-              style: 'padding: 4px 12px; border-radius: 6px; font-weight: 600;',
-            },
-            { default: () => row.tenCaLam || '-' },
-          )
+          NTag,
+          {
+            color: { color: `${row.maMau}22`, textColor: row.maMau },
+            bordered: false,
+            style: 'padding: 4px 12px; border-radius: 6px; font-weight: 600;',
+          },
+          { default: () => row.tenCaLam || '-' },
+        )
         : row.tenCaLam || '-',
   },
   {

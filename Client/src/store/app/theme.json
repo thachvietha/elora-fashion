@@ -1,9 +1,9 @@
 {
   "common": {
-    "primaryColor": "#1E2A44",
-    "primaryColorHover": "#2A3A5C",
-    "primaryColorPressed": "#151E33",
-    "primaryColorSuppl": "#2A3A5C",
+    "primaryColor": "#A88148",
+    "primaryColorHover": "#B8915A",
+    "primaryColorPressed": "#97713A",
+    "primaryColorSuppl": "#B8915A",
     "infoColor": "#2080f0",
     "infoColorHover": "#4098fc",
     "infoColorPressed": "#1060c9",
@@ -35,5 +35,12 @@
     "itemColorActive": "rgba(200, 164, 106, 0.1)",
     "itemColorActiveHover": "rgba(200, 164, 106, 0.15)",
     "itemColorActiveCollapsed": "rgba(200, 164, 106, 0.1)"
+  },
+  "Message": {
+    "iconColorSuccess": "#A88148"
+  },
+  "Slider": {
+    "indicatorColor": "#A88148",
+    "indicatorTextColor": "#ffffff"
   }
 }

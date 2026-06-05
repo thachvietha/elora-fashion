@@ -31,7 +31,7 @@ export const useAppStore = defineStore('app-store', {
       footerText: VITE_COPYRIGHT_INFO,
       lang: VITE_DEFAULT_LANG,
       theme: themeConfig as GlobalThemeOverrides,
-      primaryColor: themeConfig.common.primaryColor,
+      primaryColor: themeConfig.common?.primaryColor ?? '#A88148',
       collapsed: false,
       grayMode: false,
       colorWeak: false,
@@ -66,7 +66,7 @@ export const useAppStore = defineStore('app-store', {
     // 重置所有设置
     resetAlltheme() {
       this.theme = themeConfig
-      this.primaryColor = '#1E2A44'
+      this.primaryColor = '#A88148'
       this.collapsed = false
       this.grayMode = false
       this.colorWeak = false

@@ -25,7 +25,11 @@ export interface DanhSachHoaDonChoResponse {
 
     | string; 
     tongTienTruocGiam: number;
- 
+    hoVaTenKhachHang?: string;
+    soDienThoaiKhachHang?: string;
+    diaChiKhachHang?: string;
+    emailKhachHang?: string;
+    idKhachHang?: string;
 }
 export async function getAllHoaDonCho() {
   try {
@@ -188,6 +192,9 @@ export interface SanPhamChonGioHangResponse {
   giaBan: number;
   maxGiaBan: number;
   id: string;
+      giaTriGiamGia: number;
+      giaBanTrcGiam: number;
+      giaBanSauGiam: number;
 }
 export async function getSanPhamChonGioHang(params: SearchSanPhamBanHangRequest) {
   try {
@@ -425,5 +432,133 @@ export async function getAllPTTT() {
     return res.data
   } catch (error: any) {
     throw new Error(error.response?.data?.message || 'Không thể hiện thị pttt')
+  }
+}
+
+
+export interface DiaChiKhachHangBanHangResponse {
+    id:string
+diaChiChiTiet: string;
+
+  diaChiMacDinh:boolean;
+
+  maTinhThanh: string;
+
+  tinhThanh: string;
+
+  maPhuongXa: string;
+
+  phuongXa: string
+
+
+}
+
+export interface KhachHangInfoResponse {
+   id:string
+  hoVaTenKhachHang: string;
+  soDienThoaiKhachHang: string;
+  emailKhachHang: string;
+  idKhachHang?: string;
+     ghiChu: string;
+  diaChiList: {
+    data: DiaChiKhachHangBanHangResponse[];
+    totalPages: number;
+    currentPage: number;
+    totalElements: number;
+  };
+}
+export interface SearchChinhSuaThongTinRequest extends PaginationParams {
+}
+export async function getAllTTChinhSuaKhachHang(id: string,params: SearchChinhSuaThongTinRequest) {
+  try {
+    const res = (await request({
+      url: `${API_ADMIN_BAN_HANG}/${id}/thong-tin-chinh-sua`,
+      method: 'GET',
+      params
+
+    })) as AxiosResponse<DefaultResponse<KhachHangInfoResponse>>
+
+    return res.data.data
+  } catch (error: any) {
+    throw new Error(error.response?.data?.message || 'Không thể hiện thị thông tin khách hàng')
+  }
+}
+
+
+export interface AddDiaChiKhachHangBanHangRequest {
+  maTinhThanh: string;
+  maPhuongXa: string;
+  tinhThanh: string;
+  phuongXa: string;
+  diaChiChiTiet: string;
+
+}
+
+export async function addDiaChiBanHang(id: string, data: AddDiaChiKhachHangBanHangRequest) {
+  try {
+    const res = (await request({
+      url: `${API_ADMIN_BAN_HANG}/${id}/them-dia-chi-giao-hang`,
+      method: 'POST',
+      data
+
+    })) as AxiosResponse<DefaultResponse<null>>
+
+    return res.data
+  } catch (error: any) {
+    throw new Error(error.response?.data?.message || 'Không thể thêm địa chỉ giao hàng')
+  }
+}
+
+
+export interface UpdateThongTinNguoiNhanRequest {
+   hoVaTenKhachHang: string;
+
+   soDienThoaiKhachHang: string;
+
+   emailKhachHang: string;
+
+   diaChiId?: string | null;
+   diaChiKhachHang?: string | null;
+   ghiChu: string;
+}
+  
+
+export async function updateThongTinNguoiNhan(id: string, data: UpdateThongTinNguoiNhanRequest) {
+  try {
+    const res = (await request({
+      url: `${API_ADMIN_BAN_HANG}/${id}/chinh-sua-nguoi-nhan`,
+      method: 'PATCH',
+      data
+
+    })) as AxiosResponse<DefaultResponse<null>>
+
+    return res.data
+  } catch (error: any) {
+    throw new Error(error.response?.data?.message || 'Không thể thêm địa chỉ giao hàng')
+  }
+}
+
+
+export interface ThanhToanHoaDonRequest {
+phuongThucThanhToanId: string;
+phiVanChuyen:number;
+    phieuGiamGiaId: string | null;
+    soTienGiamGia: number;
+    loaiHoaDon: 'TAI_QUAY' | 'GIAO_HANG';
+}
+  
+
+export async function thanhToan(id: string, data: ThanhToanHoaDonRequest) {
+  try {
+    const res = (await request({
+        url: `${API_ADMIN_BAN_HANG}/${id}/thanh-toan`,
+        method: 'PATCH',
+      data
+
+    })) as AxiosResponse<DefaultResponse<null>>
+
+    return res.data
+  } catch (error: any) {
+    throw new Error(error.response?.data?.message || 'Không thể thanh toán hóa đơn')
   }
 }

@@ -73,17 +73,7 @@ const rules: FormRules = {
         return true
       },
     },
-  ],
-  maMau: [
-    {
-      required: true,
-      trigger: ['blur', 'change'],
-      validator(_rule, value: string) {
-        if (!value || !value.trim()) return new Error('Vui lòng chọn hoặc nhập mã màu!')
-        return true
-      },
-    },
-  ],
+  ]
 }
 
 watch(

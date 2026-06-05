@@ -37,6 +37,9 @@ import java.util.HashMap;
 import java.util.Locale;
 import java.util.Map;
 
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
+
 @Service
 public class PdfExportService {
     private static final String FONT_PATH = "fonts/arial.ttf";
@@ -60,7 +63,28 @@ public class PdfExportService {
             PdfWriter writer = new PdfWriter(baos);
             PdfDocument pdf = new PdfDocument(writer);
 
-            PageSize pageSize = new PageSize(226.77f, 900f);
+            float estimatedHeight = 300f; // Tăng base height để an toàn
+            for (ThongTinSanPhamInHoaDonResponse sp : data.getListSp()) {
+                // Ước lượng số dòng của tên sản phẩm (chiếm khoảng 50% độ rộng)
+                int nameLines = (sp.getTenSanPham() != null) ? (sp.getTenSanPham().length() / 20) + 1 : 1;
+                int variantLines = (sp.getTenMauSac() != null || sp.getTenKichCo() != null) ? 1 : 0;
+                estimatedHeight += ((nameLines + variantLines) * 12f) + 15f; 
+            }
+            
+            if (data.getLoaiHoaDon() != EntityLoaiHoaDon.TAI_QUAY && data.getHoVaTenKhachHang() != null) {
+                estimatedHeight += 70f;
+                if (data.getGhiChu() != null && !data.getGhiChu().isBlank()) {
+                    estimatedHeight += 30f;
+                }
+            }
+            if (data.getTongTienGiamGia() != null && data.getTongTienGiamGia().compareTo(BigDecimal.ZERO) > 0) {
+                estimatedHeight += 20f;
+            }
+            if (data.getPhiVanChuyen() != null && data.getPhiVanChuyen().compareTo(BigDecimal.ZERO) > 0) {
+                estimatedHeight += 20f;
+            }
+
+            PageSize pageSize = new PageSize(226.77f, estimatedHeight);
             Document doc = new Document(pdf, pageSize);
             doc.setMargins(12, 10, 12, 10);
 
@@ -115,7 +139,7 @@ public class PdfExportService {
 
                 addLabelValue(doc, font, fontBold, pageWidth, "Họ tên:", data.getHoVaTenKhachHang());
                 addLabelValue(doc, font, fontBold, pageWidth, "SĐT:", data.getSoDienThoaiKhachHang());
-                addLabelValue(doc, font, fontBold, pageWidth, "Địa chỉ:", data.getDiaChiKhachHang());
+                addLabelValue(doc, font, fontBold, pageWidth, "Địa chỉ:", formatAddress(data.getDiaChiKhachHang()));
                 if (data.getGhiChu() != null && !data.getGhiChu().isBlank()) {
                     addLabelValue(doc, font, fontBold, pageWidth, "Ghi chú:", data.getGhiChu());
                 }
@@ -371,5 +395,26 @@ public class PdfExportService {
             case GIAO_HANG -> "Giao Hàng";
             case TRUC_TUYEN -> "Trực Tuyến";
         };
+    }
+
+    // ─────────────────────────────────────────────
+    // HELPER: format địa chỉ JSON
+    // ─────────────────────────────────────────────
+    private String formatAddress(String addressStr) {
+        if (addressStr == null) return "";
+        String trimmed = addressStr.trim();
+        if (trimmed.startsWith("{") && trimmed.endsWith("}")) {
+            try {
+                ObjectMapper mapper = new ObjectMapper();
+                JsonNode node = mapper.readTree(trimmed);
+                String chiTiet = node.has("diaChiChiTiet") && !node.get("diaChiChiTiet").isNull() ? node.get("diaChiChiTiet").asText() : "";
+                String phuongXa = node.has("phuongXa") && !node.get("phuongXa").isNull() ? node.get("phuongXa").asText() : "";
+                String tinhThanh = node.has("tinhThanh") && !node.get("tinhThanh").isNull() ? node.get("tinhThanh").asText() : "";
+                return String.format("%s, %s, %s", chiTiet, phuongXa, tinhThanh).replaceAll("^, |, $|(?<=, )(?=,)", "").trim();
+            } catch (Exception e) {
+                // Return original string if parse fails
+            }
+        }
+        return addressStr;
     }
 }
