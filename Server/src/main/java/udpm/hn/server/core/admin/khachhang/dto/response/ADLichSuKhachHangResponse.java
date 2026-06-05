@@ -16,7 +16,7 @@ public interface ADLichSuKhachHangResponse extends IsIdentify {
 
   BigDecimal getSoTienGiamGia();
 
-  BigDecimal getTongCong();
+  BigDecimal getThanhTien();
 
   LocalDateTime getNgayXuatHoaDon();
 
