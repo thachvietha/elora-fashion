@@ -290,16 +290,19 @@ function filterVN(pattern: string, option: any) {
 }
 
 async function fetchDiaChiCustomers(page = 1) {
+  if (!customerId.value) return
   startLoading()
   try {
     const params: any = { page, size: pageSize.value }
     if (model.keyWord) params.keyWord = model.keyWord
     if (model.trangThai) params.trangThai = model.trangThai
-    const res = await getAllDiaChiCustomers(params)
-    addressList.value = res.items
-    totalItems.value = res.totalItems
-    currentPage.value = res.currentPage
-    defaultAddressId.value = res.items.find((a: DiaChiResponse) => a.diaChiMacDinh)?.id || null
+    
+    const data = await getDetailCustomers(customerId.value, params)
+    
+    addressList.value = data.diaChiList?.content || []
+    totalItems.value = data.diaChiList?.totalElements || 0
+    currentPage.value = page
+    pageSize.value = data.diaChiList?.size || 5
   } catch (error) {
     window.$message.error('Không thể tải danh sách địa chỉ')
     addressList.value = []
@@ -307,7 +310,6 @@ async function fetchDiaChiCustomers(page = 1) {
     endLoading()
   }
 }
-
 async function saveAddress() {
   const invalidChars = /[#@!$%^&*(){}\[\]<>?|\\=+"'`~;]/
 
@@ -620,11 +622,11 @@ const lichSuColumns: DataTableColumns<LichSuKhachHangResponse> = [
     },
   },
   {
-  title: 'Tổng tiền',
-  key: 'thanhToan',
+  title: 'Thành tiền',
+  key: 'thanhTien',
   align: 'center',
   width: 150,
-  render: (row) => h('span', { style: 'font-weight:600;color:#A88148;' }, formatVND(row.tongCong)),
+  render: (row) => h('span', { style: 'font-weight:600;color:#A88148;' }, formatVND(row.thanhTien)),
 },
  {
   title: 'Trạng thái hóa đơn',
@@ -767,7 +769,7 @@ async function fetchHistory(page = 1) {
     const res = await getAllLichSuCustomers(params, customerId.value)
     historyList.value = res.items
     historyTotalItems.value = res.totalItems
-    historyPage.value = res.currentPage
+    historyPage.value = page
   } catch (error: any) {
     window.$message.error(error?.response?.data?.message || 'Không thể tải lịch sử giao dịch')
   } finally {
@@ -918,7 +920,7 @@ watch(activeTab, (tab) => {
               <div v-if="addressList.length && !showAddressForm" class="pagination-row" style="margin-top:12px;">
                 <span style="font-size:13px;color:#6b7280;">Tổng {{ totalItems }} địa chỉ</span>
                 <NPagination
-                  v-model:page="currentPage"
+                  :page="currentPage"
                   :page-count="Math.ceil(totalItems / pageSize)"
                   :page-size="pageSize"
                   :page-slot="7"
@@ -962,7 +964,7 @@ watch(activeTab, (tab) => {
               <div v-if="historyTotalItems > 0" class="pagination-row" style="margin-top:12px;">
                 <span style="font-size:13px;color:#6b7280;">Tổng {{ historyTotalItems }} giao dịch</span>
                 <NPagination
-                  v-model:page="historyPage"
+                  :page="historyPage"
                   :page-count="Math.ceil(historyTotalItems / historyPageSize)"
                   :page-size="historyPageSize"
                   :page-slot="7"
@@ -1126,7 +1128,7 @@ watch(activeTab, (tab) => {
           <div v-if="addressList.length && !showAddressForm" class="pagination-row" style="margin-top:12px;">
             <span style="font-size:13px;color:#6b7280;">Tổng {{ totalItems }} địa chỉ</span>
             <NPagination
-              v-model:page="currentPage"
+              :page="currentPage"
               :page-count="Math.ceil(totalItems / pageSize)"
               :page-size="pageSize"
               :page-slot="7"

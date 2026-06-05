@@ -106,15 +106,15 @@ public interface ADKhachHangRepository extends KhachHangRepository {
   @Query(
           value =
                   "SELECT "
-                          + "    ROW_NUMBER() OVER (ORDER BY hd.thoi_gian_hoan_thanh DESC) AS orderNumber, "
+                          + "    ROW_NUMBER() OVER (ORDER BY hd.ngay_tao DESC) AS orderNumber, "
                           + "    hd.ma_hoa_don, "
                           + "    hd.id, "
                           + "    hd.loai_hoa_don, "
                           + "    hd.tong_tien_truoc_giam, "
-                          + "    hd.tong_tien_giam_gia, "
-                          + "    hd.tong_tien_sau_giam, "
+                          + "    hd.tong_tien_giam_gia AS soTienGiamGia, "
+                          + "    hd.tong_tien_sau_giam AS thanhTien,"
                           + "    hd.trang_thai_hoa_don, "
-                          + "    hd.thoi_gian_hoan_thanh AS ngayXuatHoaDon "
+                          + "    FROM_UNIXTIME(hd.ngay_tao / 1000) AS ngayXuatHoaDon "
                           + "FROM hoa_don hd "
                           + "JOIN khach_hang kh ON kh.id = hd.khach_hang_id "
                           + "WHERE hd.khach_hang_id = :id "
@@ -123,27 +123,12 @@ public interface ADKhachHangRepository extends KhachHangRepository {
                           + "    AND (:#{#request.trangThaiHoaDon} IS NULL "
                           + "         OR hd.trang_thai_hoa_don = :#{#request.trangThaiHoaDon}) "
                           + "    AND (:#{#request.ngayXuatFrom} IS NULL "
-                          + "         OR hd.thoi_gian_hoan_thanh >= :#{#request.ngayXuatFrom}) "
+                          + "         OR hd.ngay_tao >= :#{#request.ngayXuatFrom}) "
                           + "    AND (:#{#request.ngayXuatTo} IS NULL "
-                          + "         OR hd.thoi_gian_hoan_thanh <= :#{#request.ngayXuatTo}) "
+                          + "         OR hd.ngay_tao <= :#{#request.ngayXuatTo}) "
                           + "    AND (:#{#request.tongCong} IS NULL "
                           + "         OR hd.tong_tien_sau_giam <= :#{#request.tongCong}) "
-                          + "ORDER BY hd.thoi_gian_hoan_thanh DESC",
-          countQuery =
-                  "SELECT COUNT(*) "
-                          + "FROM hoa_don hd "
-                          + "JOIN khach_hang kh ON kh.id = hd.khach_hang_id "
-                          + "WHERE hd.khach_hang_id = :id "
-                          + "    AND (:#{#request.loaiHoaDon} IS NULL "
-                          + "         OR hd.loai_hoa_don = :#{#request.loaiHoaDon}) "
-                          + "    AND (:#{#request.trangThaiHoaDon} IS NULL "
-                          + "         OR hd.trang_thai_hoa_don = :#{#request.trangThaiHoaDon}) "
-                          + "    AND (:#{#request.ngayXuatFrom} IS NULL "
-                          + "         OR hd.thoi_gian_hoan_thanh >= :#{#request.ngayXuatFrom}) "
-                          + "    AND (:#{#request.ngayXuatTo} IS NULL "
-                          + "         OR hd.thoi_gian_hoan_thanh <= :#{#request.ngayXuatTo}) "
-                          + "    AND (:#{#request.tongCong} IS NULL "
-                          + "         OR hd.tong_tien_sau_giam <= :#{#request.tongCong})",
+                          + "ORDER BY hd.ngay_tao DESC",
           nativeQuery = true)
   Page<ADLichSuKhachHangResponse> getAllLichSuKhachHang(
           Pageable pageable, ADSearchLichSuKhachHangRequest request, @Param("id") String id);
