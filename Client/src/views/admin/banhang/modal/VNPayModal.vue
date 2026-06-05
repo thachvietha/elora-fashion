@@ -33,10 +33,30 @@ const formatMoney = (v: number) => {
   return new Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND' }).format(v)
 }
 
+const getExpiryKey = () => `vnpay_timer_${props.orderCode}`
+
 watch(() => props.show, async (v) => {
   if (v) {
+    const expiryKey = getExpiryKey()
+    const storedExpiry = localStorage.getItem(expiryKey)
+    const now = Date.now()
+
+    if (storedExpiry) {
+      const remaining = Math.floor((Number(storedExpiry) - now) / 1000)
+      if (remaining > 0) {
+        timeLeft.value = remaining
+      } else {
+        timeLeft.value = 0
+        message.warning('Mã thanh toán đã hết hạn')
+        handleClose()
+        return
+      }
+    } else {
+      timeLeft.value = 300
+      localStorage.setItem(expiryKey, String(now + 300 * 1000))
+    }
+
     loading.value = true
-    timeLeft.value = 300
     qrDataUrl.value = ''
     try {
       const res = await createPayment({
@@ -67,10 +87,28 @@ watch(() => props.show, async (v) => {
 function startTimer() {
   stopTimer()
   timer = setInterval(() => {
-    if (timeLeft.value > 0) {
-      timeLeft.value--
+    const expiryKey = getExpiryKey()
+    const storedExpiry = localStorage.getItem(expiryKey)
+    
+    if (storedExpiry) {
+      const remaining = Math.floor((Number(storedExpiry) - Date.now()) / 1000)
+      if (remaining > 0) {
+        timeLeft.value = remaining
+      } else {
+        timeLeft.value = 0
+        stopTimer()
+        localStorage.removeItem(expiryKey)
+        message.warning('Mã thanh toán VNPay đã hết hạn!')
+        handleClose()
+      }
     } else {
-      stopTimer()
+      if (timeLeft.value > 0) {
+        timeLeft.value--
+      } else {
+        stopTimer()
+        message.warning('Mã thanh toán VNPay đã hết hạn!')
+        handleClose()
+      }
     }
   }, 1000)
 }
@@ -87,6 +125,7 @@ onUnmounted(() => {
 })
 
 const handleConfirm = () => {
+  localStorage.removeItem(getExpiryKey())
   emit('confirm-payment')
   emit('update:show', false)
 }

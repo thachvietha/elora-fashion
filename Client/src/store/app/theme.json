@@ -38,5 +38,9 @@
   },
   "Message": {
     "iconColorSuccess": "#A88148"
+  },
+  "Slider": {
+    "indicatorColor": "#A88148",
+    "indicatorTextColor": "#ffffff"
   }
 }

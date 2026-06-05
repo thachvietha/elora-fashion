@@ -246,7 +246,7 @@ onMounted(() => {
                 :max="maxDonGia"
                 :step="1000"
                 :format-tooltip="(v: number) => new Intl.NumberFormat('vi-VN').format(v) + 'đ'"
-                :style="`--n-fill-color: #A88148; --n-handle-color: #A88148;`"
+                :style="`--n-fill-color: #A88148; --n-handle-color: #A88148; --n-indicator-color: #A88148; --n-indicator-text-color: #ffffff;`"
               />
             </NFormItemGi>
             <NFormItemGi :span="2" label=" ">

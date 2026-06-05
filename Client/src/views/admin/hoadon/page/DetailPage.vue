@@ -788,7 +788,7 @@ const handleHoanTien = () => {
                   :max="maxDonGia"
                   :step="Math.max(1000, Math.floor(maxDonGia / 200))"
                   :format-tooltip="(v: number) => new Intl.NumberFormat('vi-VN').format(v) + 'đ'"
-                  :style="`--n-fill-color: #A88148; --n-handle-color: #A88148;`"
+                  :style="`--n-fill-color: #A88148; --n-handle-color: #A88148; --n-indicator-color: #A88148; --n-indicator-text-color: #ffffff;`"
                 />
               </NFormItemGi>
               <NFormItemGi :span="1" label=" ">
