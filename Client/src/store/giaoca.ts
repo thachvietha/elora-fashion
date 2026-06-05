@@ -1,12 +1,14 @@
 import { defineStore } from 'pinia'
 import { ref, computed } from 'vue'
 import { getCurrentGiaoCa } from '@/service/api/admin/giaoca'
+import { useAuthStore } from '@/store/auth'
 import dayjs from 'dayjs'
 import isSameOrBefore from 'dayjs/plugin/isSameOrBefore'
 
 dayjs.extend(isSameOrBefore)
 
 export const useGiaoCaStore = defineStore('giaoCa', () => {
+  const authStore = useAuthStore()
   const currentShift = ref<any>(null)
   const isFetching = ref(false)
   const now = ref(dayjs())
@@ -84,8 +86,10 @@ export const useGiaoCaStore = defineStore('giaoCa', () => {
     return true // Không có lịch -> cho nhận ca tự do
   })
 
+  const requiresShiftGuard = computed(() => authStore.userRole === 'STAFF')
+
   const updateBodyClass = () => {
-    if (hasActiveShift.value) {
+    if (!requiresShiftGuard.value || hasActiveShift.value) {
       document.body.classList.remove('is-read-only')
     } else {
       document.body.classList.add('is-read-only')
@@ -105,4 +109,3 @@ export const useGiaoCaStore = defineStore('giaoCa', () => {
     updateBodyClass
   }
 })
-
