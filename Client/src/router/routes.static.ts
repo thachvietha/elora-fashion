@@ -38,6 +38,7 @@ export const staticRoutes: AppRoute.RowRoute[] = [
     pid: null,
     roles: [RoleType.ADMIN, RoleType.STAFF],
   },
+
   {
     name: 'chiTietHoaDon',
     path: '/hoa-don/:id',
@@ -268,6 +269,18 @@ export const staticRoutes: AppRoute.RowRoute[] = [
     id: 507,
     pid: 5679,
     menuType: 'page',
+    roles: [RoleType.ADMIN, RoleType.STAFF],
+  },
+  {
+    name: 'lichSuHoatDong',
+    path: '/lich-lam-viec/lich-su-hoat-dong',
+    title: 'Lịch sử hoạt động',
+    requiresAuth: true,
+    icon: 'icon-park-outline:history',
+    componentPath: '/admin/giaoca/LichSuHoatDong.vue',
+    menuType: 'page',
+    id: 150,
+    pid: 5679,
     roles: [RoleType.ADMIN, RoleType.STAFF],
   },
   // {

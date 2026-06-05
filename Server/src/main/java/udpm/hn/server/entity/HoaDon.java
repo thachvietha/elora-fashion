@@ -52,6 +52,10 @@ public class HoaDon extends PrimaryEntity implements Serializable {
     @Column(name = "loai_hoa_don")
     @Enumerated(EnumType.STRING)
     EntityLoaiHoaDon loaiHoaDon;
+
+    @JoinColumn(name = "giao_ca_id")
+    @ManyToOne
+    GiaoCa giaoCa;
     @Column(name = "phi_van_chuyen")
     BigDecimal phiVanChuyen;
     @Column(name = "ghi_chu")

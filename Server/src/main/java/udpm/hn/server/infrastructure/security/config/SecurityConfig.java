@@ -155,6 +155,10 @@ public class SecurityConfig {
                 .requestMatchers(HttpMethod.GET, Helper.appendWildcard(MappingConstants.API_ADMIN_NHAN_VIEN))
                 .hasAnyAuthority(Role.ADMIN.name(), Role.STAFF.name())
 
+                // STAFF + ADMIN — Giao ca
+                .requestMatchers(Helper.appendWildcard(MappingConstants.API_ADMIN_GIAO_CA))
+                .hasAnyAuthority(Role.ADMIN.name(), Role.STAFF.name())
+
                 // ADMIN ONLY
                 .requestMatchers(Helper.appendWildcard(MappingConstants.API_ADMIN_PREFIX))
                 .hasAuthority(Role.ADMIN.name())

@@ -1,0 +1,108 @@
+import { defineStore } from 'pinia'
+import { ref, computed } from 'vue'
+import { getCurrentGiaoCa } from '@/service/api/admin/giaoca'
+import dayjs from 'dayjs'
+import isSameOrBefore from 'dayjs/plugin/isSameOrBefore'
+
+dayjs.extend(isSameOrBefore)
+
+export const useGiaoCaStore = defineStore('giaoCa', () => {
+  const currentShift = ref<any>(null)
+  const isFetching = ref(false)
+  const now = ref(dayjs())
+
+  const fetchShift = async () => {
+    isFetching.value = true
+    try {
+      const res: any = await getCurrentGiaoCa()
+      if (res && res.status === 200 && res.data) {
+        currentShift.value = res.data
+      } else {
+        currentShift.value = null
+      }
+    } catch (error) {
+      currentShift.value = null
+    } finally {
+      isFetching.value = false
+      now.value = dayjs()
+      updateBodyClass()
+    }
+  }
+
+  // Cập nhật đồng hồ nội bộ (không gọi API)
+  const tickTime = () => {
+    now.value = dayjs()
+    updateBodyClass()
+  }
+
+  // =========================================================
+  // TÍNH TOÁN TRẠNG THÁI
+  // =========================================================
+
+  // Đang trong ca hợp lệ (trangThai=DANG_LAM VÀ chưa hết giờ)
+  const hasActiveShift = computed(() => {
+    if (!currentShift.value) return false
+    if (currentShift.value.trangThaiGiaoCa !== 'DANG_LAM') return false
+    if (currentShift.value.thoiGianKetThucCa) {
+      // Nếu backend đã lưu thoiGianKetThucCa (đã kết ca), thì không còn active
+      return false
+    }
+    return true
+  })
+
+  // Ca đang làm nhưng đã lố giờ theo lịch
+  const isShiftExpired = computed(() => {
+    if (!currentShift.value) return false
+    if (currentShift.value.trangThaiGiaoCa !== 'DANG_LAM') return false
+    // Nếu ca có thoiGianKetThucCaLichPhan từ lịch phân công
+    if (currentShift.value.thoiGianKetThucCaLichPhan) {
+      const endTime = dayjs(currentShift.value.thoiGianKetThucCaLichPhan)
+      return endTime.isSameOrBefore(now.value)
+    }
+    return false
+  })
+
+  // Chưa đến giờ ca (CHUA_NHAN + có lịch hôm nay + chưa đến giờ bắt đầu)
+  const isBeforeShiftTime = computed(() => {
+    if (!currentShift.value) return false
+    if (currentShift.value.trangThaiGiaoCa !== 'CHUA_NHAN') return false
+    if (currentShift.value.thoiGianBatDauCaLichPhan) {
+      const startTime = dayjs(currentShift.value.thoiGianBatDauCaLichPhan)
+      return startTime.isAfter(now.value)
+    }
+    return false
+  })
+
+  // Trong giờ ca có thể nhận (CHUA_NHAN + có lịch hôm nay + đã đến giờ bắt đầu + chưa qua giờ kết thúc)
+  const canReceiveShift = computed(() => {
+    if (!currentShift.value) return true // Không có lịch -> vẫn cho nhận ca tự do
+    if (currentShift.value.trangThaiGiaoCa !== 'CHUA_NHAN') return false
+    if (currentShift.value.thoiGianBatDauCaLichPhan) {
+      const startTime = dayjs(currentShift.value.thoiGianBatDauCaLichPhan)
+      return startTime.isSameOrBefore(now.value) // Đã đến giờ
+    }
+    return true // Không có lịch -> cho nhận ca tự do
+  })
+
+  const updateBodyClass = () => {
+    if (hasActiveShift.value) {
+      document.body.classList.remove('is-read-only')
+    } else {
+      document.body.classList.add('is-read-only')
+    }
+  }
+
+  return {
+    currentShift,
+    isFetching,
+    now,
+    hasActiveShift,
+    isShiftExpired,
+    isBeforeShiftTime,
+    canReceiveShift,
+    fetchShift,
+    tickTime,
+    updateBodyClass
+  }
+})
+

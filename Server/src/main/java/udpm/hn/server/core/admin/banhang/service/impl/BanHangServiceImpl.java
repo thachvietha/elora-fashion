@@ -35,6 +35,7 @@ import udpm.hn.server.repository.DiaChiRepository;
 import udpm.hn.server.repository.HoaDonChiTietRepository;
 import udpm.hn.server.repository.KhachHangRepository;
 import udpm.hn.server.repository.SanPhamChiTietRepository;
+import udpm.hn.server.repository.GiaoCaRepository;
 import udpm.hn.server.utils.Helper;
 
 import java.math.BigDecimal;
@@ -57,14 +58,23 @@ public class BanHangServiceImpl implements BanHangService {
     SanPhamChiTietRepository sanPhamChiTietRepository;
     KhachHangRepository khachHangRepository;
     DiaChiRepository diaChiRepository;
+    GiaoCaRepository giaoCaRepository;
 
     @Override
     public ResponseObject<?> taoHoaDonCho() {
+        String currentUserId = udpm.hn.server.utils.Helper.getIdUser();
+        java.util.Optional<udpm.hn.server.entity.GiaoCa> activeGiaoCa = giaoCaRepository.findByNhanVien_IdAndTrangThaiGiaoCa(currentUserId, udpm.hn.server.infrastructure.constant.EntityTrangThaiGiaoCa.DANG_LAM);
+        if (activeGiaoCa.isEmpty()) {
+            throw new udpm.hn.server.exception.AppException(org.springframework.http.HttpStatus.BAD_REQUEST, "Vui lòng nhận ca trước khi tạo hóa đơn bán hàng!");
+        }
+
         if (aDBanHangRepository.countByTrangThaiHoaDonAndTrangThai(EntityTrangThaiHoaDon.TAO_MOI, EntityStatus.ACTIVE) >= 5) {
             return new ResponseObject<>(null, HttpStatus.BAD_REQUEST, "Chỉ được tạo tối đa 5 hóa đơn chờ");
         }
         HoaDon hoaDon = new HoaDon();
         hoaDon.setTrangThaiHoaDon(EntityTrangThaiHoaDon.TAO_MOI);
+        hoaDon.setGiaoCa(activeGiaoCa.get());
+        hoaDon.setNhanVien(activeGiaoCa.get().getNhanVien());
         aDBanHangRepository.save(hoaDon);
         return new ResponseObject<>(null, HttpStatus.CREATED, "Tạo hóa đơn chờ thành công");
     }

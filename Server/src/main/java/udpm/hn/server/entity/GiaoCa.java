@@ -30,22 +30,44 @@ import java.time.LocalDateTime;
 @DynamicUpdate
 @Table(name = "giao_ca")
 @FieldDefaults(level = AccessLevel.PRIVATE)
-
 public class GiaoCa extends PrimaryEntity implements Serializable {
 
     @Column(name = "giao_ca_truoc_id")
     String giaoCaTruocId;
+
     @Column(name = "thoi_gian_nhan_ca")
     LocalDateTime thoiGianNhanCa;
+
     @Column(name = "thoi_gian_ket_thuc_ca")
     LocalDateTime thoiGianKetThucCa;
-    @Column(name = "tien_ban_giao_du_kien")
-    BigDecimal tienBanGiaoDuKien;
-    @Column(name = "tien_dau_ca_nhap")
-    BigDecimal tienDauCaNhap;
+
+    @Column(name = "so_tien_hoan")
+    BigDecimal soTienHoan;
+
+    @Column(name = "tong_tien")
+    BigDecimal tongTien;
+
+    @Column(name = "tien_mat_ban_giao")
+    BigDecimal tienMatBanGiao;
+
+    @Column(name = "tien_chuyen_khoan_ban_giao")
+    BigDecimal tienChuyenKhoanBanGiao;
+
     @Column(name = "da_xac_nhan_tien_dau_ca")
     @Enumerated(EnumType.STRING)
     EntityDaXacNhanTienDauCa daXacNhanTienDauCa;
+
+    @Column(name = "tien_dau_ca")
+    BigDecimal tienDauCa;
+
+    @Column(name = "tien_mat_he_thong")
+    BigDecimal tienMatHeThong;
+
+    @Column(name = "tien_chenh_lech")
+    BigDecimal tienChenhLech;
+
+    @Column(name = "ghi_chu_chenh_lech")
+    String ghiChuChenhLech;
 
     @Column(name = "ghi_chu")
     String ghiChu;
@@ -57,7 +79,6 @@ public class GiaoCa extends PrimaryEntity implements Serializable {
     @JoinColumn(name = "lich_lam_viec_id")
     @ManyToOne
     LichLamViec lichLamViec;
-
 
     @JoinColumn(name = "nhan_vien_id")
     @ManyToOne
