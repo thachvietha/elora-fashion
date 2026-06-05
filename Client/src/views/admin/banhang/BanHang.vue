@@ -15,7 +15,7 @@ import EditRecipientModal from './modal/EditRecipientModal.vue'
 import VNPayModal from './modal/VNPayModal.vue'
 import BetterVoucherModal from './modal/BetterVoucherModal.vue'
 import { tinhPhiVanChuyen } from '@/service/api/admin/phivanchuyen'
-import { DeleteOutlined, MinusOutlined, PlusOutlined, WarningOutlined } from '@vicons/antd'
+import { DeleteOutlined, MinusOutlined, PlusOutlined } from '@vicons/antd'
 
 const message = useMessage()
 const dialog = useDialog()
@@ -284,7 +284,6 @@ function handleXoaMotSanPham(item: DanhSachSanPhamGioHangResponse) {
     positiveText: 'Xóa',
     negativeText: 'Hủy',
     positiveButtonProps: { color: '#A88148' },
-    icon: () => h(NIcon, { color: '#A88148' }, { default: () => h(WarningOutlined) }),
     onPositiveClick: async () => {
       try {
         await xoaSanPhamGioHang([item.id])
@@ -307,7 +306,6 @@ function handleXoaNhieu() {
     positiveText: 'Xóa',
     negativeText: 'Hủy',
     positiveButtonProps: { color: '#A88148' },
-    icon: () => h(NIcon, { color: '#A88148' }, { default: () => h(WarningOutlined) }),
     onPositiveClick: async () => {
       try {
         await xoaSanPhamGioHang(selectedIds.value)
@@ -537,7 +535,6 @@ function handleXoaHoaDon(hd: DanhSachHoaDonChoResponse) {
     positiveText: 'Xóa',
     negativeText: 'Hủy',
     positiveButtonProps: { color: '#A88148' },
-    icon: () => h(NIcon, { color: '#A88148' }, { default: () => h(WarningOutlined) }),
     onPositiveClick: async () => {
       try {
         loading.value = true
@@ -688,7 +685,6 @@ function handleXacNhanThanhToan() {
     positiveText: 'Thanh toán',
     negativeText: 'Hủy',
     positiveButtonProps: { color: '#A88148' },
-    icon: () => h(NIcon, { color: '#A88148' }, { default: () => h(WarningOutlined) }),
     onPositiveClick: async () => {
       if (!activeHoaDonId.value) return
       

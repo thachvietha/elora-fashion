@@ -19,8 +19,7 @@ import {
   useDialog,
   useMessage,
 } from 'naive-ui'
-import { EyeOutline, QrCodeOutline, PrintOutline, CloseOutline, WarningOutline } from '@vicons/ionicons5'
-import { NIcon } from 'naive-ui'
+import { EyeOutline, QrCodeOutline, PrintOutline, CloseOutline } from '@vicons/ionicons5'
 import dayjs from 'dayjs'
 import { getAllHoaDon, exportHoaDon, inHoaDonAPI, hienThiSoLuongTrangThai } from '@/service/api/admin/hoadon'
 import QrScannerModal from './components/QrScannerModal.vue'
@@ -192,7 +191,6 @@ async function handleExport() {
       positiveText: 'In hóa đơn',
       negativeText: 'Hủy',
       positiveButtonProps: { color: '#A88148' },
-      icon: () => h(NIcon, { color: '#A88148' }, { default: () => h(WarningOutline) }),
       onPositiveClick: () => {
         const loadingMsg = message.loading('Đang xuất hóa đơn...', { duration: 0 })
 
@@ -226,7 +224,6 @@ async function handleExport() {
       positiveText: 'Hủy hóa đơn',
       negativeText: 'Quay lại',
       positiveButtonProps: { color: '#A88148' },
-      icon: () => h(NIcon, { color: '#A88148' }, { default: () => h(WarningOutline) }),
       onPositiveClick: () => {
         const loadingMsg = message.loading('Đang xử lý hủy hóa đơn...', { duration: 0 })
         

@@ -12,3 +12,8 @@
   height: unset !important;
   width: unset !important;
 }
+
+/* Đổi màu icon dialog mặc định sang màu chủ đạo */
+.n-dialog .n-dialog__icon {
+  color: #A88148 !important;
+}
