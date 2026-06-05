@@ -15,4 +15,5 @@ public interface HoaDonChiTietRepository extends JpaRepository<HoaDonChiTiet,Str
     List<HoaDonChiTiet> findByHoaDon(HoaDon hoaDon);
     Long countByHoaDonId(String hoaDonId);
     Optional<HoaDonChiTiet> findByHoaDonAndSanPhamChiTiet(HoaDon hoaDon, SanPhamChiTiet sanPhamChiTiet);
+
 }

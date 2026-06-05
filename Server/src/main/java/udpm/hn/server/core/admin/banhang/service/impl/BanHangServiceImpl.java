@@ -4,6 +4,7 @@ import jakarta.transaction.Transactional;
 import lombok.AccessLevel;
 import lombok.RequiredArgsConstructor;
 import lombok.experimental.FieldDefaults;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.domain.Pageable;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
@@ -28,6 +29,7 @@ import udpm.hn.server.core.admin.banhang.service.LichSuHoaDonService;
 import udpm.hn.server.core.admin.hoadon.mapper.HoaDonMapper;
 import udpm.hn.server.core.common.base.PageableObject;
 import udpm.hn.server.core.common.base.ResponseObject;
+import udpm.hn.server.entity.ChiTietDotGiamGia;
 import udpm.hn.server.entity.DiaChi;
 import udpm.hn.server.entity.HinhThucThanhToan;
 import udpm.hn.server.entity.HoaDon;
@@ -42,9 +44,11 @@ import udpm.hn.server.exception.AppException;
 import udpm.hn.server.infrastructure.constant.EntityLoaiGiamGia;
 import udpm.hn.server.infrastructure.constant.EntityLoaiHoaDon;
 import udpm.hn.server.infrastructure.constant.EntityStatus;
+import udpm.hn.server.infrastructure.constant.EntityTrangThaiDotGiamGia;
 import udpm.hn.server.infrastructure.constant.EntityTrangThaiHoaDon;
 import udpm.hn.server.infrastructure.constant.EntityTrangThaiThanhToan;
 import udpm.hn.server.infrastructure.pdf.PdfExportService;
+import udpm.hn.server.repository.ChiTietDotGiamGiaRepository;
 import udpm.hn.server.repository.DiaChiRepository;
 import udpm.hn.server.repository.HinhThucThanhToanRepository;
 import udpm.hn.server.repository.HoaDonChiTietRepository;
@@ -65,6 +69,8 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.stream.Collectors;
 
+
+@Slf4j
 @Service
 @RequiredArgsConstructor
 @FieldDefaults(level = AccessLevel.PRIVATE, makeFinal = true)
@@ -81,6 +87,9 @@ public class BanHangServiceImpl implements BanHangService {
     LichSuHoaDonRepository lichSuHoaDonRepository;
     NhanVienRepository nhanVienRepository;
     LichSuHoaDonService lichSuHoaDonService;
+    ChiTietDotGiamGiaRepository chiTietDotGiamGiaRepository;
+
+
     @Override
     public ResponseObject<?> taoHoaDonCho() {
         if (aDBanHangRepository.countByTrangThaiHoaDonAndTrangThai(EntityTrangThaiHoaDon.TAO_MOI, EntityStatus.ACTIVE) >= 5) {
@@ -176,19 +185,28 @@ public class BanHangServiceImpl implements BanHangService {
             throw new AppException(HttpStatus.BAD_REQUEST, "Sản phẩm trong kho  không đủ");
         }
         lichSuHoaDonService.luuLichSuHoaDon(hoaDon,"Thêm sản phẩm","Thêm sản phẩm "+sanPhamChiTiet.getSanPham().getTenSanPham()+" "+sanPhamChiTiet.getMaSanPhamChiTiet()+" vào giỏ hàng");
+        BigDecimal donGia=BigDecimal.ZERO;
         Optional<HoaDonChiTiet> hoaDonChiTietOptional = hoaDonChiTietRepository.findByHoaDonAndSanPhamChiTiet(hoaDon, sanPhamChiTiet);
+        Optional<ChiTietDotGiamGia>chiTietDotGiamGiaOptional=chiTietDotGiamGiaRepository.findByDotGiamGia_TrangThaiDotGiamGiaAndSanPhamChiTiet(EntityTrangThaiDotGiamGia.ONGOING,sanPhamChiTiet);
+        if(chiTietDotGiamGiaOptional.isPresent()){
+            ChiTietDotGiamGia chiTietDotGiamGia=chiTietDotGiamGiaOptional.get();
+            log.info("dott giam gia {}",chiTietDotGiamGia);
+            donGia=chiTietDotGiamGia.getGiaSauGiam();
+        }
+        else {
+            donGia=sanPhamChiTiet.getGiaBan();
+        }
+        log.info("don gia {}",donGia);
         if (!hoaDonChiTietOptional.isPresent()) {
-            BigDecimal thanhTien = sanPhamChiTiet.getGiaBan()
+            BigDecimal thanhTien = donGia
                     .multiply(BigDecimal.valueOf(request.getSoLuong()));
             HoaDonChiTiet hoaDonChiTiet = new HoaDonChiTiet();
             hoaDonChiTiet.setHoaDon(hoaDon);
             hoaDonChiTiet.setSanPhamChiTiet(sanPhamChiTiet);
             hoaDonChiTiet.setSoLuong(request.getSoLuong());
-            hoaDonChiTiet.setDonGia(sanPhamChiTiet.getGiaBan());
+            hoaDonChiTiet.setDonGia(donGia);
             hoaDonChiTiet.setThanhTien(thanhTien);
             sanPhamChiTiet.setSoLuong(sanPhamChiTiet.getSoLuong() - request.getSoLuong());
-
-
             sanPhamChiTietRepository.save(sanPhamChiTiet);
             hoaDonChiTietRepository.save(hoaDonChiTiet);
             BigDecimal tongTienTruocGiam = aDBanHangRepository.sumAllTotalAmount(hoaDon);
@@ -200,6 +218,9 @@ public class BanHangServiceImpl implements BanHangService {
             HoaDonChiTiet hoaDonChiTiet = hoaDonChiTietOptional.get();
             Long soLuongTong = hoaDonChiTiet.getSoLuong() + request.getSoLuong();
             hoaDonChiTiet.setSoLuong(soLuongTong);
+            if(donGia!=hoaDonChiTiet.getDonGia()){
+                hoaDonChiTiet.setDonGia(donGia);
+            }
             BigDecimal thanhTien = hoaDonChiTiet.getDonGia()
                     .multiply(BigDecimal.valueOf(soLuongTong));
             hoaDonChiTiet.setThanhTien(thanhTien);

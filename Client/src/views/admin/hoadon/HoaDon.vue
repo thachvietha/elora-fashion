@@ -1,5 +1,5 @@
 <script setup lang="tsx">
-import { reactive, ref, watch, onMounted } from 'vue'
+import { reactive, ref, watch, onMounted, h } from 'vue'
 import { useRouter } from 'vue-router'
 import {
   NButton,
@@ -19,7 +19,8 @@ import {
   useDialog,
   useMessage,
 } from 'naive-ui'
-import { EyeOutline, QrCodeOutline, PrintOutline, CloseOutline } from '@vicons/ionicons5'
+import { EyeOutline, QrCodeOutline, PrintOutline, CloseOutline, WarningOutline } from '@vicons/ionicons5'
+import { NIcon } from 'naive-ui'
 import dayjs from 'dayjs'
 import { getAllHoaDon, exportHoaDon, inHoaDonAPI, hienThiSoLuongTrangThai } from '@/service/api/admin/hoadon'
 import QrScannerModal from './components/QrScannerModal.vue'
@@ -190,6 +191,8 @@ async function handleExport() {
       content: 'Bạn có chắc chắn muốn in hóa đơn này không?',
       positiveText: 'In hóa đơn',
       negativeText: 'Hủy',
+      positiveButtonProps: { color: '#A88148' },
+      icon: () => h(NIcon, { color: '#A88148' }, { default: () => h(WarningOutline) }),
       onPositiveClick: () => {
         const loadingMsg = message.loading('Đang xuất hóa đơn...', { duration: 0 })
 
@@ -222,6 +225,8 @@ async function handleExport() {
       content: `Bạn có chắc chắn muốn hủy hóa đơn ${row.maHoaDon} không?`,
       positiveText: 'Hủy hóa đơn',
       negativeText: 'Quay lại',
+      positiveButtonProps: { color: '#A88148' },
+      icon: () => h(NIcon, { color: '#A88148' }, { default: () => h(WarningOutline) }),
       onPositiveClick: () => {
         const loadingMsg = message.loading('Đang xử lý hủy hóa đơn...', { duration: 0 })
         

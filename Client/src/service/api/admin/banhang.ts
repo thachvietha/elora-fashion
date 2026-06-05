@@ -192,6 +192,9 @@ export interface SanPhamChonGioHangResponse {
   giaBan: number;
   maxGiaBan: number;
   id: string;
+      giaTriGiamGia: number;
+      giaBanTrcGiam: number;
+      giaBanSauGiam: number;
 }
 export async function getSanPhamChonGioHang(params: SearchSanPhamBanHangRequest) {
   try {

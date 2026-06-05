@@ -15,7 +15,7 @@ import EditRecipientModal from './modal/EditRecipientModal.vue'
 import VNPayModal from './modal/VNPayModal.vue'
 import BetterVoucherModal from './modal/BetterVoucherModal.vue'
 import { tinhPhiVanChuyen } from '@/service/api/admin/phivanchuyen'
-import { DeleteOutlined, MinusOutlined, PlusOutlined } from '@vicons/antd'
+import { DeleteOutlined, MinusOutlined, PlusOutlined, WarningOutlined } from '@vicons/antd'
 
 const message = useMessage()
 const dialog = useDialog()
@@ -79,7 +79,7 @@ const columns = computed(() => [
     render: (row: DanhSachSanPhamGioHangResponse) => {
       return h('div', { class: 'text-left' }, [
         h('div', { class: 'font-bold text-gray-700' }, row.tenSanPham),
-        h('div', { class: 'text-xs text-gray-400' }, `${row.tenMauSac} - ${row.tenKichCo}`)
+        h('div', { class: 'text-xs text-gray-400' },  `${row.maSanPhamChiTiet} - ${row.tenMauSac} - ${row.tenKichCo}`)
       ])
     }
   },
@@ -131,7 +131,7 @@ const columns = computed(() => [
     key: 'actions',
     align: 'center',
     render: (row: DanhSachSanPhamGioHangResponse) => {
-      return h(NTooltip, { trigger: 'hover' }, {
+      return h(NTooltip, { trigger: 'hover', style: '--n-color: #A88148; background-color: #A88148; color: white;' }, {
         trigger: () => h(NButton, { text: true, type: 'error', size: 'small', onClick: () => handleXoaMotSanPham(row) }, { default: () => h(resolveComponent('icon-park-outline-delete'), { style: { fontSize: '18px' } }) }),
         default: () => 'Xóa sản phẩm'
       })
@@ -283,6 +283,8 @@ function handleXoaMotSanPham(item: DanhSachSanPhamGioHangResponse) {
     content: `Xóa "${item.tenSanPham}" khỏi giỏ hàng?`,
     positiveText: 'Xóa',
     negativeText: 'Hủy',
+    positiveButtonProps: { color: '#A88148' },
+    icon: () => h(NIcon, { color: '#A88148' }, { default: () => h(WarningOutlined) }),
     onPositiveClick: async () => {
       try {
         await xoaSanPhamGioHang([item.id])
@@ -304,6 +306,8 @@ function handleXoaNhieu() {
     content: `Xóa ${selectedIds.value.length} sản phẩm đã chọn?`,
     positiveText: 'Xóa',
     negativeText: 'Hủy',
+    positiveButtonProps: { color: '#A88148' },
+    icon: () => h(NIcon, { color: '#A88148' }, { default: () => h(WarningOutlined) }),
     onPositiveClick: async () => {
       try {
         await xoaSanPhamGioHang(selectedIds.value)
@@ -532,6 +536,8 @@ function handleXoaHoaDon(hd: DanhSachHoaDonChoResponse) {
     content: `Bạn có chắc chắn muốn xóa hóa đơn chờ ${hd.maHoaDon}?`,
     positiveText: 'Xóa',
     negativeText: 'Hủy',
+    positiveButtonProps: { color: '#A88148' },
+    icon: () => h(NIcon, { color: '#A88148' }, { default: () => h(WarningOutlined) }),
     onPositiveClick: async () => {
       try {
         loading.value = true
@@ -681,6 +687,8 @@ function handleXacNhanThanhToan() {
     content: 'Bạn có chắc chắn muốn thanh toán hóa đơn này?',
     positiveText: 'Thanh toán',
     negativeText: 'Hủy',
+    positiveButtonProps: { color: '#A88148' },
+    icon: () => h(NIcon, { color: '#A88148' }, { default: () => h(WarningOutlined) }),
     onPositiveClick: async () => {
       if (!activeHoaDonId.value) return
       
