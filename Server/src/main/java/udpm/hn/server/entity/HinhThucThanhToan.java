@@ -3,6 +3,8 @@ package udpm.hn.server.entity;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EntityListeners;
+import jakarta.persistence.EnumType;
+import jakarta.persistence.Enumerated;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
@@ -15,6 +17,7 @@ import lombok.experimental.FieldDefaults;
 import org.hibernate.annotations.DynamicUpdate;
 import udpm.hn.server.entity.base.PrimaryEntity;
 import udpm.hn.server.infrastructure.constant.EntityHinhThucThucTe;
+import udpm.hn.server.infrastructure.constant.EntityTrangThaiLoaiGiaoDich;
 import udpm.hn.server.infrastructure.constant.EntityTrangThaiThanhToan;
 import udpm.hn.server.infrastructure.listener.CreateMaCaLamListener;
 
@@ -46,9 +49,14 @@ public class HinhThucThanhToan extends PrimaryEntity implements Serializable {
     String ghiChu;
 
 
-
     @Column(name = "trang_thai_thanh_toan")
+    @Enumerated(EnumType.STRING)
     EntityTrangThaiThanhToan trangThaiThanhToan;
+
+
+    @Column(name = "trang_thai_loai_giao_dich")
+    @Enumerated(EnumType.STRING)
+    EntityTrangThaiLoaiGiaoDich trangThaiLoaiGiaoDich;
 
     @JoinColumn(name = "phuong_thuc_thanh_toan_id")
     @ManyToOne
@@ -57,4 +65,8 @@ public class HinhThucThanhToan extends PrimaryEntity implements Serializable {
     @JoinColumn(name = "hoa_don_id")
     @ManyToOne
     HoaDon hoaDon;
+
+    @JoinColumn(name = "phieu_tra_hang_id")
+    @ManyToOne
+    PhieuTraHang phieuTraHang;
 }
