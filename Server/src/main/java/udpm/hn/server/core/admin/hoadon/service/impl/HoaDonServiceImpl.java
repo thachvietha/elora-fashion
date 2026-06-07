@@ -31,6 +31,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Service;
+import udpm.hn.server.core.admin.banhang.service.LichSuHoaDonService;
 import udpm.hn.server.core.admin.hoadon.dto.request.ChuyenTrangThaiHoaDonRequest;
 import udpm.hn.server.core.admin.hoadon.dto.request.SanPhamHoaDonChiTietRequest;
 import udpm.hn.server.core.admin.hoadon.dto.request.SearchHoaDonRequest;
@@ -96,6 +97,7 @@ public class HoaDonServiceImpl implements HoaDonService {
     PdfExportService pdfExportService;
     HoaDonChiTietRepository hoaDonChiTietRepository;
     SanPhamChiTietRepository sanPhamChiTietRepository;
+    LichSuHoaDonService lichSuHoaDonService;
 
     @Override
     public ResponseObject<?> getAllHoaDon(SearchHoaDonRequest request) {
@@ -429,7 +431,7 @@ public class HoaDonServiceImpl implements HoaDonService {
         }
         HoaDon hoaDon = hoaDonOptional.get();
         InThongTinHoaDonResponse inThongTinHoaDonResponse = hoaDonMapper.hoaDonToInThongTinHoaDonResponse(hoaDon);
-        List<HoaDonChiTiet> chiTietList = hoaDonChiTietRepository.findByHoaDon(hoaDon);
+        List<HoaDonChiTiet> chiTietList = hoaDonChiTietRepository.findByHoaDonOrderByNgayTaoDesc(hoaDon);
         List<ThongTinSanPhamInHoaDonResponse> listSp = new ArrayList<>();
         for (int i = 0; i < chiTietList.size(); i++) {
             ThongTinSanPhamInHoaDonResponse sp = hoaDonMapper.hoaDonChiTietToThongTinSanPhamInHoaDonResponse(chiTietList.get(i));
@@ -437,16 +439,17 @@ public class HoaDonServiceImpl implements HoaDonService {
             listSp.add(sp);
         }
         inThongTinHoaDonResponse.setListSp(listSp);
-
-        if (hoaDon.getLoaiHoaDon() == EntityLoaiHoaDon.TAI_QUAY) {
-            inThongTinHoaDonResponse.setHoVaTenKhachHang(null);
-            inThongTinHoaDonResponse.setSoDienThoaiKhachHang(null);
-            inThongTinHoaDonResponse.setDiaChiKhachHang(null);
+        inThongTinHoaDonResponse.setHoVaTenKhachHang(hoaDon.getHoVaTenKhachHang());
+        inThongTinHoaDonResponse.setSoDienThoaiKhachHang(hoaDon.getSoDienThoaiKhachHang());
+        if (hoaDon.getLoaiHoaDon() == EntityLoaiHoaDon.GIAO_HANG) {
+            inThongTinHoaDonResponse.setDiaChiKhachHang(hoaDon.getDiaChiKhachHang());
         }
+
+
         byte[] pdfBytes = pdfExportService.xuatPdfHoaDon(inThongTinHoaDonResponse);
 
         String base64Pdf = Base64.getEncoder().encodeToString(pdfBytes);
-        return new ResponseObject<>(base64Pdf, HttpStatus.OK, "Xuất hóa đơn thành công");
+        return new ResponseObject<>(base64Pdf, HttpStatus.OK, "In hóa đơn thành công");
 
 
     }
@@ -461,11 +464,7 @@ public class HoaDonServiceImpl implements HoaDonService {
         if (hoaDon.getTrangThaiHoaDon().equals(EntityTrangThaiHoaDon.CHO_XAC_NHAN)) {
             String mes = "Chuyển trạng thái";
             hoaDon.setTrangThaiHoaDon(EntityTrangThaiHoaDon.DA_XAC_NHAN);
-            LichSuHoaDon lichSuHoaDon = new LichSuHoaDon();
-            lichSuHoaDon.setHoaDon(hoaDon);
-    lichSuHoaDon.setGhiChu(Helper.normalizeSpace(request.getGhiChu()));
-            lichSuHoaDon.setHanhDong(mes);
-            lichSuHoaDonRepository.save(lichSuHoaDon);
+            lichSuHoaDonService.luuLichSuHoaDon(hoaDon,mes,Helper.normalizeSpace(request.getGhiChu()));
             return new ResponseObject<>(null, HttpStatus.OK, mes);
         } else {
             return new ResponseObject<>(null, HttpStatus.OK, "Không đúng trạng thái hóa đơn để chuyển trạng thái");
@@ -482,11 +481,7 @@ public class HoaDonServiceImpl implements HoaDonService {
         if (hoaDon.getTrangThaiHoaDon().equals(EntityTrangThaiHoaDon.DA_XAC_NHAN)) {
             String mes = "Chuyển trạng thái";
             hoaDon.setTrangThaiHoaDon(EntityTrangThaiHoaDon.CHO_GIAO_HANG);
-            LichSuHoaDon lichSuHoaDon = new LichSuHoaDon();
-            lichSuHoaDon.setHoaDon(hoaDon);
-            lichSuHoaDon.setGhiChu(Helper.normalizeSpace(request.getGhiChu()));
-            lichSuHoaDon.setHanhDong(mes);
-            lichSuHoaDonRepository.save(lichSuHoaDon);
+            lichSuHoaDonService.luuLichSuHoaDon(hoaDon,mes,Helper.normalizeSpace(request.getGhiChu()));
             return new ResponseObject<>(null, HttpStatus.OK, mes);
         } else {
             return new ResponseObject<>(null, HttpStatus.OK, "Không đúng trạng thái hóa đơn để chuyển trạng thái");
@@ -504,11 +499,7 @@ public class HoaDonServiceImpl implements HoaDonService {
         if (hoaDon.getTrangThaiHoaDon().equals(EntityTrangThaiHoaDon.CHO_GIAO_HANG)) {
             String mes = "Chuyển trạng thái";
             hoaDon.setTrangThaiHoaDon(EntityTrangThaiHoaDon.DANG_GIAO_HANG);
-            LichSuHoaDon lichSuHoaDon = new LichSuHoaDon();
-            lichSuHoaDon.setHoaDon(hoaDon);
-            lichSuHoaDon.setGhiChu(Helper.normalizeSpace(request.getGhiChu()));
-            lichSuHoaDon.setHanhDong(mes);
-            lichSuHoaDonRepository.save(lichSuHoaDon);
+            lichSuHoaDonService.luuLichSuHoaDon(hoaDon,mes,Helper.normalizeSpace(request.getGhiChu()));
             return new ResponseObject<>(null, HttpStatus.OK, mes);
         } else {
             return new ResponseObject<>(null, HttpStatus.OK, "Không đúng trạng thái hóa đơn để chuyển trạng thái");
@@ -526,11 +517,7 @@ public class HoaDonServiceImpl implements HoaDonService {
         if (hoaDon.getTrangThaiHoaDon().equals(EntityTrangThaiHoaDon.DANG_GIAO_HANG)) {
             String mes = "Chuyển trạng thái";
             hoaDon.setTrangThaiHoaDon(EntityTrangThaiHoaDon.DA_GIAO_HANG);
-            LichSuHoaDon lichSuHoaDon = new LichSuHoaDon();
-            lichSuHoaDon.setHoaDon(hoaDon);
-            lichSuHoaDon.setGhiChu(Helper.normalizeSpace(request.getGhiChu()));
-            lichSuHoaDon.setHanhDong(mes);
-            lichSuHoaDonRepository.save(lichSuHoaDon);
+            lichSuHoaDonService.luuLichSuHoaDon(hoaDon,mes,Helper.normalizeSpace(request.getGhiChu()));
             return new ResponseObject<>(null, HttpStatus.OK, mes);
         } else {
             return new ResponseObject<>(null, HttpStatus.OK, "Không đúng trạng thái hóa đơn để chuyển trạng thái");
@@ -549,11 +536,7 @@ public class HoaDonServiceImpl implements HoaDonService {
         if (hoaDon.getTrangThaiHoaDon().equals(EntityTrangThaiHoaDon.DA_GIAO_HANG)) {
             String mes = "Chuyển trạng thái";
             hoaDon.setTrangThaiHoaDon(EntityTrangThaiHoaDon.DA_HOAN_THANH);
-            LichSuHoaDon lichSuHoaDon = new LichSuHoaDon();
-            lichSuHoaDon.setHoaDon(hoaDon);
-            lichSuHoaDon.setGhiChu(Helper.normalizeSpace(request.getGhiChu()));
-            lichSuHoaDon.setHanhDong(mes);
-            lichSuHoaDonRepository.save(lichSuHoaDon);
+            lichSuHoaDonService.luuLichSuHoaDon(hoaDon,mes,Helper.normalizeSpace(request.getGhiChu()));
             return new ResponseObject<>(null, HttpStatus.OK, mes);
         } else {
             return new ResponseObject<>(null, HttpStatus.OK, "Không đúng trạng thái hóa đơn để chuyển trạng thái");
@@ -571,11 +554,7 @@ public class HoaDonServiceImpl implements HoaDonService {
         if (hoaDon.getTrangThaiHoaDon().equals(EntityTrangThaiHoaDon.CHO_XAC_NHAN) || hoaDon.getTrangThaiHoaDon().equals(EntityTrangThaiHoaDon.CHO_GIAO_HANG)) {
             String mes = "Chuyển trạng thái";
             hoaDon.setTrangThaiHoaDon(EntityTrangThaiHoaDon.DA_HUY);
-            LichSuHoaDon lichSuHoaDon = new LichSuHoaDon();
-            lichSuHoaDon.setHoaDon(hoaDon);
-            lichSuHoaDon.setGhiChu(Helper.normalizeSpace(request.getGhiChu()));
-            lichSuHoaDon.setHanhDong(mes);
-            lichSuHoaDonRepository.save(lichSuHoaDon);
+            lichSuHoaDonService.luuLichSuHoaDon(hoaDon,mes,Helper.normalizeSpace(request.getGhiChu()));
             return new ResponseObject<>(null, HttpStatus.OK, mes);
         } else {
             return new ResponseObject<>(null, HttpStatus.OK, "Không đúng trạng thái hóa đơn để chuyển trạng thái");
@@ -608,16 +587,16 @@ public class HoaDonServiceImpl implements HoaDonService {
             sanPhamChiTiet.setSoLuong(sanPhamChiTiet.getSoLuong() + entry.getValue());
             sanPhamChiTietRepository.save(sanPhamChiTiet);
         }
-        Optional<List<HinhThucThanhToan>>optionalHinhThucThanhToans=hinhThucThanhToanRepository.findAllByHoaDon(hoaDon);
+        Optional<List<HinhThucThanhToan>> optionalHinhThucThanhToans = hinhThucThanhToanRepository.findAllByHoaDon(hoaDon);
         if (optionalHinhThucThanhToans.isEmpty()) {
             throw new AppException(HttpStatus.NOT_FOUND, "Không tìm thấy httt");
         }
-        List<HinhThucThanhToan> hinhThucThanhToans=optionalHinhThucThanhToans.get();
+        List<HinhThucThanhToan> hinhThucThanhToans = optionalHinhThucThanhToans.get();
         if (hinhThucThanhToans.isEmpty()) {
             throw new AppException(HttpStatus.BAD_REQUEST, "Không có hình thức thanh toán nào");
         }
 
-        HinhThucThanhToan hinhThucThanhToan=new HinhThucThanhToan();
+        HinhThucThanhToan hinhThucThanhToan = new HinhThucThanhToan();
         hinhThucThanhToan.setHoaDon(hoaDon);
 
         hinhThucThanhToan.setSoTien(hoaDon.getTongTienSauGiam());
@@ -626,12 +605,13 @@ public class HoaDonServiceImpl implements HoaDonService {
         hinhThucThanhToanRepository.save(hinhThucThanhToan);
         hoaDon.setDaHoanPhi(EntityDaHoanPhi.DA_HOAN_PHI);
         aDHoaDonRepository.save(hoaDon);
+        lichSuHoaDonService.luuLichSuHoaDon(hoaDon,"Hoàn tiền",null);
         return new ResponseObject<>(null, HttpStatus.OK, "Hoàn tiền thành công ");
     }
 
     @Override
     public ResponseObject<?> hienThiSoLuongDon(SearchHoaDonSoLuongRequest request) {
-       return new ResponseObject<>(aDHoaDonRepository.getHienThiSoLuong(request),HttpStatus.OK,"Lấy số lượng trạng thái thành công");
+        return new ResponseObject<>(aDHoaDonRepository.getHienThiSoLuong(request), HttpStatus.OK, "Lấy số lượng trạng thái thành công");
     }
 
 }

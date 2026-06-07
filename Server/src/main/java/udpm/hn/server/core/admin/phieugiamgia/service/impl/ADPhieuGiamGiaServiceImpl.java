@@ -370,6 +370,7 @@ public class ADPhieuGiamGiaServiceImpl implements ADPhieuGiamGiaService {
 
     if (p.getSoLuongSuDung() != null
         && p.getSoLuong() != null
+        && p.getSoLuong() > 0
         && p.getSoLuongSuDung() >= p.getSoLuong()) {
       return EntityTrangThaiPhieuGiamGia.HET_LUOT;
     }

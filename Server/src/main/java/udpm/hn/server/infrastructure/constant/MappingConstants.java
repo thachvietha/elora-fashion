@@ -13,7 +13,8 @@ public final class MappingConstants {
   public static final String API_VERSION_PREFIX = "/api/v1";
   public static final String API_ADDRESS_PREFIX = API_VERSION_PREFIX + "/address";
   public static final String API_CLOUD_PREFIX = API_VERSION_PREFIX + "/cloud";
-  public static final String API_SHIPPING =API_VERSION_PREFIX + "/shipping"; ;
+  public static final String API_SHIPPING =API_VERSION_PREFIX + "/shipping";
+  public static final String API_VNPAY = API_VERSION_PREFIX + "/vnpay";
   /* AUTHENTICATION */
   public static final String API_AUTH_PREFIX = API_VERSION_PREFIX + "/auth";
 
@@ -25,7 +26,8 @@ public final class MappingConstants {
 
   public static final String API_ADMIN_KHACH_HANG = API_ADMIN_PREFIX + "/khach-hang";
   public static final String API_ADMIN_CA_LAM= API_ADMIN_PREFIX + "/ca-lam";
-  public static final String API_ADMIN_LICH_LAM= API_ADMIN_PREFIX + "/lich-lam";
+  public static final String API_ADMIN_LICH_LAM = API_ADMIN_PREFIX + "/lich-lam";
+  public static final String API_ADMIN_GIAO_CA = API_ADMIN_PREFIX + "/giao-ca";
   public static final String API_ADMIN_NHAN_VIEN = API_ADMIN_PREFIX + "/nhan-vien";
   public static final String API_ADMIN_HOA_DON= API_ADMIN_PREFIX + "/hoa-don";
   public static final String API_ADMIN_XUAT_XU = API_ADMIN_PREFIX + "/xuat-xu";

@@ -6,6 +6,10 @@ import type { LichLamResponse, NhanVienInfo } from '@/service/api/admin/lichlam'
 import type { CaLamResponse } from '@/service/api/admin/calam'
 import type { FormInst } from 'naive-ui'
 import dayjs from 'dayjs'
+import { useAuthStore } from '@/store'
+
+const authStore = useAuthStore()
+const isAdmin = computed(() => authStore.userRole === 'ADMIN')
 
 interface Props {
   visible: boolean
@@ -16,6 +20,12 @@ interface Props {
 }
 
 const props = defineProps<Props>()
+
+const isPastDate = computed(() => {
+  if (!props.date) return false
+  return dayjs(props.date).isBefore(dayjs().startOf('day'))
+})
+const canEdit = computed(() => isAdmin.value && !isPastDate.value)
 const emit = defineEmits<{
   (e: 'update:visible', visible: boolean): void
   (e: 'refresh'): void
@@ -118,6 +128,7 @@ async function handleSubmit() {
             placeholder="Chọn nhân viên phân ca"
             :options="nhanVienOptions"
             :loading="isLoadingNhanVien"
+            :disabled="!canEdit"
             clearable
           />
         </n-form-item>
@@ -128,6 +139,7 @@ async function handleSubmit() {
             type="textarea"
             placeholder="Nhập ghi chú hoặc mô tả công việc của ca này..."
             :rows="3"
+            :disabled="!canEdit"
             clearable
           />
         </n-form-item>
@@ -136,8 +148,8 @@ async function handleSubmit() {
 
     <template #action>
       <n-space justify="center">
-        <n-button @click="closeModal">Hủy</n-button>
-        <n-button type="primary" :loading="isSubmitting" @click="handleSubmit">Lưu</n-button>
+        <n-button @click="closeModal">{{ canEdit ? 'Hủy' : 'Đóng' }}</n-button>
+        <n-button v-if="canEdit" class="shift-guard-mutate" color="#A88148" :loading="isSubmitting" @click="handleSubmit">Lưu</n-button>
       </n-space>
     </template>
   </n-modal>

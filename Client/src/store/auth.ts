@@ -1,16 +1,22 @@
 import { defineStore } from 'pinia'
 import { router } from '@/router'
-import { fetchLogin, fetchUserInfo, handleOAuthCallback } from '@/service'
+import { fetchLogin, handleOAuthCallback } from '@/service'
+import { fetchUserProfile } from '@/service/api/login'
 import { local } from '@/utils'
 import { useRouteStore } from './router'
 import { useTabStore } from './tab'
 
 interface UserInfo {
   id?: number | string
-  email: string
+  email?: string
   name?: string
+  hoVaTen?: string
   role: string
+  vaiTro?: string
   picture?: string
+  avatar?: string
+  anhNhanVien?: string
+  maNhanVien?: string
 }
 
 interface AuthStatus {
@@ -32,26 +38,49 @@ export const useAuthStore = defineStore('auth-store', {
   },
 
   actions: {
+    normalizeUserInfo(raw: any, fallbackEmail = ''): UserInfo {
+      const email = raw?.email || fallbackEmail || ''
+      const fullName = raw?.hoVaTen || raw?.name || raw?.fullName || ''
+      const avatar = raw?.anhNhanVien || raw?.picture || raw?.avatar || raw?.image || ''
+      const normalizedRole = raw?.role || ''
+
+      return {
+        ...raw,
+        id: raw?.id ?? raw?.userId ?? '',
+        email,
+        role: normalizedRole,
+        vaiTro: raw?.vaiTro || '',
+        hoVaTen: fullName,
+        name: fullName || (email ? email.split('@')[0] : 'User'),
+        picture: avatar,
+        avatar,
+        anhNhanVien: avatar,
+        maNhanVien: raw?.maNhanVien || '',
+      }
+    },
+
     /* ==========================================
-       1. Lấy thông tin user
+       1. Lấy thông tin user (từ DB, không phải JWT token)
     ========================================== */
     async getUserInfo() {
       try {
-        const res: any = await fetchUserInfo()
+        // Gọi /auth/profile để lấy thông tin mới nhất từ DB (hoVaTen, anhNhanVien...)
+        const res: any = await fetchUserProfile()
 
-        // Bóc tách phòng trường hợp Axios bọc response trong res.data
-        const responseData = res?.data || res
+        const profileData = res?.data && (res?.success === true || res?.isSuccess === true)
+          ? res.data
+          : res?.data || res
 
-        // SỬA Ở ĐÂY: Dùng `success` thay vì `isSuccess` theo đúng JSON trả về
-        if (responseData?.success && responseData?.data) {
-          this.userInfo = responseData.data as UserInfo
+        if (profileData) {
+          // role là mã kỹ thuật để phân quyền, vaiTro chỉ để hiển thị
+          const role = profileData?.role || this.userInfo?.role || ''
+          this.userInfo = this.normalizeUserInfo({ ...profileData, role }, this.userInfo?.email || '')
           local.set('userInfo', this.userInfo)
           return this.userInfo
         }
       }
       catch (error) {
-        console.error('Lỗi khi lấy thông tin user:', error)
-        this.logout()
+        console.error('Lỗi khi lấy thông tin user từ profile:', error)
       }
 
       return null
@@ -86,15 +115,18 @@ export const useAuthStore = defineStore('auth-store', {
           local.setRefreshToken(refreshToken)
         }
 
-        this.userInfo = {
-          id: finalData?.id || '',
-          email: finalData?.email || account,
-          role: finalData?.role || '',
-          name: finalData?.email ? finalData.email.split('@')[0] : 'User',
-        }
-
         local.setAccessToken(this.token)
+
+        // Lưu tạm từ response login, sau đó đồng bộ lại bằng API user info/profile nếu có.
+        this.userInfo = this.normalizeUserInfo(finalData, account)
         local.set('userInfo', this.userInfo)
+
+        try {
+          await this.getUserInfo()
+        }
+        catch (syncError) {
+          console.warn('Không đồng bộ được user info ngay sau login, dùng dữ liệu fallback từ login response.', syncError)
+        }
 
         // Init route theo role
         const routeStore = useRouteStore()

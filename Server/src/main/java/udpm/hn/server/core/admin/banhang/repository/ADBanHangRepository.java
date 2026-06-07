@@ -38,6 +38,9 @@ public interface ADBanHangRepository extends HoaDonRepository {
            kc.ten_kich_co,
            spct.so_luong,
            spct.gia_ban,
+           dgg.gia_tri_giam_gia,
+           ctdgg.gia_ban_trc_giam,
+           ctdgg.gia_ban_sau_giam,
       (
           SELECT MAX(spct1.gia_ban)
           FROM san_pham_chi_tiet spct1
@@ -48,6 +51,9 @@ public interface ADBanHangRepository extends HoaDonRepository {
             join mau_sac ms on ms.id=spct.mau_sac_id
             join kich_co kc on kc.id=spct.kich_co_id
             join hinh_anh ha on ha.san_pham_chi_tiet_id=spct.id
+                        LEFT JOIN chi_tiet_dot_giam_gia ctdgg ON ctdgg.san_pham_chi_tiet_id = spct.id
+            LEFT JOIN dot_giam_gia dgg ON dgg.id=ctdgg.dot_giam_gia_id
+    AND dgg.trang_thai = 0 and dgg.trang_thai_dot_giam_gia='ONGOING'
 			where ha.la_anh_chinh=true and spct.trang_thai=0 and (
         :#{#request.tenOrMa} IS NULL
         OR sp.ten_san_pham LIKE CONCAT('%', :#{#request.tenOrMa}, '%')
@@ -79,6 +85,9 @@ public interface ADBanHangRepository extends HoaDonRepository {
             join mau_sac ms on ms.id=spct.mau_sac_id
             join kich_co kc on kc.id=spct.kich_co_id
             join hinh_anh ha on ha.san_pham_chi_tiet_id=spct.id
+                                    LEFT JOIN chi_tiet_dot_giam_gia ctdgg ON ctdgg.san_pham_chi_tiet_id = spct.id
+            LEFT JOIN dot_giam_gia dgg ON dgg.id=ctdgg.dot_giam_gia_id
+    AND dgg.trang_thai = 0 and dgg.trang_thai_dot_giam_gia='ONGOING'
 			where ha.la_anh_chinh=true and spct.trang_thai=0 and (
         :#{#request.tenOrMa} IS NULL
         OR sp.ten_san_pham LIKE CONCAT('%', :#{#request.tenOrMa}, '%')
@@ -117,9 +126,11 @@ hdct.donGia,
 hdct.soLuong,
 hdct.thanhTien,
 spct.soLuong
+
 )from HoaDonChiTiet hdct
 join HoaDon hd on hd=hdct.hoaDon
 join SanPhamChiTiet spct on hdct.sanPhamChiTiet=spct
+
 join SanPham  sp on sp=spct.sanPham
 join HinhAnh ha on ha.sanPhamChiTiet=spct
 join MauSac ms on ms=spct.mauSac
@@ -152,7 +163,7 @@ order by hdct.ngayTao desc
     WHERE pgg.thoiGianBatDau <= :thoiGianHienTai
       AND pgg.thoiGianKetThuc >= :thoiGianHienTai
       AND pgg.giaTriGiamToiThieu <= :tongTien
-    AND (pgg.soLuong IS NULL OR pgg.soLuong > 0)
+    AND (pgg.soLuong IS NULL OR pgg.soLuong >= 0)
       AND pgg.trangThaiPhieuGiamGia = 'DANG_AP_DUNG'
     """)
     List<PhieuGiamGiaThichHopResponse> findPhieuHopLe(
@@ -178,7 +189,7 @@ order by hdct.ngayTao desc
     WHERE pgg.thoiGianBatDau <= :thoiGianHienTai
       AND pgg.thoiGianKetThuc >= :thoiGianHienTai
       AND pgg.giaTriGiamToiThieu > :tongTien
-      AND (pgg.soLuong IS NULL OR pgg.soLuong > 0)
+      AND (pgg.soLuong IS NULL OR pgg.soLuong >= 0)
       AND pgg.trangThaiPhieuGiamGia = 'DANG_AP_DUNG'
     ORDER BY pgg.giaTriGiamToiThieu ASC
     """)

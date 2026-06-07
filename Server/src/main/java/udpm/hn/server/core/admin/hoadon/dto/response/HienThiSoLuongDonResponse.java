@@ -8,6 +8,7 @@ public interface HienThiSoLuongDonResponse {
     Long getSoLuongDaGiaoHang();
     Long getSoLuongDaHoanThanh();
     Long getSoLuongDaHuy();
+    Long getSoLuongDaHoanPhi();
 
 
 }

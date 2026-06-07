@@ -10,8 +10,10 @@ import FullScreen from './header/FullScreen.vue'
 import Notices from './header/Notices.vue'
 import Search from './header/Search.vue'
 import UserCenter from './header/UserCenter.vue'
+import GiaoCaAction from './header/GiaoCaAction.vue'
 
 import TabBar from './tab/TabBar.vue'
+import GlobalGiaoCaGuard from './GlobalGiaoCaGuard.vue'
 
 export {
   BackTop,
@@ -26,4 +28,6 @@ export {
   SettingDrawer,
   TabBar,
   UserCenter,
+  GiaoCaAction,
+  GlobalGiaoCaGuard,
 }

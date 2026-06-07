@@ -1,0 +1,422 @@
+package udpm.hn.server.infrastructure.vnpay.service;
+
+import com.fasterxml.jackson.databind.ObjectMapper;
+import jakarta.servlet.http.HttpServletRequest;
+import java.net.URI;
+import java.net.http.HttpClient;
+import java.net.http.HttpRequest;
+import java.net.http.HttpResponse;
+import java.time.LocalDateTime;
+import java.time.format.DateTimeFormatter;
+import java.util.*;
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.stereotype.Service;
+import udpm.hn.server.core.admin.banhang.repository.ADBanHangRepository;
+import udpm.hn.server.entity.HinhThucThanhToan;
+import udpm.hn.server.entity.HoaDon;
+import udpm.hn.server.entity.HoaDonChiTiet;
+import udpm.hn.server.entity.LichSuHoaDon;
+import udpm.hn.server.infrastructure.constant.EntityTrangThaiHoaDon;
+import udpm.hn.server.infrastructure.constant.EntityTrangThaiThanhToan;
+import udpm.hn.server.infrastructure.email.AccountEmailService;
+import udpm.hn.server.infrastructure.vnpay.config.VNPayConfig;
+import udpm.hn.server.infrastructure.vnpay.util.VNPayUtil;
+import udpm.hn.server.repository.HinhThucThanhToanRepository;
+import udpm.hn.server.repository.HoaDonChiTietRepository;
+import udpm.hn.server.repository.HoaDonRepository;
+import udpm.hn.server.repository.LichSuHoaDonRepository;
+import udpm.hn.server.repository.PhuongThucThanhToanRepository;
+
+@Slf4j
+@Service
+@RequiredArgsConstructor
+public class VNPayService {
+private final ADBanHangRepository adBanHangRepository;
+  private final VNPayConfig vnPayConfig;
+  private final HoaDonRepository hoaDonRepository;
+  private final PhuongThucThanhToanRepository phuongThucThanhToanRepository;
+  private final HinhThucThanhToanRepository hinhThucThanhToanRepository;
+  private final HoaDonChiTietRepository hoaDonChiTietRepository;
+//  private final SuatDatSanRepository suatDatSanRepository;
+//  private final ADChiTietDichVuHoaDonExtendRepository chiTietDichVuRepository;
+  private final AccountEmailService accountEmailService;
+  private final LichSuHoaDonRepository lichSuHoaDonRepository;
+
+  // ============================================================
+  // 1. TẠO URL THANH TOÁN
+  // ============================================================
+  public String createPaymentUrl(
+      long amount,
+      String orderInfo,
+      String txnRef,
+      String bankCode,
+      String language,
+      HttpServletRequest request) {
+    String ipAddress = VNPayUtil.getClientIpAddress(request);
+    String createDate = VNPayUtil.getCurrentDateTime();
+
+    Map<String, String> vnpParams = new TreeMap<>();
+    vnpParams.put("vnp_Version", vnPayConfig.getVersion());
+    vnpParams.put("vnp_Command", vnPayConfig.getCommand());
+    vnpParams.put("vnp_TmnCode", vnPayConfig.getTmnCode());
+    vnpParams.put("vnp_Amount", String.valueOf(amount * 100)); // VNPAY nhân 100
+    vnpParams.put("vnp_CurrCode", vnPayConfig.getCurrCode());
+    vnpParams.put("vnp_TxnRef", txnRef);
+    vnpParams.put("vnp_OrderInfo", orderInfo);
+    vnpParams.put("vnp_OrderType", vnPayConfig.getOrderType());
+    vnpParams.put(
+        "vnp_Locale",
+        (language != null && !language.isEmpty()) ? language : vnPayConfig.getLocale());
+    vnpParams.put("vnp_ReturnUrl", vnPayConfig.getReturnUrl());
+    vnpParams.put("vnp_IpAddr", ipAddress);
+    vnpParams.put("vnp_CreateDate", createDate);
+
+    // Fix cứng NCB để vào thẳng form nhập thẻ ATM (bỏ qua màn QR)
+    vnpParams.put("vnp_BankCode", "NCB");
+    // Build query + hashData
+    String[] parts = VNPayUtil.buildQueryString(vnpParams).split("\\|");
+    String queryString = parts[0];
+    String hashData = parts[1];
+
+    String secureHash = VNPayUtil.hmacSHA512(vnPayConfig.getHashSecret(), hashData);
+    String paymentUrl =
+        vnPayConfig.getPayUrl() + "?" + queryString + "&vnp_SecureHash=" + secureHash;
+
+    log.info("Created payment URL for txnRef: {}", txnRef);
+    return paymentUrl;
+  }
+
+  // ============================================================
+  // 2. XỬ LÝ RETURN URL (sau khi user thanh toán xong)
+  // ============================================================
+  public Map<String, Object> processReturn(Map<String, String> params) {
+    Map<String, Object> result = new HashMap<>();
+
+    String vnpSecureHash = params.get("vnp_SecureHash");
+
+    // Loại bỏ hash khỏi params để verify
+    Map<String, String> verifyParams = new TreeMap<>(params);
+    verifyParams.remove("vnp_SecureHash");
+    verifyParams.remove("vnp_SecureHashType");
+
+    String[] parts = VNPayUtil.buildQueryString(verifyParams).split("\\|");
+    String hashData = parts[1];
+    String calculatedHash = VNPayUtil.hmacSHA512(vnPayConfig.getHashSecret(), hashData);
+
+    boolean isValid = calculatedHash.equalsIgnoreCase(vnpSecureHash);
+    String responseCode = params.get("vnp_ResponseCode");
+
+    result.put("isValid", isValid);
+    result.put("responseCode", responseCode);
+    result.put("txnRef", params.get("vnp_TxnRef"));
+    result.put("amount", Long.parseLong(params.getOrDefault("vnp_Amount", "0")) / 100);
+    result.put("orderInfo", params.get("vnp_OrderInfo"));
+    result.put("transactionNo", params.get("vnp_TransactionNo"));
+    result.put("bankCode", params.get("vnp_BankCode"));
+    result.put("payDate", params.get("vnp_PayDate"));
+
+    if (!isValid) {
+      result.put("message", "Chữ ký không hợp lệ");
+    } else if ("00".equals(responseCode)) {
+      result.put("message", "Thanh toán thành công");
+    } else {
+      result.put("message", getResponseMessage(responseCode));
+    }
+
+    return result;
+  }
+
+  // ============================================================
+  // 3. IPN - Server to Server callback (VNPAY gọi vào server bạn)
+  // ============================================================
+  public Map<String, String> processIPN(Map<String, String> params) {
+    Map<String, String> result = new HashMap<>();
+
+    try {
+      String vnpSecureHash = params.get("vnp_SecureHash");
+
+      Map<String, String> verifyParams = new TreeMap<>(params);
+      verifyParams.remove("vnp_SecureHash");
+      verifyParams.remove("vnp_SecureHashType");
+
+      String[] parts = VNPayUtil.buildQueryString(verifyParams).split("\\|");
+      String hashData = parts[1];
+      String calculatedHash = VNPayUtil.hmacSHA512(vnPayConfig.getHashSecret(), hashData);
+
+      if (!calculatedHash.equalsIgnoreCase(vnpSecureHash)) {
+        result.put("RspCode", "97");
+        result.put("Message", "Invalid Checksum");
+        return result;
+      }
+
+      String txnRef = params.get("vnp_TxnRef");
+      String responseCode = params.get("vnp_ResponseCode");
+      String transactionStatus = params.get("vnp_TransactionStatus");
+      long amount = Long.parseLong(params.getOrDefault("vnp_Amount", "0")) / 100;
+
+      log.info(
+          "IPN received - txnRef: {}, responseCode: {}, amount: {}", txnRef, responseCode, amount);
+
+      // TODO: Tìm đơn hàng theo txnRef trong DB
+      // TODO: Kiểm tra amount khớp với đơn hàng
+      // TODO: Kiểm tra trạng thái đơn hàng chưa được cập nhật
+      // TODO: Cập nhật trạng thái đơn hàng
+
+      if ("00".equals(responseCode) && "00".equals(transactionStatus)) {
+        // Thanh toán thành công → cập nhật DB ở đây
+        log.info("Payment SUCCESS for txnRef: {}", txnRef);
+        result.put("RspCode", "00");
+        result.put("Message", "Confirm Success");
+      } else {
+        log.warn("Payment FAILED for txnRef: {}, code: {}", txnRef, responseCode);
+        result.put("RspCode", "00"); // Vẫn trả 00 để VNPAY biết đã nhận
+        result.put("Message", "Confirm Success");
+      }
+
+    } catch (Exception e) {
+      log.error("IPN processing error", e);
+      result.put("RspCode", "99");
+      result.put("Message", "Unknown error");
+    }
+
+    return result;
+  }
+
+  // ============================================================
+  // 4. QUERY TRANSACTION (kiểm tra trạng thái giao dịch)
+  // ============================================================
+  public Map<String, Object> queryTransaction(
+      String txnRef, String transDate, String orderInfo, HttpServletRequest request)
+      throws Exception {
+    String requestId = VNPayUtil.generateTxnRef();
+    String createDate = VNPayUtil.getCurrentDateTime();
+    String ipAddress = VNPayUtil.getClientIpAddress(request);
+
+    Map<String, Object> requestBody = new LinkedHashMap<>();
+    requestBody.put("vnp_RequestId", requestId);
+    requestBody.put("vnp_Version", vnPayConfig.getVersion());
+    requestBody.put("vnp_Command", "querydr");
+    requestBody.put("vnp_TmnCode", vnPayConfig.getTmnCode());
+    requestBody.put("vnp_TxnRef", txnRef);
+    requestBody.put("vnp_OrderInfo", orderInfo);
+    requestBody.put("vnp_TransDate", transDate);
+    requestBody.put("vnp_CreateDate", createDate);
+    requestBody.put("vnp_IpAddr", ipAddress);
+
+    // Tạo checksum
+    String hashData =
+        requestId
+            + "|"
+            + vnPayConfig.getVersion()
+            + "|querydr|"
+            + vnPayConfig.getTmnCode()
+            + "|"
+            + txnRef
+            + "|"
+            + transDate
+            + "|"
+            + createDate
+            + "|"
+            + ipAddress
+            + "|"
+            + orderInfo;
+
+    String secureHash = VNPayUtil.hmacSHA512(vnPayConfig.getHashSecret(), hashData);
+    requestBody.put("vnp_SecureHash", secureHash);
+
+    return callVNPayAPI(vnPayConfig.getApiUrl() + "/query", requestBody);
+  }
+
+  // ============================================================
+  // 5. REFUND (hoàn tiền)
+  // ============================================================
+  public Map<String, Object> refundTransaction(
+      String txnRef,
+      long amount,
+      String transactionType, // "02" = toàn phần, "03" = một phần
+      String transDate,
+      String user,
+      String orderInfo,
+      HttpServletRequest request)
+      throws Exception {
+    String requestId = VNPayUtil.generateTxnRef();
+    String createDate = VNPayUtil.getCurrentDateTime();
+    String ipAddress = VNPayUtil.getClientIpAddress(request);
+    String amountStr = String.valueOf(amount * 100);
+
+    Map<String, Object> requestBody = new LinkedHashMap<>();
+    requestBody.put("vnp_RequestId", requestId);
+    requestBody.put("vnp_Version", vnPayConfig.getVersion());
+    requestBody.put("vnp_Command", "refund");
+    requestBody.put("vnp_TmnCode", vnPayConfig.getTmnCode());
+    requestBody.put("vnp_TransactionType", transactionType);
+    requestBody.put("vnp_TxnRef", txnRef);
+    requestBody.put("vnp_Amount", amountStr);
+    requestBody.put("vnp_OrderInfo", orderInfo);
+    requestBody.put("vnp_TransDate", transDate);
+    requestBody.put("vnp_CreateBy", user);
+    requestBody.put("vnp_CreateDate", createDate);
+    requestBody.put("vnp_IpAddr", ipAddress);
+
+    // Tạo checksum
+    String hashData =
+        requestId
+            + "|"
+            + vnPayConfig.getVersion()
+            + "|refund|"
+            + vnPayConfig.getTmnCode()
+            + "|"
+            + transactionType
+            + "|"
+            + txnRef
+            + "|"
+            + amountStr
+            + "|"
+            + transDate
+            + "|"
+            + user
+            + "|"
+            + createDate
+            + "|"
+            + ipAddress
+            + "|"
+            + orderInfo;
+
+    String secureHash = VNPayUtil.hmacSHA512(vnPayConfig.getHashSecret(), hashData);
+    requestBody.put("vnp_SecureHash", secureHash);
+
+    return callVNPayAPI(vnPayConfig.getApiUrl() + "/refund", requestBody);
+  }
+
+  // ============================================================
+  // HELPER: Gọi API VNPAY
+  // ============================================================
+  private Map<String, Object> callVNPayAPI(String url, Map<String, Object> body) throws Exception {
+    ObjectMapper mapper = new ObjectMapper();
+    String jsonBody = mapper.writeValueAsString(body);
+
+    HttpClient client = HttpClient.newHttpClient();
+    HttpRequest httpRequest =
+        HttpRequest.newBuilder()
+            .uri(URI.create(url))
+            .header("Content-Type", "application/json")
+            .POST(HttpRequest.BodyPublishers.ofString(jsonBody))
+            .build();
+
+    HttpResponse<String> response = client.send(httpRequest, HttpResponse.BodyHandlers.ofString());
+    log.info("VNPAY API response: {}", response.body());
+
+    return mapper.readValue(response.body(), Map.class);
+  }
+
+  // ============================================================
+  // HELPER: Mô tả mã lỗi VNPAY
+  // ============================================================
+  private String getResponseMessage(String responseCode) {
+    return switch (responseCode) {
+      case "00" -> "Giao dịch thành công";
+      case "07" -> "Trừ tiền thành công. GD bị nghi ngờ gian lận";
+      case "09" -> "Thẻ/Tài khoản chưa đăng ký dịch vụ InternetBanking";
+      case "10" -> "Xác thực thông tin thẻ/TK không đúng quá 3 lần";
+      case "11" -> "Đã hết hạn chờ thanh toán";
+      case "12" -> "Thẻ/Tài khoản bị khóa";
+      case "13" -> "Nhập sai OTP";
+      case "24" -> "Khách hàng hủy giao dịch";
+      case "51" -> "Tài khoản không đủ số dư";
+      case "65" -> "Vượt hạn mức giao dịch trong ngày";
+      case "75" -> "Ngân hàng thanh toán đang bảo trì";
+      case "79" -> "Nhập sai mật khẩu thanh toán quá số lần quy định";
+      default -> "Giao dịch thất bại (code: " + responseCode + ")";
+    };
+  }
+
+  public void updatePaymentSuccess(
+      String txnRef, String transactionNo, String payDate, long amount) {
+    try {
+      // 1. Tìm phiếu trước
+      HoaDon hoaDon =
+          hoaDonRepository
+              .findById(txnRef)
+              .orElseThrow(() -> new RuntimeException("Không tìm thấy phiếu: " + txnRef));
+
+      // 2. Tìm ThanhToan PENDING của phiếu đó
+      HinhThucThanhToan thanhToan =
+          hinhThucThanhToanRepository
+              .findByTrangThaiThanhToanAndHoaDon(EntityTrangThaiThanhToan.PENDING, hoaDon)
+              .orElseThrow(() -> new RuntimeException("Không tìm thấy giao dịch PENDING"));
+
+      // 3. Update
+      thanhToan.setMaGiaoDich(transactionNo);
+      thanhToan.setTrangThaiThanhToan(EntityTrangThaiThanhToan.SUCCESS);
+      LocalDateTime thoiGianThanhToan =
+          LocalDateTime.parse(payDate, DateTimeFormatter.ofPattern("yyyyMMddHHmmss"));
+
+      thanhToan.setThoiGianThanhToan(thoiGianThanhToan);
+      hinhThucThanhToanRepository.save(thanhToan);
+      List<HoaDonChiTiet> chiTietPhieuDatLichList = hoaDonChiTietRepository.findByHoaDon(hoaDon);
+
+
+    } catch (Exception e) {
+      log.error("❌ Update payment failed - txnRef: {}", txnRef, e);
+    }
+  }
+
+  public void updatePaymentCancelled(
+      String txnRef, String transactionNo, String payDate, long amount) {
+    try {
+      // 1. Tìm phiếu trước
+      HoaDon hoaDon =
+          hoaDonRepository
+              .findById(txnRef)
+              .orElseThrow(() -> new RuntimeException("Không tìm thấy phiếu: " + txnRef));
+
+      // 2. Tìm ThanhToan PENDING của phiếu đó
+      HinhThucThanhToan thanhToan =
+          hinhThucThanhToanRepository
+              .findByTrangThaiThanhToanAndHoaDon(EntityTrangThaiThanhToan.PENDING, hoaDon)
+              .orElseThrow(() -> new RuntimeException("Không tìm thấy giao dịch PENDING"));
+
+      // 3. Update
+      thanhToan.setMaGiaoDich(transactionNo);
+      thanhToan.setTrangThaiThanhToan(EntityTrangThaiThanhToan.CANCELLED);
+      LocalDateTime thoiGianThanhToan =
+          LocalDateTime.parse(payDate, DateTimeFormatter.ofPattern("yyyyMMddHHmmss"));
+
+      thanhToan.setThoiGianThanhToan(thoiGianThanhToan);
+      hinhThucThanhToanRepository.save(thanhToan);
+
+    } catch (Exception e) {
+      log.error("❌ Update payment failed - txnRef: {}", txnRef, e);
+    }
+  }
+
+  public void updatePaymentFailed(
+      String txnRef, String transactionNo, String payDate, long amount) {
+    try {
+      // 1. Tìm phiếu trước
+      HoaDon hoaDon =
+          hoaDonRepository
+              .findById(txnRef)
+              .orElseThrow(() -> new RuntimeException("Không tìm thấy phiếu: " + txnRef));
+
+      // 2. Tìm ThanhToan PENDING của phiếu đó
+      HinhThucThanhToan thanhToan =
+          hinhThucThanhToanRepository
+              .findByTrangThaiThanhToanAndHoaDon(EntityTrangThaiThanhToan.PENDING, hoaDon)
+              .orElseThrow(() -> new RuntimeException("Không tìm thấy giao dịch PENDING"));
+
+      // 3. Update
+      thanhToan.setMaGiaoDich(transactionNo);
+      thanhToan.setTrangThaiThanhToan(EntityTrangThaiThanhToan.FAILED);
+      LocalDateTime thoiGianThanhToan =
+          LocalDateTime.parse(payDate, DateTimeFormatter.ofPattern("yyyyMMddHHmmss"));
+
+      thanhToan.setThoiGianThanhToan(thoiGianThanhToan);
+      hinhThucThanhToanRepository.save(thanhToan);
+
+    } catch (Exception e) {
+      log.error("❌ Update payment failed - txnRef: {}", txnRef, e);
+    }
+  }
+}

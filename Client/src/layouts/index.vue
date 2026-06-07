@@ -10,9 +10,10 @@ import {
   Notices,
   Search,
   Setting,
-  SettingDrawer,
   TabBar,
   UserCenter,
+  GiaoCaAction,
+  GlobalGiaoCaGuard,
 } from './components'
 import Content from './Content.vue'
 import { ProLayout, useLayoutMenu } from 'pro-naive-ui'
@@ -114,6 +115,7 @@ const hidenCollapaseButton = computed(
           <FullScreen />
           <!-- <DarkModeSwitch /> -->
           <!-- <LangsSwitch /> -->
+          <GiaoCaAction />
           <Setting />
           <UserCenter />
         </template>
@@ -150,5 +152,7 @@ const hidenCollapaseButton = computed(
     <MobileDrawer v-model:show="showMobileDrawer">
       <n-menu v-bind="layout.verticalMenuProps" />
     </MobileDrawer>
+
+    <GlobalGiaoCaGuard />
   </ProLayout>
 </template>

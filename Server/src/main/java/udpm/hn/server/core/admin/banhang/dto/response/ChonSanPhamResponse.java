@@ -20,5 +20,7 @@ public interface ChonSanPhamResponse extends IsIdentify {
 
     BigDecimal getGiaBan();
     BigDecimal getMaxGiaBan();
-
+    BigDecimal getGiaTriGiamGia();
+    BigDecimal getGiaBanTrcGiam();
+    BigDecimal getGiaBanSauGiam();
 }

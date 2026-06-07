@@ -16,4 +16,5 @@ public class SearchHoaDonXuatExcelRequest {
     Long ngayKetThuc;
     String loaiHoaDon;
     String trangThaiHoaDon;
+    String daHoanPhi;
 }

@@ -22,6 +22,8 @@ public class UserPrincipal implements UserDetails, OAuth2User {
 
   @Getter private final String email;
 
+  @Getter private final String hoVaTen;
+
   private String password;
 
   private final Collection<? extends GrantedAuthority> authorities;
@@ -29,9 +31,10 @@ public class UserPrincipal implements UserDetails, OAuth2User {
   @Setter private Map<String, Object> attributes;
 
   public UserPrincipal(
-      String id, String email, Collection<? extends GrantedAuthority> authorities) {
+      String id, String email, String hoVaTen, Collection<? extends GrantedAuthority> authorities) {
     this.id = id;
     this.email = email;
+    this.hoVaTen = hoVaTen;
     this.authorities = authorities;
   }
 
@@ -40,7 +43,7 @@ public class UserPrincipal implements UserDetails, OAuth2User {
         java.util.Collections.singletonList(
             new SimpleGrantedAuthority(nhanVien.getVaiTro().getMaVaiTro()));
 
-    return new UserPrincipal(nhanVien.getId(), nhanVien.getEmail(), authorities);
+    return new UserPrincipal(nhanVien.getId(), nhanVien.getEmail(), nhanVien.getHoVaTen(), authorities);
   }
 
   public static UserPrincipal create(KhachHang khachHang) {
@@ -49,7 +52,7 @@ public class UserPrincipal implements UserDetails, OAuth2User {
             new SimpleGrantedAuthority(
                 udpm.hn.server.infrastructure.constant.Role.CUSTOMER.name()));
 
-    return new UserPrincipal(khachHang.getId(), khachHang.getEmail(), authorities);
+    return new UserPrincipal(khachHang.getId(), khachHang.getEmail(), khachHang.getHoVaTen(), authorities);
   }
 
   @Override

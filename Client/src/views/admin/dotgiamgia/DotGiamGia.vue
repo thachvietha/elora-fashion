@@ -4,7 +4,7 @@ import { useBoolean } from '@/hooks'
 import {
   NButton, NCard, NDataTable, NDatePicker, NForm, NFormItem,
   NGrid, NGridItem, NInput, NInputNumber, NPagination, NSelect,
-  NSpace, NSwitch, NTag, NTooltip,
+  NSpace, NSwitch, NTag, NTooltip, NCheckbox,
 } from 'naive-ui'
 import { computed, onMounted, reactive, ref, watch } from 'vue'
 import {
@@ -16,6 +16,7 @@ import {
   searchDotGiamGia,
   searchSanPhamChiTietDotGiamGia,
   updateDotGiamGia,
+  getSanPhamList,
 } from '@/service/api/admin/dotgiamgia'
 import { useRoute, useRouter } from 'vue-router'
 import dayjs from 'dayjs'
@@ -83,6 +84,8 @@ const spctPageSize = ref(5)
 const spctTotalItems = ref(0)
 const spctList = ref<any[]>([])
 const selectedVariantIds = ref<string[]>([])
+const variantsMap = ref<Record<string, any[]>>({})
+const expandedRowKeys = ref<string[]>([])
 
 // Danh sách màu sắc / kích cỡ cho dropdown filter
 const mauSacOptions = ref<{ label: string; value: string }[]>([])
@@ -155,22 +158,43 @@ async function fetchList() {
   }
 }
 
-// ================== FETCH BẢNG SPCT ==================
-async function fetchSanPhamChiTiet() {
+// ================== FETCH BẢNG SẢN PHẨM ==================
+async function fetchSanPhamList() {
   try {
-    const res = await searchSanPhamChiTietDotGiamGia({
+    const res = await getSanPhamList({
       page: spctPage.value,
       size: spctPageSize.value,
       keyword: spctFilterKeyword.value || null,
-      idMauSac: spctFilterMauSac.value || null,
-      idKichCo: spctFilterKichCo.value || null,
     })
     const { data, total } = parsePageable(res.data)
     spctList.value = data
     spctTotalItems.value = total
+    
+    // Pre-fetch variants for these products
+    if (data.length > 0) {
+      const productIds = data.map((p: any) => p.id)
+      const varRes = await searchSanPhamChiTietDotGiamGia({
+        page: 1,
+        size: 1000,
+        idSanPham: productIds,
+        idMauSac: spctFilterMauSac.value || null,
+        idKichCo: spctFilterKichCo.value || null,
+      })
+      const { data: variants } = parsePageable(varRes.data)
+      const vMap: Record<string, any[]> = {}
+      data.forEach((p: any) => vMap[p.id] = [])
+      variants.forEach((v: any) => {
+        if (vMap[v.idSanPham]) {
+          vMap[v.idSanPham].push(v)
+        }
+      })
+      variantsMap.value = vMap
+    } else {
+      variantsMap.value = {}
+    }
   }
   catch (error: any) {
-    console.error('fetchSanPhamChiTiet error:', error)
+    console.error('fetchSanPhamList error:', error)
   }
 }
 
@@ -229,6 +253,7 @@ async function loadDetail(id: string) {
             giaTrcGiamGia: savedPriceMap.get(s.id)?.giaTrcGiamGia,
             giaSauGiam: savedPriceMap.get(s.id)?.giaSauGiam,
           }))
+        checkedSelectedSpctIds.value = [...selectedVariantIds.value]
       }
       catch (e) { console.error('Failed to load selected SPCTs:', e) }
     }
@@ -250,6 +275,8 @@ function resetFormState() {
   spctList.value = []
   spctPage.value = 1
   spctTotalItems.value = 0
+  variantsMap.value = {}
+  expandedRowKeys.value = []
   spctFilterKeyword.value = ''
   spctFilterMauSac.value = null
   spctFilterKichCo.value = null
@@ -265,7 +292,7 @@ function handleAdd() {
   isEdit.value = false
   resetFormState()
   showForm.value = true
-  fetchSanPhamChiTiet()
+  fetchSanPhamList()
   router.push('/dot-giam-gia/add')
 }
 
@@ -274,7 +301,7 @@ async function handleEdit(row: DotGiamGia) {
   resetFormState()
   await loadDetail(row.id)
   showForm.value = true
-  fetchSanPhamChiTiet()
+  fetchSanPhamList()
   router.push(`/dot-giam-gia/update/${row.id}`)
 }
 
@@ -284,24 +311,66 @@ function handleCancelForm() {
   fetchList()
 }
 
-function handleSpctCheck(keys: Array<string | number>) {
-  const newIds = keys as string[]
-  selectedVariantIds.value = newIds
+function updateSelectedSpctList(items: any[], isAdd: boolean) {
+  let list = [...selectedSpctList.value]
+  let checkedIds = [...checkedSelectedSpctIds.value]
+  
+  if (isAdd) {
+    items.forEach(item => {
+      if (!list.some(x => x.id === item.id)) {
+        list.push(item)
+      }
+      if (!checkedIds.includes(item.id)) {
+        checkedIds.push(item.id)
+      }
+    })
+  } else {
+    const idsToRemove = items.map(x => x.id)
+    list = list.filter(x => !idsToRemove.includes(x.id))
+    checkedIds = checkedIds.filter(x => !idsToRemove.includes(x))
+  }
+  
+  selectedSpctList.value = list
+  checkedSelectedSpctIds.value = checkedIds
+}
 
-  // Cập nhật selectedSpctList: giữ lại các phần tử vẫn còn trong newIds
-  let updatedList = selectedSpctList.value.filter(item => newIds.includes(item.id))
-  // Thêm các phần tử mới được check từ trang hiện tại
-  spctList.value.forEach(item => {
-    if (newIds.includes(item.id) && !updatedList.some(x => x.id === item.id)) {
-      updatedList.push(item)
-    }
+const selectedProductKeys = computed(() => {
+  return spctList.value.filter(p => {
+    const vars = variantsMap.value[p.id] || []
+    return vars.length > 0 && vars.some(v => selectedVariantIds.value.includes(v.id))
+  }).map(p => p.id)
+})
+
+function handleProductCheck(keys: Array<string | number>) {
+  const newProductIds = keys as string[]
+  const currentProductIds = spctList.value.map(p => p.id)
+  
+  const addedProducts = newProductIds.filter(id => !selectedProductKeys.value.includes(id))
+  const removedProducts = currentProductIds.filter(id => selectedProductKeys.value.includes(id) && !newProductIds.includes(id))
+
+  let currentVarIds = [...selectedVariantIds.value]
+  
+  addedProducts.forEach(pId => {
+    const vars = variantsMap.value[pId] || []
+    const varIds = vars.map(v => v.id)
+    const newIds = new Set([...currentVarIds, ...varIds])
+    currentVarIds = Array.from(newIds)
+    updateSelectedSpctList(vars, true)
   })
-  selectedSpctList.value = updatedList
+
+  removedProducts.forEach(pId => {
+    const vars = variantsMap.value[pId] || []
+    const varIds = vars.map(v => v.id)
+    currentVarIds = currentVarIds.filter(id => !varIds.includes(id))
+    updateSelectedSpctList(vars, false)
+  })
+
+  selectedVariantIds.value = currentVarIds
 }
 
 function handleSpctPageChange(p: number) {
   spctPage.value = p
-  fetchSanPhamChiTiet()
+  fetchSanPhamList()
 }
 
 function handleResetSpctFilter() {
@@ -309,7 +378,7 @@ function handleResetSpctFilter() {
   spctFilterMauSac.value = null
   spctFilterKichCo.value = null
   spctPage.value = 1
-  fetchSanPhamChiTiet()
+  fetchSanPhamList()
 }
 
 // Tính toán danh sách SPCT đã chọn (filtered by keyword, color, size)
@@ -378,6 +447,9 @@ async function handleSaveCampaign() {
   if (formModel.value.giaTriGiamGia > 100) {
     window.$message?.error('Giảm theo phần trăm không được vượt quá 100%'); return
   }
+  if (formModel.value.moTa && formModel.value.moTa.length > 255) {
+    window.$message?.error('Mô tả không được vượt quá 255 ký tự'); return
+  }
   if (!formModel.value.ngayBatDau || !formModel.value.ngayKetThuc) {
     window.$message?.error('Vui lòng chọn thời gian bắt đầu và kết thúc'); return
   }
@@ -401,8 +473,8 @@ async function handleSaveCampaign() {
   if (endDate.hour() === 23 && endDate.minute() === 59) {
     window.$message?.error('Không được chọn giờ kết thúc là 23h59'); return
   }
-  if (selectedVariantIds.value.length === 0) {
-    window.$message?.error('Vui lòng chọn ít nhất 1 sản phẩm chi tiết'); return
+  if (checkedSelectedSpctIds.value.length === 0) {
+    window.$message?.error('Vui lòng chọn ít nhất 1 sản phẩm chi tiết trong danh sách đã áp dụng'); return
   }
 
   const payload = {
@@ -413,7 +485,7 @@ async function handleSaveCampaign() {
     ngayBatDau: dayjs(formModel.value.ngayBatDau).format('YYYY-MM-DD HH:mm:ss'),
     ngayKetThuc: dayjs(formModel.value.ngayKetThuc).format('YYYY-MM-DD HH:mm:ss'),
     moTa: formModel.value.moTa || null,
-    sanPhamChiTietIds: selectedVariantIds.value,
+    sanPhamChiTietIds: checkedSelectedSpctIds.value,
   }
 
   try {
@@ -455,7 +527,8 @@ async function handleToggleStatus(row: any) {
   })
 }
 
-// ================== COLUMNS BẢNG SPCT CHỌN (phía trên) ==================
+// renderVariantsTable removed
+
 const spctColumns = computed(() => [
   { type: 'selection' as const, width: 40, align: 'center' as const },
   {
@@ -463,16 +536,16 @@ const spctColumns = computed(() => [
     render: (_: any, index: number) => (spctPage.value - 1) * spctPageSize.value + index + 1,
   },
   {
-    title: 'Mã', key: 'maSanPhamChiTiet', width: 110, align: 'center' as const,
-    render: (v: any) => <span style="font-family:monospace;color:#111827;font-weight:600;font-size:12px">{v.maSanPhamChiTiet}</span>,
+    title: 'Mã', key: 'maSanPham', width: 110, align: 'center' as const,
+    render: (v: any) => <span style="font-family:monospace;color:#111827;font-weight:600;font-size:12px">{v.maSanPham}</span>,
   },
   {
     title: 'Tên SP', key: 'tenSanPham', align: 'center' as const, ellipsis: { tooltip: true },
     render: (v: any) => <span class="text-slate-800" style="font-size:13px">{v.tenSanPham || '---'}</span>,
   },
   {
-    title: 'Thương hiệu', key: 'thuongHieu', width: 130, align: 'center' as const,
-    render: (v: any) => <span style="color:#18a058;font-weight:600">{v.thuongHieu || '---'}</span>,
+    title: 'Thương hiệu', key: 'tenThuongHieu', width: 130, align: 'center' as const,
+    render: (v: any) => <span style="color:#18a058;font-weight:600">{v.tenThuongHieu || '---'}</span>,
   },
 ])
 
@@ -591,7 +664,7 @@ const columns: DataTableColumns<DotGiamGia> = [
             <NTooltip trigger="hover" style="--n-color: #A88148; background-color: #A88148; color: white;">
               {{
                 trigger: () => (
-                  <NButton size="medium" style="background:#f5ecd9;padding:6px 10px;border:none;border-radius:8px;" onClick={() => handleEdit(row)}>
+                  <NButton class="shift-guard-mutate" size="medium" style="background:#f5ecd9;padding:6px 10px;border:none;border-radius:8px;" onClick={() => handleEdit(row)}>
                     <icon-park-outline-edit style="color: #A88148; font-size: 18px;" />
                   </NButton>
                 ),
@@ -604,9 +677,11 @@ const columns: DataTableColumns<DotGiamGia> = [
               trigger: () => (
                 <div style="display: flex; align-items: center; justify-content: center; height: 100%;">
                   <NSwitch
+                    class="shift-guard-mutate"
                     size="small"
                     value={row.trangThaiDotGiamGia === 'EXPIRED' ? false : row.trangThai === 'ACTIVE'}
                     disabled={row.trangThaiDotGiamGia === 'EXPIRED'}
+                    themeOverrides={{ railColorActive: '#A88148' }}
                     onUpdateValue={() => handleToggleStatus(row)}
                   />
                 </div>
@@ -633,7 +708,7 @@ function processRoute() {
     isEdit.value = false
     resetFormState()
     showForm.value = true
-    fetchSanPhamChiTiet()
+    fetchSanPhamList()
     fetchMauSac()
     fetchKichCo()
   }
@@ -644,7 +719,7 @@ function processRoute() {
       resetFormState()
       loadDetail(id).then(() => {
         showForm.value = true
-        fetchSanPhamChiTiet()
+        fetchSanPhamList()
         fetchMauSac()
         fetchKichCo()
       })
@@ -742,7 +817,7 @@ onMounted(() => {
             <div class="ml-auto flex items-center gap-2">
               <NTooltip trigger="hover" style="--n-color: #A88148; background-color: #A88148; color: white;">
                 <template #trigger>
-                  <NButton color="#A88148" style="border-radius: 6px; font-weight: 600; padding: 0 14px; font-size: 15px; height: 34px;" @click="handleAdd">
+                  <NButton class="shift-guard-mutate" color="#A88148" style="border-radius: 6px; font-weight: 600; padding: 0 14px; font-size: 15px; height: 34px;" @click="handleAdd">
                     <template #icon>
                       <icon-park-outline-plus style="color: white; font-size: 18px;" />
                     </template>
@@ -869,7 +944,7 @@ onMounted(() => {
                   type="textarea"
                   placeholder="Mô tả..."
                   show-count
-                  :maxlength="500"
+                  :maxlength="255"
                   :autosize="{ minRows: 4, maxRows: 6 }"
                 />
               </NFormItem>
@@ -883,6 +958,7 @@ onMounted(() => {
                 Hủy
               </NButton>
               <NButton
+                class="shift-guard-mutate"
                 color="#A88148"
                 style="border-radius: 6px; padding: 0 20px; font-weight: 600;"
                 @click="handleSaveCampaign"
@@ -934,18 +1010,17 @@ onMounted(() => {
               <NDataTable
                 :columns="spctColumns"
                 :data="spctList"
-                :row-key="(row: any) => row.id"
-                :checked-row-keys="selectedVariantIds"
-                keep-selection
+                :row-key="row => row.id"
+                :checked-row-keys="selectedProductKeys"
+                @update:checked-row-keys="handleProductCheck"
+                :scroll-x="600"
                 size="small"
                 bordered
                 striped
-                :scroll-x="760"
-                @update:checked-row-keys="handleSpctCheck"
               />
 
               <div class="flex items-center justify-between mt-4">
-                <span class="text-sm text-gray-500">Tổng: {{ spctTotalItems }} sản phẩm chi tiết</span>
+                <span class="text-sm text-gray-500">Tổng: {{ spctTotalItems }} sản phẩm</span>
                 <NPagination
                   v-model:page="spctPage"
                   :page-count="Math.ceil(spctTotalItems / spctPageSize) || 1"
@@ -971,19 +1046,6 @@ onMounted(() => {
       <NCard v-if="selectedSpctList.length > 0" class="shadow-sm border-slate-100 rounded-xl">
         <template #header>
           <span class="font-bold text-slate-800 text-lg">Danh sách Sản Phẩm Chi Tiết đã áp dụng</span>
-        </template>
-        <template #header-extra>
-          <NButton
-            type="error"
-            ghost
-            :disabled="checkedSelectedSpctIds.length === 0"
-            @click="handleBulkDeleteSelectedSpct"
-          >
-            <template #icon>
-              <icon-park-outline-delete />
-            </template>
-            Gỡ bỏ ({{ checkedSelectedSpctIds.length }})
-          </NButton>
         </template>
 
         <div class="selected-spct-filter mb-4">

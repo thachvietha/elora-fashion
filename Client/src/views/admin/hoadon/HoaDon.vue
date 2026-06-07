@@ -1,5 +1,5 @@
 <script setup lang="tsx">
-import { reactive, ref, watch, onMounted } from 'vue'
+import { reactive, ref, watch, onMounted, h } from 'vue'
 import { useRouter } from 'vue-router'
 import {
   NButton,
@@ -58,7 +58,8 @@ async function handleExport() {
       ngayBatDau: model.ngayBatDau ? dayjs(model.ngayBatDau).startOf('day').valueOf() : undefined,
       ngayKetThuc: model.ngayKetThuc ? dayjs(model.ngayKetThuc).endOf('day').valueOf() : undefined,
       loaiHoaDon: model.loaiDon || undefined,
-      trangThaiHoaDon: activeTab.value || undefined,
+      trangThaiHoaDon: activeTab.value === 'DA_HOAN_PHI' ? undefined : (activeTab.value || undefined),
+      daHoanPhi: activeTab.value === 'DA_HOAN_PHI' ? 'DA_HOAN_PHI' : undefined,
     }
     const res = await exportHoaDon(params)
     const blob = new Blob([res.data], {
@@ -96,7 +97,8 @@ async function handleExport() {
         ngayBatDau: model.ngayBatDau ? dayjs(model.ngayBatDau).startOf('day').valueOf() : undefined,
         ngayKetThuc: model.ngayKetThuc ? dayjs(model.ngayKetThuc).endOf('day').valueOf() : undefined,
         loaiHoaDon: model.loaiDon || undefined,
-        trangThaiHoaDon: activeTab.value || undefined,
+        trangThaiHoaDon: activeTab.value === 'DA_HOAN_PHI' ? undefined : (activeTab.value || undefined),
+        daHoanPhi: activeTab.value === 'DA_HOAN_PHI' ? 'DA_HOAN_PHI' : undefined,
       }
       const res = await getAllHoaDon(params)
       listData.value = res.items
@@ -117,7 +119,8 @@ async function handleExport() {
     soLuongDangGiaoHang: 0,
     soLuongDaGiaoHang: 0,
     soLuongDaHoanThanh: 0,
-    soLuongDaHuy: 0
+    soLuongDaHuy: 0,
+    soLuongDaHoanPhi: 0
   })
 
   async function fetchStatusCounts() {
@@ -147,6 +150,7 @@ async function handleExport() {
       case 'DA_GIAO_HANG': return statusCounts.value.soLuongDaGiaoHang || 0
       case 'DA_HOAN_THANH': return statusCounts.value.soLuongDaHoanThanh || 0
       case 'DA_HUY': return statusCounts.value.soLuongDaHuy || 0
+      case 'DA_HOAN_PHI': return statusCounts.value.soLuongDaHoanPhi || 0
       default: return null
     }
   }
@@ -166,6 +170,7 @@ async function handleExport() {
     { label: 'Đã giao hàng', value: 'DA_GIAO_HANG' },
     { label: 'Đã hoàn thành', value: 'DA_HOAN_THANH' },
     { label: 'Đã hủy', value: 'DA_HUY' },
+    { label: 'Đã hoàn tiền', value: 'DA_HOAN_PHI' },
 
   ]
 
@@ -190,6 +195,7 @@ async function handleExport() {
       content: 'Bạn có chắc chắn muốn in hóa đơn này không?',
       positiveText: 'In hóa đơn',
       negativeText: 'Hủy',
+      positiveButtonProps: { color: '#A88148' },
       onPositiveClick: () => {
         const loadingMsg = message.loading('Đang xuất hóa đơn...', { duration: 0 })
 
@@ -222,6 +228,7 @@ async function handleExport() {
       content: `Bạn có chắc chắn muốn hủy hóa đơn ${row.maHoaDon} không?`,
       positiveText: 'Hủy hóa đơn',
       negativeText: 'Quay lại',
+      positiveButtonProps: { color: '#A88148' },
       onPositiveClick: () => {
         const loadingMsg = message.loading('Đang xử lý hủy hóa đơn...', { duration: 0 })
         
@@ -266,7 +273,7 @@ async function handleExport() {
 
       align: 'center',
       titleAlign: 'center',
-      render: (row: any) => row.hoVaTenKhachHang ,
+      render: (row: any) => row.hoVaTenKhachHang || 'Khách vãng lai' ,
     },
     {
       title: 'SĐT khách hàng',
@@ -274,7 +281,7 @@ async function handleExport() {
 
       align: 'center',
       titleAlign: 'center',
-      render: (row: any) => row.soDienThoaiKhachHang || '-',
+      render: (row: any) => row.soDienThoaiKhachHang || 'Không rõ',
     },
     {
       title: 'Tổng tiền',

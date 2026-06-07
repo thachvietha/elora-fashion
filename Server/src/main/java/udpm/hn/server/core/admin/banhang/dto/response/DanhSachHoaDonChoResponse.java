@@ -22,6 +22,11 @@ public class DanhSachHoaDonChoResponse {
     EntityTrangThaiHoaDon trangThaiHoaDon;
     Long soLuongSanPham;
     BigDecimal tongTienTruocGiam;
-
+    String hoVaTenKhachHang;
+    String soDienThoaiKhachHang;
+    String diaChiKhachHang;
+    String emailKhachHang;
+    String idKhachHang;
 
 }
+

@@ -26,8 +26,6 @@ export const staticRoutes: AppRoute.RowRoute[] = [
     pid: null,
     roles: [],
   },
-
-  // Admin Routes
   {
     name: 'thongKe',
     path: '/thong-ke',
@@ -40,7 +38,7 @@ export const staticRoutes: AppRoute.RowRoute[] = [
     pid: null,
     roles: [RoleType.ADMIN],
   },
-    {
+  {
     name: 'banHang',
     path: '/ban-hang',
     title: 'Bán hàng',
@@ -50,7 +48,7 @@ export const staticRoutes: AppRoute.RowRoute[] = [
     menuType: 'page',
     id: 124,
     pid: null,
-    roles: [RoleType.ADMIN],
+    roles: [RoleType.ADMIN, RoleType.STAFF],
   },
   {
     name: 'hoaDon',
@@ -62,8 +60,9 @@ export const staticRoutes: AppRoute.RowRoute[] = [
     menuType: 'page',
     id: 125,
     pid: null,
-    roles: [RoleType.ADMIN],
+    roles: [RoleType.ADMIN, RoleType.STAFF],
   },
+
   {
     name: 'chiTietHoaDon',
     path: '/hoa-don/:id',
@@ -74,9 +73,9 @@ export const staticRoutes: AppRoute.RowRoute[] = [
     id: 174,
     pid: null,
     menuType: 'page',
-    roles: [RoleType.ADMIN],
+    roles: [RoleType.ADMIN, RoleType.STAFF],
   },
-    {
+  {
     name: 'sanPham',
     path: '/san-pham',
     title: 'Sản phẩm',
@@ -270,7 +269,7 @@ export const staticRoutes: AppRoute.RowRoute[] = [
     pid: null,
     roles: [RoleType.ADMIN],
   },
-  
+
   {
     name: 'dotGiamGia',
     path: '/dot-giam-gia',
@@ -356,7 +355,7 @@ export const staticRoutes: AppRoute.RowRoute[] = [
     menuType: 'page',
     roles: [RoleType.ADMIN, RoleType.STAFF],
   },
-  
+
   {
     name: 'saveKhachHang',
     path: '/tai-khoan/khach-hang/save',
@@ -429,43 +428,55 @@ export const staticRoutes: AppRoute.RowRoute[] = [
     menuType: 'page',
     roles: [RoleType.ADMIN],
   },
-  // {
-  //   name: 'lichLamViec',
-  //   path: '/lich-lam-viec',
-  //   title: 'Lịch làm việc',
-  //   requiresAuth: true,
-  //   icon: 'icon-park-outline:transaction',
-  //   componentPath: '/layouts/BlankLayout.vue',
-  //   redirect: '/lich-lam-viec/lich-lam',
-  //   id: 5679,
-  //   pid: null,
-  //   menuType: 'dir',
-  //   roles: [RoleType.ADMIN, RoleType.STAFF],
-  // },
-  // {
-  //   name: 'caLam',
-  //   path: '/lich-lam-viec/ca-lam',
-  //   title: 'Ca làm',
-  //   requiresAuth: true,
-  //   icon: 'icon-park-outline:transaction',
-  //   componentPath: '/admin/calam/index.vue',
-  //   id: 50,
-  //   pid: 5679,
-  //   menuType: 'page',
-  //   roles: [RoleType.ADMIN],
-  // },
-  // {
-  //   name: 'lichLam',
-  //   path: '/lich-lam-viec/lich-lam',
-  //   title: 'Lịch làm',
-  //   requiresAuth: true,
-  //   icon: 'icon-park-outline:transaction',
-  //   componentPath: '/admin/lichlam/index.vue',
-  //   id: 507,
-  //   pid: 5679,
-  //   menuType: 'page',
-  //   roles: [RoleType.ADMIN],
-  // },
+  {
+    name: 'lichLamViec',
+    path: '/lich-lam-viec',
+    title: 'Lịch làm việc',
+    requiresAuth: true,
+    icon: 'icon-park-outline:transaction',
+    componentPath: '/layouts/BlankLayout.vue',
+    redirect: '/lich-lam-viec/lich-lam',
+    id: 5679,
+    pid: null,
+    menuType: 'dir',
+    roles: [RoleType.ADMIN, RoleType.STAFF],
+  },
+  {
+    name: 'caLam',
+    path: '/lich-lam-viec/ca-lam',
+    title: 'Ca làm',
+    requiresAuth: true,
+    icon: 'icon-park-outline:transaction',
+    componentPath: '/admin/calam/index.vue',
+    id: 50,
+    pid: 5679,
+    menuType: 'page',
+    roles: [RoleType.ADMIN],
+  },
+  {
+    name: 'lichLam',
+    path: '/lich-lam-viec/lich-lam',
+    title: 'Lịch làm',
+    requiresAuth: true,
+    icon: 'icon-park-outline:transaction',
+    componentPath: '/admin/lichlam/index.vue',
+    id: 507,
+    pid: 5679,
+    menuType: 'page',
+    roles: [RoleType.ADMIN, RoleType.STAFF],
+  },
+  {
+    name: 'lichSuHoatDong',
+    path: '/lich-lam-viec/lich-su-hoat-dong',
+    title: 'Lịch sử hoạt động',
+    requiresAuth: true,
+    icon: 'icon-park-outline:history',
+    componentPath: '/admin/giaoca/LichSuHoatDong.vue',
+    menuType: 'page',
+    id: 150,
+    pid: 5679,
+    roles: [RoleType.ADMIN],
+  },
   // {
   //   name: 'nhanVienChat',
   //   path: '/nhan-vien-chat',
@@ -477,5 +488,16 @@ export const staticRoutes: AppRoute.RowRoute[] = [
   //   pid: null,
   //   menuType: 'page',
   //   roles: [RoleType.ADMIN, RoleType.STAFF],
-  // },
+  {
+    name: 'userCenter',
+    path: '/user-center',
+    title: 'Hồ sơ cá nhân',
+    requiresAuth: true,
+    componentPath: '/user-center/UserCenter.vue',
+    hide: true,
+    id: 999,
+    pid: null,
+    menuType: 'page',
+    roles: [RoleType.ADMIN, RoleType.STAFF],
+  },
 ]

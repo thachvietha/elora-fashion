@@ -40,6 +40,18 @@ import udpm.hn.server.infrastructure.constant.PaginationConstant;
 public class Helper {
   private static final ObjectMapper objectMapper = new ObjectMapper();
 
+  public static String getIdUser() {
+    try {
+      udpm.hn.server.infrastructure.security.user.UserPrincipal userPrincipal =
+          (udpm.hn.server.infrastructure.security.user.UserPrincipal)
+              org.springframework.security.core.context.SecurityContextHolder.getContext()
+                  .getAuthentication().getPrincipal();
+      return userPrincipal.getId();
+    } catch (Exception e) {
+      return null;
+    }
+  }
+
   public static String appendWildcard(String url) {
     return url + "/**";
   }
