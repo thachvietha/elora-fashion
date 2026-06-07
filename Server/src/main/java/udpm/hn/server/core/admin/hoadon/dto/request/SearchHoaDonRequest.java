@@ -16,4 +16,5 @@ public class SearchHoaDonRequest extends PageableRequest {
     Long ngayKetThuc;
     String loaiHoaDon;
     String trangThaiHoaDon;
+    String daHoanPhi;
 }

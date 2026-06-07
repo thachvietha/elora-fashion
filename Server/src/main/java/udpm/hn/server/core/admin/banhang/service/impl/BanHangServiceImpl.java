@@ -46,6 +46,7 @@ import udpm.hn.server.infrastructure.constant.EntityLoaiHoaDon;
 import udpm.hn.server.infrastructure.constant.EntityStatus;
 import udpm.hn.server.infrastructure.constant.EntityTrangThaiDotGiamGia;
 import udpm.hn.server.infrastructure.constant.EntityTrangThaiHoaDon;
+import udpm.hn.server.infrastructure.constant.EntityTrangThaiLoaiGiaoDich;
 import udpm.hn.server.infrastructure.constant.EntityTrangThaiThanhToan;
 import udpm.hn.server.infrastructure.pdf.PdfExportService;
 import udpm.hn.server.repository.ChiTietDotGiamGiaRepository;
@@ -587,6 +588,7 @@ public class BanHangServiceImpl implements BanHangService {
         hinhThucThanhToan.setSoTien(hoaDon.getTongTienTruocGiam().subtract(request.getSoTienGiamGia()));
         hinhThucThanhToan.setHoaDon(hoaDon);
         hinhThucThanhToan.setTrangThaiThanhToan(EntityTrangThaiThanhToan.SUCCESS);
+
         hinhThucThanhToanRepository.save(hinhThucThanhToan);
         if (request.getLoaiHoaDon().equals(EntityLoaiHoaDon.TAI_QUAY)) {
             hoaDon.setTrangThaiHoaDon(EntityTrangThaiHoaDon.DA_HOAN_THANH);

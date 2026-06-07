@@ -16,4 +16,6 @@ public class SearchHoaDonSoLuongRequest  {
     Long ngayKetThuc;
     String loaiHoaDon;
     String trangThaiHoaDon;
+    String daHoanPhi;
+
 }
