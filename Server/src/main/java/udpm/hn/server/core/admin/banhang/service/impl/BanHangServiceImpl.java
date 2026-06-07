@@ -588,7 +588,7 @@ public class BanHangServiceImpl implements BanHangService {
         hinhThucThanhToan.setSoTien(hoaDon.getTongTienTruocGiam().subtract(request.getSoTienGiamGia()));
         hinhThucThanhToan.setHoaDon(hoaDon);
         hinhThucThanhToan.setTrangThaiThanhToan(EntityTrangThaiThanhToan.SUCCESS);
-        hinhThucThanhToan.setTrangThaiLoaiGiaoDich(EntityTrangThaiLoaiGiaoDich.THANH_TOAN);
+
         hinhThucThanhToanRepository.save(hinhThucThanhToan);
         if (request.getLoaiHoaDon().equals(EntityLoaiHoaDon.TAI_QUAY)) {
             hoaDon.setTrangThaiHoaDon(EntityTrangThaiHoaDon.DA_HOAN_THANH);

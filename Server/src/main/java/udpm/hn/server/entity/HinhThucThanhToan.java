@@ -54,9 +54,7 @@ public class HinhThucThanhToan extends PrimaryEntity implements Serializable {
     EntityTrangThaiThanhToan trangThaiThanhToan;
 
 
-    @Column(name = "trang_thai_loai_giao_dich")
-    @Enumerated(EnumType.STRING)
-    EntityTrangThaiLoaiGiaoDich trangThaiLoaiGiaoDich;
+
 
     @JoinColumn(name = "phuong_thuc_thanh_toan_id")
     @ManyToOne
@@ -66,7 +64,5 @@ public class HinhThucThanhToan extends PrimaryEntity implements Serializable {
     @ManyToOne
     HoaDon hoaDon;
 
-    @JoinColumn(name = "phieu_tra_hang_id")
-    @ManyToOne
-    PhieuTraHang phieuTraHang;
+
 }

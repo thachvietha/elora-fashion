@@ -36,8 +36,7 @@ public class SanPham extends PrimaryEntity implements Serializable {
     @Column(name = "mo_ta")
     String moTa;
 
-    @Column(name = "co_the_tra_hang")
-    Boolean coTheTraHang;
+
 
     @JoinColumn(name = "thuong_hieu_id")
     @ManyToOne
