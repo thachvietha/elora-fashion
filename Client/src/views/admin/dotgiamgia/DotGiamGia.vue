@@ -664,7 +664,7 @@ const columns: DataTableColumns<DotGiamGia> = [
             <NTooltip trigger="hover" style="--n-color: #A88148; background-color: #A88148; color: white;">
               {{
                 trigger: () => (
-                  <NButton size="medium" style="background:#f5ecd9;padding:6px 10px;border:none;border-radius:8px;" onClick={() => handleEdit(row)}>
+                  <NButton class="shift-guard-mutate" size="medium" style="background:#f5ecd9;padding:6px 10px;border:none;border-radius:8px;" onClick={() => handleEdit(row)}>
                     <icon-park-outline-edit style="color: #A88148; font-size: 18px;" />
                   </NButton>
                 ),
@@ -677,6 +677,7 @@ const columns: DataTableColumns<DotGiamGia> = [
               trigger: () => (
                 <div style="display: flex; align-items: center; justify-content: center; height: 100%;">
                   <NSwitch
+                    class="shift-guard-mutate"
                     size="small"
                     value={row.trangThaiDotGiamGia === 'EXPIRED' ? false : row.trangThai === 'ACTIVE'}
                     disabled={row.trangThaiDotGiamGia === 'EXPIRED'}
@@ -816,7 +817,7 @@ onMounted(() => {
             <div class="ml-auto flex items-center gap-2">
               <NTooltip trigger="hover" style="--n-color: #A88148; background-color: #A88148; color: white;">
                 <template #trigger>
-                  <NButton color="#A88148" style="border-radius: 6px; font-weight: 600; padding: 0 14px; font-size: 15px; height: 34px;" @click="handleAdd">
+                  <NButton class="shift-guard-mutate" color="#A88148" style="border-radius: 6px; font-weight: 600; padding: 0 14px; font-size: 15px; height: 34px;" @click="handleAdd">
                     <template #icon>
                       <icon-park-outline-plus style="color: white; font-size: 18px;" />
                     </template>
@@ -957,6 +958,7 @@ onMounted(() => {
                 Hủy
               </NButton>
               <NButton
+                class="shift-guard-mutate"
                 color="#A88148"
                 style="border-radius: 6px; padding: 0 20px; font-weight: 600;"
                 @click="handleSaveCampaign"

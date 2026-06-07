@@ -684,7 +684,7 @@ const handleCancel = () => {
 
     <n-space justify="end">
       <n-button @click="handleCancel">Quay lại</n-button>
-      <n-button color="#b08d57" @click="handleSubmit">Thêm phiếu</n-button>
+      <n-button class="shift-guard-mutate" color="#b08d57" @click="handleSubmit">Thêm phiếu</n-button>
     </n-space>
   </div>
 </template>

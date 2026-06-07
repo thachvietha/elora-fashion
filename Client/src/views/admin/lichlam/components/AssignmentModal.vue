@@ -149,7 +149,7 @@ async function handleSubmit() {
     <template #action>
       <n-space justify="center">
         <n-button @click="closeModal">{{ canEdit ? 'Hủy' : 'Đóng' }}</n-button>
-        <n-button v-if="canEdit" color="#A88148" :loading="isSubmitting" @click="handleSubmit">Lưu</n-button>
+        <n-button v-if="canEdit" class="shift-guard-mutate" color="#A88148" :loading="isSubmitting" @click="handleSubmit">Lưu</n-button>
       </n-space>
     </template>
   </n-modal>

@@ -153,7 +153,7 @@ const columns: DataTableColumns<NhanVienResponse> = [
 
         h(NTooltip, { trigger: 'hover', style: '--n-color: #A88148; background-color: #A88148; color: white;' }, {
           default: () => 'Sửa nhân viên',
-          trigger: () => h(NButton, { size: 'medium', style: btnStyle,
+          trigger: () => h(NButton, { size: 'medium', style: btnStyle, class: 'shift-guard-mutate',
             onClick: (e: MouseEvent) => { e.stopPropagation(); handleEditTable(row) },
           }, () => h(EditTwo, { theme: 'outline', size: 18, fill: '#A88148' })),
         }),
@@ -167,7 +167,7 @@ const columns: DataTableColumns<NhanVienResponse> = [
             onPositiveClick: async () => { await handleChangeStatusNhanVien(row.id) },
           }, {
             default: () => 'Bạn có chắc muốn đổi trạng thái?',
-            trigger: () => h(NSwitch, { size: 'medium', value: row.trangThai === 0, themeOverrides: { railColorActive: '#A88148' } }),
+            trigger: () => h(NSwitch, { class: 'shift-guard-mutate', size: 'medium', value: row.trangThai === 0, themeOverrides: { railColorActive: '#A88148' } }),
           }),
         }),
 
@@ -306,6 +306,7 @@ onMounted(() => { fetchNhanVien() })
             <NTooltip trigger="hover" style="--n-color: #A88148; background-color: #A88148; color: white;">
               <template #trigger>
                 <NButton
+                  class="shift-guard-mutate"
                   color="#A88148"
                   :loading="importing"
                   style="border-radius: 6px; font-weight: 600; padding: 0 18px; font-size: 15px; height: 34px;"
@@ -320,6 +321,7 @@ onMounted(() => { fetchNhanVien() })
             <NTooltip trigger="hover" style="--n-color: #A88148; background-color: #A88148; color: white;">
               <template #trigger>
                 <NButton
+                  class="shift-guard-mutate"
                   color="#A88148"
                   :loading="downloadingTemplate"
                   style="border-radius: 6px; font-weight: 600; padding: 0 18px; font-size: 15px; height: 34px;"
@@ -334,6 +336,7 @@ onMounted(() => { fetchNhanVien() })
             <NTooltip trigger="hover" style="--n-color: #A88148; background-color: #A88148; color: white;">
               <template #trigger>
                 <NButton
+                  class="shift-guard-mutate"
                   color="#A88148"
                   :loading="exporting"
                   style="border-radius: 6px; font-weight: 600; padding: 0 18px; font-size: 15px; height: 34px;"
@@ -350,6 +353,7 @@ onMounted(() => { fetchNhanVien() })
             <NTooltip trigger="hover" style="--n-color: #A88148; background-color: #A88148; color: white;">
               <template #trigger>
                 <NButton
+                  class="shift-guard-mutate"
                   color="#A88148"
                   style="border-radius: 6px; font-weight: 600; padding: 0 18px; font-size: 15px; height: 34px;"
                   @click="handleAddTable"

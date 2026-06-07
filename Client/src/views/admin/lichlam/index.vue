@@ -468,6 +468,7 @@ const listColumns = computed<any>(() => [
           trigger: () => h(
               NButton,
               {
+                class: isAdmin.value ? 'shift-guard-mutate' : undefined,
                 size: 'medium',
                 style: 'background:#f5ecd9;padding:6px 10px;border:none;border-radius:8px;',
                 onClick: () => {

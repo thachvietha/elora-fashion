@@ -194,6 +194,7 @@ const columns: DataTableColumns<CaLamResponse> = [
               h(
                 NButton,
                 {
+                  class: 'shift-guard-mutate',
                   size: 'medium',
                   style: 'background:#f5ecd9;padding:6px 10px;border:none;border-radius:8px;',
                   onClick: (e: MouseEvent) => {
@@ -226,6 +227,7 @@ const columns: DataTableColumns<CaLamResponse> = [
                   default: () => 'Bạn có chắc muốn đổi trạng thái?',
                   trigger: () =>
                     h(NSwitch, {
+                      class: 'shift-guard-mutate',
                       size: 'medium',
                       value: row.trangThai === 0,
                       themeOverrides: { railColorActive: '#A88148' },
@@ -324,6 +326,7 @@ onMounted(() => {
               <NTooltip trigger="hover" style="--n-color: #A88148; background-color: #A88148; color: white;">
                 <template #trigger>
                   <NButton
+                    class="shift-guard-mutate"
                     color="#A88148"
                     style="border-radius: 6px; font-weight: 600; padding: 0 18px; font-size: 15px; height: 34px;"
                     @click="handleAdd"

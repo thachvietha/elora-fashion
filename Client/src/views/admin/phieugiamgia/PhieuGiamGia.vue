@@ -501,7 +501,7 @@ onMounted(fetchData)
             <div class="ml-auto flex items-center gap-2">
               <NTooltip trigger="hover" style="--n-color: #A88148; background-color: #A88148; color: white;">
                 <template #trigger>
-                  <NButton color="#A88148" style="border-radius: 6px; font-weight: 600; padding: 0 20px; font-size: 15px; height: 34px;" @click="handleExport">
+                <NButton class="shift-guard-mutate" color="#A88148" style="border-radius: 6px; font-weight: 600; padding: 0 20px; font-size: 15px; height: 34px;" @click="handleExport">
                     <template #icon><icon-park-outline-excel style="color: white; font-size: 18px;" /></template>
                   </NButton>
                 </template>
@@ -510,7 +510,7 @@ onMounted(fetchData)
 
               <NTooltip trigger="hover" style="--n-color: #A88148; background-color: #A88148; color: white;">
                 <template #trigger>
-                  <NButton color="#A88148" style="border-radius: 6px; font-weight: 600; padding: 0 14px; font-size: 15px; height: 34px;" @click="handleAdd">
+                <NButton class="shift-guard-mutate" color="#A88148" style="border-radius: 6px; font-weight: 600; padding: 0 14px; font-size: 15px; height: 34px;" @click="handleAdd">
                     <template #icon><icon-park-outline-plus style="color: white; font-size: 18px;" /></template>
                   </NButton>
                 </template>

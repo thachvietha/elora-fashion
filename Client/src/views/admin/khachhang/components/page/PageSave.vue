@@ -1158,6 +1158,7 @@ watch(activeTab, (tab) => {
         </NButton>
         <NButton
           v-if="!isDetail"
+          class="shift-guard-mutate"
           :loading="isLoading"
           :disabled="isUploading"
           style="background-color:#A88148;color:#fff;border:none;font-weight:600;"

@@ -16,11 +16,12 @@ import AppLoading from './components/common/AppLoading.vue'
 
 <style>
 /* Global rules for read-only shift mode */
-body.is-read-only .n-button--primary-type,
-body.is-read-only .n-button--error-type,
-body.is-read-only .n-button--info-type,
-body.is-read-only .n-button--success-type {
-  /* Hide typical mutating buttons (Thêm, Sửa, Xóa, Lưu...) */
+body.is-read-only .shift-guard-mutate,
+body.is-read-only .shift-guard-mutate.n-button,
+body.is-read-only .shift-guard-mutate .n-button,
+body.is-read-only .shift-guard-mutate.n-switch,
+body.is-read-only .shift-guard-mutate .n-switch {
+  /* Hide mutating controls when user is outside an active shift */
   display: none !important;
 }
 
@@ -36,4 +37,3 @@ body.is-read-only .n-select {
   opacity: 0.8;
 }
 </style>
-

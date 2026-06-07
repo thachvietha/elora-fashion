@@ -281,7 +281,7 @@ export const staticRoutes: AppRoute.RowRoute[] = [
     menuType: 'page',
     id: 150,
     pid: 5679,
-    roles: [RoleType.ADMIN, RoleType.STAFF],
+    roles: [RoleType.ADMIN],
   },
   // {
   //   name: 'nhanVienChat',

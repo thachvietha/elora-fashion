@@ -1,18 +1,37 @@
 <script setup lang="ts">
-import { ref } from 'vue'
+import { computed, ref } from 'vue'
 import { useAuthStore } from '@/store'
+import { useGiaoCaStore } from '@/store/giaoca'
+import { storeToRefs } from 'pinia'
 import { renderIcon } from '@/utils/icon'
 import IconLock from '~icons/icon-park-outline/lock'
 import IconLogout from '~icons/icon-park-outline/logout'
+import IconPreviewOpen from '~icons/icon-park-outline/preview-open'
 import IconUser from '~icons/icon-park-outline/user'
 import ChangePasswordModal from './ChangePasswordModal.vue'
 
 const { t } = useI18n()
 
-const { userInfo, logout } = useAuthStore()
+const authStore = useAuthStore()
+const { userInfo } = storeToRefs(authStore)
+const { logout } = authStore
+const giaoCaStore = useGiaoCaStore()
 const router = useRouter()
 
 const showPasswordModal = ref(false)
+
+const roleLabel = computed(() => {
+  if (userInfo.value?.vaiTro) return userInfo.value.vaiTro
+  return userInfo.value?.role === 'ADMIN' ? 'Quản trị viên' : 'Nhân viên'
+})
+const displayName = computed(() => userInfo.value?.hoVaTen || userInfo.value?.name || userInfo.value?.email || 'Admin')
+const avatarSrc = computed(() => userInfo.value?.anhNhanVien || userInfo.value?.picture || userInfo.value?.avatar || '')
+
+const isReadOnlyStaff = computed(() => {
+  return userInfo.value?.role === 'STAFF'
+    && !giaoCaStore.isFetching
+    && !giaoCaStore.hasActiveShift
+})
 
 const options = computed(() => {
   return [
@@ -69,7 +88,7 @@ function handleSelect(key: string | number) {
   <div>
     <n-dropdown trigger="click" :options="options" @select="handleSelect">
       <div class="flex items-center gap-2 cursor-pointer px-2 py-1 hover:bg-gray-100 rounded-md transition-colors">
-        <n-avatar round :size="32" :src="userInfo?.picture || userInfo?.avatar || userInfo?.anhNhanVien">
+        <n-avatar round :size="32" :src="avatarSrc">
           <template #fallback>
             <div class="wh-full flex-center bg-gray-200">
               <icon-park-outline-user class="text-gray-500" />
@@ -77,8 +96,12 @@ function handleSelect(key: string | number) {
           </template>
         </n-avatar>
         <div class="flex flex-col text-left">
-          <span class="text-sm font-medium text-gray-700 leading-tight">{{ userInfo?.name || userInfo?.hoVaTen || 'Admin' }}</span>
-          <span class="text-xs text-gray-500 leading-tight mt-0.5">{{ userInfo?.role === 'ADMIN' ? 'Quản trị viên' : 'Nhân viên' }}</span>
+          <span class="text-sm font-medium text-gray-700 leading-tight">{{ displayName }}</span>
+          <span class="text-xs text-gray-500 leading-tight mt-0.5">{{ roleLabel }}</span>
+          <span v-if="isReadOnlyStaff" class="read-only-badge">
+            <IconPreviewOpen class="text-[12px]" />
+            <span>Chỉ được xem</span>
+          </span>
         </div>
       </div>
     </n-dropdown>
@@ -87,4 +110,14 @@ function handleSelect(key: string | number) {
   </div>
 </template>
 
-<style scoped></style>
+<style scoped>
+.read-only-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-top: 2px;
+  font-size: 11px;
+  line-height: 1;
+  color: #a16207;
+}
+</style>

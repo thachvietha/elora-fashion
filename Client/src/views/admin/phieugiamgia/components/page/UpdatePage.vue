@@ -828,6 +828,7 @@ const handleCancel = () => {
       <n-button @click="handleCancel">Quay lại</n-button>
       <n-button
         v-if="!isHetHan || canReactivate"
+        class="shift-guard-mutate"
         color="#b08d57"
         :disabled="isSubmitting"
         :loading="isSubmitting"

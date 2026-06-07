@@ -216,7 +216,7 @@ function parseStringToTimestamp(timeStr: any): number | null {
     <template #action>
       <n-space justify="center">
         <n-button @click="closeModal">Hủy</n-button>
-        <n-button color="#A88148" :loading="isSubmitting" @click="handleSubmit">Lưu</n-button>
+        <n-button class="shift-guard-mutate" color="#A88148" :loading="isSubmitting" @click="handleSubmit">Lưu</n-button>
       </n-space>
     </template>
   </n-modal>
