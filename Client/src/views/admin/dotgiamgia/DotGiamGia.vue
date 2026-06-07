@@ -811,9 +811,14 @@ onMounted(() => {
         <!-- Bảng danh sách -->
         <NCard class="shadow-sm border-none rounded-xl">
           <div class="flex items-center justify-between mb-4">
-            <div>
-              <h2 class="text-lg font-bold text-gray-800 m-0">Danh sách đợt giảm giá</h2>
-              <p class="text-sm text-gray-500 m-0">Quản lý các đợt giảm giá</p>
+            <div class="flex items-center gap-2">
+              <div class="w-8 h-8 rounded-lg bg-orange-50 flex items-center justify-center text-[#A88148]">
+                <icon-park-outline-ticket />
+              </div>
+              <div>
+                <h2 class="text-base font-bold text-gray-800 m-0">Danh sách đợt giảm giá</h2>
+                <p class="text-xs text-gray-500 m-0">Quản lý các đợt giảm giá</p>
+              </div>
             </div>
             <div class="ml-auto flex items-center gap-2">
               <NTooltip trigger="hover" style="--n-color: #A88148; background-color: #A88148; color: white;">
