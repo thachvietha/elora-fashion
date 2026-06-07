@@ -1,5 +1,5 @@
 import type { Router } from 'vue-router'
-import { useAppStore, useRouteStore, useTabStore } from '@/store'
+import { useAppStore, useAuthStore, useRouteStore, useTabStore } from '@/store'
 import { refreshAccessToken } from '@/service/auth-refresh'
 import { local } from '@/utils'
 
@@ -7,6 +7,7 @@ const title = import.meta.env.VITE_APP_NAME
 
 export function setupRouterGuard(router: Router) {
   const appStore = useAppStore()
+  const authStore = useAuthStore()
   const routeStore = useRouteStore()
   const tabStore = useTabStore()
 
@@ -63,10 +64,14 @@ export function setupRouterGuard(router: Router) {
       return
     }
 
-    // 判断路由有无进行初始化
+    // Lấy thông tin user mới nhất từ DB (tên, avatar...) khi route chưa init
     if (!routeStore.isInitAuthRoute && to.name !== 'login') {
       try {
-        await routeStore.initAuthRoute()
+        // Gọi song song: lấy profile + init route
+        await Promise.all([
+          authStore.getUserInfo().catch(() => {}),
+          routeStore.initAuthRoute(),
+        ])
         // 动态路由加载完回到根路由
         if (
           to.name === 'not-found'
