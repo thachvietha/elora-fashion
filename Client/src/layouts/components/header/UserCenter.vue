@@ -65,10 +65,10 @@ function handleSelect(key: string | number) {
       positiveText: t('common.confirm'),
       negativeText: t('common.cancel'),
       positiveButtonProps: {
-        type: 'primary',
+        style: 'background:#A88148;border:none;color:#fff;',
       },
       negativeButtonProps: {
-        type: 'default',
+        style: 'border:1px solid #A88148;color:#A88148;background:#fff;',
       },
       onPositiveClick: () => {
         logout()
