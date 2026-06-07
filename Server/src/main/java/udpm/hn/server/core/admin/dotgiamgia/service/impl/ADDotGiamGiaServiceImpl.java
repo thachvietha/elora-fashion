@@ -205,9 +205,6 @@ public class ADDotGiamGiaServiceImpl implements ADDotGiamGiaService {
             for (ChiTietDotGiamGia ct : existingChiTiets) {
                 if (!newSpctIds.contains(ct.getSanPhamChiTiet().getId())) {
                     chiTietRepository.delete(ct);
-                } else {
-                    ganGiaTruocVaSauGiam(ct, dgg, ct.getSanPhamChiTiet(), ct.getGiaTriGiamRieng());
-                    chiTietRepository.save(ct);
                 }
             }
 
@@ -307,8 +304,6 @@ public class ADDotGiamGiaServiceImpl implements ADDotGiamGiaService {
         ctdgg.setDotGiamGia(dgg);
         ctdgg.setSanPhamChiTiet(spct);
         ctdgg.setSoLuongApDung(request.getSoLuongApDung());
-        ctdgg.setGiaTriGiamRieng(request.getGiaTriGiamRieng());
-        ctdgg.setSoTienDoiDaGiamRieng(request.getSoTienDoiDaGiamRieng());
         ganGiaTruocVaSauGiam(ctdgg, dgg, spct, request.getGiaTriGiamRieng());
         ctdgg.setGhiChu(request.getGhiChu());
         ctdgg.setTrangThai(EntityStatus.ACTIVE);
@@ -352,8 +347,6 @@ public class ADDotGiamGiaServiceImpl implements ADDotGiamGiaService {
         }
 
         ctdgg.setSoLuongApDung(request.getSoLuongApDung());
-        ctdgg.setGiaTriGiamRieng(request.getGiaTriGiamRieng());
-        ctdgg.setSoTienDoiDaGiamRieng(request.getSoTienDoiDaGiamRieng());
         ganGiaTruocVaSauGiam(ctdgg, ctdgg.getDotGiamGia(), spct, request.getGiaTriGiamRieng());
         ctdgg.setGhiChu(request.getGhiChu());
 
@@ -562,8 +555,6 @@ public class ADDotGiamGiaServiceImpl implements ADDotGiamGiaService {
         response.setSanPhamChiTietId(ctdgg.getSanPhamChiTiet().getId());
         response.setMaSanPhamChiTiet(ctdgg.getSanPhamChiTiet().getMaSanPhamChiTiet());
         response.setSoLuongApDung(ctdgg.getSoLuongApDung());
-        response.setGiaTriGiamRieng(ctdgg.getGiaTriGiamRieng());
-        response.setSoTienDoiDaGiamRieng(ctdgg.getSoTienDoiDaGiamRieng());
         response.setGiaTrcGiamGia(ctdgg.getGiaTrcGiamGia());
         response.setGiaSauGiam(ctdgg.getGiaSauGiam());
         response.setGhiChu(ctdgg.getGhiChu());
