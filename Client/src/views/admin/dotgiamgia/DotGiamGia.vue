@@ -748,63 +748,64 @@ onMounted(() => {
 
       <div class="space-y-6 animate-fade-in">
         <!-- Bộ lọc -->
-        <NCard title="Bộ lọc tìm kiếm" class="discount-filter-card shadow-sm border-none rounded-xl mb-4">
-          <div class="discount-filter-grid">
-            <div class="filter-field">
-              <span class="filter-label">Từ khóa tìm kiếm</span>
-              <NInput
-                v-model:value="filterModel.searchText"
-                placeholder="Mã hoặc tên đợt giảm giá"
-                clearable
-              />
-            </div>
+        <NCard title="Bộ lọc tìm kiếm" class="shadow-sm border-none rounded-xl mb-4">
+          <NForm :model="filterModel" label-placement="top" :show-feedback="false">
+            <NGrid :cols="24" :x-gap="12" :y-gap="12">
+              <NFormItemGi :span="6" label="Từ khóa tìm kiếm">
+                <NInput
+                  v-model:value="filterModel.searchText"
+                  placeholder="Mã hoặc tên đợt giảm giá"
+                  clearable
+                />
+              </NFormItemGi>
 
-            <div class="filter-field">
-              <span class="filter-label">Thời gian áp dụng</span>
-              <NDatePicker
-                v-model:value="filterModel.thoiGian"
-                type="datetimerange"
-                format="dd-MM-yyyy HH:mm:ss"
-                clearable
-                style="width: 100%"
-                start-placeholder="Ngày bắt đầu"
-                end-placeholder="Ngày kết thúc"
-              />
-            </div>
+              <NFormItemGi :span="12" label="Thời gian áp dụng">
+                <NDatePicker
+                  v-model:value="filterModel.thoiGian"
+                  type="datetimerange"
+                  format="dd-MM-yyyy HH:mm:ss"
+                  clearable
+                  style="width: 100%"
+                  start-placeholder="Ngày bắt đầu"
+                  end-placeholder="Ngày kết thúc"
+                />
+              </NFormItemGi>
 
-            <div class="filter-field">
-              <span class="filter-label">Trạng thái</span>
-              <NSelect
-                v-model:value="filterModel.trangThai"
-                placeholder="Chọn trạng thái"
-                :options="[
-                  { label: 'Sắp diễn ra', value: 'COMING_SOON' },
-                  { label: 'Đang diễn ra', value: 'ONGOING' },
-                  { label: 'Kết thúc', value: 'EXPIRED' },
-                  { label: 'Tạm dừng', value: 'PAUSED' },
-                  { label: 'Bị hủy', value: 'CANCELLED' },
-                ]"
-                clearable
-              />
-            </div>
+              <NFormItemGi :span="5" label="Trạng thái">
+                <NSelect
+                  v-model:value="filterModel.trangThai"
+                  placeholder="Chọn trạng thái"
+                  :options="[
+                    { label: 'Sắp diễn ra', value: 'COMING_SOON' },
+                    { label: 'Đang diễn ra', value: 'ONGOING' },
+                    { label: 'Kết thúc', value: 'EXPIRED' },
+                    { label: 'Tạm dừng', value: 'PAUSED' },
+                    { label: 'Bị hủy', value: 'CANCELLED' },
+                  ]"
+                  clearable
+                />
+              </NFormItemGi>
 
-            <div class="filter-action">
-              <NTooltip trigger="hover" style="--n-color: #A88148; background-color: #A88148; color: white;">
-                <template #trigger>
-                  <NButton
-                    color="#A88148"
-                    class="discount-filter-refresh"
-                    @click="handleResetFilter"
-                  >
-                    <template #icon>
-                      <icon-park-outline-refresh style="color: white;" />
+              <NFormItemGi :span="1" label=" ">
+                <div style="display: flex; justify-content: flex-end; width: 100%;">
+                  <NTooltip trigger="hover" style="--n-color: #A88148; background-color: #A88148; color: white;">
+                    <template #trigger>
+                      <NButton
+                        color="#A88148"
+                        style="padding: 0 14px; border-radius: 4px; width: 100%; height: 34px;"
+                        @click="handleResetFilter"
+                      >
+                        <template #icon>
+                          <icon-park-outline-refresh style="color: white;" />
+                        </template>
+                      </NButton>
                     </template>
-                  </NButton>
-                </template>
-                <span>Làm mới bộ lọc</span>
-              </NTooltip>
-            </div>
-          </div>
+                    <span>Làm mới bộ lọc</span>
+                  </NTooltip>
+                </div>
+              </NFormItemGi>
+            </NGrid>
+          </NForm>
         </NCard>
 
         <!-- Bảng danh sách -->

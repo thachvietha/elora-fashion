@@ -4,7 +4,6 @@ import { fetchUserProfile, fetchUpdateProfile } from '@/service/api/login'
 import { uploadImage, fetchTinhThanhPho, fetchPhuongXaQuanHuyen } from '@/service/api/admin/nhanvien'
 import { Avatar } from '@icon-park/vue-next'
 import { useAuthStore } from '@/store'
-import { storeToRefs } from 'pinia'
 import type { FormInst, FormRules } from 'naive-ui'
 import dayjs from 'dayjs'
 
@@ -12,7 +11,6 @@ const formRef = ref<FormInst | null>(null)
 const isLoading = ref(false)
 const isUploading = ref(false)
 const authStore = useAuthStore()
-const { userInfo } = storeToRefs(authStore)
 
 const formData = ref({
   maNhanVien: '',

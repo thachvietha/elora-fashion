@@ -13,6 +13,7 @@ export interface GiaoCaResponse {
   nhanVienId: string
   hoVaTenNhanVien: string
   maNhanVien: string
+  lichLamViecId: string
   tienMatBanGiaoCaTruoc: number
   doanhThuTamTinh: number
   tongTienMat: number

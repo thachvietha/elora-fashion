@@ -12,13 +12,21 @@ export const useGiaoCaStore = defineStore('giaoCa', () => {
   const currentShift = ref<any>(null)
   const isFetching = ref(false)
   const now = ref(dayjs())
+  const requiresShiftGuard = computed(() => authStore.userRole === 'STAFF')
 
   const fetchShift = async () => {
+    if (!requiresShiftGuard.value) {
+      currentShift.value = null
+      document.body.classList.remove('is-read-only')
+      return
+    }
+
     isFetching.value = true
     try {
       const res: any = await getCurrentGiaoCa()
-      if (res && res.status === 200 && res.data) {
-        currentShift.value = res.data
+      const shiftData = res?.data?.data || res?.data || res
+      if (shiftData && shiftData.trangThaiGiaoCa) {
+        currentShift.value = shiftData
       } else {
         currentShift.value = null
       }
@@ -49,6 +57,7 @@ export const useGiaoCaStore = defineStore('giaoCa', () => {
       // Nếu backend đã lưu thoiGianKetThucCa (đã kết ca), thì không còn active
       return false
     }
+    if (isShiftExpired.value) return false
     return true
   })
 
@@ -75,18 +84,30 @@ export const useGiaoCaStore = defineStore('giaoCa', () => {
     return false
   })
 
+  const isAfterShiftTime = computed(() => {
+    if (!currentShift.value) return false
+    if (currentShift.value.trangThaiGiaoCa !== 'CHUA_NHAN') return false
+    if (currentShift.value.thoiGianKetThucCaLichPhan) {
+      const endTime = dayjs(currentShift.value.thoiGianKetThucCaLichPhan)
+      return endTime.isSameOrBefore(now.value)
+    }
+    return false
+  })
+
   // Trong giờ ca có thể nhận (CHUA_NHAN + có lịch hôm nay + đã đến giờ bắt đầu + chưa qua giờ kết thúc)
   const canReceiveShift = computed(() => {
     if (!currentShift.value) return true // Không có lịch -> vẫn cho nhận ca tự do
     if (currentShift.value.trangThaiGiaoCa !== 'CHUA_NHAN') return false
     if (currentShift.value.thoiGianBatDauCaLichPhan) {
       const startTime = dayjs(currentShift.value.thoiGianBatDauCaLichPhan)
-      return startTime.isSameOrBefore(now.value) // Đã đến giờ
+      if (!startTime.isSameOrBefore(now.value)) return false // Chưa đến giờ
+    }
+    if (currentShift.value.thoiGianKetThucCaLichPhan) {
+      const endTime = dayjs(currentShift.value.thoiGianKetThucCaLichPhan)
+      if (endTime.isSameOrBefore(now.value)) return false // Đã hết giờ nhận ca
     }
     return true // Không có lịch -> cho nhận ca tự do
   })
-
-  const requiresShiftGuard = computed(() => authStore.userRole === 'STAFF')
 
   const updateBodyClass = () => {
     if (!requiresShiftGuard.value || hasActiveShift.value) {
@@ -103,6 +124,7 @@ export const useGiaoCaStore = defineStore('giaoCa', () => {
     hasActiveShift,
     isShiftExpired,
     isBeforeShiftTime,
+    isAfterShiftTime,
     canReceiveShift,
     fetchShift,
     tickTime,

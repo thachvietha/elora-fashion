@@ -27,14 +27,6 @@ const isLoading = ref(false)
 const formRef = ref<FormInst | null>(null)
 
 // ===============================
-// GOOGLE LOGIN
-// ===============================
-function handleGoogleLogin() {
-  isLoading.value = true
-  authStore.loginWithGoogle()
-}
-
-// ===============================
 // LOGIN BẰNG TÀI KHOẢN & MẬT KHẨU
 // ===============================
 async function handleLogin() {
@@ -92,33 +84,6 @@ function checkUserAccount() {
   formValue.value = loginAccount
   isRemember.value = true
 }
-
-async function checkOAuthCallback() {
-  const urlParams = new URLSearchParams(window.location.search)
-  const hasAuthParam = ['code', 'state', 'token', 'accessToken'].some((param) =>
-    urlParams.has(param)
-  )
-
-  if (!hasAuthParam) return
-
-  isLoading.value = true
-  const result = await authStore.handleOAuthCallback()
-  isLoading.value = false
-
-  if (result.success) {
-    const role = authStore.userRole
-
-    if (role?.toUpperCase() === 'ADMIN') {
-      router.push('/ban-hang')
-    } else if (role?.toUpperCase() === 'STAFF') {
-      router.push('/ban-hang')
-    } else {
-      router.push('/')
-    }
-  } else {
-    window.$message?.error('Đăng nhập bằng Google thất bại')
-  }
-}
 </script>
 
 <template>
@@ -166,31 +131,7 @@ async function checkOAuthCallback() {
           {{ $t('login.signIn') }}
         </n-button>
 
-        <n-button
-          block
-          type="warning"
-          size="large"
-          :loading="isLoading || authStore.isLoading"
-          @click="handleGoogleLogin"
-        >
-          <template #icon>
-            <n-icon><icon-park-outline-google /></n-icon>
-          </template>
-          Đăng nhập với Google
-        </n-button>
       </n-space>
     </n-form>
-
-    <n-divider>
-      <span op-80>{{ $t('login.or') }}</span>
-    </n-divider>
-
-    <n-space justify="center">
-      <n-button circle @click="handleGoogleLogin">
-        <template #icon>
-          <n-icon><icon-park-outline-google /></n-icon>
-        </template>
-      </n-button>
-    </n-space>
   </div>
 </template>
