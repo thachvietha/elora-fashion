@@ -29,6 +29,10 @@ import java.math.BigDecimal;
 @FieldDefaults(level = AccessLevel.PRIVATE)
 //@EntityListeners(CreateMaCaLamListener.class)
 public class ChiTietDotGiamGia extends PrimaryEntity implements Serializable {
+
+    @Column(name = "so_luong_ap_dung")
+    Long soLuongApDung;
+
     @Column(name = "gia_ban_trc_giam")
     BigDecimal giaTrcGiamGia;
 
