@@ -84,7 +84,6 @@ async function handleLogin() {
 
 onMounted(() => {
   checkUserAccount()
-  checkOAuthCallback()
 })
 
 function checkUserAccount() {
