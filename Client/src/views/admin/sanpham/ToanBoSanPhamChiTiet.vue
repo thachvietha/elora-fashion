@@ -1,5 +1,5 @@
-<script setup lang="ts">
-import { h, onMounted, reactive, ref, watch, nextTick, onBeforeUnmount } from 'vue'
+<script setup lang="tsx">
+import { onMounted, reactive, ref, watch, nextTick, onBeforeUnmount } from 'vue'
 import { useRouter } from 'vue-router'
 import type { DataTableColumns } from 'naive-ui'
 import {
@@ -318,64 +318,132 @@ async function handleSubmitUpdate() {
 
 const columns: DataTableColumns<SanPhamChiTietResponse> = [
   { type: 'selection' },
-  { title: 'STT', key: 'orderNumber', align: 'center', width: 70 },
+  { 
+    title: 'STT', 
+    key: 'orderNumber', 
+    align: 'center', 
+    width: 70,
+    render: (row: SanPhamChiTietResponse) => row.orderNumber,
+  },
   {
     title: 'Ảnh',
     key: 'anhSanPham',
     align: 'center',
     width: 80,
-    render: (row) => {
-      return h('div', { style: { display: 'flex', alignItems: 'center', justifyContent: 'center', height: '60px' } }, [
-        !row.anhSanPham || row.anhSanPham.trim() === ''
-          ? h('div', { 
-              style: { 
-                display: 'flex', 
-                alignItems: 'center', 
-                justifyContent: 'center', 
-                width: '50px',
-                height: '50px',
-                background: '#f1f5f9',
-                borderRadius: '6px',
-                color: '#94a3b8',
-                fontSize: '11px',
-                textAlign: 'center',
-                lineHeight: '1.2',
-                padding: '4px'
-              } 
-            }, '📷')
-          : h(NImage, {
-              width: 50,
-              height: 50,
-              src: row.anhSanPham,
-              objectFit: 'cover',
-              style: { borderRadius: '6px' },
-            })
-      ])
-    },
+    render: (row: SanPhamChiTietResponse) => (
+      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', height: '60px' }}>
+        {!row.anhSanPham || row.anhSanPham.trim() === '' ? (
+          <div style={{ 
+            display: 'flex', 
+            alignItems: 'center', 
+            justifyContent: 'center', 
+            width: '50px',
+            height: '50px',
+            background: '#f1f5f9',
+            borderRadius: '6px',
+            color: '#94a3b8',
+            fontSize: '11px',
+            textAlign: 'center',
+            lineHeight: '1.2',
+            padding: '4px'
+          }}>📷</div>
+        ) : (
+          <NImage
+            width={50}
+            height={50}
+            src={row.anhSanPham}
+            objectFit="cover"
+            style={{ borderRadius: '6px' }}
+          />
+        )}
+      </div>
+    ),
   },
-  { title: 'Tên sản phẩm', key: 'tenSanPham', align: 'center', width: 200, ellipsis: { tooltip: true } },
-  { title: 'Mã SKU', key: 'maSanPhamChiTiet', align: 'center', width: 120, render: (row) => h('span', { class: 'font-semibold text-blue-600' }, row.maSanPhamChiTiet) },
-  { title: 'Màu sắc', key: 'tenMauSac', align: 'center', width: 100, render: (row) => row.tenMauSac || '-' },
-  { title: 'Kích thước', key: 'tenKichCo', align: 'center', width: 100, render: (row) => row.tenKichCo || '-' },
-  { title: 'Giá bán', key: 'giaBan', align: 'center', width: 150, render: (row) => h('span', { class: 'font-semibold text-green-600' }, formatCurrency(row.giaBan)) },
-  { title: 'Tồn kho', key: 'soLuong', align: 'center', width: 90, render: (row) => h('span', { class: 'font-semibold text-blue-600' }, row.soLuong) },
+  { 
+    title: 'Tên sản phẩm', 
+    key: 'tenSanPham', 
+    align: 'center', 
+    width: 200, 
+    ellipsis: { tooltip: true },
+    render: (row: SanPhamChiTietResponse) => row.tenSanPham,
+  },
+  { 
+    title: 'Mã SKU', 
+    key: 'maSanPhamChiTiet', 
+    align: 'center', 
+    width: 120, 
+    render: (row: SanPhamChiTietResponse) => (
+      <span class="font-semibold text-blue-600">{row.maSanPhamChiTiet}</span>
+    ),
+  },
+  { 
+    title: 'Màu sắc', 
+    key: 'tenMauSac', 
+    align: 'center', 
+    width: 100, 
+    render: (row: SanPhamChiTietResponse) => row.tenMauSac || '-',
+  },
+  { 
+    title: 'Kích thước', 
+    key: 'tenKichCo', 
+    align: 'center', 
+    width: 100, 
+    render: (row: SanPhamChiTietResponse) => row.tenKichCo || '-',
+  },
+  { 
+    title: 'Giá bán', 
+    key: 'giaBan', 
+    align: 'center', 
+    width: 150, 
+    render: (row: SanPhamChiTietResponse) => (
+      <span class="font-semibold text-green-600">{formatCurrency(row.giaBan)}</span>
+    ),
+  },
+  { 
+    title: 'Tồn kho', 
+    key: 'soLuong', 
+    align: 'center', 
+    width: 90, 
+    render: (row: SanPhamChiTietResponse) => (
+      <span class="font-semibold text-blue-600">{row.soLuong}</span>
+    ),
+  },
   {
     title: 'Trạng thái',
     key: 'trangThai',
     align: 'center',
     width: 140,
-    render: (row) => h(NTag, { type: row.trangThai === 0 ? 'success' : 'default', round: true, bordered: false }, { default: () => statusLabel(row.trangThai) }),
+    render: (row: SanPhamChiTietResponse) => (
+      <NTag 
+        type={row.trangThai === 0 ? 'success' : 'default'} 
+        round 
+        bordered={false}
+      >
+        {statusLabel(row.trangThai)}
+      </NTag>
+    ),
   },
   {
     title: 'Thao tác',
     key: 'actions',
     align: 'center',
     width: 100,
-    render: (row) =>
-      h(NTooltip, {}, {
-        trigger: () => h(NButton, { quaternary: true, circle: true, size: 'small', onClick: () => handleViewVariantDetail(row) }, { icon: () => h(NIcon, null, { default: () => h(View) }) }),
-        default: () => 'Xem chi tiết',
-      }),
+    render: (row: SanPhamChiTietResponse) => (
+      <NTooltip trigger="hover" style="--n-color: #A88148; background-color: #A88148; color: white;">
+        {{
+          trigger: () => (
+            <NButton
+              size="medium"
+              style="background:#f5ecd9;padding:6px 10px;border:none;border-radius:8px;"
+              onClick={() => handleViewVariantDetail(row)}
+            >
+              <NIcon component={View} size="18" color="#A88148" />
+            </NButton>
+          ),
+          default: () => 'Xem chi tiết',
+        }}
+      </NTooltip>
+    ),
   },
 ]
 
@@ -393,12 +461,20 @@ onMounted(() => {
         <span class="breadcrumb-separator">/</span>
         <span class="breadcrumb-item active">Toàn bộ biến thể</span>
       </div>
-      <NButton strong secondary @click="handleBack">
-        <template #icon>
-          <NIcon><ArrowLeft /></NIcon>
+      <NTooltip trigger="hover" style="--n-color: #A88148; background-color: #A88148; color: white;">
+        <template #trigger>
+          <NButton
+            color="#A88148"
+            ghost
+            style="border-radius: 6px; font-weight: 600; padding: 0 18px; font-size: 15px; height: 34px;"
+            @click="handleBack">
+            <template #icon>
+              <NIcon><ArrowLeft /></NIcon>
+            </template>
+          </NButton>
         </template>
-        Quay lại danh sách
-      </NButton>
+        <span>Quay lại danh sách</span>
+      </NTooltip>
     </div>
 
     <NCard class="filter-card" :bordered="false">
@@ -423,37 +499,67 @@ onMounted(() => {
           />
         </div>
         <div class="filter-actions">
-          <NTooltip>
+          <NTooltip trigger="hover" style="--n-color: #A88148; background-color: #A88148; color: white;">
             <template #trigger>
-              <NButton strong secondary @click="resetFilters">
+              <NButton
+                color="#A88148"
+                ghost
+                style="border-radius: 6px; font-weight: 600; padding: 0 18px; font-size: 15px; height: 34px;"
+                @click="resetFilters">
                 <template #icon>
                   <NIcon><Reset /></NIcon>
                 </template>
               </NButton>
             </template>
-            Đặt lại
+            <span>Đặt lại bộ lọc</span>
           </NTooltip>
-          <NTooltip>
+          <NTooltip trigger="hover" style="--n-color: #A88148; background-color: #A88148; color: white;">
             <template #trigger>
-              <NButton class="gold-button" @click="handleScanQR">
+              <NButton
+                color="#A88148"
+                style="border-radius: 6px; font-weight: 600; padding: 0 20px; font-size: 15px; height: 34px;"
+                @click="handleScanQR">
                 <template #icon>
                   <NIcon><QrCode /></NIcon>
                 </template>
               </NButton>
             </template>
-            Quét QR
+            <span>Quét mã QR</span>
           </NTooltip>
         </div>
       </div>
     </NCard>
 
     <NCard class="table-card" :bordered="false" content-style="padding: 0">
-      <NDataTable :columns="columns" :data="tableData" :loading="loading" :bordered="false" :single-line="false" remote />
-      <div class="table-footer">
-        <div class="page-size">
-          Hiển thị <span class="page-size-value">{{ pageSize }}</span> kết quả / trang
-        </div>
-        <NPagination v-model:page="currentPage" :page-size="pageSize" :item-count="totalItems" @update:page="fetchData" />
+      <NDataTable :columns="columns" :data="tableData" :loading="loading" bordered striped size="small" />
+      <div class="flex items-center justify-between w-full" style="padding: 14px 18px; border-top: 1px solid #eef2f7">
+        <!-- Trái: tổng số -->
+        <span class="text-sm text-gray-500">Tổng {{ totalItems }} biến thể</span>
+
+        <!-- Giữa: số trang -->
+        <NPagination
+          v-model:page="currentPage"
+          :page-count="Math.ceil(totalItems / pageSize)"
+          :page-size="pageSize"
+          :page-slot="7"
+          :show-size-picker="false"
+          @update:page="fetchData"
+        />
+
+        <!-- Phải: chọn số phần tử / trang -->
+        <NSelect
+          v-model:value="pageSize"
+          :options="[
+            { label: '5 / trang', value: 5 },
+            { label: '10 / trang', value: 10 },
+            { label: '20 / trang', value: 20 },
+            { label: '30 / trang', value: 30 },
+            { label: '50 / trang', value: 50 },
+          ]"
+          size="small"
+          style="width: 120px;"
+          @update:value="(size: number) => { pageSize = size; fetchData(1) }"
+        />
       </div>
     </NCard>
 
@@ -563,7 +669,11 @@ onMounted(() => {
       <template #footer>
         <NSpace justify="end">
           <NButton @click="showDetailModal = false">Đóng</NButton>
-          <NButton type="primary" @click="handleSubmitUpdate">Lưu thay đổi</NButton>
+          <NButton 
+            style="background-color: #A88148; border-color: #A88148; color: white;"
+            @click="handleSubmitUpdate">
+            Lưu thay đổi
+          </NButton>
         </NSpace>
       </template>
     </NModal>
@@ -613,7 +723,9 @@ onMounted(() => {
       <template #footer>
         <NSpace justify="end">
           <NButton @click="showQRScanModal = false">Hủy</NButton>
-          <NButton type="primary" @click="searchByQRCode">
+          <NButton 
+            style="background-color: #A88148; border-color: #A88148; color: white;"
+            @click="searchByQRCode">
             <template #icon><NIcon><QrCode /></NIcon></template>
             Tìm kiếm
           </NButton>
@@ -649,7 +761,11 @@ onMounted(() => {
 .breadcrumb-item.active { color: #111827; font-weight: 600; }
 .breadcrumb-separator { color: #cbd5e1; }
 
-.filter-card, .table-card { border-radius: 8px; box-shadow: 0 8px 24px rgba(15, 23, 42, 0.06); }
+.filter-card, .table-card { 
+  border-radius: 8px; 
+  box-shadow: 0 8px 24px rgba(15, 23, 42, 0.06); 
+}
+
 .filter-card { margin-bottom: 16px; }
 .filter-title { margin-bottom: 14px; color: #111827; font-size: 15px; font-weight: 700; }
 .filter-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 14px; margin-bottom: 0; }
@@ -676,14 +792,6 @@ onMounted(() => {
   align-items: flex-end;
 }
 
-.price-slider { flex: 1; max-width: 400px; }
-.slider-label { display: block; margin-bottom: 8px; color: #475569; font-size: 13px; font-weight: 500; }
-.slider-values { display: flex; justify-content: space-between; margin-top: 4px; color: #64748b; font-size: 12px; }
-.filter-actions { flex: 1; justify-content: flex-end; }
-.table-footer { display: flex; align-items: center; justify-content: space-between; padding: 14px 18px; border-top: 1px solid #eef2f7; }
-.page-size { display: flex; align-items: center; gap: 8px; color: #475569; font-size: 13px; }
-.page-size-value { display: inline-flex; align-items: center; justify-content: center; min-width: 34px; height: 28px; border: 1px solid #e5e7eb; border-radius: 6px; background: #fff; color: #111827; font-weight: 600; }
-
 .gold-button {
   background-color: #a98248;
   border-color: #a98248;
@@ -703,6 +811,43 @@ onMounted(() => {
   color: #fff;
 }
 
+:deep(.n-card-header__main) {
+  font-size: 16px;
+  font-weight: 600;
+}
+
+:deep(.n-form-item-label) {
+  font-size: 15px;
+}
+
+:deep(.n-data-table-th),
+:deep(.n-data-table-td) {
+  border-right: 1px solid #e5e7eb;
+  font-size: 14px;
+}
+
+:deep(.n-data-table th:last-child),
+:deep(.n-data-table td:last-child) {
+  border-right: none;
+}
+
+:deep(.n-data-table-th__title) {
+  font-size: 14px;
+  font-weight: 600;
+}
+
+:deep(.n-tag) {
+  font-size: 13px;
+}
+
+:deep(.n-pagination) {
+  font-size: 14px;
+}
+
+:deep(.n-base-select-option__content) {
+  font-size: 14px;
+}
+
 @media (max-width: 1400px) {
   .filter-grid { grid-template-columns: repeat(2, 1fr); }
 }
@@ -712,7 +857,6 @@ onMounted(() => {
   .page-header { align-items: flex-start; flex-direction: column; gap: 8px; }
   .filter-grid { grid-template-columns: 1fr; }
   .filter-row-2 { flex-direction: column; align-items: flex-start; }
-  .price-slider { max-width: 100%; width: 100%; }
-  .table-footer { align-items: flex-start; flex-direction: column; gap: 12px; }
+  .price-filter-box { max-width: 100%; width: 100%; }
 }
 </style>

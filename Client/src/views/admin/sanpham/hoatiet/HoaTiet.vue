@@ -1,7 +1,7 @@
-<script setup lang="ts">
-import { h, onMounted, reactive, ref, watch } from 'vue'
+<script setup lang="tsx">
+import { onMounted, reactive, ref, watch } from 'vue'
 import dayjs from 'dayjs'
-import type { DataTableColumns, FormInst, FormRules } from 'naive-ui'
+import type { FormInst, FormRules } from 'naive-ui'
 import {
   NButton,
   NCard,
@@ -40,8 +40,15 @@ const pageSize = ref(5)
 const filters = reactive({
   tenHoaTiet: '',
   ngayTaoRange: null as [number, number] | null,
-  trangThai: null as number | null,
 })
+
+// Tabs for status filtering  
+const activeTab = ref<number | ''>('')
+const tabs = [
+  { label: 'Tất cả', value: '' as const },
+  { label: 'Hoạt động', value: 0 },
+  { label: 'Ngừng hoạt động', value: 1 },
+]
 
 const createVisible = ref(false)
 const updateVisible = ref(false)
@@ -72,7 +79,7 @@ function buildQueryParams(page?: number) {
     params.size = pageSize.value
   }
   if (filters.tenHoaTiet.trim()) params.tenHoaTiet = filters.tenHoaTiet.trim()
-  if (filters.trangThai !== null) params.trangThai = filters.trangThai
+  if (activeTab.value !== '') params.trangThai = activeTab.value
   if (filters.ngayTaoRange) {
     params.ngayTaoTu = dayjs(filters.ngayTaoRange[0]).format('YYYY-MM-DD')
     params.ngayTaoDen = dayjs(filters.ngayTaoRange[1]).format('YYYY-MM-DD')
@@ -96,7 +103,7 @@ async function fetchData(page = 1) {
 }
 
 watch(
-  filters,
+  () => [filters.tenHoaTiet, filters.ngayTaoRange, activeTab.value],
   () => {
     fetchData(1)
   },
@@ -106,7 +113,7 @@ watch(
 function resetFilters() {
   filters.tenHoaTiet = ''
   filters.ngayTaoRange = null
-  filters.trangThai = null
+  activeTab.value = ''
   fetchData(1)
 }
 
@@ -184,72 +191,81 @@ async function handleChangeStatus(row: HoaTietResponse) {
   }
 }
 
-const columns: DataTableColumns<HoaTietResponse> = [
+const columns = [
   {
     title: 'STT',
     key: 'orderNumber',
     align: 'center',
+    titleAlign: 'center',
     width: 80,
+    render: (row: HoaTietResponse) => row.orderNumber,
   },
   {
     title: 'Mã hoạ tiết',
     key: 'maHoaTiet',
     align: 'center',
+    titleAlign: 'center',
     width: 160,
-    render: (row) => h('span', { class: 'font-semibold text-slate-700' }, row.maHoaTiet),
+    render: (row: HoaTietResponse) => <span class="font-semibold text-slate-700">{row.maHoaTiet}</span>,
   },
   {
     title: 'Tên hoạ tiết',
     key: 'tenHoaTiet',
     align: 'center',
+    titleAlign: 'center',
     minWidth: 220,
+    render: (row: HoaTietResponse) => row.tenHoaTiet,
   },
   {
     title: 'Trạng thái',
     key: 'trangThai',
     align: 'center',
+    titleAlign: 'center',
     width: 160,
-    render: (row) =>
-      h(
-        NTag,
-        { type: row.trangThai === 0 ? 'success' : 'default', round: true, bordered: false },
-        { default: () => statusLabel(row.trangThai) }
-      ),
+    render: (row: HoaTietResponse) => (
+      <NTag type={row.trangThai === 0 ? 'success' : 'default'} round bordered={false}>
+        {statusLabel(row.trangThai)}
+      </NTag>
+    ),
   },
   {
     title: 'Ngày tạo',
     key: 'ngayTao',
     align: 'center',
+    titleAlign: 'center',
     width: 160,
-    render: (row) => formatDate(row.ngayTao),
+    render: (row: HoaTietResponse) => formatDate(row.ngayTao),
   },
   {
     title: 'Hành động',
     key: 'actions',
     align: 'center',
+    titleAlign: 'center',
     width: 180,
-    render: (row) =>
-      h(NSpace, { justify: 'center', align: 'center', size: 12 }, () => [
-        h(
-          NTooltip,
-          {},
-          {
-            trigger: () =>
-              h(
-                NButton,
-                { quaternary: true, circle: true, size: 'small', onClick: () => openUpdate(row) },
-                { icon: () => h(NIcon, null, { default: () => h(Edit) }) }
-              ),
-            default: () => 'Cập nhật hoạ tiết',
-          }
-        ),
-        h(NSwitch, {
-          size: 'small',
-          value: row.trangThai === 0,
-          rubberBand: false,
-          onUpdateValue: () => handleChangeStatus(row),
-        }),
-      ]),
+    render: (row: HoaTietResponse) => (
+      <NSpace justify="center" align="center" size={12}>
+        <NTooltip trigger="hover" style="--n-color: #A88148; background-color: #A88148; color: white;">
+          {{
+            trigger: () => (
+              <NButton
+                size="medium"
+                style="background:#f5ecd9;padding:6px 10px;border:none;border-radius:8px;"
+                onClick={() => openUpdate(row)}
+              >
+                <NIcon component={Edit} size="18" color="#A88148" />
+              </NButton>
+            ),
+            default: () => 'Cập nhật hoạ tiết'
+          }}
+        </NTooltip>
+        <NSwitch
+          size="small"
+          value={row.trangThai === 0}
+          rubberBand={false}
+          onUpdateValue={() => handleChangeStatus(row)}
+        />
+      </NSpace>
+    ),
   },
 ]
 
@@ -264,6 +280,19 @@ onMounted(() => fetchData(1))
 
     <NCard class="filter-card" :bordered="false">
       <div class="filter-title">Bộ lọc tìm kiếm</div>
+      
+      <!-- Status Tabs -->
+      <div class="flex flex-wrap items-center w-full gap-3 mb-4">
+        <button 
+          v-for="tab in tabs" 
+          :key="String(tab.value)"
+          class="px-5 py-1.5 rounded-full text-[13px] font-medium transition-all duration-200 border cursor-pointer relative"
+          :class="activeTab === tab.value ? 'bg-[#A88148] text-white border-[#A88148] shadow-md' : 'bg-white text-gray-500 border-gray-200 hover:border-gray-300'"
+          @click="activeTab = tab.value">
+          {{ tab.label }}
+        </button>
+      </div>
+      
       <div class="filter-grid">
         <NInput v-model:value="filters.tenHoaTiet" clearable placeholder="Tìm kiếm hoạ tiết..." />
         <NDatePicker
@@ -274,29 +303,45 @@ onMounted(() => fetchData(1))
           start-placeholder="Ngày tạo từ"
           end-placeholder="Ngày tạo đến"
         />
-        <NRadioGroup v-model:value="filters.trangThai" class="status-radio">
-          <NSpace>
-            <NRadio :value="null">Tất cả</NRadio>
-            <NRadio :value="0">Hoạt động</NRadio>
-            <NRadio :value="1">Ngừng hoạt động</NRadio>
-          </NSpace>
-        </NRadioGroup>
         <NSpace justify="end" class="filter-actions">
-          <NButton strong secondary @click="resetFilters">
-            <template #icon>
-              <NIcon><Reset /></NIcon>
+          <NTooltip trigger="hover" style="--n-color: #A88148; background-color: #A88148; color: white;">
+            <template #trigger>
+              <NButton
+                color="#A88148"
+                style="padding: 0 14px; border-radius: 4px; height: 34px;"
+                @click="resetFilters">
+                <template #icon>
+                  <NIcon><Reset /></NIcon>
+                </template>
+              </NButton>
             </template>
-            Đặt lại
-          </NButton>
-          <NButton class="gold-button" @click="openCreateModal">
-            <template #icon>
-              <NIcon><Add /></NIcon>
+            Đặt lại bộ lọc
+          </NTooltip>
+          <NTooltip trigger="hover" style="--n-color: #A88148; background-color: #A88148; color: white;">
+            <template #trigger>
+              <NButton
+                color="#A88148"
+                style="border-radius: 6px; font-weight: 600; padding: 0 18px; height: 34px;"
+                @click="openCreateModal">
+                <template #icon>
+                  <NIcon><Add /></NIcon>
+                </template>
+              </NButton>
             </template>
             Tạo mới
-          </NButton>
-          <NButton class="gold-button-secondary" @click="handleExportExcel">
+          </NTooltip>
+          <NTooltip trigger="hover" style="--n-color: #A88148; background-color: #A88148; color: white;">
+            <template #trigger>
+              <NButton
+                color="#A88148"
+                ghost
+                style="border-radius: 6px; font-weight: 600; padding: 0 18px; height: 34px;"
+                @click="handleExportExcel">
+                Xuất Excel
+              </NButton>
+            </template>
             Xuất Excel
-          </NButton>
+          </NTooltip>
         </NSpace>
       </div>
     </NCard>
@@ -306,19 +351,39 @@ onMounted(() => fetchData(1))
         :columns="columns"
         :data="tableData"
         :loading="loading"
-        :bordered="false"
+        bordered
+        striped
+        size="small"
         :single-line="false"
         remote
       />
       <div class="table-footer">
-        <div class="page-size">
-          Hiển thị <span class="page-size-value">{{ pageSize }}</span> kết quả / trang
-        </div>
+        <!-- Trái: tổng số -->
+        <span class="text-sm text-gray-500">Tổng {{ totalItems }} hoạ tiết</span>
+
+        <!-- Giữa: phân trang -->
         <NPagination
           v-model:page="currentPage"
+          :page-count="Math.ceil(totalItems / pageSize)"
           :page-size="pageSize"
-          :item-count="totalItems"
+          :page-slot="7"
+          :show-size-picker="false"
           @update:page="fetchData"
+        />
+
+        <!-- Phải: chọn số phần tử / trang -->
+        <NSelect
+          v-model:value="pageSize"
+          :options="[
+            { label: '5 / trang', value: 5 },
+            { label: '10 / trang', value: 10 },
+            { label: '20 / trang', value: 20 },
+            { label: '30 / trang', value: 30 },
+            { label: '50 / trang', value: 50 },
+          ]"
+          size="small"
+          style="width: 120px;"
+          @update:value="(size: number) => { pageSize = size; fetchData(1) }"
         />
       </div>
     </NCard>
@@ -337,7 +402,11 @@ onMounted(() => fetchData(1))
       <template #footer>
         <NSpace justify="end">
           <NButton @click="createVisible = false">Đóng</NButton>
-          <NButton class="gold-button" @click="handleCreate">Thêm mới</NButton>
+          <NButton 
+            style="background-color: #A88148; border-color: #A88148; color: white;"
+            @click="handleCreate">
+            Thêm mới
+          </NButton>
         </NSpace>
       </template>
     </NModal>
@@ -361,7 +430,12 @@ onMounted(() => fetchData(1))
       <template #footer>
         <NSpace justify="end">
           <NButton @click="updateVisible = false">Đóng</NButton>
-          <NButton class="gold-button" :loading="updateLoading" @click="handleUpdate">Cập nhật</NButton>
+          <NButton 
+            style="background-color: #A88148; border-color: #A88148; color: white;"
+            :loading="updateLoading" 
+            @click="handleUpdate">
+            Cập nhật
+          </NButton>
         </NSpace>
       </template>
     </NModal>
@@ -408,80 +482,60 @@ onMounted(() => fetchData(1))
 
 .filter-grid {
   display: grid;
-  grid-template-columns: minmax(220px, 1.1fr) minmax(260px, 1.2fr) minmax(280px, auto) auto;
+  grid-template-columns: minmax(220px, 1fr) minmax(260px, 1fr) auto;
   gap: 14px;
   align-items: center;
 }
 
-.status-radio {
-  white-space: nowrap;
-}
-
 .filter-actions {
-  min-width: 270px;
+  display: flex;
+  gap: 10px;
+  flex-shrink: 0;
 }
 
 .table-footer {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 14px 18px;
-  border-top: 1px solid #eef2f7;
+  padding: 16px 24px;
+  border-top: 1px solid #e5e7eb;
 }
 
-.page-size {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  color: #475569;
+:deep(.n-card-header__main) {
+  font-size: 16px;
+  font-weight: 600;
+}
+
+:deep(.n-form-item-label) {
+  font-size: 15px;
+}
+
+:deep(.n-data-table-th),
+:deep(.n-data-table-td) {
+  border-right: 1px solid #e5e7eb;
+  font-size: 14px;
+}
+
+:deep(.n-data-table th:last-child),
+:deep(.n-data-table td:last-child) {
+  border-right: none;
+}
+
+:deep(.n-data-table-th__title) {
+  font-size: 14px;
+  font-weight: 600;
+}
+
+:deep(.n-tag) {
   font-size: 13px;
 }
 
-.page-size-value {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  min-width: 34px;
-  height: 28px;
-  border: 1px solid #e5e7eb;
-  border-radius: 6px;
-  background: #fff;
-  color: #111827;
-  font-weight: 600;
+:deep(.n-pagination) {
+  font-size: 14px;
 }
 
-.gold-button {
-  background-color: #a98248;
-  border-color: #a98248;
-  color: #fff;
-  font-weight: 600;
-}
-
-.gold-button:hover,
-.gold-button:focus {
-  background-color: #b89158;
-  border-color: #b89158;
-  color: #fff;
-}
-
-.gold-button:active {
-  background-color: #92723f;
-  border-color: #92723f;
-  color: #fff;
-}
-
-.gold-button-secondary {
-  background-color: #fff;
-  border-color: #a98248;
-  color: #a98248;
-  font-weight: 600;
-}
-
-.gold-button-secondary:hover,
-.gold-button-secondary:focus {
-  background-color: #fff7ed;
-  border-color: #b89158;
-  color: #b89158;
+:deep(.n-base-select-option__content) {
+  font-size: 14px;
 }
 
 :deep(.n-switch.n-switch--active .n-switch__rail) {

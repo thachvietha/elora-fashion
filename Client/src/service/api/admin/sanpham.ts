@@ -310,3 +310,22 @@ export async function getToanBoSanPhamChiTiet(params: SanPhamChiTietParams) {
     throw new Error(error.response?.data?.message || 'Không thể tải danh sách biến thể')
   }
 }
+
+export interface StatusCountResponse {
+  soLuongKinhDoanh: number
+  soLuongNgungKinhDoanh: number
+}
+
+export async function hienThiSoLuongTrangThaiSanPham(params: Omit<SanPhamParams, 'page' | 'size' | 'trangThai'>) {
+  try {
+    const res = (await request({
+      url: `${API_ADMIN_SAN_PHAM}/so-luong-trang-thai`,
+      method: 'GET',
+      params,
+    })) as AxiosResponse<DefaultResponse<StatusCountResponse>>
+
+    return res.data.data
+  } catch (error: any) {
+    throw new Error(error.response?.data?.message || 'Không thể tải số lượng trạng thái')
+  }
+}

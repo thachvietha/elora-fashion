@@ -156,6 +156,7 @@ public interface ADSanPhamChiTietRepository extends SanPhamChiTietRepository {
                   OR :#{#request.keyword} = ''
                   OR LOWER(spct.ma_san_pham_chi_tiet) LIKE LOWER(CONCAT('%', :#{#request.keyword}, '%'))
                   OR LOWER(sp.ten_san_pham) LIKE LOWER(CONCAT('%', :#{#request.keyword}, '%'))
+                  OR LOWER(spct.qr_code) LIKE LOWER(CONCAT('%', :#{#request.keyword}, '%'))
               )
               AND (:#{#request.mauSacId} IS NULL OR :#{#request.mauSacId} = '' OR spct.mau_sac_id = :#{#request.mauSacId})
               AND (:#{#request.kichCoId} IS NULL OR :#{#request.kichCoId} = '' OR spct.kich_co_id = :#{#request.kichCoId})
@@ -177,6 +178,7 @@ public interface ADSanPhamChiTietRepository extends SanPhamChiTietRepository {
                   OR :#{#request.keyword} = ''
                   OR LOWER(spct.ma_san_pham_chi_tiet) LIKE LOWER(CONCAT('%', :#{#request.keyword}, '%'))
                   OR LOWER(sp.ten_san_pham) LIKE LOWER(CONCAT('%', :#{#request.keyword}, '%'))
+                  OR LOWER(spct.qr_code) LIKE LOWER(CONCAT('%', :#{#request.keyword}, '%'))
               )
               AND (:#{#request.mauSacId} IS NULL OR :#{#request.mauSacId} = '' OR spct.mau_sac_id = :#{#request.mauSacId})
               AND (:#{#request.kichCoId} IS NULL OR :#{#request.kichCoId} = '' OR spct.kich_co_id = :#{#request.kichCoId})
