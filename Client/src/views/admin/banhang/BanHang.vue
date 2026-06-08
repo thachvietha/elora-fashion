@@ -70,7 +70,14 @@ const columns = computed(() => [
     key: 'anh',
     align: 'center',
     render: (row: DanhSachSanPhamGioHangResponse) => {
-      return h(NImage, { src: row.duongDanAnh, width: 36, height: 36, objectFit: 'cover', class: 'rounded' })
+      const imgNode = h(NImage, { src: row.duongDanAnh, width: 36, height: 36, objectFit: 'cover', class: 'rounded' })
+      if (row.giaTriGiamGia != null) {
+        const badgeNode = h('div', {
+          style: 'position:absolute; top:-6px; right:-6px; background:#ef4444; color:white; font-size:9px; font-weight:700; padding:1px 3px; border-radius:3px; line-height:1.3; z-index:1;'
+        }, `-${row.giaTriGiamGia}%`)
+        return h('div', { style: 'position:relative; display:inline-block; width:36px; height:36px;' }, [imgNode, badgeNode])
+      }
+      return h('div', { style: 'display:inline-block; width:36px; height:36px;' }, [imgNode])
     }
   },
   {
@@ -118,7 +125,43 @@ const columns = computed(() => [
     title: 'Đơn giá',
     key: 'donGia',
     align: 'center',
-    render: (row: DanhSachSanPhamGioHangResponse) => fmt(row.donGia)
+    render: (row: DanhSachSanPhamGioHangResponse) => {
+      // Nếu có giảm giá từ CTKM → hiện giá gốc gạch ngang + giá sau giảm
+      if (row.giaTriGiamGia != null) {
+        return h('div', { style: 'display:flex; flex-direction:row; align-items:center; justify-content:center; gap:6px;' }, [
+          h('span', { style: 'font-size:11px; color:#9ca3af; text-decoration:line-through;' }, fmt(row.giaBan)),
+          h('span', { style: 'font-size:13px; color:#ef4444; font-weight:700;' }, fmt(row.donGia))
+        ])
+      }
+      // Nếu không có giảm giá VÀ đơn giá khác giá bán gốc (giá thay đổi)
+      if (row.giaTriGiamGia == null && row.donGia !== row.giaBan) {
+        // Lấy tất cả các dòng cùng maSanPhamChiTiet và giaTriGiamGia == null
+        const siblings = gioHangList.value.filter(
+          (item) => item.maSanPhamChiTiet === row.maSanPhamChiTiet && item.giaTriGiamGia == null
+        )
+        // Sắp xếp theo ngayTao tăng dần (cũ nhất → mới nhất)
+        const sorted = [...siblings].sort((a, b) => {
+          return new Date(a.ngayTao).getTime() - new Date(b.ngayTao).getTime()
+        })
+        const giaGoc = sorted[0]?.donGia         // giá cũ nhất (đầu tiên tạo)
+        const giaMoi = sorted[sorted.length - 1]?.donGia // giá mới nhất
+
+        if (giaGoc !== undefined && giaMoi !== undefined && giaGoc !== giaMoi) {
+          const isTang = giaMoi > giaGoc
+          const color = isTang ? '#16a34a' : '#dc2626'
+          const label = isTang ? '▲ Tăng' : '▼ Giảm'
+          return h('div', { style: 'text-align: center; line-height: 1.6;' }, [
+            h('div', { style: `font-size: 11px; font-weight: 600; color: ${color};` }, label),
+            h('div', { style: 'font-size: 12px; color: #6b7280;' }, [
+              h('span', {}, fmt(giaGoc)),
+              h('span', { style: `color: ${color}; font-weight: 700; margin: 0 4px;` }, '→'),
+              h('span', { style: `color: ${color}; font-weight: 700;` }, fmt(giaMoi))
+            ])
+          ])
+        }
+      }
+      return fmt(row.donGia)
+    }
   },
   {
     title: 'Thành tiền',
@@ -221,16 +264,12 @@ async function fetchGioHang(id: string) {
 // Tăng / giảm số lượng
 async function handleTangGiam(item: DanhSachSanPhamGioHangResponse, addOrSub: boolean) {
   if (!addOrSub && item.soLuong <= 1) return
-  if (addOrSub && item.soLuong >= item.soLuongKho) {
-    message.warning(`Chỉ còn ${item.soLuongKho} sản phẩm trong kho`)
-    return
-  }
+  
   try {
-    const res = await tangGiamSoLuongSanPhamGioHang(
+    await tangGiamSoLuongSanPhamGioHang(
       { soLuong: 1, isManualEdit: false, addOrSub },
       item.id
     )
-    item.soLuongKho = res.soLuongKho
     await fetchGioHang(activeHoaDonId.value!)
   } catch (error: any) {
     message.error(error.message || 'Lỗi khi cập nhật số lượng')
@@ -255,19 +294,12 @@ async function handleEditSoLuong(item: DanhSachSanPhamGioHangResponse, newVal: n
     return
   }
   if (newVal === item.soLuong) return
-  const maxSoLuong = item.soLuongKho + item.soLuong
-  if (newVal > maxSoLuong) {
-    message.warning(`Chỉ còn ${item.soLuongKho} sản phẩm trong kho`)
-    // Revert về giá trị cũ
-    editingSoLuong.value[item.id] = item.soLuong
-    return
-  }
+  
   try {
-    const res = await tangGiamSoLuongSanPhamGioHang(
+    await tangGiamSoLuongSanPhamGioHang(
       { soLuong: newVal, isManualEdit: true, addOrSub: true },
       item.id
     )
-    item.soLuongKho = res.soLuongKho
     delete editingSoLuong.value[item.id]
     await fetchGioHang(activeHoaDonId.value!)
   } catch (error: any) {

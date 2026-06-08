@@ -67,9 +67,9 @@ import java.util.Comparator;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.stream.Collectors;
-
 
 @Slf4j
 @Service
@@ -90,24 +90,23 @@ public class BanHangServiceImpl implements BanHangService {
     LichSuHoaDonService lichSuHoaDonService;
     ChiTietDotGiamGiaRepository chiTietDotGiamGiaRepository;
 
-
     @Override
     public ResponseObject<?> taoHoaDonCho() {
-        if (aDBanHangRepository.countByTrangThaiHoaDonAndTrangThai(EntityTrangThaiHoaDon.TAO_MOI, EntityStatus.ACTIVE) >= 5) {
+        if (aDBanHangRepository.countByTrangThaiHoaDonAndTrangThai(EntityTrangThaiHoaDon.TAO_MOI,
+                EntityStatus.ACTIVE) >= 5) {
             return new ResponseObject<>(null, HttpStatus.BAD_REQUEST, "Chỉ được tạo tối đa 5 hóa đơn chờ");
         }
         HoaDon hoaDon = new HoaDon();
         hoaDon.setTrangThaiHoaDon(EntityTrangThaiHoaDon.TAO_MOI);
         aDBanHangRepository.save(hoaDon);
-        lichSuHoaDonService.luuLichSuHoaDon(hoaDon,"Tạo hóa đơn chờ",null);
+        lichSuHoaDonService.luuLichSuHoaDon(hoaDon, "Tạo hóa đơn chờ", null);
         return new ResponseObject<>(null, HttpStatus.CREATED, "Tạo hóa đơn chờ thành công");
     }
 
     @Override
     public ResponseObject<?> dahhSachHoaDonCho() {
         List<HoaDon> hoaDons = aDBanHangRepository.findByTrangThaiHoaDonAndTrangThai(
-                EntityTrangThaiHoaDon.TAO_MOI, EntityStatus.ACTIVE
-        );
+                EntityTrangThaiHoaDon.TAO_MOI, EntityStatus.ACTIVE);
 
         List<DanhSachHoaDonChoResponse> listResponse = hoaDons.stream()
                 .sorted(Comparator.comparing(HoaDon::getNgayTao))
@@ -167,75 +166,68 @@ public class BanHangServiceImpl implements BanHangService {
     @Override
     @Transactional
     public ResponseObject<?> themSanPhamVaoGioHang(String id, AddSanPhamGioHangRequest request) {
-        Optional<HoaDon> hoaDonOptional = aDBanHangRepository.findById(id);
-        if (!hoaDonOptional.isPresent()) {
-            throw new AppException(HttpStatus.NOT_FOUND, "Không tìm thấy hóa đơn chờ ");
+        HoaDon hoaDon = aDBanHangRepository.findById(id)
+                .orElseThrow(() -> new AppException(HttpStatus.NOT_FOUND, "Không tìm thấy hóa đơn chờ"));
 
-        }
-        HoaDon hoaDon = hoaDonOptional.get();
+        SanPhamChiTiet sanPhamChiTiet = sanPhamChiTietRepository.findById(request.getSanPhamChiTietId())
+                .orElseThrow(() -> new AppException(HttpStatus.NOT_FOUND, "Không tìm thấy sản phẩm chi tiết"));
 
-        Optional<SanPhamChiTiet> sanPhamChiTietOptional = sanPhamChiTietRepository.findById(request.getSanPhamChiTietId());
-        if (!sanPhamChiTietOptional.isPresent()) {
-            throw new AppException(HttpStatus.NOT_FOUND, "Không tìm thấy spct ");
-
-        }
-        SanPhamChiTiet sanPhamChiTiet = sanPhamChiTietOptional.get();
         if (sanPhamChiTiet.getSoLuong() <= 0) {
             throw new AppException(HttpStatus.BAD_REQUEST, "Sản phẩm trong kho đã hết");
-        } else if (sanPhamChiTiet.getSoLuong() < request.getSoLuong()) {
-            throw new AppException(HttpStatus.BAD_REQUEST, "Sản phẩm trong kho  không đủ");
         }
-        lichSuHoaDonService.luuLichSuHoaDon(hoaDon,"Thêm sản phẩm","Thêm sản phẩm "+sanPhamChiTiet.getSanPham().getTenSanPham()+" "+sanPhamChiTiet.getMaSanPhamChiTiet()+" vào giỏ hàng");
-        BigDecimal donGia=BigDecimal.ZERO;
-        Optional<HoaDonChiTiet> hoaDonChiTietOptional = hoaDonChiTietRepository.findByHoaDonAndSanPhamChiTiet(hoaDon, sanPhamChiTiet);
-        Optional<ChiTietDotGiamGia>chiTietDotGiamGiaOptional=chiTietDotGiamGiaRepository.findByDotGiamGia_TrangThaiDotGiamGiaAndSanPhamChiTiet(EntityTrangThaiDotGiamGia.ONGOING,sanPhamChiTiet);
-        if(chiTietDotGiamGiaOptional.isPresent()){
-            ChiTietDotGiamGia chiTietDotGiamGia=chiTietDotGiamGiaOptional.get();
-            log.info("dott giam gia {}",chiTietDotGiamGia);
-            donGia=chiTietDotGiamGia.getGiaSauGiam();
+        if (sanPhamChiTiet.getSoLuong() < request.getSoLuong()) {
+            throw new AppException(HttpStatus.BAD_REQUEST, "Sản phẩm trong kho không đủ");
         }
-        else {
-            donGia=sanPhamChiTiet.getGiaBan();
-        }
-        log.info("don gia {}",donGia);
-        if (!hoaDonChiTietOptional.isPresent()) {
-            BigDecimal thanhTien = donGia
-                    .multiply(BigDecimal.valueOf(request.getSoLuong()));
+
+        lichSuHoaDonService.luuLichSuHoaDon(
+                hoaDon,
+                "Thêm sản phẩm",
+                "Thêm sản phẩm " + sanPhamChiTiet.getSanPham().getTenSanPham()
+                        + " " + sanPhamChiTiet.getMaSanPhamChiTiet() + " vào giỏ hàng");
+
+        List<ChiTietDotGiamGia> dsGiamGia = chiTietDotGiamGiaRepository
+                .findAllByDotGiamGia_TrangThaiDotGiamGiaAndSanPhamChiTiet(
+                        EntityTrangThaiDotGiamGia.ONGOING, sanPhamChiTiet);
+
+        BigDecimal donGia = dsGiamGia.isEmpty()
+                ? sanPhamChiTiet.getGiaBan()
+                : dsGiamGia.stream()
+                        .map(ChiTietDotGiamGia::getGiaSauGiam)
+                        .filter(Objects::nonNull)
+                        .reduce(BigDecimal.ZERO, BigDecimal::add)
+                        .divide(BigDecimal.valueOf(dsGiamGia.size()), 0, RoundingMode.HALF_UP);
+
+        Optional<HoaDonChiTiet> hoaDonChiTietOptional = hoaDonChiTietRepository
+                .findByHoaDonAndSanPhamChiTietAndDonGia(hoaDon, sanPhamChiTiet, donGia);
+
+        if (hoaDonChiTietOptional.isEmpty()) {
             HoaDonChiTiet hoaDonChiTiet = new HoaDonChiTiet();
             hoaDonChiTiet.setHoaDon(hoaDon);
             hoaDonChiTiet.setSanPhamChiTiet(sanPhamChiTiet);
             hoaDonChiTiet.setSoLuong(request.getSoLuong());
             hoaDonChiTiet.setDonGia(donGia);
-            hoaDonChiTiet.setThanhTien(thanhTien);
-            sanPhamChiTiet.setSoLuong(sanPhamChiTiet.getSoLuong() - request.getSoLuong());
-            sanPhamChiTietRepository.save(sanPhamChiTiet);
+            hoaDonChiTiet.setThanhTien(donGia.multiply(BigDecimal.valueOf(request.getSoLuong())));
             hoaDonChiTietRepository.save(hoaDonChiTiet);
-            BigDecimal tongTienTruocGiam = aDBanHangRepository.sumAllTotalAmount(hoaDon);
-            hoaDon.setTongTienTruocGiam(tongTienTruocGiam);
-            aDBanHangRepository.save(hoaDon);
-            return new ResponseObject<>(null, HttpStatus.OK, "Thêm sản phẩm vào giỏ hàng thành công ");
         } else {
-
             HoaDonChiTiet hoaDonChiTiet = hoaDonChiTietOptional.get();
             Long soLuongTong = hoaDonChiTiet.getSoLuong() + request.getSoLuong();
-            hoaDonChiTiet.setSoLuong(soLuongTong);
-            if(donGia!=hoaDonChiTiet.getDonGia()){
+
+            if (donGia.compareTo(hoaDonChiTiet.getDonGia()) != 0) {
                 hoaDonChiTiet.setDonGia(donGia);
             }
-            BigDecimal thanhTien = hoaDonChiTiet.getDonGia()
-                    .multiply(BigDecimal.valueOf(soLuongTong));
-            hoaDonChiTiet.setThanhTien(thanhTien);
-            sanPhamChiTiet.setSoLuong(sanPhamChiTiet.getSoLuong() - request.getSoLuong());
 
-            sanPhamChiTietRepository.save(sanPhamChiTiet);
+            hoaDonChiTiet.setSoLuong(soLuongTong);
+            hoaDonChiTiet.setThanhTien(hoaDonChiTiet.getDonGia().multiply(BigDecimal.valueOf(soLuongTong)));
             hoaDonChiTietRepository.save(hoaDonChiTiet);
-            BigDecimal tongTienTruocGiam = aDBanHangRepository.sumAllTotalAmount(hoaDon);
-            hoaDon.setTongTienTruocGiam(tongTienTruocGiam);
-            aDBanHangRepository.save(hoaDon);
-            return new ResponseObject<>(null, HttpStatus.OK, "Thêm sản phẩm vào giỏ hàng thành công ");
         }
 
+        sanPhamChiTiet.setSoLuong(sanPhamChiTiet.getSoLuong() - request.getSoLuong());
+        sanPhamChiTietRepository.save(sanPhamChiTiet);
 
+        hoaDon.setTongTienTruocGiam(aDBanHangRepository.sumAllTotalAmount(hoaDon));
+        aDBanHangRepository.save(hoaDon);
+
+        return new ResponseObject<>(null, HttpStatus.OK, "Thêm sản phẩm vào giỏ hàng thành công");
     }
 
     @Override
@@ -252,7 +244,9 @@ public class BanHangServiceImpl implements BanHangService {
 
         Pageable pageable = Helper.createPageable(request, "ngay_tao");
 
-        return new ResponseObject<>(PageableObject.of(aDBanHangRepository.getDanhSachSanPhamGioHang(pageable, hoaDon.getId(), request)), HttpStatus.OK, "lay danh sach gio hang thanh cong");
+        return new ResponseObject<>(
+                PageableObject.of(aDBanHangRepository.getDanhSachSanPhamGioHang(pageable, hoaDon.getId(), request)),
+                HttpStatus.OK, "lay danh sach gio hang thanh cong");
 
     }
 
@@ -264,16 +258,17 @@ public class BanHangServiceImpl implements BanHangService {
 
         }
         HoaDonChiTiet hoaDonChiTiet = hoaDonChiTietOptional.get();
-        Optional<SanPhamChiTiet> sanPhamChiTietOptional = sanPhamChiTietRepository.findById(hoaDonChiTiet.getSanPhamChiTiet().getId());
+        Optional<SanPhamChiTiet> sanPhamChiTietOptional = sanPhamChiTietRepository
+                .findById(hoaDonChiTiet.getSanPhamChiTiet().getId());
         if (!sanPhamChiTietOptional.isPresent()) {
             throw new AppException(HttpStatus.NOT_FOUND, "Không tìm thấy san pham chi tiet ");
 
         }
         SanPhamChiTiet sanPhamChiTiet = sanPhamChiTietOptional.get();
-        //98
+        // 98
         if (request.getIsManualEdit()) {
             Long oldSoLuong = hoaDonChiTiet.getSoLuong(); // 1
-            Long newSoLuong = request.getSoLuong(); //99
+            Long newSoLuong = request.getSoLuong(); // 99
             Long diff = newSoLuong - oldSoLuong; // 98
 
             if (sanPhamChiTiet.getSoLuong() - diff < 0) {
@@ -285,7 +280,8 @@ public class BanHangServiceImpl implements BanHangService {
                     hoaDonChiTiet
                             .getThanhTien()
                             .add(hoaDonChiTiet.getDonGia().multiply(BigDecimal.valueOf(diff))));
-            lichSuHoaDonService.luuLichSuHoaDon(hoaDonChiTiet.getHoaDon(),"Sửa số lượng sản phẩm ",sanPhamChiTiet.getSanPham().getTenSanPham()+" "+sanPhamChiTiet.getMaSanPhamChiTiet());
+            lichSuHoaDonService.luuLichSuHoaDon(hoaDonChiTiet.getHoaDon(), "Sửa số lượng sản phẩm ",
+                    sanPhamChiTiet.getSanPham().getTenSanPham() + " " + sanPhamChiTiet.getMaSanPhamChiTiet());
 
         } else {
             if (request.getAddOrSub()) {
@@ -298,7 +294,8 @@ public class BanHangServiceImpl implements BanHangService {
                                 .getThanhTien()
                                 .add(hoaDonChiTiet.getDonGia().multiply(BigDecimal.valueOf(1))));
                 sanPhamChiTiet.setSoLuong(sanPhamChiTiet.getSoLuong() - 1);
-                lichSuHoaDonService.luuLichSuHoaDon(hoaDonChiTiet.getHoaDon(),"Tăng 1 số lượng sản phẩm ",sanPhamChiTiet.getSanPham().getTenSanPham()+" "+sanPhamChiTiet.getMaSanPhamChiTiet());
+                lichSuHoaDonService.luuLichSuHoaDon(hoaDonChiTiet.getHoaDon(), "Tăng 1 số lượng sản phẩm ",
+                        sanPhamChiTiet.getSanPham().getTenSanPham() + " " + sanPhamChiTiet.getMaSanPhamChiTiet());
 
             } else {
                 hoaDonChiTiet.setSoLuong(hoaDonChiTiet.getSoLuong() - 1);
@@ -307,7 +304,8 @@ public class BanHangServiceImpl implements BanHangService {
                                 .getThanhTien()
                                 .subtract(hoaDonChiTiet.getDonGia().multiply(BigDecimal.valueOf(1))));
                 sanPhamChiTiet.setSoLuong(sanPhamChiTiet.getSoLuong() + 1);
-                lichSuHoaDonService.luuLichSuHoaDon(hoaDonChiTiet.getHoaDon(),"Trừ 1 số lượng sản phẩm ",sanPhamChiTiet.getSanPham().getTenSanPham()+" "+sanPhamChiTiet.getMaSanPhamChiTiet());
+                lichSuHoaDonService.luuLichSuHoaDon(hoaDonChiTiet.getHoaDon(), "Trừ 1 số lượng sản phẩm ",
+                        sanPhamChiTiet.getSanPham().getTenSanPham() + " " + sanPhamChiTiet.getMaSanPhamChiTiet());
 
             }
         }
@@ -317,9 +315,7 @@ public class BanHangServiceImpl implements BanHangService {
         HoaDon hoaDon = hoaDonChiTiet.getHoaDon();
         hoaDon.setTongTienTruocGiam(tongTienTruocGiam);
         aDBanHangRepository.save(hoaDon);
-        Map<String, Long> data = new HashMap<>();
-        data.put("soLuongKho", sanPhamChiTiet.getSoLuong());
-        return new ResponseObject<>(data, HttpStatus.OK, "Cập nhật thành công");
+        return new ResponseObject<>(null, HttpStatus.OK, "Cập nhật thành công");
     }
 
     @Override
@@ -340,7 +336,8 @@ public class BanHangServiceImpl implements BanHangService {
         for (HoaDonChiTiet x : hoaDonChiTietList) {
             SanPhamChiTiet sanPhamChiTiet = x.getSanPhamChiTiet();
             hoaDon = x.getHoaDon();
-            lichSuHoaDonService.luuLichSuHoaDon(hoaDon,"Xóa sản phẩm ",sanPhamChiTiet.getSanPham().getTenSanPham()+" "+sanPhamChiTiet.getMaSanPhamChiTiet());
+            lichSuHoaDonService.luuLichSuHoaDon(hoaDon, "Xóa sản phẩm ",
+                    sanPhamChiTiet.getSanPham().getTenSanPham() + " " + sanPhamChiTiet.getMaSanPhamChiTiet());
             mapSoLuong.put(sanPhamChiTiet, mapSoLuong.getOrDefault(sanPhamChiTiet, 0L) + x.getSoLuong());
         }
 
@@ -353,7 +350,6 @@ public class BanHangServiceImpl implements BanHangService {
         BigDecimal tongTien = aDBanHangRepository.sumAllTotalAmount(hoaDon);
         hoaDon.setTongTienTruocGiam(tongTien);
         aDBanHangRepository.save(hoaDon);
-
 
         return new ResponseObject<>(null, HttpStatus.OK, "Xóa gior hangf thành công");
     }
@@ -399,7 +395,8 @@ public class BanHangServiceImpl implements BanHangService {
             Optional<DiaChi> diaChiOptional = diaChiRepository.findByKhachHangAndDiaChiMacDinh(khachHang, true);
             if (diaChiOptional.isPresent()) {
                 DiaChi diaChi = diaChiOptional.get();
-                hoaDon.setDiaChiKhachHang(diaChi.getDiaChiChiTiet() + ", " + diaChi.getPhuongXa() + ", " + diaChi.getTinhThanh());
+                hoaDon.setDiaChiKhachHang(
+                        diaChi.getDiaChiChiTiet() + ", " + diaChi.getPhuongXa() + ", " + diaChi.getTinhThanh());
             } else {
                 hoaDon.setDiaChiKhachHang(null);
             }
@@ -409,7 +406,8 @@ public class BanHangServiceImpl implements BanHangService {
             aDBanHangRepository.save(hoaDon);
         }
 
-        return new ResponseObject<>(banHangMapper.hoaDonToChonKhachHangResponse(hoaDon), HttpStatus.OK, "Chọn khách hàng thành công");
+        return new ResponseObject<>(banHangMapper.hoaDonToChonKhachHangResponse(hoaDon), HttpStatus.OK,
+                "Chọn khách hàng thành công");
     }
 
     @Override
@@ -422,7 +420,6 @@ public class BanHangServiceImpl implements BanHangService {
         HoaDon hoaDon = hoaDonOptional.get();
         BigDecimal tongTien = hoaDon.getTongTienTruocGiam();
         LocalDateTime thoiGian = LocalDateTime.now();
-
 
         PhieuGiamGiaThichHopResponse totNhat = aDBanHangRepository.findPhieuHopLe(tongTien, thoiGian)
                 .stream()
@@ -461,7 +458,8 @@ public class BanHangServiceImpl implements BanHangService {
                 })
                 .collect(Collectors.toList());
 
-        return new ResponseObject<>(new PhieuGiamGiaBanHangResponse(totNhat, goiY), HttpStatus.OK, "Lấy phiếu giảm giá thành công");
+        return new ResponseObject<>(new PhieuGiamGiaBanHangResponse(totNhat, goiY), HttpStatus.OK,
+                "Lấy phiếu giảm giá thành công");
     }
 
     @Override
@@ -488,12 +486,11 @@ public class BanHangServiceImpl implements BanHangService {
             }
 
             Pageable pageable = Helper.createPageable(request, "ngay_tao");
-            dto.setDiaChiList(PageableObject.of(khachHangRepository.getAllDiaChiKhachHangBanHang(pageable, request, khachHang.getId())));
+            dto.setDiaChiList(PageableObject
+                    .of(khachHangRepository.getAllDiaChiKhachHangBanHang(pageable, request, khachHang.getId())));
         }
 
-
-        return new ResponseObject<>(dto
-                ,
+        return new ResponseObject<>(dto,
                 HttpStatus.OK,
                 "Lấy thành công tt chỉnh sửa");
     }
@@ -506,7 +503,7 @@ public class BanHangServiceImpl implements BanHangService {
             return new ResponseObject<>(null, HttpStatus.OK, "Hóa đơn- không tồn tại");
         }
         HoaDon hoaDon = hoaDonOptional.get();
-        if(request.getDiaChiId()!=null) {
+        if (request.getDiaChiId() != null) {
             Optional<DiaChi> diaChiOptional = diaChiRepository.findById(request.getDiaChiId());
             if (!diaChiOptional.isPresent()) {
                 return new ResponseObject<>(null, HttpStatus.OK, "Địa ch k tồn tại");
@@ -514,15 +511,14 @@ public class BanHangServiceImpl implements BanHangService {
             DiaChi diaChi = diaChiOptional.get();
             if (!diaChi.getDiaChiMacDinh().equals(Boolean.TRUE)) {
 
-
                 khachHangRepository.resetDiaChiMacDinhBanHang(hoaDon.getKhachHang().getId());
                 diaChi.setDiaChiMacDinh(true);
                 diaChiRepository.save(diaChi);
 
             }
-            hoaDon.setDiaChiKhachHang(diaChi.getDiaChiChiTiet() + ", " + diaChi.getPhuongXa() + ", " + diaChi.getTinhThanh());
-        }
-        else{
+            hoaDon.setDiaChiKhachHang(
+                    diaChi.getDiaChiChiTiet() + ", " + diaChi.getPhuongXa() + ", " + diaChi.getTinhThanh());
+        } else {
             hoaDon.setDiaChiKhachHang(request.getDiaChiKhachHang());
         }
         hoaDon.setHoVaTenKhachHang(Helper.normalizeSpace(request.getHoVaTenKhachHang()));
@@ -547,7 +543,8 @@ public class BanHangServiceImpl implements BanHangService {
             return new ResponseObject<>(null, HttpStatus.OK, "Nhân viên không tồn tại");
         }
         NhanVien nhanVien = nhanVienOptional.get();
-        Optional<PhuongThucThanhToan> phuongThucThanhToanOptional = phuongThucThanhToanRepository.findById(request.getPhuongThucThanhToanId());
+        Optional<PhuongThucThanhToan> phuongThucThanhToanOptional = phuongThucThanhToanRepository
+                .findById(request.getPhuongThucThanhToanId());
         if (!phuongThucThanhToanOptional.isPresent()) {
             return new ResponseObject<>(null, HttpStatus.OK, "PTTT không tồn tại");
         }
@@ -561,7 +558,8 @@ public class BanHangServiceImpl implements BanHangService {
             LocalDateTime hienTai = LocalDateTime.now();
             LocalDateTime batDau = phieuGiamGia.getThoiGianBatDau();
             LocalDateTime ketThuc = phieuGiamGia.getThoiGianKetThuc();
-            if ((hienTai.isAfter(batDau) || hienTai.isEqual(batDau)) && (hienTai.isBefore(ketThuc) || hienTai.isEqual(ketThuc))) {
+            if ((hienTai.isAfter(batDau) || hienTai.isEqual(batDau))
+                    && (hienTai.isBefore(ketThuc) || hienTai.isEqual(ketThuc))) {
                 if (phieuGiamGia.getSoLuong() != null) {
                     phieuGiamGia.setSoLuong(phieuGiamGia.getSoLuong() - 1);
                     phieuGiamGia.setSoLuongSuDung(phieuGiamGia.getSoLuongSuDung() + 1);
@@ -574,7 +572,7 @@ public class BanHangServiceImpl implements BanHangService {
             }
 
         }
-        if(hoaDon.getSoDienThoaiKhachHang()==null && hoaDon.getHoVaTenKhachHang()==null){
+        if (hoaDon.getSoDienThoaiKhachHang() == null && hoaDon.getHoVaTenKhachHang() == null) {
             hoaDon.setSoDienThoaiKhachHang(null);
             hoaDon.setHoVaTenKhachHang(null);
         }
@@ -615,7 +613,7 @@ public class BanHangServiceImpl implements BanHangService {
             lichSuHoaDonRepository.save(lichSuHoaDon1);
         }
         aDBanHangRepository.save(hoaDon);
-lichSuHoaDonService.luuLichSuHoaDon(hoaDon,"Thanh toán hóa đơn",null);
+        lichSuHoaDonService.luuLichSuHoaDon(hoaDon, "Thanh toán hóa đơn", null);
         return new ResponseObject<>(null, HttpStatus.OK, "Thanh toán hóa đơn thành công");
     }
 }
