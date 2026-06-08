@@ -9,6 +9,8 @@ import lombok.experimental.FieldDefaults;
 
 import java.math.BigDecimal;
 
+import udpm.hn.server.infrastructure.constant.EntityStatus;
+
 @Setter
 @Getter
 @AllArgsConstructor
@@ -24,6 +26,9 @@ public class DanhSachSanPhamGioHangResponse {
     BigDecimal donGia;
     Long soLuong;
     BigDecimal thanhTien;
-Long soLuongKho;
+    Long soLuongKho;
+    BigDecimal giaBan;
+    Double giaTriGiamGia;
+    Long ngayTao;
 
 }
