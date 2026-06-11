@@ -13,6 +13,7 @@ import {
   createPhieuGiamGia,
   updatePhieuGiamGia,
   getDetailPhieuGiamGia,
+  searchPhieuGiamGia,
 } from '@/service/api/admin/phieugiamgia'
 
 import dayjs from 'dayjs'
@@ -389,6 +390,23 @@ watch(
 )
 
 /* ================= SUBMIT ================= */
+const checkDuplicateTenPhieu = async (ten: string, excludeId?: string): Promise<boolean> => {
+  try {
+    const res = await searchPhieuGiamGia({ keyword: ten.trim(), page: 1, size: 50 })
+    const isResponseObject = res.data && res.data.data && typeof res.data.data.data !== 'undefined'
+    const items = isResponseObject ? res.data.data.data : (res.data.content ?? res.data)
+    const tenLower = ten.trim().toLowerCase()
+    return (items as any[]).some((item: any) => {
+      const tenExisting = (item.tenPhieuGiamGia || '').trim().toLowerCase()
+      if (excludeId) return tenExisting === tenLower && item.id !== excludeId
+      return tenExisting === tenLower
+    })
+  }
+  catch {
+    return false
+  }
+}
+
 const doSave = async () => {
   const payload = {
     tenPhieuGiamGia: formValue.tenPhieuGiamGia.trim(),
@@ -414,10 +432,15 @@ const doSave = async () => {
 }
 
 const handleSubmit = () => {
-  formRef.value?.validate((errors) => {
+  formRef.value?.validate(async (errors) => {
     if (errors) return
     if (formValue.doiTuongApDung === 'CA_NHAN' && selectedKhachHang.value.length === 0) {
       message.error('Vui lòng chọn ít nhất 1 khách hàng cho phiếu cá nhân')
+      return
+    }
+    const isDuplicate = await checkDuplicateTenPhieu(formValue.tenPhieuGiamGia)
+    if (isDuplicate) {
+      message.error('Tên phiếu giảm giá đã tồn tại, vui lòng chọn tên khác')
       return
     }
     dialog.info({

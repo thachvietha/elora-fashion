@@ -56,10 +56,10 @@ const listData = ref<PhieuGiamGia[]>([])
 // ================== PAGINATION ==================
 const pagination = reactive({
   page: 1,
-  pageSize: 10,
+  pageSize: 5,
   itemCount: 0,
   showSizePicker: true,
-  pageSizes: [10, 20, 50, 100],
+  pageSizes: [5, 10, 20, 50, 100],
   onChange: (page: number) => {
     pagination.page = page
     fetchData()

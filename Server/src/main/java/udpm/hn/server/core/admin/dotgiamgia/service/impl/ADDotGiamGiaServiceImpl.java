@@ -494,14 +494,6 @@ public class ADDotGiamGiaServiceImpl implements ADDotGiamGiaService {
         return null;
     }
 
-    private LocalDateTime chuanHoaNgayBatDau(LocalDateTime ngayBatDau) {
-        return ngayBatDau;
-    }
-
-    private LocalDateTime chuanHoaNgayKetThuc(LocalDateTime ngayKetThuc) {
-        return ngayKetThuc;
-    }
-
     private EntityTrangThaiDotGiamGia xacDinhTrangThaiNghiepVu(LocalDateTime ngayBatDau, LocalDateTime ngayKetThuc) {
         LocalDateTime now = LocalDateTime.now();
         if (ngayBatDau.isAfter(now)) {

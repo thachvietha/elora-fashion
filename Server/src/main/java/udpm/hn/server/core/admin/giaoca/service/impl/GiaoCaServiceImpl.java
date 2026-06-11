@@ -158,7 +158,7 @@ public class GiaoCaServiceImpl implements GiaoCaService {
             expectedTienDauCa = previousGiaoCa.get().getTienMatBanGiao() != null ? previousGiaoCa.get().getTienMatBanGiao() : BigDecimal.ZERO;
         }
 
-        if (request.getTienDauCa() == null || request.getTienDauCa().compareTo(expectedTienDauCa) != 0) {
+        if (request.getTienMat() == null || request.getTienMat().compareTo(expectedTienDauCa) != 0) {
             throw AppException.badRequest("Số tiền đầu ca không khớp với ca trước. Vui lòng kiểm tra lại két hoặc báo Quản lý.");
         }
 
@@ -167,7 +167,7 @@ public class GiaoCaServiceImpl implements GiaoCaService {
         newGiaoCa.setLichLamViec(lichLamViec);
         newGiaoCa.setThoiGianNhanCa(LocalDateTime.now());
         newGiaoCa.setTrangThaiGiaoCa(EntityTrangThaiGiaoCa.DANG_LAM);
-        newGiaoCa.setTienDauCa(request.getTienDauCa());
+        newGiaoCa.setTienDauCa(request.getTienMat());
         if (previousGiaoCa.isPresent()) {
             newGiaoCa.setGiaoCaTruocId(previousGiaoCa.get().getId());
         }

@@ -32,7 +32,7 @@ export function getCurrentGiaoCa() {
   })
 }
 
-export function nhanCa(data: { tienDauCa: number }) {
+export function nhanCa(data: { tienMat: number; tienChuyenKhoan: number; tongTien: number }) {
   return request({
     url: '/api/v1/admin/giao-ca/nhan-ca',
     method: 'post',

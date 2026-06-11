@@ -58,12 +58,16 @@ import type {
 import LichSuThaoTacModal from '../components/LichSuThaoTacModal.vue'
 import HoanTienModal from '../components/HoanTienModal.vue'
 import type { DataCombobox } from '@/typings/api/api.common.js'
+import { useGiaoCaStore } from '@/store'
+
 const router = useRouter()
 const route = useRoute()
 const hoaDonId = route.params.id as string
 
 const dialog = useDialog()
 const message = useMessage()
+const giaoCaStore = useGiaoCaStore()
+const canEdit = computed(() => giaoCaStore.hasActiveShift)
 
 const hoaDonDetail = ref<HoaDonDetailResponse | null>(null)
 const lichSuThanhToan = ref<LichSuThanhToanHoaDonResponse[]>([])
@@ -474,7 +478,7 @@ const handleHoanTien = () => {
   <div class="flex flex-col justify-end items-end">
     <div class="flex gap-2">
       <NButton 
-        v-if="(hoaDonDetail?.trangThaiHoaDon === 'DA_HUY' || hoaDonDetail?.trangThaiHoaDon === 'YEU_CAU_HUY') && hoaDonDetail?.daHoanPhi !== 'DA_HOAN_PHI'"
+        v-if="(hoaDonDetail?.trangThaiHoaDon === 'DA_HUY' || hoaDonDetail?.trangThaiHoaDon === 'YEU_CAU_HUY') && hoaDonDetail?.daHoanPhi !== 'DA_HOAN_PHI' && canEdit"
         color="#A88148"
         ghost
         style="border-radius: 6px; font-weight: 600; padding: 0 14px; font-size: 14px; height: 34px;"
@@ -484,6 +488,7 @@ const handleHoanTien = () => {
       </NButton>
 
       <NButton 
+        v-if="canEdit"
         color="#A88148"
         style="border-radius: 6px; font-weight: 600; padding: 0 14px; font-size: 14px; height: 34px;"
         @click="handleInHoaDon"
@@ -584,7 +589,7 @@ const handleHoanTien = () => {
             <NSpace size="medium">
               <!-- Nút hủy đơn hàng nếu ở trạng thái chờ xác nhận -->
               <NButton 
-                v-if="hoaDonDetail?.trangThaiHoaDon === 'CHO_XAC_NHAN'" 
+                v-if="hoaDonDetail?.trangThaiHoaDon === 'CHO_XAC_NHAN' && canEdit" 
                 color="#A88148"
                 ghost
                 style="border-radius: 6px; font-weight: 600; padding: 0 14px; font-size: 14px; height: 34px;"
@@ -596,7 +601,7 @@ const handleHoanTien = () => {
 
               <!-- Nút chuyển trạng thái tiếp theo -->
               <NButton 
-                v-if="nextStatusInfo" 
+                v-if="nextStatusInfo && canEdit" 
                 color="#A88148"
                 style="border-radius: 6px; font-weight: 600; padding: 0 14px; font-size: 14px; height: 34px;"
                 @click="handleChuyenTrangThai"

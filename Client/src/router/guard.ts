@@ -58,8 +58,8 @@ export function setupRouterGuard(router: Router) {
       // 继续执行后面的逻辑
     }
     // 如果路由设置了requiresAuth为true，且用户未登录，重定向到登录页
-    else if (to.meta.requiresAuth === true && !isLogin) {
-      const redirect = to.name === 'not-found' ? undefined : to.fullPath
+    else if (to.meta.requiresAuth !== false && !isLogin) {
+      const redirect = (to.name === 'not-found' || to.name === 'not-founds') ? undefined : to.fullPath
       next({ path: '/login', query: { redirect } })
       return
     }
@@ -67,19 +67,23 @@ export function setupRouterGuard(router: Router) {
     // Lấy thông tin user mới nhất từ DB (tên, avatar...) khi route chưa init
     if (!routeStore.isInitAuthRoute && to.name !== 'login') {
       try {
-        // Gọi song song: lấy profile + init route
-        await Promise.all([
-          authStore.getUserInfo().catch(() => {}),
-          routeStore.initAuthRoute(),
-        ])
+        console.log('[GUARD] initAuthRoute starting...', { toName: to.name, toPath: to.fullPath, isLogin })
+        // Lấy user info (bao gồm role) TRƯỚC, sau đó mới init route
+        // Vì initAuthRoute gọi hasPermission() cần role từ userInfo
+        await authStore.getUserInfo().catch(() => {})
+        console.log('[GUARD] getUserInfo done. role:', authStore.userInfo?.role)
+        await routeStore.initAuthRoute()
+        console.log('[GUARD] initAuthRoute done. isInitAuthRoute:', routeStore.isInitAuthRoute)
+        console.log('[GUARD] router routes:', router.getRoutes().map(r => r.path))
         // 动态路由加载完回到根路由
-        if (
-          to.name === 'not-found'
+        const shouldRedirect = to.name === 'not-found'
           || to.name === 'not-founds'
           || to.matched.length === 0
           || (to.matched[0] && to.matched[0].name === 'not-founds')
-        ) {
+        console.log('[GUARD] shouldRedirect:', shouldRedirect, { toName: to.name, matched: to.matched.map(m => m.name) })
+        if (shouldRedirect) {
           // 等待权限路由加载好了，回到之前的路由,否则404
+          console.log('[GUARD] Redirecting to:', to.fullPath)
           next({
             path: to.fullPath,
             replace: true,
@@ -89,12 +93,15 @@ export function setupRouterGuard(router: Router) {
           return
         }
       }
-      catch {
+      catch (err) {
+        console.error('[GUARD] initAuthRoute FAILED:', err)
         // 如果路由初始化失败（比如 401 错误），重定向到登录页
         const redirect = to.fullPath !== '/' ? to.fullPath : undefined
         next({ path: '/login', query: redirect ? { redirect } : undefined })
         return
       }
+    } else {
+      console.log('[GUARD] Skipping init. isInitAuthRoute:', routeStore.isInitAuthRoute, 'toName:', to.name, 'matched:', to.matched.map(m => m.name))
     }
 
     // 如果用户已登录且访问login页面，重定向到首页

@@ -79,8 +79,7 @@ const shouldShowButton = computed(() => {
   const shift = giaoCaStore.currentShift
   if (!shift) return false
   if (shift.trangThaiGiaoCa === 'DANG_LAM') return true
-  // CHUA_NHAN: hiện nút luôn (dù có hay không có lịch phân công hôm nay)
-  if (shift.trangThaiGiaoCa === 'CHUA_NHAN') return true
+  // Không hiển thị nút "Nhận ca" trên header nữa, modal sẽ tự động bật khi đến giờ
   return false
 })
 

@@ -136,5 +136,21 @@ export const useAppStore = defineStore('app-store', {
   },
   persist: {
     storage: localStorage,
+    pick: [
+      'lang',
+      'collapsed',
+      'grayMode',
+      'colorWeak',
+      'showLogo',
+      'showTabs',
+      'showFooter',
+      'showProgress',
+      'showBreadcrumb',
+      'showBreadcrumbIcon',
+      'showWatermark',
+      'showSetting',
+      'transitionAnimation',
+      'layoutMode',
+    ],
   },
 })

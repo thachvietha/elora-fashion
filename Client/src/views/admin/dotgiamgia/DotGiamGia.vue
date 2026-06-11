@@ -56,7 +56,7 @@ const filterModel = ref({ ...initialFilter })
 // Main pagination
 const pagination = reactive({
   page: 1,
-  pageSize: 10,
+  pageSize: 5,
   itemCount: 0,
   onChange: (page: number) => { pagination.page = page; fetchList() },
   onUpdatePageSize: (pageSize: number) => { pagination.pageSize = pageSize; pagination.page = 1; fetchList() },
@@ -437,9 +437,74 @@ const isStartDateDisabled = computed(() => {
   return false
 })
 
+const ngayBatDauError = computed(() => {
+  const start = formModel.value.ngayBatDau
+  const end = formModel.value.ngayKetThuc
+  if (!start) return ''
+  
+  const now = dayjs()
+  if (!isEdit.value || !isStartDateDisabled.value) {
+    if (dayjs(start).isBefore(now.subtract(1, 'minute'))) {
+      return 'Thời gian bắt đầu không được nhỏ hơn thời gian hiện tại'
+    }
+  }
+  
+  const startHour = dayjs(start).hour()
+  if (startHour === 0) {
+    return 'Không được chọn giờ bắt đầu là 00h'
+  }
+  
+  if (end && start >= end) {
+    return 'Ngày bắt đầu phải nhỏ hơn ngày kết thúc'
+  }
+  
+  return ''
+})
+
+const ngayKetThucError = computed(() => {
+  const start = formModel.value.ngayBatDau
+  const end = formModel.value.ngayKetThuc
+  if (!end) return ''
+  
+  const now = dayjs()
+  if (dayjs(end).isBefore(now)) {
+    return 'Thời gian kết thúc không được nhỏ hơn thời gian hiện tại'
+  }
+  
+  const endDate = dayjs(end)
+  if (endDate.hour() === 23 && endDate.minute() === 59) {
+    return 'Không được chọn giờ kết thúc là 23h59'
+  }
+  
+  if (start && start >= end) {
+    return 'Ngày kết thúc phải lớn hơn ngày bắt đầu'
+  }
+  
+  return ''
+})
+
 async function handleSaveCampaign() {
   if (!formModel.value.tenDotGiamGia) {
     window.$message?.error('Vui lòng nhập tên đợt giảm giá'); return
+  }
+  // Validate trùng tên đợt giảm giá
+  try {
+    const checkRes = await searchDotGiamGia({ keyword: formModel.value.tenDotGiamGia.trim(), page: 1, size: 50 })
+    const { data: existingItems } = parsePageable(checkRes.data)
+    const tenInput = formModel.value.tenDotGiamGia.trim().toLowerCase()
+    const isDuplicate = existingItems.some((item: any) => {
+      const tenExisting = (item.tenDotGiamGia || '').trim().toLowerCase()
+      if (isEdit.value) {
+        return tenExisting === tenInput && item.id !== formModel.value.id
+      }
+      return tenExisting === tenInput
+    })
+    if (isDuplicate) {
+      window.$message?.error('Tên đợt giảm giá đã tồn tại, vui lòng chọn tên khác'); return
+    }
+  }
+  catch {
+    // Bỏ qua lỗi kiểm tra trùng tên, tiếp tục lưu
   }
   if (!formModel.value.giaTriGiamGia || formModel.value.giaTriGiamGia <= 0) {
     window.$message?.error('Giá trị giảm phải lớn hơn 0'); return
@@ -908,13 +973,19 @@ onMounted(() => {
                   </NFormItem>
                 </div>
                 <div>
-                  <NFormItem label="Phần trăm giảm giá (%)" required>
+                  <NFormItem
+                    label="Phần trăm giảm giá (%)"
+                    required
+                    :validation-status="formModel.giaTriGiamGia !== null && formModel.giaTriGiamGia > 100 ? 'error' : undefined"
+                    :feedback="formModel.giaTriGiamGia !== null && formModel.giaTriGiamGia > 100 ? 'Phần trăm giảm giá không được vượt quá 100%' : undefined"
+                  >
                     <NInputNumber
                       v-model:value="formModel.giaTriGiamGia"
                       :min="1"
-                      :max="100"
+                      :max="1000"
                       style="width: 100%"
                       placeholder="10"
+                      @update:value="(v: number | null) => { if (v !== null && v > 1000) formModel.giaTriGiamGia = 1000 }"
                     />
                   </NFormItem>
                 </div>
@@ -922,7 +993,12 @@ onMounted(() => {
 
               <div class="discount-form-grid">
                 <div>
-                  <NFormItem label="Ngày bắt đầu" required>
+                  <NFormItem
+                    label="Ngày bắt đầu"
+                    required
+                    :validation-status="ngayBatDauError ? 'error' : undefined"
+                    :feedback="ngayBatDauError || undefined"
+                  >
                     <NDatePicker
                       v-model:value="formModel.ngayBatDau"
                       type="datetime"
@@ -933,7 +1009,12 @@ onMounted(() => {
                   </NFormItem>
                 </div>
                 <div>
-                  <NFormItem label="Ngày kết thúc" required>
+                  <NFormItem
+                    label="Ngày kết thúc"
+                    required
+                    :validation-status="ngayKetThucError ? 'error' : undefined"
+                    :feedback="ngayKetThucError || undefined"
+                  >
                     <NDatePicker
                       v-model:value="formModel.ngayKetThuc"
                       type="datetime"

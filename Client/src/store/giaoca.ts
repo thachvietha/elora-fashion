@@ -17,7 +17,7 @@ export const useGiaoCaStore = defineStore('giaoCa', () => {
   const fetchShift = async () => {
     if (!requiresShiftGuard.value) {
       currentShift.value = null
-      document.body.classList.remove('is-read-only')
+      updateBodyClass()
       return
     }
 
@@ -49,8 +49,8 @@ export const useGiaoCaStore = defineStore('giaoCa', () => {
   // TÍNH TOÁN TRẠNG THÁI
   // =========================================================
 
-  // Đang trong ca hợp lệ (trangThai=DANG_LAM VÀ chưa hết giờ)
   const hasActiveShift = computed(() => {
+    if (!requiresShiftGuard.value) return true // ADMIN luôn có quyền
     if (!currentShift.value) return false
     if (currentShift.value.trangThaiGiaoCa !== 'DANG_LAM') return false
     if (currentShift.value.thoiGianKetThucCa) {
@@ -110,7 +110,12 @@ export const useGiaoCaStore = defineStore('giaoCa', () => {
   })
 
   const updateBodyClass = () => {
-    if (!requiresShiftGuard.value || hasActiveShift.value) {
+    if (!requiresShiftGuard.value) {
+      document.body.classList.remove('is-read-only')
+      return
+    }
+    
+    if (hasActiveShift.value) {
       document.body.classList.remove('is-read-only')
     } else {
       document.body.classList.add('is-read-only')

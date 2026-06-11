@@ -30,10 +30,4 @@ body.is-read-only .n-button.always-show {
   display: inline-flex !important;
 }
 
-/* Các trường input/select form có thể chặn sự kiện (tùy chọn) */
-body.is-read-only .n-input,
-body.is-read-only .n-select {
-  pointer-events: none;
-  opacity: 0.8;
-}
 </style>

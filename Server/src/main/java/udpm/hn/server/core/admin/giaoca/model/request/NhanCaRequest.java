@@ -7,5 +7,7 @@ import java.math.BigDecimal;
 @Getter
 @Setter
 public class NhanCaRequest {
-    private BigDecimal tienDauCa;
+    private BigDecimal tienMat;
+    private BigDecimal tienChuyenKhoan;
+    private BigDecimal tongTien;
 }

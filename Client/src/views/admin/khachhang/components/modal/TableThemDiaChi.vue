@@ -13,6 +13,7 @@ import {
   getDetailCustomers,
 } from '@/service/api/admin/khachhang'
 import type { DiaChiResponse } from '@/service/api/admin/khachhang'
+import { useGiaoCaStore } from '@/store'
 
 interface CustomerAddress {
   id?: string
@@ -45,6 +46,9 @@ const addressList = ref<CustomerAddress[]>([])
 const totalItems = ref(0)
 const currentPage = ref(1)
 const pageSize = ref(5)
+
+const giaoCaStore = useGiaoCaStore()
+const canEdit = computed(() => giaoCaStore.hasActiveShift)
 
 
 const settingDefaultId = ref<string | null>(null)
@@ -186,6 +190,20 @@ const addressColumns: DataTableColumns<CustomerAddress> = [
             h(NIcon,
               { size: 22, color: '#f5b301', style: { filter: 'drop-shadow(0 0 3px #f5b30188)' } },
               { default: () => h(Star) }
+            ),
+        }
+      )
+    }
+
+    if (!canEdit.value) {
+      return h(
+        NTooltip, { trigger: 'hover' },
+        {
+          default: () => 'Không thể đặt mặc định khi chưa có ca',
+          trigger: () =>
+            h(NIcon,
+              { size: 22, color: '#e5e7eb', style: { cursor: 'not-allowed' } },
+              { default: () => h(StarOutline) }
             ),
         }
       )
@@ -353,9 +371,9 @@ onMounted(() => {
     </template>
 
     <!-- Body 2 cột -->
-    <div style="display:grid;grid-template-columns:55% 45%;min-height:460px;">
+    <div :style="{ display: 'grid', gridTemplateColumns: canEdit ? '55% 45%' : '100%', minHeight: '460px' }">
       <!-- Cột trái: Bảng danh sách -->
-      <div style="border-right:2px solid #e5e7eb;padding:24px;background:#fafafa;">
+      <div :style="{ borderRight: canEdit ? '2px solid #e5e7eb' : 'none', padding: '24px', background: '#fafafa' }">
         <div style="font-size:15px;font-weight:700;color:#374151;display:flex;align-items:center;gap:8px;padding-bottom:12px;margin-bottom:16px;border-bottom:1px solid #e5e7eb;">
           Danh sách địa chỉ hiện có
           <span style="font-size:12px;font-weight:400;color:#94a3b8;margin-left:4px;">
@@ -403,8 +421,8 @@ onMounted(() => {
         </div>
       </div>
 
-
-      <div style="padding:24px;background:#fff;display:flex;flex-direction:column;">
+      <!-- Cột phải: Thêm mới -->
+      <div v-if="canEdit" style="padding:24px;background:#fff;display:flex;flex-direction:column;">
         <div style="font-size:15px;font-weight:700;color:#374151;display:flex;align-items:center;gap:8px;padding-bottom:12px;margin-bottom:16px;border-bottom:1px solid #e5e7eb;">
           <n-icon size="16"><AddThree /></n-icon>
           Thêm nhanh địa chỉ

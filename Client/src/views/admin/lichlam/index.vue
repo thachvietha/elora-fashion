@@ -250,7 +250,11 @@ function getAssignmentsForCell(dateStr: string, caLamId: string): NhanVienInfo[]
   const match = schedules.value.find(
     (s) => s.ngayLamViec === dateStr && s.caLamId === caLamId
   )
-  return match?.nhanViens || []
+  let nvList = match?.nhanViens || []
+  if (!isAdmin.value && authStore.userInfo?.id) {
+    nvList = nvList.filter(nv => String(nv.id) === String(authStore.userInfo?.id))
+  }
+  return nvList
 }
 
 function getDescriptionForCell(dateStr: string, caLamId: string): string {
@@ -375,6 +379,12 @@ function handleImportExcel(data: any) {
 const listData = computed(() => {
   const data: any[] = []
   schedules.value.forEach((s) => {
+    let nvList = s.nhanViens || []
+    if (!isAdmin.value && authStore.userInfo?.id) {
+      nvList = nvList.filter((nv: any) => String(nv.id) === String(authStore.userInfo?.id))
+      if (nvList.length === 0) return // Bỏ qua ca nếu nhân viên không được phân công
+    }
+
     data.push({
       id: s.id,
       ngayLamViec: s.ngayLamViec,
@@ -382,7 +392,7 @@ const listData = computed(() => {
       tenCaLam: s.tenCaLam,
       thoiGian: `${s.thoiGianBatDau} - ${s.thoiGianKetThuc}`,
       maMau: s.maMau,
-      nhanViens: s.nhanViens || [],
+      nhanViens: nvList,
       moTa: s.moTa || '-',
     })
   })
