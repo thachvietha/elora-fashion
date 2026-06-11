@@ -81,6 +81,8 @@ export async function exportHoaDon(params: ParamsGetHoaDonExcel) {
 export interface HoaDonDetailResponse {
   maHoaDon: string;
   maPhieuGiamGia: string ;
+  loaiGiamGia: 'TIEM' | 'PHAN_TRAM' ;
+    giaTriGiamm: number; 
   hoVaTenKhachHang: string;
   soDienThoaiKhachHang: string;
   diaChiKhachHang: string;

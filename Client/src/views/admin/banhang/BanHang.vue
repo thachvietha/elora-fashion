@@ -89,12 +89,12 @@ const columns = computed(() => {
           return h('div', { class: 'text-center font-medium text-gray-700' }, row.soLuong)
         }
         return h('div', { class: 'flex items-center justify-center gap-1' }, [
-          h(NButton, { 
-            size: 'tiny', 
-            circle: true, 
-            tertiary: true, 
-            disabled: row.soLuong <= 1, 
-            onClick: () => handleTangGiam(row, false) 
+          h(NButton, {
+            size: 'tiny',
+            circle: true,
+            tertiary: true,
+            disabled: row.soLuong <= 1,
+            onClick: () => handleTangGiam(row, false)
           }, { icon: () => h(NIcon, null, { default: () => h(MinusOutlined) }) }),
           h(NInputNumber, {
             value: getEditVal(row),
@@ -105,11 +105,11 @@ const columns = computed(() => {
             'onUpdate:value': (v: number | null) => onInputSoLuong(row, v),
             onBlur: () => handleEditSoLuong(row, getEditVal(row))
           }),
-          h(NButton, { 
-            size: 'tiny', 
-            circle: true, 
-            tertiary: true, 
-            onClick: () => handleTangGiam(row, true) 
+          h(NButton, {
+            size: 'tiny',
+            circle: true,
+            tertiary: true,
+            onClick: () => handleTangGiam(row, true)
           }, { icon: () => h(NIcon, null, { default: () => h(PlusOutlined) }) })
         ])
       }
@@ -186,14 +186,14 @@ const tienGiam = computed(() => {
 
 const phiVanChuyen = ref<number | null>(null)
 const tongThanhToan = computed(() => {
-  const sum = tongTienHang.value - tienGiam.value 
+  const sum = tongTienHang.value - tienGiam.value
   return sum > 0 ? sum : 0
 })
 
 watch(activeHoaDonId, async (newId) => {
   selectedIds.value = []
   gioHangPage.value = 1
-  
+
   // Reset các số liệu thanh toán và giao hàng
   selectedPtttId.value = null
   tienKhachDuaRaw.value = ''
@@ -233,16 +233,12 @@ async function fetchGioHang(id: string) {
 // Tăng / giảm số lượng
 async function handleTangGiam(item: DanhSachSanPhamGioHangResponse, addOrSub: boolean) {
   if (!addOrSub && item.soLuong <= 1) return
-  if (addOrSub && item.soLuong >= item.soLuongKho) {
-    message.warning(`Chỉ còn ${item.soLuongKho} sản phẩm trong kho`)
-    return
-  }
+
   try {
-    const res = await tangGiamSoLuongSanPhamGioHang(
+    await tangGiamSoLuongSanPhamGioHang(
       { soLuong: 1, isManualEdit: false, addOrSub },
       item.id
     )
-    item.soLuongKho = res.soLuongKho
     await fetchGioHang(activeHoaDonId.value!)
   } catch (error: any) {
     message.error(error.message || 'Lỗi khi cập nhật số lượng')
@@ -267,19 +263,12 @@ async function handleEditSoLuong(item: DanhSachSanPhamGioHangResponse, newVal: n
     return
   }
   if (newVal === item.soLuong) return
-  const maxSoLuong = item.soLuongKho + item.soLuong
-  if (newVal > maxSoLuong) {
-    message.warning(`Chỉ còn ${item.soLuongKho} sản phẩm trong kho`)
-    // Revert về giá trị cũ
-    editingSoLuong.value[item.id] = item.soLuong
-    return
-  }
+
   try {
-    const res = await tangGiamSoLuongSanPhamGioHang(
+    await tangGiamSoLuongSanPhamGioHang(
       { soLuong: newVal, isManualEdit: true, addOrSub: true },
       item.id
     )
-    item.soLuongKho = res.soLuongKho
     delete editingSoLuong.value[item.id]
     await fetchGioHang(activeHoaDonId.value!)
   } catch (error: any) {
@@ -338,9 +327,9 @@ const customerId = computed(() => activeHoaDon.value?.idKhachHang || null)
 async function handleCustomerCreated(customer: any) {
   if (activeHoaDonId.value) {
     try {
-      const res = await chonKhachHang(activeHoaDonId.value, { 
-        khachHangId: customer.id, 
-        loaiHoaDon: isDelivery.value ? 'GIAO_HANG' : 'TAI_QUAY' 
+      const res = await chonKhachHang(activeHoaDonId.value, {
+        khachHangId: customer.id,
+        loaiHoaDon: isDelivery.value ? 'GIAO_HANG' : 'TAI_QUAY'
       })
       if (res.data) {
         recipientInfo.value = res.data
@@ -348,7 +337,7 @@ async function handleCustomerCreated(customer: any) {
           calculateShippingFee(res.data.diaChiKhachHang);
         }
       }
-     
+
       await fetchHoaDonCho()
     } catch (e: any) {
       message.error(e.message || 'Lỗi khi gán khách hàng')
@@ -375,7 +364,7 @@ async function calculateShippingFee(addressString: string) {
     let province = '';
     let district = '';
     let address = '';
-    
+
     // Check if it's a JSON string
     try {
       const obj = JSON.parse(addressString);
@@ -401,7 +390,7 @@ async function calculateShippingFee(addressString: string) {
         address = addressString;
       }
     }
-    
+
     const feeRes = await tinhPhiVanChuyen({ province, district, address });
     if (feeRes.data && feeRes.data.fee) {
       phiVanChuyen.value = feeRes.data.fee.fee;
@@ -480,7 +469,7 @@ async function fetchHoaDonCho(autoSelectNext = true) {
     loading.value = true
     const res = await getAllHoaDonCho()
     hoaDonChoList.value = res
-    
+
     if (autoSelectNext) {
       // Kiểm tra xem activeHoaDonId hiện tại có còn trong danh sách không
       const isExist = res.some(hd => hd.id === activeHoaDonId.value)
@@ -603,7 +592,7 @@ const showVNPayModal = ref(false)
 
 const handleVNPayConfirm = async () => {
   if (!activeHoaDonId.value || !selectedPtttId.value) return
-  
+
   try {
     loading.value = true
     await thanhToan(activeHoaDonId.value, {
@@ -613,7 +602,7 @@ const handleVNPayConfirm = async () => {
       soTienGiamGia: tienGiam.value,
       loaiHoaDon: isDelivery.value ? 'GIAO_HANG' : 'TAI_QUAY'
     })
-    
+
     message.success('Thanh toán thành công')
     await resetSauThanhToan()
   } catch (error: any) {
@@ -635,7 +624,7 @@ const handleSaveRecipient = async (formData: any) => {
       emailKhachHang: ''
     } as any
   }
-  
+
   if (recipientInfo.value) {
     recipientInfo.value.hoVaTenKhachHang = formData.name
     recipientInfo.value.soDienThoaiKhachHang = formData.phone
@@ -655,7 +644,7 @@ const isXacNhanDisabled = computed(() => {
   if (!activeHoaDonId.value) return true
   if (gioHangList.value.length === 0) return true
   if (!selectedPtttId.value) return true
-  
+
   // Nếu giao hàng: bắt buộc phải có họ tên, sđt, địa chỉ
   if (isDelivery.value) {
     if (!recipientInfo.value?.hoVaTenKhachHang?.trim()) return true
@@ -690,7 +679,7 @@ function handleXacNhanThanhToan() {
       return
     }
   }
-  
+
   dialog.warning({
     title: 'Xác nhận thanh toán',
     content: 'Bạn có chắc chắn muốn thanh toán hóa đơn này?',
@@ -699,14 +688,14 @@ function handleXacNhanThanhToan() {
     positiveButtonProps: { color: '#A88148' },
     onPositiveClick: async () => {
       if (!activeHoaDonId.value) return
-      
+
       // Kiểm tra xem có voucher tốt hơn không trước khi thanh toán
       try {
         loading.value = true
         const res = await getGoiYPgg(activeHoaDonId.value)
         const latestBestPgg = res.data?.phieuGiamGiaThichHopResponse
         const currentPgg = phieuGiamGiaData.value?.phieuGiamGiaThichHopResponse
-        
+
         if (latestBestPgg && currentPgg && latestBestPgg.id !== currentPgg.id) {
           // Có voucher tốt hơn -> Hiển thị modal
           newBetterVoucher.value = latestBestPgg
@@ -735,7 +724,7 @@ async function processThanhToan(finalPggId: string | null, finalTienGiam: number
   }
 
   if (!activeHoaDonId.value) return
-  
+
   try {
     loading.value = true
     await thanhToan(activeHoaDonId.value, {
@@ -745,7 +734,7 @@ async function processThanhToan(finalPggId: string | null, finalTienGiam: number
       soTienGiamGia: finalTienGiam,
       loaiHoaDon: isDelivery.value ? 'GIAO_HANG' : 'TAI_QUAY'
     })
-    
+
     message.success('Thanh toán thành công')
     await resetSauThanhToan()
   } catch (error: any) {
@@ -765,7 +754,7 @@ function onUseNewVoucher() {
   if (phieuGiamGiaData.value) {
     phieuGiamGiaData.value.phieuGiamGiaThichHopResponse = newBetterVoucher.value
   }
-  
+
   setTimeout(() => {
     processThanhToan(newBetterVoucher.value?.id || null, tienGiam.value)
   }, 50)
@@ -959,7 +948,7 @@ onUnmounted(() => {
               <div class="flex items-start gap-2">
                 <icon-park-outline-user class="text-black mt-1" />
                 <div>
-                  <span class="text-black text-sm">Họ tên:</span> 
+                  <span class="text-black text-sm">Họ tên:</span>
                   <span class="font-medium ml-1 text-sm ">
                     {{ recipientInfo?.hoVaTenKhachHang || 'Chưa cập nhật' }}
                   </span>
@@ -968,7 +957,7 @@ onUnmounted(() => {
               <div class="flex items-start gap-2">
                 <icon-park-outline-phone-telephone class="text-black mt-1" />
                 <div>
-                  <span class="text-black text-sm">Điện thoại:</span> 
+                  <span class="text-black text-sm">Điện thoại:</span>
                   <span class="font-medium ml-1 text-sm ">
                     {{ recipientInfo?.soDienThoaiKhachHang || 'Chưa cập nhật' }}
                   </span>
@@ -977,7 +966,7 @@ onUnmounted(() => {
               <div class="flex items-start gap-2">
                 <icon-park-outline-mail class="text-black mt-1" />
                 <div>
-                  <span class="text-black text-sm">Email:</span> 
+                  <span class="text-black text-sm">Email:</span>
                   <span class="font-medium ml-1 text-sm ">
                     {{ recipientInfo?.emailKhachHang || 'Chưa cập nhật' }}
                   </span>
@@ -986,7 +975,7 @@ onUnmounted(() => {
               <div class="flex items-start gap-2 col-span-1 lg:col-span-3">
                 <icon-park-outline-local-two class="text-black mt-1" />
                 <div class="flex flex-wrap items-baseline gap-1">
-                  <span class="text-black text-sm">Địa chỉ:</span> 
+                  <span class="text-black text-sm">Địa chỉ:</span>
                   <span class="font-medium text-sm ">
                     {{ formatAddress(recipientInfo?.diaChiKhachHang) }}
                   </span>
@@ -1009,7 +998,7 @@ onUnmounted(() => {
                 <div v-if="canEdit" class="flex gap-2">
                   <n-tooltip trigger="hover" style="--n-color: #A88148; background-color: #A88148; color: white;">
                     <template #trigger>
-                      <n-button 
+                      <n-button
                         @click="handleGuestCustomer"
                         style="background-color: #fff; border: 1.5px solid #A88148; color: #A88148; border-radius: 6px; padding: 0 8px; height: 32px;"
                       >
@@ -1022,7 +1011,7 @@ onUnmounted(() => {
                   </n-tooltip>
                   <n-tooltip trigger="hover" style="--n-color: #A88148; background-color: #A88148; color: white;">
                     <template #trigger>
-                      <n-button 
+                      <n-button
                         @click="showSelectCustomer = true"
                         style="background-color: #fff; border: 1.5px solid #A88148; color: #A88148; border-radius: 6px; padding: 0 8px; height: 32px;"
                       >
@@ -1035,7 +1024,7 @@ onUnmounted(() => {
                   </n-tooltip>
                   <n-tooltip trigger="hover" style="--n-color: #A88148; background-color: #A88148; color: white;">
                     <template #trigger>
-                      <n-button 
+                      <n-button
                         @click="showAddCustomer = true"
                         style="background-color: #A88148; border: none; color: white; border-radius: 6px; padding: 0 8px; height: 32px;"
                       >
@@ -1063,7 +1052,7 @@ onUnmounted(() => {
 
           <!-- Gợi ý Phiếu giảm giá -->
           <div v-if="phieuGiamGiaData && (phieuGiamGiaData.phieuGiamGiaThichHopResponse || (phieuGiamGiaData.phieuGiamGiaGoiYResponseList && phieuGiamGiaData.phieuGiamGiaGoiYResponseList.length > 0))" class="flex flex-col gap-3">
-            
+
             <!-- Phiếu giảm giá tốt nhất đang áp dụng -->
             <div v-if="phieuGiamGiaData.phieuGiamGiaThichHopResponse" class="border border-orange-300 bg-orange-50 rounded-md p-3 relative overflow-hidden shadow-sm">
               <div class="absolute right-0 top-0 bg-orange-500 text-white text-[10px] px-2 py-1 rounded-bl-md font-bold">
@@ -1087,7 +1076,7 @@ onUnmounted(() => {
                 </div>
               </div>
             </div>
-            
+
             <!-- Danh sách gợi ý mua thêm -->
             <div v-if="phieuGiamGiaData.phieuGiamGiaGoiYResponseList && phieuGiamGiaData.phieuGiamGiaGoiYResponseList.length > 0" class="border border-orange-200 bg-orange-50 rounded-md p-3 shadow-sm">
               <div class="font-semibold text-orange-700 text-sm mb-2 flex items-center gap-1">
@@ -1127,7 +1116,7 @@ onUnmounted(() => {
                 </div>
               </div>
             </template>
-            
+
             <n-space vertical size="large">
               <div class="flex justify-between items-center mt-2">
                 <span class="text-gray-500">Tổng tiền hàng:</span>
@@ -1149,18 +1138,18 @@ onUnmounted(() => {
                 </span>
                 <span class="font-bold text-gray-800">{{ fmt(phiVanChuyen || 0) }}</span>
               </div>
-              
+
               <div class="border-t border-gray-200 mt-2 pt-2 flex justify-between items-center mb-4">
                 <span class="text-gray-600 font-bold">Tổng thanh toán:</span>
                 <n-text :style="`color:${PRIMARY}`" class="font-bold text-xl">{{ fmt(tongThanhToan) }}</n-text>
               </div>
-              
+
               <div>
                 <div class="text-xs text-gray-500 mb-2">Phương thức thanh toán:</div>
                 <n-space>
-                  <n-button 
-                    v-for="pt in ptttList" 
-                    :key="pt.id" 
+                  <n-button
+                    v-for="pt in ptttList"
+                    :key="pt.id"
                     :disabled="!canEdit"
                     :style="[
                       'border-radius: 6px; padding: 0 12px; height: 36px; min-width: 60px; transition: all 0.3s ease;',
@@ -1179,11 +1168,11 @@ onUnmounted(() => {
                 <div v-if="isTienMatSelected" class="mt-4 flex flex-col gap-3 p-3 bg-gray-50 rounded-lg border border-gray-200">
                   <div class="flex items-center justify-between">
                     <span class="text-sm text-gray-600">Tiền khách đưa:</span>
-                    <n-input 
-                      :value="tienKhachDuaRaw" 
+                    <n-input
+                      :value="tienKhachDuaRaw"
                       @update:value="handleTienKhachDuaUpdate"
                       :disabled="!canEdit"
-                      placeholder="Nhập số tiền" 
+                      placeholder="Nhập số tiền"
                       style="width: 150px"
                     >
                       <template #suffix>đ</template>
@@ -1199,12 +1188,12 @@ onUnmounted(() => {
               </div>
 
               <div v-if="canEdit" class="mt-6">
-                <n-button 
-                  block 
-                  size="large" 
+                <n-button
+                  block
+                  size="large"
                   :disabled="isXacNhanDisabled"
-                  :style="isXacNhanDisabled 
-                    ? 'background-color: #e5e7eb; border: none; color: #9ca3af; border-radius: 6px; font-weight: bold; height: 50px; font-size: 16px; cursor: not-allowed;' 
+                  :style="isXacNhanDisabled
+                    ? 'background-color: #e5e7eb; border: none; color: #9ca3af; border-radius: 6px; font-weight: bold; height: 50px; font-size: 16px; cursor: not-allowed;'
                     : 'background-color: #A88148; border: none; color: white; border-radius: 6px; font-weight: bold; height: 50px; font-size: 16px; cursor: pointer;'"
                   @click="handleXacNhanThanhToan"
                 >

@@ -638,11 +638,10 @@ const handleHoanTien = () => {
                 <span>Tổng tiền hàng</span>
                 <span class="font-medium text-gray-800">{{ formatCurrency(hoaDonDetail.tongTienTruocGiam) }}</span>
               </div>
-              <div class="flex justify-between items-center text-gray-600 py-2">
+              <div v-if="hoaDonDetail.maPhieuGiamGia" class="flex justify-between items-center text-gray-600 py-2">
                 <span class="flex items-center gap-2">
-                  Giảm giá
+                  Giảm giá {{ hoaDonDetail.loaiGiamGia === 'PHAN_TRAM' ? hoaDonDetail.giaTriGiam + '%' : formatCurrency(hoaDonDetail.giaTriGiam) }}
                   <span
-                    v-if="hoaDonDetail.maPhieuGiamGia"
                     class="text-xs font-semibold px-2 py-0.5 rounded-full border"
                     style="background:#fff7ed; color:#A88148; border-color:#A88148;"
                   >
@@ -657,8 +656,8 @@ const handleHoanTien = () => {
                   <img
                     src="https://res.cloudinary.com/dkeb5f3nm/image/upload/v1780324701/pezqyuc7yttwgd7p2noj.png"
                     alt="GHTK"
-                    class="h-5 object-contain"
-                    style="max-width: 48px;"
+                    class="h-10 object-contain"
+                    style="max-width: 100px;"
                   />
                 </span>
                 <span class="font-medium text-gray-800">+ {{ formatCurrency(hoaDonDetail.phiVanChuyen) }}</span>
@@ -740,7 +739,7 @@ const handleHoanTien = () => {
                   v-if="ls.anhDaiDien && !ls.tenPhuongThuc?.toLowerCase().includes('tiền mặt')"
                   :src="ls.anhDaiDien"
                   :alt="ls.tenPhuongThuc"
-                  class="w-8 h-8 rounded-full object-cover border border-gray-200"
+                  class="w-12 h-12 rounded-full object-cover border border-gray-200"
                 />
                 <span class="text-gray-700 text-sm font-medium">{{ ls.tenPhuongThuc || 'Khác' }}</span>
               </div>
