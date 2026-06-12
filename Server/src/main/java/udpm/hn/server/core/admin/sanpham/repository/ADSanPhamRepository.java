@@ -30,7 +30,16 @@ public interface ADSanPhamRepository extends SanPhamRepository {
               xx.ten_xuat_xu AS tenXuatXu,
               COALESCE(SUM(spct.so_luong), 0) AS soLuongTon,
               (
-                  SELECT MAX(COALESCE(ctdgg.gia_tri_giam_rieng, dgg.gia_tri_giam_gia))
+                  SELECT MAX(
+                      COALESCE(
+                          ROUND(
+                              (ctdgg.gia_ban_trc_giam - ctdgg.gia_ban_sau_giam)
+                              * 100 / NULLIF(ctdgg.gia_ban_trc_giam, 0),
+                              2
+                          ),
+                          dgg.gia_tri_giam_gia
+                      )
+                  )
                   FROM san_pham_chi_tiet discount_spct
                   INNER JOIN chi_tiet_dot_giam_gia ctdgg
                       ON ctdgg.san_pham_chi_tiet_id = discount_spct.id
@@ -112,7 +121,16 @@ public interface ADSanPhamRepository extends SanPhamRepository {
               xx.ten_xuat_xu AS tenXuatXu,
               COALESCE(SUM(spct.so_luong), 0) AS soLuongTon,
               (
-                  SELECT MAX(COALESCE(ctdgg.gia_tri_giam_rieng, dgg.gia_tri_giam_gia))
+                  SELECT MAX(
+                      COALESCE(
+                          ROUND(
+                              (ctdgg.gia_ban_trc_giam - ctdgg.gia_ban_sau_giam)
+                              * 100 / NULLIF(ctdgg.gia_ban_trc_giam, 0),
+                              2
+                          ),
+                          dgg.gia_tri_giam_gia
+                      )
+                  )
                   FROM san_pham_chi_tiet discount_spct
                   INNER JOIN chi_tiet_dot_giam_gia ctdgg
                       ON ctdgg.san_pham_chi_tiet_id = discount_spct.id
