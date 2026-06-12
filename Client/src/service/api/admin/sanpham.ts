@@ -100,7 +100,6 @@ export interface ChiTietSanPhamRequest {
   mauSacId: string
   kichCoId: string
   soLuong: number
-  giaNhap: number
   giaBan: number
   danhSachAnh?: string[]
 }
@@ -210,7 +209,6 @@ export interface AddSanPhamChiTietRequest {
   mauSacId: string
   kichCoId: string
   soLuong: number
-  giaNhap: number
   giaBan: number
   danhSachAnh?: string[]
   anhSanPham?: string

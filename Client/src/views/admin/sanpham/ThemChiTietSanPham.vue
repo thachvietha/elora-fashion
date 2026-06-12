@@ -156,7 +156,6 @@ const showBulkEditModal = ref(false)
 const bulkEditColor = ref<string | null>(null)
 const bulkEditData = reactive({
   soLuong: 0,
-  giaNhap: 0,
   giaBan: 0,
 })
 
@@ -166,7 +165,6 @@ interface VariantItem {
   kichCoId: string
   kichCoTen: string
   soLuong: number
-  giaNhap: number
   giaBan: number
   danhSachAnh: string[]
   selected?: boolean
@@ -287,7 +285,6 @@ function generateVariants() {
         kichCoId,
         kichCoTen: kichCo?.tenKichCo || '',
         soLuong: existing?.soLuong || 0,
-        giaNhap: existing?.giaNhap || 0,
         giaBan: existing?.giaBan || 0,
         danhSachAnh: existing?.danhSachAnh || [...colorImages],
         selected: existing?.selected || false,
@@ -321,7 +318,6 @@ function openBulkEdit(colorId: string) {
   }
   bulkEditColor.value = colorId
   bulkEditData.soLuong = 0
-  bulkEditData.giaNhap = 0
   bulkEditData.giaBan = 0
   showBulkEditModal.value = true
 }
@@ -332,23 +328,14 @@ function applyBulkEdit() {
     window.$message.error('Số lượng phải là số nguyên từ 0 đến 1.000.000')
     return
   }
-  if (!Number.isInteger(bulkEditData.giaNhap) || bulkEditData.giaNhap <= 0 || bulkEditData.giaNhap > 1_000_000_000) {
-    window.$message.error('Giá nhập phải là số nguyên từ 1 đến 1.000.000.000 VNĐ')
-    return
-  }
   if (!Number.isInteger(bulkEditData.giaBan) || bulkEditData.giaBan <= 0 || bulkEditData.giaBan > 1_000_000_000) {
     window.$message.error('Giá bán phải là số nguyên từ 1 đến 1.000.000.000 VNĐ')
-    return
-  }
-  if (bulkEditData.giaBan < bulkEditData.giaNhap) {
-    window.$message.error('Giá bán không được thấp hơn giá nhập')
     return
   }
   let count = 0
   variants.value.forEach((v) => {
     if (v.mauSacId === bulkEditColor.value && v.selected) {
       v.soLuong = bulkEditData.soLuong
-      v.giaNhap = bulkEditData.giaNhap
       v.giaBan = bulkEditData.giaBan
       count++
     }
@@ -601,16 +588,8 @@ async function handleSubmit() {
       window.$message.error(`${variantLabel}: số lượng phải là số nguyên từ 0 đến 1.000.000`)
       return
     }
-    if (!Number.isInteger(variant.giaNhap) || variant.giaNhap <= 0 || variant.giaNhap > 1_000_000_000) {
-      window.$message.error(`${variantLabel}: giá nhập phải là số nguyên từ 1 đến 1.000.000.000 VNĐ`)
-      return
-    }
     if (!Number.isInteger(variant.giaBan) || variant.giaBan <= 0 || variant.giaBan > 1_000_000_000) {
       window.$message.error(`${variantLabel}: giá bán phải là số nguyên từ 1 đến 1.000.000.000 VNĐ`)
-      return
-    }
-    if (variant.giaBan < variant.giaNhap) {
-      window.$message.error(`${variantLabel}: giá bán không được thấp hơn giá nhập`)
       return
     }
     if (!variant.danhSachAnh.length) {
@@ -624,7 +603,6 @@ async function handleSubmit() {
       mauSacId: v.mauSacId,
       kichCoId: v.kichCoId,
       soLuong: v.soLuong,
-      giaNhap: v.giaNhap,
       giaBan: v.giaBan,
       danhSachAnh: v.danhSachAnh,
     }))
@@ -842,7 +820,6 @@ onMounted(() => {
                 </div>
                 <div class="col-size">Kích cỡ</div>
                 <div class="col-qty">Số lượng</div>
-                <div class="col-price">Giá nhập (VNĐ)</div>
                 <div class="col-price">Giá bán (VNĐ)</div>
                 <div class="col-image">Xóa</div>
               </div>
@@ -853,9 +830,6 @@ onMounted(() => {
                 <div class="col-size">{{ item.kichCoTen }}</div>
                 <div class="col-qty">
                   <NInputNumber v-model:value="item.soLuong" :min="0" :max="1000000" :precision="0" size="small" style="width: 100%" />
-                </div>
-                <div class="col-price">
-                  <NInputNumber v-model:value="item.giaNhap" :min="0" :max="1000000000" :precision="0" size="small" style="width: 100%" />
                 </div>
                 <div class="col-price">
                   <NInputNumber v-model:value="item.giaBan" :min="0" :max="1000000000" :precision="0" size="small" style="width: 100%" />
@@ -958,9 +932,6 @@ onMounted(() => {
         <div class="bulk-edit-note">Đang áp dụng cho {{ bulkEditColor ? getSelectedCountInColor(bulkEditColor) : 0 }} phân loại.</div>
         <NFormItem label="Số lượng">
           <NInputNumber v-model:value="bulkEditData.soLuong" :min="0" :max="1000000" :precision="0" style="width: 100%" />
-        </NFormItem>
-        <NFormItem label="Giá nhập">
-          <NInputNumber v-model:value="bulkEditData.giaNhap" :min="0" :max="1000000000" :precision="0" style="width: 100%" />
         </NFormItem>
         <NFormItem label="Giá bán">
           <NInputNumber v-model:value="bulkEditData.giaBan" :min="0" :max="1000000000" :precision="0" style="width: 100%" />
@@ -1351,7 +1322,7 @@ onMounted(() => {
 .variant-table-header,
 .variant-table-row {
   display: grid;
-  grid-template-columns: 44px 70px minmax(100px, 1fr) minmax(120px, 1.2fr) minmax(120px, 1.2fr) 52px;
+  grid-template-columns: 44px 70px minmax(100px, 1fr) minmax(120px, 1.2fr) 52px;
   gap: 12px;
   align-items: center;
   padding: 12px 0;
@@ -1462,7 +1433,7 @@ onMounted(() => {
 
   .variant-table-header,
   .variant-table-row {
-    grid-template-columns: 40px 64px minmax(90px, 1fr) minmax(110px, 1.2fr) minmax(110px, 1.2fr) 46px;
+    grid-template-columns: 40px 64px minmax(90px, 1fr) minmax(110px, 1.2fr) 46px;
     gap: 8px;
   }
 }
