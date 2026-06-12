@@ -255,6 +255,7 @@ export interface SearchSanPhamGioHangRequest extends PaginationParams {
 
 }
 export interface DanhSachSanPhamGioHangResponse {
+  orderNumber: number;
   id: string;
   duongDanAnh: string;
   maSanPhamChiTiet: string;

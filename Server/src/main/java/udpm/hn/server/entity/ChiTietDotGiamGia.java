@@ -8,6 +8,7 @@ import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
 import lombok.AccessLevel;
 import lombok.AllArgsConstructor;
+import lombok.Data;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
@@ -27,6 +28,7 @@ import java.math.BigDecimal;
 @DynamicUpdate
 @Table(name = "chi_tiet_dot_giam_gia")
 @FieldDefaults(level = AccessLevel.PRIVATE)
+@Data
 //@EntityListeners(CreateMaCaLamListener.class)
 public class ChiTietDotGiamGia extends PrimaryEntity implements Serializable {
 

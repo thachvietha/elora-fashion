@@ -16,12 +16,9 @@ import VNPayModal from './modal/VNPayModal.vue'
 import BetterVoucherModal from './modal/BetterVoucherModal.vue'
 import { tinhPhiVanChuyen } from '@/service/api/admin/phivanchuyen'
 import { DeleteOutlined, MinusOutlined, PlusOutlined } from '@vicons/antd'
-import { useGiaoCaStore } from '@/store'
 
 const message = useMessage()
 const dialog = useDialog()
-const giaoCaStore = useGiaoCaStore()
-const canEdit = computed(() => giaoCaStore.hasActiveShift)
 
 const PRIMARY = '#A88148'
 const fmt = (v: number) => new Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND' }).format(v || 0)
@@ -52,104 +49,123 @@ const gioHangTotal = ref(0)
 // Checkbox multi-delete
 const selectedIds = ref<string[]>([])
 
-const columns = computed(() => {
-  const cols: any[] = [
-    {
-      title: 'STT',
-      key: 'stt',
-      align: 'center',
-      render: (_: any, index: number) => {
-        return (gioHangPage.value - 1) * gioHangSize.value + index + 1
-      }
-    },
-    {
-      title: 'Ảnh',
-      key: 'anh',
-      align: 'center',
-      render: (row: DanhSachSanPhamGioHangResponse) => {
-        return h(NImage, { src: row.duongDanAnh, width: 36, height: 36, objectFit: 'cover', class: 'rounded' })
-      }
-    },
-    {
-      title: 'Sản phẩm',
-      key: 'sanPham',
-      render: (row: DanhSachSanPhamGioHangResponse) => {
-        return h('div', { class: 'text-left' }, [
-          h('div', { class: 'font-bold text-gray-700' }, row.tenSanPham),
-          h('div', { class: 'text-xs text-gray-400' },  `${row.maSanPhamChiTiet} - ${row.tenMauSac} - ${row.tenKichCo}`)
-        ])
-      }
-    },
-    {
-      title: 'Số lượng',
-      key: 'soLuong',
-      align: 'center',
-      render: (row: DanhSachSanPhamGioHangResponse) => {
-        if (!canEdit.value) {
-          return h('div', { class: 'text-center font-medium text-gray-700' }, row.soLuong)
-        }
-        return h('div', { class: 'flex items-center justify-center gap-1' }, [
-          h(NButton, {
-            size: 'tiny',
-            circle: true,
-            tertiary: true,
-            disabled: row.soLuong <= 1,
-            onClick: () => handleTangGiam(row, false)
-          }, { icon: () => h(NIcon, null, { default: () => h(MinusOutlined) }) }),
-          h(NInputNumber, {
-            value: getEditVal(row),
-            min: 1,
-            showButton: false,
-            size: 'small',
-            style: { width: '56px', textAlign: 'center' },
-            'onUpdate:value': (v: number | null) => onInputSoLuong(row, v),
-            onBlur: () => handleEditSoLuong(row, getEditVal(row))
-          }),
-          h(NButton, {
-            size: 'tiny',
-            circle: true,
-            tertiary: true,
-            onClick: () => handleTangGiam(row, true)
-          }, { icon: () => h(NIcon, null, { default: () => h(PlusOutlined) }) })
-        ])
-      }
-    },
-    {
-      title: 'Đơn giá',
-      key: 'donGia',
-      align: 'center',
-      render: (row: DanhSachSanPhamGioHangResponse) => fmt(row.donGia)
-    },
-    {
-      title: 'Thành tiền',
-      key: 'thanhTien',
-      align: 'center',
-      render: (row: DanhSachSanPhamGioHangResponse) => h(NText, { style: `color:${PRIMARY}; font-weight:bold;` }, { default: () => fmt(row.thanhTien) })
+// Cột N-Data-Table
+const columns = computed(() => [
+  {
+    type: 'selection',
+    disabled(row: DanhSachSanPhamGioHangResponse) {
+      return false
     }
-  ]
-
-  if (canEdit.value) {
-    cols.unshift({
-      type: 'selection',
-      disabled(row: DanhSachSanPhamGioHangResponse) {
-        return false
+  },
+  {
+    title: 'STT',
+    key: 'stt',
+    align: 'center',
+    render: (row: DanhSachSanPhamGioHangResponse) => row.orderNumber
+  },
+  {
+    title: 'Ảnh',
+    key: 'anh',
+    align: 'center',
+    render: (row: DanhSachSanPhamGioHangResponse) => {
+      const imgNode = h(NImage, { src: row.duongDanAnh, width: 36, height: 36, objectFit: 'cover', class: 'rounded' })
+      if (row.giaTriGiamGia != null) {
+        const badgeNode = h('div', {
+          style: 'position:absolute; top:-6px; right:-6px; background:#ef4444; color:white; font-size:9px; font-weight:700; padding:1px 3px; border-radius:3px; line-height:1.3; z-index:1;'
+        }, `-${row.giaTriGiamGia}%`)
+        return h('div', { style: 'position:relative; display:inline-block; width:36px; height:36px;' }, [imgNode, badgeNode])
       }
-    })
-    cols.push({
-      title: 'Thao tác',
-      key: 'actions',
-      align: 'center',
-      render: (row: DanhSachSanPhamGioHangResponse) => {
-        return h(NTooltip, { trigger: 'hover', style: '--n-color: #A88148; background-color: #A88148; color: white;' }, {
-          trigger: () => h(NButton, { text: true, type: 'error', size: 'small', onClick: () => handleXoaMotSanPham(row) }, { default: () => h(resolveComponent('icon-park-outline-delete'), { style: { fontSize: '18px' } }) }),
-          default: () => 'Xóa sản phẩm'
-        })
+      return h('div', { style: 'display:inline-block; width:36px; height:36px;' }, [imgNode])
+    }
+  },
+  {
+    title: 'Sản phẩm',
+    key: 'sanPham',
+    render: (row: DanhSachSanPhamGioHangResponse) => {
+      return h('div', { class: 'text-left' }, [
+        h('div', { class: 'font-bold text-gray-700' }, row.tenSanPham),
+        h('div', { class: 'text-xs text-gray-400' },  `${row.maSanPhamChiTiet} - ${row.tenMauSac} - ${row.tenKichCo}`)
+      ])
+    }
+  },
+  {
+    title: 'Số lượng',
+    key: 'soLuong',
+    align: 'center',
+    render: (row: DanhSachSanPhamGioHangResponse) => {
+      return h('div', { class: 'flex items-center justify-center gap-1' }, [
+        h(NButton, {
+          size: 'tiny',
+          circle: true,
+          tertiary: true,
+          disabled: row.soLuong <= 1,
+          onClick: () => handleTangGiam(row, false)
+        }, { icon: () => h(NIcon, null, { default: () => h(MinusOutlined) }) }),
+        h(NInputNumber, {
+          value: getEditVal(row),
+          min: 1,
+          showButton: false,
+          size: 'small',
+          style: { width: '56px', textAlign: 'center' },
+          'onUpdate:value': (v: number | null) => onInputSoLuong(row, v),
+          onBlur: () => handleEditSoLuong(row, getEditVal(row))
+        }),
+        h(NButton, {
+          size: 'tiny',
+          circle: true,
+          tertiary: true,
+          onClick: () => handleTangGiam(row, true)
+        }, { icon: () => h(NIcon, null, { default: () => h(PlusOutlined) }) })
+      ])
+    }
+  },
+  {
+    title: 'Đơn giá',
+    key: 'donGia',
+    align: 'center',
+    render: (row: DanhSachSanPhamGioHangResponse) => {
+      // Nếu có giảm giá từ CTKM → hiện giá gốc gạch ngang + giá sau giảm
+      if (row.giaTriGiamGia != null) {
+        return h('div', { style: 'display:flex; flex-direction:row; align-items:center; justify-content:center; gap:6px;' }, [
+          h('span', { style: 'font-size:11px; color:#9ca3af; text-decoration:line-through;' }, fmt(row.giaBan)),
+          h('span', { style: 'font-size:13px; color:#ef4444; font-weight:700;' }, fmt(row.donGia))
+        ])
       }
-    })
+      // Nếu donGia (giá lúc thêm vào giỏ) khác giaBan (giá bán hiện tại) → giá đã thay đổi
+      if (row.donGia !== row.giaBan) {
+        const isTang = row.giaBan > row.donGia
+        const color = isTang ? '#16a34a' : '#dc2626'
+        const label = isTang ? '▲ Tăng' : '▼ Giảm'
+        return h('div', { style: 'text-align: center; line-height: 1.6;' }, [
+          h('div', { style: `font-size: 11px; font-weight: 600; color: ${color};` }, label),
+          h('div', { style: 'font-size: 12px; color: #6b7280;' }, [
+            h('span', {}, fmt(row.donGia)),
+            h('span', { style: `color: ${color}; font-weight: 700; margin: 0 4px;` }, '→'),
+            h('span', { style: `color: ${color}; font-weight: 700;` }, fmt(row.giaBan))
+          ])
+        ])
+      }
+      return fmt(row.donGia)
+    }
+  },
+  {
+    title: 'Thành tiền',
+    key: 'thanhTien',
+    align: 'center',
+    render: (row: DanhSachSanPhamGioHangResponse) => h(NText, { style: `color:${PRIMARY}; font-weight:bold;` }, { default: () => fmt(row.thanhTien) })
+  },
+  {
+    title: 'Thao tác',
+    key: 'actions',
+    align: 'center',
+    render: (row: DanhSachSanPhamGioHangResponse) => {
+      return h(NTooltip, { trigger: 'hover', style: '--n-color: #A88148; background-color: #A88148; color: white;' }, {
+        trigger: () => h(NButton, { text: true, type: 'error', size: 'small', onClick: () => handleXoaMotSanPham(row) }, { default: () => h(resolveComponent('icon-park-outline-delete'), { style: { fontSize: '18px' } }) }),
+        default: () => 'Xóa sản phẩm'
+      })
+    }
   }
-
-  return cols
-})
+])
 
 const phieuGiamGiaData = ref<PhieuGiamGiaBanHangResponse | null>(null)
 const showBetterVoucherModal = ref(false)
@@ -805,7 +821,7 @@ onUnmounted(() => {
               <n-text class="font-bold text-lg text-black">Hóa đơn chờ</n-text>
             </template>
             <template #header-extra>
-              <n-tooltip v-if="canEdit" trigger="hover" style="--n-color: #A88148; background-color: #A88148; color: white;">
+              <n-tooltip trigger="hover" style="--n-color: #A88148; background-color: #A88148; color: white;">
                 <template #trigger>
                   <n-button
                     @click="handleTaoHoaDonMoi"
@@ -834,7 +850,7 @@ onUnmounted(() => {
                     <span class="font-bold text-sm" :style="activeHoaDonId === hd.id ? 'color: #A88148;' : 'color: #374151;'">
                       {{ hd.maHoaDon }}
                     </span>
-                    <n-button v-if="canEdit" text type="error" size="tiny" @click.stop="handleXoaHoaDon(hd)">
+                    <n-button text type="error" size="tiny" @click.stop="handleXoaHoaDon(hd)">
                       <icon-park-outline-delete />
                     </n-button>
                   </div>
@@ -858,7 +874,7 @@ onUnmounted(() => {
               <n-text class="font-bold text-lg text-black">Giỏ hàng</n-text>
             </template>
             <template #header-extra>
-              <n-space v-if="canEdit">
+              <n-space>
                 <!-- Nút xóa nhiều — chỉ hiện khi có item được chọn -->
                 <n-tooltip v-if="selectedIds.length > 0" trigger="hover" style="--n-color: #A88148; background-color: #A88148; color: white;">
                   <template #trigger>
@@ -941,7 +957,7 @@ onUnmounted(() => {
             <template #header>
               <div class="flex justify-between items-center w-full">
                 <n-text class="font-bold text-lg text-black">Thông tin người nhận</n-text>
-                <n-button v-if="canEdit" color="#A88148" ghost style="border-radius: 6px; height: 32px; padding: 0 12px; font-weight: 500;" @click="showEditRecipientModal = true">Chỉnh sửa</n-button>
+                <n-button color="#A88148" ghost style="border-radius: 6px; height: 32px; padding: 0 12px; font-weight: 500;" @click="showEditRecipientModal = true">Chỉnh sửa</n-button>
               </div>
             </template>
             <div class="grid grid-cols-1 lg:grid-cols-3 gap-4 bg-gray-50/50 p-4 rounded-md border border-gray-100">
@@ -995,7 +1011,7 @@ onUnmounted(() => {
             <template #header>
               <div class="flex justify-between items-center w-full">
                 <n-text class="font-bold text-lg text-black">Khách hàng</n-text>
-                <div v-if="canEdit" class="flex gap-2">
+                <div class="flex gap-2">
                   <n-tooltip trigger="hover" style="--n-color: #A88148; background-color: #A88148; color: white;">
                     <template #trigger>
                       <n-button
@@ -1112,7 +1128,7 @@ onUnmounted(() => {
                 <n-text class="font-bold text-lg text-black">Thông tin đơn hàng</n-text>
                 <div class="flex items-center gap-2 text-sm font-normal text-gray-600">
                   <span>{{ isDelivery ? 'Giao hàng' : 'Tại quầy' }}</span>
-                  <n-switch v-model:value="isDelivery" :disabled="!canEdit" size="small" style="--n-rail-color-active: #A88148;" />
+                  <n-switch v-model:value="isDelivery" size="small" style="--n-rail-color-active: #A88148;" />
                 </div>
               </div>
             </template>
@@ -1150,12 +1166,11 @@ onUnmounted(() => {
                   <n-button
                     v-for="pt in ptttList"
                     :key="pt.id"
-                    :disabled="!canEdit"
                     :style="[
                       'border-radius: 6px; padding: 0 12px; height: 36px; min-width: 60px; transition: all 0.3s ease;',
                       selectedPtttId === pt.id ? `border: 2px solid ${PRIMARY}; background-color: #FDF9F1; color: ${PRIMARY}; box-shadow: 0 0 5px rgba(168, 129, 72, 0.3);` : 'border: 1px solid #d1d5db; background-color: white;'
                     ]"
-                    @click="canEdit && (selectedPtttId = pt.id)"
+                    @click="selectedPtttId = pt.id"
                   >
                     <template #icon>
                       <n-image v-if="pt.anhDaiDien" :src="pt.anhDaiDien" width="24" height="24" object-fit="contain" preview-disabled />
@@ -1171,7 +1186,6 @@ onUnmounted(() => {
                     <n-input
                       :value="tienKhachDuaRaw"
                       @update:value="handleTienKhachDuaUpdate"
-                      :disabled="!canEdit"
                       placeholder="Nhập số tiền"
                       style="width: 150px"
                     >
@@ -1187,7 +1201,7 @@ onUnmounted(() => {
                 </div>
               </div>
 
-              <div v-if="canEdit" class="mt-6">
+              <div class="mt-6">
                 <n-button
                   block
                   size="large"

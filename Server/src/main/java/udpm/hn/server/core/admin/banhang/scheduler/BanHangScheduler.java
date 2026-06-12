@@ -79,7 +79,7 @@ public class BanHangScheduler {
         }
     }
 
-    @Scheduled(fixedRate = 30000)
+    @Scheduled(fixedRate = 5000)
     @Transactional
     public void capNhatGiaGioHang() {
         LocalDateTime now = LocalDateTime.now();
@@ -102,28 +102,53 @@ public class BanHangScheduler {
                 List<ChiTietDotGiamGia> dsActive = chiTietDotGiamGiaRepository
                         .findActiveBySpct(spct.getId(), now);
 
+               for (ChiTietDotGiamGia chiTietDotGiamGia : dsActive) {
+                    log.info("ctdgg: {} " ,chiTietDotGiamGia.toString() );
+                }
                 BigDecimal donGiaMoi;
 
                 if (dsActive.isEmpty()) {
                     // Hết đợt → lấy giaTruocGiam của đợt vừa hết hạn gần nhất
                     List<ChiTietDotGiamGia> dsHetHan = chiTietDotGiamGiaRepository
                             .findExpiredBySpct(spct.getId());
+
                     if (dsHetHan.isEmpty()) continue; // sp này không thuộc dgg nào → bỏ qua
                     donGiaMoi = dsHetHan.get(0).getGiaTrcGiamGia();
-
+                    log.info("don gia moi 1 : {} " , donGiaMoi);
                 } else if (dsActive.size() == 1) {
                     // 1 đợt → lấy thẳng giá sau giảm
                     donGiaMoi = dsActive.get(0).getGiaSauGiam();
-
+                    log.info("don gia moi 2 : {} " , donGiaMoi);
                 } else {
-                    // Nhiều đợt trùng → trung bình cộng giá sau giảm
-                    BigDecimal tongGiaSauGiam = dsActive.stream()
-                            .map(ChiTietDotGiamGia::getGiaSauGiam)
+                    BigDecimal bgSize = BigDecimal.valueOf(dsActive.size());
+
+                    // 1. Tính Giá gốc trung bình
+                    BigDecimal tongGiaTrcGiam = dsActive.stream()
+                            .map(ChiTietDotGiamGia::getGiaTrcGiamGia)
                             .reduce(BigDecimal.ZERO, BigDecimal::add);
-                    donGiaMoi = tongGiaSauGiam.divide(
-                            BigDecimal.valueOf(dsActive.size()), 0, RoundingMode.HALF_UP);
+                    BigDecimal giaGocTrungBinh = tongGiaTrcGiam.divide(bgSize, 2, RoundingMode.HALF_UP);
+
+                    // 2. Tính % giảm trung bình
+                    BigDecimal tongPhanTramGiam = dsActive.stream()
+                            .map(ct -> {
+                                BigDecimal giaTrc = ct.getGiaTrcGiamGia();
+                                BigDecimal giaSau = ct.getGiaSauGiam();
+                                if (giaTrc.compareTo(BigDecimal.ZERO) == 0) return BigDecimal.ZERO;
+                                // Công thức: (Giá trước - Giá sau) / Giá trước
+                                return giaTrc.subtract(giaSau).divide(giaTrc, 4, RoundingMode.HALF_UP);
+                            })
+                            .reduce(BigDecimal.ZERO, BigDecimal::add);
+                    BigDecimal phanTramGiamTrungBinh = tongPhanTramGiam.divide(bgSize, 4, RoundingMode.HALF_UP);
+
+                    // 3. Tính số tiền được giảm (Giá gốc TB * % Giảm TB)
+                    BigDecimal tienGiam = giaGocTrungBinh.multiply(phanTramGiamTrungBinh);
+
+                    // 4. Trừ đi tiền giảm để ra đơn giá mới
+                    donGiaMoi = giaGocTrungBinh.subtract(tienGiam).setScale(0, RoundingMode.HALF_UP);
+
+                    log.info("don gia moi 3 : {} ", donGiaMoi);
                 }
-                log.info("don gia moi : {} " , donGiaMoi);
+
                 hdct.setDonGia(donGiaMoi);
                 hdct.setThanhTien(donGiaMoi.multiply(BigDecimal.valueOf(hdct.getSoLuong())));
                 hoaDonChiTietRepository.save(hdct);
@@ -165,12 +190,37 @@ public class BanHangScheduler {
                 if (dsActive.size() == 1) {
                     donGiaMoi = dsActive.get(0).getGiaSauGiam();
                 } else {
-                    // Nhiều đợt trùng → trung bình cộng
-                    BigDecimal tongGiaSauGiam = dsActive.stream()
-                            .map(ChiTietDotGiamGia::getGiaSauGiam)
+//                    // Nhiều đợt trùng → trung bình cộng
+//                    BigDecimal tongGiaSauGiam = dsActive.stream()
+//                            .map(ChiTietDotGiamGia::getGiaSauGiam)
+//                            .reduce(BigDecimal.ZERO, BigDecimal::add);
+//                    donGiaMoi = tongGiaSauGiam.divide(
+//                            BigDecimal.valueOf(dsActive.size()), 0, RoundingMode.HALF_UP);
+                    BigDecimal bgSize = BigDecimal.valueOf(dsActive.size());
+
+                    // 1. Tính Giá gốc trung bình
+                    BigDecimal tongGiaTrcGiam = dsActive.stream()
+                            .map(ChiTietDotGiamGia::getGiaTrcGiamGia)
                             .reduce(BigDecimal.ZERO, BigDecimal::add);
-                    donGiaMoi = tongGiaSauGiam.divide(
-                            BigDecimal.valueOf(dsActive.size()), 0, RoundingMode.HALF_UP);
+                    BigDecimal giaGocTrungBinh = tongGiaTrcGiam.divide(bgSize, 2, RoundingMode.HALF_UP);
+
+                    // 2. Tính % giảm trung bình
+                    BigDecimal tongPhanTramGiam = dsActive.stream()
+                            .map(ct -> {
+                                BigDecimal giaTrc = ct.getGiaTrcGiamGia();
+                                BigDecimal giaSau = ct.getGiaSauGiam();
+                                if (giaTrc.compareTo(BigDecimal.ZERO) == 0) return BigDecimal.ZERO;
+                                // Công thức: (Giá trước - Giá sau) / Giá trước
+                                return giaTrc.subtract(giaSau).divide(giaTrc, 4, RoundingMode.HALF_UP);
+                            })
+                            .reduce(BigDecimal.ZERO, BigDecimal::add);
+                    BigDecimal phanTramGiamTrungBinh = tongPhanTramGiam.divide(bgSize, 4, RoundingMode.HALF_UP);
+
+                    // 3. Tính số tiền được giảm (Giá gốc TB * % Giảm TB)
+                    BigDecimal tienGiam = giaGocTrungBinh.multiply(phanTramGiamTrungBinh);
+
+                    // 4. Trừ đi tiền giảm để ra đơn giá mới
+                    donGiaMoi = giaGocTrungBinh.subtract(tienGiam).setScale(0, RoundingMode.HALF_UP);
                 }
 
                 // Chỉ cập nhật nếu giá mới khác giá hiện tại → tránh save thừa

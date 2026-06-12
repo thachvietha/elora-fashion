@@ -17,6 +17,7 @@ import udpm.hn.server.infrastructure.constant.EntityStatus;
 @NoArgsConstructor
 @FieldDefaults(level = AccessLevel.PRIVATE)
 public class DanhSachSanPhamGioHangResponse {
+    Long orderNumber;
     String id;
     String duongDanAnh;
     String maSanPhamChiTiet;
