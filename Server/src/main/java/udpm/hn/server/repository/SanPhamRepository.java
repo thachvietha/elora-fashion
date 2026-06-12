@@ -7,4 +7,5 @@ import udpm.hn.server.entity.XuatXu;
 
 @Repository
 public interface SanPhamRepository extends JpaRepository<SanPham,String> {
+    boolean existsByTenSanPhamIgnoreCase(String tenSanPham);
 }

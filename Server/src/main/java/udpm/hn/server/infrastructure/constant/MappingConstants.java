@@ -30,15 +30,20 @@ public final class MappingConstants {
   public static final String API_ADMIN_GIAO_CA = API_ADMIN_PREFIX + "/giao-ca";
   public static final String API_ADMIN_NHAN_VIEN = API_ADMIN_PREFIX + "/nhan-vien";
   public static final String API_ADMIN_HOA_DON= API_ADMIN_PREFIX + "/hoa-don";
+  public static final String API_ADMIN_XUAT_XU = API_ADMIN_PREFIX + "/xuat-xu";
+  public static final String API_ADMIN_THUONG_HIEU = API_ADMIN_PREFIX + "/thuong-hieu";
+  public static final String API_ADMIN_MAU_SAC = API_ADMIN_PREFIX + "/mau-sac";
+  public static final String API_ADMIN_CO_AO = API_ADMIN_PREFIX + "/co-ao";
+  public static final String API_ADMIN_TAY_AO = API_ADMIN_PREFIX + "/tay-ao";
+  public static final String API_ADMIN_CHAT_LIEU = API_ADMIN_PREFIX + "/chat-lieu";
+  public static final String API_ADMIN_HOA_TIET = API_ADMIN_PREFIX + "/hoa-tiet";
+  public static final String API_ADMIN_KHOA = API_ADMIN_PREFIX + "/khoa";
+  public static final String API_ADMIN_KICH_CO = API_ADMIN_PREFIX + "/kich-co";
+  public static final String API_ADMIN_SAN_PHAM = API_ADMIN_PREFIX + "/san-pham";
   public static final String API_ADMIN_BAN_HANG = API_ADMIN_PREFIX + "/ban-hang";;
-
-
-
   /* API FOR ROLE STAFF */
   public static final String API_STAFF_PREFIX = API_VERSION_PREFIX + STAFF;
 
   /* API FOR ROLE CUSTOMER */
   public static final String API_CUSTOMER_PREFIX = API_VERSION_PREFIX + CUSTOMER;
-
-
 }

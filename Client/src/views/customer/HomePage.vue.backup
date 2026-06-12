@@ -1,0 +1,1063 @@
+<script setup lang="ts">
+import { ref, onMounted } from 'vue'
+import { useRouter } from 'vue-router'
+import { NButton, NTag, NRate } from 'naive-ui'
+import { ArrowRight, ShoppingCart } from '@vicons/carbon'
+import { HeartOutline as Heart } from '@vicons/ionicons5'
+import CustomerLayout from '@/components/customer/CustomerLayout.vue'
+
+const router = useRouter()
+
+// Hero Slides
+const heroSlides = ref([
+  {
+    image: 'https://images.unsplash.com/photo-1490367532201-b9bc1dc483f6?w=1920&h=800&fit=crop',
+    title: 'Bộ Sưu Tập Mùa Hè 2026',
+    subtitle: 'Thiết kế tinh tế, phong cách sang trọng',
+  },
+  {
+    image: 'https://images.unsplash.com/photo-1620012253295-c15cc3e65df4?w=1920&h=800&fit=crop',
+    title: 'Áo Sơ Mi Cao Cấp',
+    subtitle: 'Chất liệu premium, thoải mái cả ngày',
+  },
+  {
+    image: 'https://images.unsplash.com/photo-1603252109303-2751441dd157?w=1920&h=800&fit=crop',
+    title: 'Phong Cách Công Sở',
+    subtitle: 'Lịch lãm, chuyên nghiệp, tự tin',
+  },
+])
+
+const currentSlide = ref(0)
+
+onMounted(() => {
+  setInterval(() => {
+    currentSlide.value = (currentSlide.value + 1) % heroSlides.value.length
+  }, 5000)
+})
+
+// Categories with large images
+const categories = [
+  {
+    name: 'Áo Sơ Mi Nam',
+    image: 'https://images.unsplash.com/photo-1602810318660-d452a0497d65?w=600&h=400&fit=crop',
+    count: 156,
+  },
+  {
+    name: 'Áo Sơ Mi Nữ',
+    image: 'https://images.unsplash.com/photo-1598032895397-58b1c3a32c5f?w=600&h=400&fit=crop',
+    count: 98,
+  },
+  {
+    name: 'Áo Công Sở',
+    image: 'https://images.unsplash.com/photo-1620012253295-c15cc3e65df4?w=600&h=400&fit=crop',
+    count: 87,
+  },
+  {
+    name: 'Áo Dạo Phố',
+    image: 'https://images.unsplash.com/photo-1585487000160-6ebcfceb0d03?w=600&h=400&fit=crop',
+    count: 124,
+  },
+]
+
+// Luxury features with images
+const features = [
+  {
+    image: 'https://images.unsplash.com/photo-1566576721346-d4a3b4eaeb55?w=400&h=300&fit=crop',
+    title: 'Giao Hàng Nhanh Chóng',
+    desc: 'Miễn phí vận chuyển cho đơn hàng từ 500.000đ',
+  },
+  {
+    image: 'https://images.unsplash.com/photo-1523474253046-8cd2748b5fd2?w=400&h=300&fit=crop',
+    title: 'Đổi Trả Linh Hoạt',
+    desc: 'Chính sách đổi trả trong vòng 30 ngày',
+  },
+  {
+    image: 'https://images.unsplash.com/photo-1556742049-0cfed4f6a45d?w=400&h=300&fit=crop',
+    title: 'Thanh Toán Bảo Mật',
+    desc: 'Đa dạng phương thức thanh toán an toàn',
+  },
+  {
+    image: 'https://images.unsplash.com/photo-1445205170230-053b83016050?w=400&h=300&fit=crop',
+    title: 'Chất Lượng Đảm Bảo',
+    desc: '100% sản phẩm chính hãng, chất liệu cao cấp',
+  },
+]
+
+// Products
+const products = ref([
+  {
+    id: 1,
+    name: 'Áo Sơ Mi Oxford Trắng Classic',
+    price: 450000,
+    originalPrice: 600000,
+    images: [
+      'https://images.unsplash.com/photo-1602810318660-d452a0497d65?w=500&h=600&fit=crop',
+      'https://images.unsplash.com/photo-1603252109360-909baaf10b93?w=500&h=600&fit=crop',
+    ],
+    rating: 4.8,
+    reviews: 128,
+    discount: 25,
+    isNew: false,
+    isBestseller: true,
+  },
+  {
+    id: 2,
+    name: 'Áo Sơ Mi Kẻ Caro Xanh Navy',
+    price: 380000,
+    originalPrice: 500000,
+    images: [
+      'https://images.unsplash.com/photo-1596755094514-f87e34085b2c?w=500&h=600&fit=crop',
+      'https://images.unsplash.com/photo-1596755093508-fdb5ec9e15b2?w=500&h=600&fit=crop',
+    ],
+    rating: 4.6,
+    reviews: 96,
+    discount: 24,
+    isNew: true,
+    isBestseller: false,
+  },
+  {
+    id: 3,
+    name: 'Áo Sơ Mi Lụa Silk Premium',
+    price: 850000,
+    originalPrice: 1200000,
+    images: [
+      'https://images.unsplash.com/photo-1620012253295-c15cc3e65df4?w=500&h=600&fit=crop',
+      'https://images.unsplash.com/photo-1620012253452-9bb0e49b5b0e?w=500&h=600&fit=crop',
+    ],
+    rating: 4.9,
+    reviews: 214,
+    discount: 29,
+    isNew: false,
+    isBestseller: true,
+  },
+  {
+    id: 4,
+    name: 'Áo Sơ Mi Cotton Cao Cấp',
+    price: 520000,
+    originalPrice: 700000,
+    images: [
+      'https://images.unsplash.com/photo-1603252109303-2751441dd157?w=500&h=600&fit=crop',
+      'https://images.unsplash.com/photo-1603252109360-909baaf10b93?w=500&h=600&fit=crop',
+    ],
+    rating: 4.7,
+    reviews: 167,
+    discount: 26,
+    isNew: false,
+    isBestseller: false,
+  },
+  {
+    id: 5,
+    name: 'Áo Sơ Mi Họa Tiết Hoa Lá',
+    price: 420000,
+    originalPrice: 550000,
+    images: [
+      'https://images.unsplash.com/photo-1598032895397-58b1c3a32c5f?w=500&h=600&fit=crop',
+      'https://images.unsplash.com/photo-1598032896012-e2e8b0f5e25b?w=500&h=600&fit=crop',
+    ],
+    rating: 4.5,
+    reviews: 89,
+    discount: 24,
+    isNew: true,
+    isBestseller: false,
+  },
+  {
+    id: 6,
+    name: 'Áo Sơ Mi Denim Xanh Dương',
+    price: 480000,
+    originalPrice: 650000,
+    images: [
+      'https://images.unsplash.com/photo-1585487000160-6ebcfceb0d03?w=500&h=600&fit=crop',
+      'https://images.unsplash.com/photo-1585487000167-e8e3a6c3d91a?w=500&h=600&fit=crop',
+    ],
+    rating: 4.6,
+    reviews: 142,
+    discount: 26,
+    isNew: false,
+    isBestseller: true,
+  },
+  {
+    id: 7,
+    name: 'Áo Sơ Mi Linen Trắng Mùa Hè',
+    price: 390000,
+    originalPrice: 520000,
+    images: [
+      'https://images.unsplash.com/photo-1621072156002-e2fccdc0b176?w=500&h=600&fit=crop',
+      'https://images.unsplash.com/photo-1621072156000-5f6c0c1ee6d2?w=500&h=600&fit=crop',
+    ],
+    rating: 4.8,
+    reviews: 203,
+    discount: 25,
+    isNew: false,
+    isBestseller: true,
+  },
+  {
+    id: 8,
+    name: 'Áo Sơ Mi Oversize Đen Minimalist',
+    price: 460000,
+    originalPrice: 600000,
+    images: [
+      'https://images.unsplash.com/photo-1594938291221-94f18cbb5660?w=500&h=600&fit=crop',
+      'https://images.unsplash.com/photo-1594938298603-c8148c4dae35?w=500&h=600&fit=crop',
+    ],
+    rating: 4.7,
+    reviews: 156,
+    discount: 23,
+    isNew: true,
+    isBestseller: false,
+  },
+])
+
+const hoveredProduct = ref<number | null>(null)
+
+function formatPrice(price: number) {
+  return price.toLocaleString('vi-VN') + 'đ'
+}
+
+function viewProductDetail(id: number) {
+  router.push(`/customer/products/${id}`)
+}
+
+function addToCart(product: any) {
+  window.$message.success(`Đã thêm "${product.name}" vào giỏ hàng`)
+}
+
+function addToWishlist(product: any) {
+  window.$message.success(`Đã thêm "${product.name}" vào yêu thích`)
+}
+</script>
+
+<template>
+  <CustomerLayout>
+    <!-- Hero Slider Banner -->
+    <section class="hero-slider">
+      <div class="slider-container">
+        <div 
+          v-for="(slide, index) in heroSlides" 
+          :key="index"
+          class="slide"
+          :class="{ active: currentSlide === index }"
+        >
+          <img :src="slide.image" :alt="slide.title" class="slide-image" />
+          <div class="slide-overlay"></div>
+          <div class="slide-content">
+            <div class="container">
+              <h1 class="slide-title">{{ slide.title }}</h1>
+              <p class="slide-subtitle">{{ slide.subtitle }}</p>
+              <NButton
+                size="large"
+                class="slide-btn"
+                @click="router.push('/customer/products')"
+              >
+                Khám Phá Ngay
+              </NButton>
+            </div>
+          </div>
+        </div>
+        <div class="slider-dots">
+          <button
+            v-for="(slide, index) in heroSlides"
+            :key="index"
+            class="dot"
+            :class="{ active: currentSlide === index }"
+            @click="currentSlide = index"
+          ></button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Categories -->
+    <section class="section categories-section">
+      <div class="container">
+        <div class="section-header">
+          <h2 class="section-title">Danh Mục Sản Phẩm</h2>
+          <p class="section-desc">Khám phá các bộ sưu tập đa dạng của chúng tôi</p>
+        </div>
+        <div class="categories-grid">
+          <div
+            v-for="(category, index) in categories"
+            :key="index"
+            class="category-card"
+            @click="router.push('/customer/products')"
+          >
+            <div class="category-icon-wrapper">
+              <img :src="category.image" :alt="category.name" class="category-icon-img" />
+            </div>
+            <h3 class="category-name">{{ category.name }}</h3>
+            <p class="category-count">{{ category.count }} sản phẩm</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Featured Products -->
+    <section class="section products-section">
+      <div class="container">
+        <div class="section-header">
+          <h2 class="section-title">Sản Phẩm Nổi Bật</h2>
+          <p class="section-desc">Những mẫu áo sơ mi được yêu thích nhất</p>
+        </div>
+        <div class="products-grid">
+          <div
+            v-for="product in products"
+            :key="product.id"
+            class="product-card"
+          >
+            <div class="product-image">
+              <img :src="product.image" :alt="product.name" class="product-image-img" />
+              <NTag
+                v-if="product.discount"
+                class="discount-badge"
+                type="error"
+                size="small"
+                round
+              >
+                {{ product.discount }}
+              </NTag>
+              <NTag
+                class="product-tag"
+                :type="product.tag === 'Hot' ? 'error' : 'warning'"
+                size="small"
+                round
+              >
+                {{ product.tag }}
+              </NTag>
+              <div class="product-actions">
+                <button
+                  class="action-icon"
+                  @click.stop="addToWishlist(product)"
+                >
+                  <NIcon :component="Heart" :size="20" />
+                </button>
+                <button
+                  class="action-icon"
+                  @click.stop="addToCart(product)"
+                >
+                  <NIcon :component="ShoppingCart" :size="20" />
+                </button>
+              </div>
+            </div>
+            <div class="product-info" @click="viewProductDetail(product.id)">
+              <h3 class="product-name">{{ product.name }}</h3>
+              <div class="product-rating">
+                <NRate
+                  readonly
+                  :value="product.rating"
+                  size="small"
+                  color="#A88148"
+                />
+                <span class="review-count">({{ product.reviews }})</span>
+              </div>
+              <div class="product-price">
+                <span class="current-price">{{ formatPrice(product.price) }}</span>
+                <span class="original-price">{{ formatPrice(product.originalPrice) }}</span>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="section-footer">
+          <NButton
+            size="large"
+            class="view-all-btn"
+            @click="router.push('/customer/products')"
+          >
+            Xem Tất Cả Sản Phẩm
+            <template #icon>
+              <NIcon :component="ArrowRight" />
+            </template>
+          </NButton>
+        </div>
+      </div>
+    </section>
+
+    <!-- Features -->
+    <section class="section features-section">
+      <div class="container">
+        <div class="features-grid">
+          <div v-for="(feature, index) in features" :key="index" class="feature-card">
+            <div class="feature-icon-wrapper" :style="{ background: feature.gradient }">
+              <span class="feature-icon">{{ feature.icon }}</span>
+            </div>
+            <h3 class="feature-title">{{ feature.title }}</h3>
+            <p class="feature-desc">{{ feature.desc }}</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Newsletter -->
+    <section class="newsletter-section">
+      <div class="container">
+        <div class="newsletter-content">
+          <div class="newsletter-text">
+            <h2 class="newsletter-title">Đăng Ký Nhận Tin</h2>
+            <p class="newsletter-desc">
+              Nhận ngay ưu đãi 10% cho đơn hàng đầu tiên và cập nhật về sản phẩm mới
+            </p>
+          </div>
+          <div class="newsletter-form">
+            <input
+              type="email"
+              placeholder="Nhập email của bạn..."
+              class="newsletter-input"
+            />
+            <NButton
+              type="primary"
+              size="large"
+              class="newsletter-btn"
+            >
+              Đăng Ký
+            </NButton>
+          </div>
+        </div>
+      </div>
+    </section>
+  </CustomerLayout>
+</template>
+
+<style scoped>
+/* Hero Banner */
+.hero-banner {
+  background: linear-gradient(135deg, #fff9f0 0%, #f5ecd9 100%);
+  padding: 80px 0;
+  overflow: hidden;
+}
+
+.hero-content {
+  max-width: 1280px;
+  margin: 0 auto;
+  padding: 0 24px;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 80px;
+  align-items: center;
+}
+
+.hero-text {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+}
+
+.hero-badge {
+  display: inline-block;
+  background: white;
+  color: #A88148;
+  padding: 8px 20px;
+  border-radius: 24px;
+  font-size: 14px;
+  font-weight: 600;
+  box-shadow: 0 4px 12px rgba(168, 129, 72, 0.15);
+  width: fit-content;
+}
+
+.hero-title {
+  font-size: 56px;
+  font-weight: 800;
+  line-height: 1.1;
+  color: #1a1a1a;
+  margin: 0;
+}
+
+.highlight {
+  background: linear-gradient(135deg, #A88148 0%, #c9a366 100%);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+}
+
+.hero-desc {
+  font-size: 18px;
+  color: #666;
+  line-height: 1.6;
+  max-width: 520px;
+}
+
+.hero-actions {
+  display: flex;
+  gap: 16px;
+  margin-top: 8px;
+}
+
+.hero-btn-primary {
+  background: linear-gradient(135deg, #A88148 0%, #c9a366 100%);
+  border: none;
+  height: 52px;
+  padding: 0 32px;
+  font-size: 16px;
+  font-weight: 600;
+  border-radius: 12px;
+  box-shadow: 0 8px 24px rgba(168, 129, 72, 0.3);
+  transition: all 0.3s;
+}
+
+.hero-btn-primary:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 12px 32px rgba(168, 129, 72, 0.4);
+}
+
+.hero-btn-secondary {
+  height: 52px;
+  padding: 0 32px;
+  font-size: 16px;
+  font-weight: 600;
+  border-radius: 12px;
+  border: 2px solid #A88148;
+  color: #A88148;
+  background: white;
+  transition: all 0.3s;
+}
+
+.hero-btn-secondary:hover {
+  background: #f5ecd9;
+}
+
+.hero-stats {
+  display: flex;
+  gap: 48px;
+  margin-top: 16px;
+}
+
+.stat-item {
+  display: flex;
+  flex-direction: column;
+}
+
+.stat-number {
+  font-size: 32px;
+  font-weight: 800;
+  color: #A88148;
+  line-height: 1;
+}
+
+.stat-label {
+  font-size: 14px;
+  color: #666;
+  margin-top: 4px;
+}
+
+.hero-image {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.hero-image-wrapper {
+  width: 100%;
+  max-width: 480px;
+  aspect-ratio: 1;
+  position: relative;
+}
+
+.hero-image-bg {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  border-radius: 48px;
+  box-shadow: 0 20px 60px rgba(168, 129, 72, 0.3);
+  transform: rotate(-5deg);
+  transition: transform 0.3s;
+}
+
+.hero-image-wrapper:hover .hero-image-bg {
+  transform: rotate(0deg) scale(1.05);
+}
+
+.floating-card {
+  position: absolute;
+  background: white;
+  padding: 20px;
+  border-radius: 16px;
+  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.15);
+  animation: float 3s ease-in-out infinite;
+  backdrop-filter: blur(10px);
+}
+
+.card-content {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.card-icon {
+  width: 48px;
+  height: 48px;
+  background: linear-gradient(135deg, #A88148 0%, #c9a366 100%);
+  border-radius: 12px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 24px;
+  color: white;
+  font-weight: bold;
+  flex-shrink: 0;
+}
+
+.card-title {
+  font-size: 15px;
+  font-weight: 700;
+  color: #1a1a1a;
+  line-height: 1.2;
+}
+
+.card-desc {
+  font-size: 13px;
+  color: #666;
+  margin-top: 2px;
+}
+
+.card-1 {
+  top: 20%;
+  left: -40px;
+  animation-delay: 0s;
+}
+
+.card-2 {
+  bottom: 20%;
+  right: -40px;
+  animation-delay: 1.5s;
+}
+
+@keyframes float {
+  0%, 100% { transform: translateY(0px); }
+  50% { transform: translateY(-10px); }
+}
+
+/* Sections */
+.section {
+  padding: 80px 0;
+}
+
+.container {
+  max-width: 1280px;
+  margin: 0 auto;
+  padding: 0 24px;
+}
+
+.section-header {
+  text-align: center;
+  margin-bottom: 48px;
+}
+
+.section-title {
+  font-size: 42px;
+  font-weight: 800;
+  color: #1a1a1a;
+  margin: 0 0 12px 0;
+}
+
+.section-desc {
+  font-size: 18px;
+  color: #666;
+  margin: 0;
+}
+
+/* Categories */
+.categories-section {
+  background: white;
+}
+
+.categories-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 24px;
+}
+
+.category-card {
+  background: white;
+  border: 2px solid #e5e7eb;
+  border-radius: 20px;
+  padding: 32px;
+  text-align: center;
+  cursor: pointer;
+  transition: all 0.3s;
+}
+
+.category-card:hover {
+  border-color: #A88148;
+  transform: translateY(-8px);
+  box-shadow: 0 12px 32px rgba(168, 129, 72, 0.15);
+}
+
+.category-icon-wrapper {
+  width: 80px;
+  height: 80px;
+  margin: 0 auto 20px;
+  border-radius: 20px;
+  overflow: hidden;
+  transition: transform 0.3s;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+}
+
+.category-icon-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.category-card:hover .category-icon-wrapper {
+  transform: scale(1.1);
+}
+
+.category-name {
+  font-size: 18px;
+  font-weight: 700;
+  color: #1a1a1a;
+  margin: 0 0 8px 0;
+}
+
+.category-count {
+  font-size: 14px;
+  color: #666;
+  margin: 0;
+}
+
+/* Products */
+.products-section {
+  background: #fafafa;
+}
+
+.products-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 24px;
+}
+
+.product-card {
+  background: white;
+  border-radius: 16px;
+  overflow: hidden;
+  transition: all 0.3s;
+  cursor: pointer;
+}
+
+.product-card:hover {
+  transform: translateY(-8px);
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.1);
+}
+
+.product-image {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 1;
+  background: #f5ecd9;
+  overflow: hidden;
+}
+
+.product-image-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transition: transform 0.3s;
+}
+
+.product-card:hover .product-image-img {
+  transform: scale(1.1);
+}
+
+.discount-badge {
+  position: absolute;
+  top: 12px;
+  left: 12px;
+  font-weight: 700;
+}
+
+.product-tag {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  font-weight: 600;
+}
+
+.product-actions {
+  position: absolute;
+  bottom: 12px;
+  right: 12px;
+  display: flex;
+  gap: 8px;
+  opacity: 0;
+  transform: translateY(10px);
+  transition: all 0.3s;
+}
+
+.product-card:hover .product-actions {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+.action-icon {
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background: white;
+  border: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: all 0.2s;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+  color: #A88148;
+}
+
+.action-icon:hover {
+  background: #A88148;
+  color: white;
+  transform: scale(1.1);
+}
+
+.product-info {
+  padding: 20px;
+}
+
+.product-name {
+  font-size: 16px;
+  font-weight: 600;
+  color: #1a1a1a;
+  margin: 0 0 8px 0;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.product-rating {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+
+.review-count {
+  font-size: 13px;
+  color: #666;
+}
+
+.product-price {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.current-price {
+  font-size: 20px;
+  font-weight: 800;
+  color: #A88148;
+}
+
+.original-price {
+  font-size: 14px;
+  color: #999;
+  text-decoration: line-through;
+}
+
+.section-footer {
+  text-align: center;
+  margin-top: 48px;
+}
+
+.view-all-btn {
+  background: #A88148;
+  color: white;
+  border: none;
+  height: 48px;
+  padding: 0 32px;
+  font-size: 16px;
+  font-weight: 600;
+  border-radius: 12px;
+  transition: all 0.3s;
+}
+
+.view-all-btn:hover {
+  background: #c9a366;
+  transform: translateY(-2px);
+}
+
+/* Features */
+.features-section {
+  background: white;
+}
+
+.features-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 32px;
+}
+
+.feature-card {
+  text-align: center;
+  padding: 32px 24px;
+  background: white;
+  border-radius: 16px;
+  transition: all 0.3s;
+  border: 2px solid transparent;
+}
+
+.feature-card:hover {
+  transform: translateY(-8px);
+  border-color: #A88148;
+  box-shadow: 0 12px 32px rgba(168, 129, 72, 0.15);
+}
+
+.feature-icon-wrapper {
+  width: 80px;
+  height: 80px;
+  margin: 0 auto 20px;
+  border-radius: 20px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.15);
+  transition: transform 0.3s;
+}
+
+.feature-card:hover .feature-icon-wrapper {
+  transform: scale(1.1) rotate(5deg);
+}
+
+.feature-icon {
+  font-size: 40px;
+}
+
+.feature-title {
+  font-size: 18px;
+  font-weight: 700;
+  color: #1a1a1a;
+  margin: 0 0 8px 0;
+}
+
+.feature-desc {
+  font-size: 14px;
+  color: #666;
+  margin: 0;
+}
+
+/* Newsletter */
+.newsletter-section {
+  background: linear-gradient(135deg, #A88148 0%, #c9a366 100%);
+  padding: 64px 0;
+}
+
+.newsletter-content {
+  text-align: center;
+  max-width: 720px;
+  margin: 0 auto;
+}
+
+.newsletter-title {
+  font-size: 36px;
+  font-weight: 800;
+  color: white;
+  margin: 0 0 12px 0;
+}
+
+.newsletter-desc {
+  font-size: 16px;
+  color: rgba(255, 255, 255, 0.9);
+  margin: 0 0 32px 0;
+}
+
+.newsletter-form {
+  display: flex;
+  gap: 12px;
+  max-width: 520px;
+  margin: 0 auto;
+}
+
+.newsletter-input {
+  flex: 1;
+  height: 52px;
+  padding: 0 24px;
+  border: none;
+  border-radius: 12px;
+  font-size: 15px;
+  outline: none;
+}
+
+.newsletter-input::placeholder {
+  color: #999;
+}
+
+.newsletter-btn {
+  height: 52px;
+  padding: 0 32px;
+  background: white;
+  color: #A88148;
+  border: none;
+  font-size: 16px;
+  font-weight: 600;
+  border-radius: 12px;
+  transition: all 0.3s;
+}
+
+.newsletter-btn:hover {
+  background: #f5ecd9;
+  transform: translateY(-2px);
+}
+
+/* Responsive */
+@media (max-width: 1024px) {
+  .hero-content {
+    grid-template-columns: 1fr;
+    gap: 48px;
+  }
+
+  .hero-title {
+    font-size: 42px;
+  }
+
+  .hero-image {
+    order: -1;
+  }
+
+  .categories-grid,
+  .products-grid,
+  .features-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+@media (max-width: 640px) {
+  .hero-banner {
+    padding: 48px 0;
+  }
+
+  .hero-title {
+    font-size: 32px;
+  }
+
+  .hero-desc {
+    font-size: 16px;
+  }
+
+  .hero-stats {
+    gap: 24px;
+  }
+
+  .stat-number {
+    font-size: 24px;
+  }
+
+  .section {
+    padding: 48px 0;
+  }
+
+  .section-title {
+    font-size: 32px;
+  }
+
+  .categories-grid,
+  .products-grid,
+  .features-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .floating-card {
+    display: none;
+  }
+
+  .newsletter-form {
+    flex-direction: column;
+  }
+}
+</style>

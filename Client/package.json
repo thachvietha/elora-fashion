@@ -78,6 +78,7 @@
     "vue-chart-3": "^4.0.1",
     "vue-draggable-plus": "^0.6.0",
     "vue-i18n": "^11.1.11",
+    "vue-qrcode-reader": "^5.7.3",
     "vue-router": "^4.5.1",
     "xlsx": "^0.18.5"
   },

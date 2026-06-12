@@ -22,11 +22,11 @@ import java.io.Serializable;
 @DynamicUpdate
 @Table(name = "kich_co")
 @FieldDefaults(level = AccessLevel.PRIVATE)
-//@EntityListeners(CreateMaKichCoListener.class)
 public class KichCo extends PrimaryEntity implements Serializable {
 
     @Column(name = "ma_kich_co")
     String maKichCo;
+    
     @Column(name = "ten_kich_co")
     String tenKichCo;
-  }
+}
