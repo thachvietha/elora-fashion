@@ -30,8 +30,6 @@ public interface SanPhamChiTietResponse {
 
   String getAnhSanPham();
 
-  String getQrCode();
-
   Integer getTrangThai();
 
   // Thông tin đợt giảm giá

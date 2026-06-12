@@ -48,7 +48,6 @@ public interface ADSanPhamChiTietRepository extends SanPhamChiTietRepository {
                   ORDER BY ha.la_anh_chinh DESC, ha.ngay_tao ASC
                   LIMIT 1
               ) AS anhSanPham,
-              spct.qr_code AS qrCode,
               spct.trang_thai AS trangThai,
               dgg_info.giaTriGiamGia AS giaTriGiamGia,
               dgg_info.giaSauGiam AS giaSauGiam,
@@ -136,7 +135,6 @@ public interface ADSanPhamChiTietRepository extends SanPhamChiTietRepository {
                   ORDER BY ha.la_anh_chinh DESC, ha.ngay_tao ASC
                   LIMIT 1
               ) AS anhSanPham,
-              spct.qr_code AS qrCode,
               spct.trang_thai AS trangThai
           FROM san_pham_chi_tiet spct
           LEFT JOIN san_pham sp ON spct.san_pham_id = sp.id
@@ -175,7 +173,6 @@ public interface ADSanPhamChiTietRepository extends SanPhamChiTietRepository {
                   ORDER BY ha.la_anh_chinh DESC, ha.ngay_tao ASC
                   LIMIT 1
               ) AS anhSanPham,
-              spct.qr_code AS qrCode,
               spct.trang_thai AS trangThai,
               dgg_info.giaTriGiamGia AS giaTriGiamGia,
               dgg_info.giaSauGiam AS giaSauGiam,
@@ -204,7 +201,6 @@ public interface ADSanPhamChiTietRepository extends SanPhamChiTietRepository {
                   OR :#{#request.keyword} = ''
                   OR LOWER(spct.ma_san_pham_chi_tiet) LIKE LOWER(CONCAT('%', :#{#request.keyword}, '%'))
                   OR LOWER(sp.ten_san_pham) LIKE LOWER(CONCAT('%', :#{#request.keyword}, '%'))
-                  OR LOWER(spct.qr_code) LIKE LOWER(CONCAT('%', :#{#request.keyword}, '%'))
               )
               AND (:#{#request.mauSacId} IS NULL OR :#{#request.mauSacId} = '' OR spct.mau_sac_id = :#{#request.mauSacId})
               AND (:#{#request.kichCoId} IS NULL OR :#{#request.kichCoId} = '' OR spct.kich_co_id = :#{#request.kichCoId})
@@ -226,7 +222,6 @@ public interface ADSanPhamChiTietRepository extends SanPhamChiTietRepository {
                   OR :#{#request.keyword} = ''
                   OR LOWER(spct.ma_san_pham_chi_tiet) LIKE LOWER(CONCAT('%', :#{#request.keyword}, '%'))
                   OR LOWER(sp.ten_san_pham) LIKE LOWER(CONCAT('%', :#{#request.keyword}, '%'))
-                  OR LOWER(spct.qr_code) LIKE LOWER(CONCAT('%', :#{#request.keyword}, '%'))
               )
               AND (:#{#request.mauSacId} IS NULL OR :#{#request.mauSacId} = '' OR spct.mau_sac_id = :#{#request.mauSacId})
               AND (:#{#request.kichCoId} IS NULL OR :#{#request.kichCoId} = '' OR spct.kich_co_id = :#{#request.kichCoId})
