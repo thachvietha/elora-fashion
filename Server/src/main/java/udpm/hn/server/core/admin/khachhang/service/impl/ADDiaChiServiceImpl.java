@@ -79,8 +79,9 @@ public class ADDiaChiServiceImpl implements ADDiaChiService {
       adDiaChiRepository.resetDiaChiMacDinh(idKhachHang);
     }
     diaChi.setDiaChiMacDinh(request.getDiaChiMacDinh());
-    adDiaChiRepository.save(diaChi);
-    return new ResponseObject<>(null, HttpStatus.CREATED, "Tạo địa chỉ thành công");
+    DiaChi savedDiaChi = adDiaChiRepository.save(diaChi);
+    return new ResponseObject<>(savedDiaChi.getId(), HttpStatus.CREATED, "Tạo địa chỉ thành công");
+
   }
 
   @Override

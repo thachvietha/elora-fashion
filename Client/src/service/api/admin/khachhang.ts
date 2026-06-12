@@ -316,13 +316,14 @@ export async function getAllDiaChiCustomers(params: ParamsGetDiaChiCustomers) {
   }
 }
 
-export async function addDiaChiKhachHang(data: AddAndUpdateDiaChiKhachHangRequest) {
+// FIX: Trả về { data: string } chứa id của địa chỉ vừa tạo
+export async function addDiaChiKhachHang(data: AddAndUpdateDiaChiKhachHangRequest): Promise<{ data: string }> {
   try {
     const res = (await request({
       url: `${API_ADMIN_KHACH_HANG}/add-dia-chi-khach-hang`,
       method: 'POST',
       data,
-    })) as AxiosResponse<DefaultResponse<any>>
+    })) as AxiosResponse<DefaultResponse<string>>
 
     return res.data
   } catch (error: any) {
@@ -362,7 +363,6 @@ export async function changeStatusDiaChiKhachHang(id: string) {
   }
 }
 
-// ✅ HÀM MỚI: Đặt địa chỉ mặc định
 export async function setDiaChiMacDinh(id: string) {
   try {
     const res = (await request({

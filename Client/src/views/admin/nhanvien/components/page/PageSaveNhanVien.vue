@@ -405,7 +405,7 @@ const rules = {
       validator: (_: unknown, v: string) => {
         if (!v) return true
         const t = v.trim()
-        if (/[^0-9]/.test(t)) return new Error('Số điện thoại chỉ được chứa chữ số')
+        if (/[^0-9]/.test(t)) return new Error('Số điện thoại phải là số')
         if (t.length !== 10) return new Error('Số điện thoại phải đúng 10 chữ số')
         if (!/^(0[35789])\d{8}$/.test(t)) return new Error('Số điện thoại không hợp lệ')
         return true

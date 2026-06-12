@@ -43,4 +43,6 @@ public interface KhachHangRepository extends JpaRepository<KhachHang, String> {
       @Param("keyword") String keyword, Pageable pageable);
 
   Optional<KhachHang> findByProviderId(String providerId);
+  @Query(value = "SELECT ma_khach_hang FROM khach_hang WHERE ma_khach_hang LIKE 'KH%' ORDER BY LENGTH(ma_khach_hang) DESC, ma_khach_hang DESC LIMIT 1", nativeQuery = true)
+  String findLastMaKhachHang();
 }

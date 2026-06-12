@@ -80,6 +80,8 @@ interface CustomerAddress {
   maPhuongXa?: string | null
   phuongXa?: string
   khachHangId?: string
+  trangThai?: number
+  orderNumber?: number
 }
 
 const defaultCustomer: Customer = {
@@ -182,7 +184,8 @@ async function submitForm() {
       email: formModel.value.email || '',
       anhKhachHang: formModel.value.anhKhachHang || '',
       removeAvatar: removeAvatarFlag.value,
-      diaChiIds: addressList.value.map((a) => a.id),
+      // FIX: addressList giờ đã có id đúng từ backend, không còn rỗng khi thêm mới
+      diaChiIds: addressList.value.map((a) => a.id).filter(Boolean),
     }
 
     if (isEdit.value && customerId.value) {
@@ -296,9 +299,9 @@ async function fetchDiaChiCustomers(page = 1) {
     const params: any = { page, size: pageSize.value }
     if (model.keyWord) params.keyWord = model.keyWord
     if (model.trangThai) params.trangThai = model.trangThai
-    
+
     const data = await getDetailCustomers(customerId.value, params)
-    
+
     addressList.value = data.diaChiList?.content || []
     totalItems.value = data.diaChiList?.totalElements || 0
     currentPage.value = page
@@ -310,6 +313,7 @@ async function fetchDiaChiCustomers(page = 1) {
     endLoading()
   }
 }
+
 async function saveAddress() {
   const invalidChars = /[#@!$%^&*(){}\[\]<>?|\\=+"'`~;]/
 
@@ -345,21 +349,54 @@ async function saveAddress() {
   }
 
   try {
+    // FIX: Khi thêm KH mới (chưa có customerId), lưu địa chỉ tạm (khachHangId rỗng)
+    // rồi push id trả về từ backend vào addressList để submitForm dùng
+    // Khi edit (đã có customerId), vẫn fetch lại như cũ
+    const newAddresses: CustomerAddress[] = []
+
     for (let i = 0; i < addressForms.value.length; i++) {
       const form = addressForms.value[i]
+      const tinhLabel = tinhThanhPhoOptions.value.find((t) => t.value === form.maTinhThanh)?.label || ''
+      const phuongLabel = (phuongOptionsMap.value[i] || []).find((p: any) => p.value === form.maPhuongXa)?.label || ''
       const payload = {
         maTinhThanh: form.maTinhThanh,
-        tinhThanh: tinhThanhPhoOptions.value.find((t) => t.value === form.maTinhThanh)?.label || '',
+        tinhThanh: tinhLabel,
         maPhuongXa: form.maPhuongXa,
-        phuongXa: (phuongOptionsMap.value[i] || []).find((p: any) => p.value === form.maPhuongXa)?.label || '',
+        phuongXa: phuongLabel,
         diaChiChiTiet: form.diaChiChiTiet?.trim(),
         diaChiMacDinh: form.diaChiMacDinh,
+        // Khi thêm KH mới chưa có id → truyền rỗng, backend cho phép null
+        khachHangId: customerId.value || '',
       }
-      await addDiaChiKhachHang(payload)
+      const res = await addDiaChiKhachHang(payload as any)
+
+      // FIX: Backend giờ trả về id của địa chỉ vừa tạo trong res.data
+      const savedId: string = (res as any)?.data || ''
+
+      newAddresses.push({
+        id: savedId,
+        diaChiChiTiet: form.diaChiChiTiet?.trim(),
+        diaChiMacDinh: form.diaChiMacDinh,
+        maTinhThanh: form.maTinhThanh,
+        tinhThanh: tinhLabel,
+        maPhuongXa: form.maPhuongXa,
+        phuongXa: phuongLabel,
+        trangThai: 0,
+        orderNumber: addressList.value.length + i + 1,
+      })
     }
+
     window.$message.success(`Thêm ${addressForms.value.length} địa chỉ thành công`)
     closeAddressForm()
-    await fetchDiaChiCustomers(currentPage.value)
+
+    if (customerId.value) {
+      // Đang edit KH đã có → fetch lại từ server cho đúng
+      await fetchDiaChiCustomers(currentPage.value)
+    } else {
+      // Đang thêm KH mới → push trực tiếp vào addressList, không fetch (customerId chưa có)
+      addressList.value = [...addressList.value, ...newAddresses]
+      totalItems.value = addressList.value.length
+    }
   } catch (err: any) {
     const msg = err?.response?.data?.message || err?.message || 'Lỗi khi thêm địa chỉ'
     window.$message.error(msg)
@@ -416,7 +453,7 @@ const rules: FormRules = {
       validator: (_: unknown, value: string) => {
         if (!value) return true
         const trimmed = value.trim()
-        if (/[^0-9]/.test(trimmed)) return new Error('Số điện thoại chỉ được chứa chữ số')
+        if (/[^0-9]/.test(trimmed)) return new Error('Số điện thoại phải là số')
         if (trimmed.length !== 10) return new Error('Số điện thoại phải đúng 10 chữ số')
         if (!regexPhone.test(trimmed)) return new Error('Số điện thoại không hợp lệ (phải bắt đầu bằng 03, 05, 07, 08, 09)')
         return true
@@ -495,7 +532,7 @@ const addressColumns: DataTableColumns<DiaChiResponse> = [
         '1': { label: 'Ngưng hoạt động', type: 'error' },
       }
       const status = statusMap[row.trangThai] || { label: '-', type: 'info' }
-      return h(NTag, { type: status.type, size: 'medium',round: true }, { default: () => status.label })
+      return h(NTag, { type: status.type, size: 'medium', round: true }, { default: () => status.label })
     },
   },
   {
@@ -522,8 +559,8 @@ const addressColumns: DataTableColumns<DiaChiResponse> = [
               value: row.trangThai === 0,
               onUpdateValue: () => deleteAddress(row),
               themeOverrides: {
-    railColorActive: '#A88148',
-  }
+                railColorActive: '#A88148',
+              },
             }),
         }),
       ])
@@ -569,7 +606,7 @@ const addressColumnsDetail: DataTableColumns<DiaChiResponse> = [
         '1': { label: 'Ngưng hoạt động', type: 'error' },
       }
       const status = statusMap[row.trangThai] || { label: '-', type: 'info' }
-      return h(NTag, { type: status.type, size: 'medium',round: true}, { default: () => status.label })
+      return h(NTag, { type: status.type, size: 'medium', round: true }, { default: () => status.label })
     },
   },
 ]
@@ -618,44 +655,42 @@ const lichSuColumns: DataTableColumns<LichSuKhachHangResponse> = [
         GIAO_HANG: { label: 'Giao hàng', type: 'warning' },
       }
       const type = typeMap[row.loaiHoaDon] || { label: '-', type: 'info' }
-      return h(NTag, { type: type.type, size: 'medium',round: true,  }, { default: () => type.label })
+      return h(NTag, { type: type.type, size: 'medium', round: true }, { default: () => type.label })
     },
   },
   {
-  title: 'Thành tiền',
-  key: 'thanhTien',
-  align: 'center',
-  width: 150,
-  render: (row) => h('span', { style: 'font-weight:600;color:#A88148;' }, formatVND(row.thanhTien)),
-},
- {
-  title: 'Trạng thái hóa đơn',
-  align: 'center',
-  key: 'trangThaiHoaDon',
-  width: 140,
-  render: (row) => {
-    const statusMap: Record<string, { label: string; type: 'success' | 'error' | 'warning' | 'info' | 'default' }> = {
-      TAO_MOI: { label: 'Tạo mới', type: 'default' },
-      CHO_XAC_NHAN: { label: 'Chờ xác nhận', type: 'warning' },
-      DA_XAC_NHAN: { label: 'Đã xác nhận', type: 'info' },
-      CHO_GIAO_HANG: { label: 'Chờ giao hàng', type: 'warning' },
-      DANG_GIAO_HANG: { label: 'Đang giao hàng', type: 'info' },
-      DA_GIAO_HANG: { label: 'Đã giao hàng', type: 'success' },
-      DA_HOAN_THANH: { label: 'Đã hoàn thành', type: 'success' },
-      DA_HUY: { label: 'Đã hủy', type: 'error' },
-    }
-    
-    const status = statusMap[row.trangThaiHoaDon] || { label: row.trangThaiHoaDon || '-', type: 'default' }
-    
-    return h(NTag, { 
-      type: status.type, 
-      round: true, 
-      bordered: false, 
-      size: 'medium',
-      style: 500
-    }, { default: () => status.label })
+    title: 'Thành tiền',
+    key: 'thanhTien',
+    align: 'center',
+    width: 150,
+    render: (row) => h('span', { style: 'font-weight:600;color:#A88148;' }, formatVND(row.thanhTien)),
   },
-},
+  {
+    title: 'Trạng thái hóa đơn',
+    align: 'center',
+    key: 'trangThaiHoaDon',
+    width: 140,
+    render: (row) => {
+      const statusMap: Record<string, { label: string; type: 'success' | 'error' | 'warning' | 'info' | 'default' }> = {
+        TAO_MOI: { label: 'Tạo mới', type: 'default' },
+        CHO_XAC_NHAN: { label: 'Chờ xác nhận', type: 'warning' },
+        DA_XAC_NHAN: { label: 'Đã xác nhận', type: 'info' },
+        CHO_GIAO_HANG: { label: 'Chờ giao hàng', type: 'warning' },
+        DANG_GIAO_HANG: { label: 'Đang giao hàng', type: 'info' },
+        DA_GIAO_HANG: { label: 'Đã giao hàng', type: 'success' },
+        DA_HOAN_THANH: { label: 'Đã hoàn thành', type: 'success' },
+        DA_HUY: { label: 'Đã hủy', type: 'error' },
+      }
+      const status = statusMap[row.trangThaiHoaDon] || { label: row.trangThaiHoaDon || '-', type: 'default' }
+      return h(NTag, {
+        type: status.type,
+        round: true,
+        bordered: false,
+        size: 'medium',
+        style: 500,
+      }, { default: () => status.label })
+    },
+  },
   {
     title: 'Ngày xuất hóa đơn',
     key: 'ngayXuatHoaDon',
@@ -706,7 +741,7 @@ async function saveAddress2(data: CustomerAddress) {
       await updateDiaChiKhachHang(payload, currentId)
       window.$message.success('Cập nhật địa chỉ thành công')
     } else {
-      await addDiaChiKhachHang(payload)
+      await addDiaChiKhachHang(payload as any)
       window.$message.success('Thêm địa chỉ thành công')
     }
     showModal.value = false
@@ -744,7 +779,6 @@ watch(
         if (data.ngaySinh) {
           formModel.value.ngaySinh = dayjs(data.ngaySinh).valueOf()
         }
-        // Load lịch sử ngay khi vào trang detail
         if (isDetail.value) {
           fetchHistory(1)
         }
@@ -898,9 +932,7 @@ watch(activeTab, (tab) => {
           <!-- Tab Địa chỉ -->
           <n-tab-pane name="address">
             <template #tab>
-              <div class="tab-label">
-                Địa chỉ
-              </div>
+              <div class="tab-label">Địa chỉ</div>
             </template>
             <div class="address-box">
               <div v-if="addressList.length === 0" class="add-address-center">
@@ -947,9 +979,7 @@ watch(activeTab, (tab) => {
           <!-- Tab Lịch sử giao dịch -->
           <n-tab-pane name="history">
             <template #tab>
-              <div class="tab-label">
-                Lịch sử giao dịch
-              </div>
+              <div class="tab-label">Lịch sử giao dịch</div>
             </template>
             <div class="address-box">
               <div class="block-title">Danh sách lịch sử giao dịch</div>
@@ -1006,7 +1036,7 @@ watch(activeTab, (tab) => {
             v-if="addressList.length && !showAddressForm"
             style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;"
           >
-            <div style="display:flex;align-items:center;gap:8px;font-weight:600;font-size:15px;">          
+            <div style="display:flex;align-items:center;gap:8px;font-weight:600;font-size:15px;">
               Danh sách địa chỉ
             </div>
             <NTooltip trigger="hover" :theme-overrides="{ color:'#A88148', textColor:'#fff' }">

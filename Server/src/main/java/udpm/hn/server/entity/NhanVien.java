@@ -13,6 +13,8 @@ import org.hibernate.annotations.DynamicUpdate;
 import udpm.hn.server.entity.base.PrimaryEntity;
 import udpm.hn.server.infrastructure.constant.AuthProvider;
 import udpm.hn.server.infrastructure.constant.EntityGioiTinh;
+import udpm.hn.server.infrastructure.listener.CreateMaKHEntityListener;
+import udpm.hn.server.infrastructure.listener.CreateMaNhanVienEntityListener;
 
 @Getter
 @Setter
@@ -22,14 +24,14 @@ import udpm.hn.server.infrastructure.constant.EntityGioiTinh;
 @DynamicUpdate
 @Table(name = "nhan_vien")
 @FieldDefaults(level = AccessLevel.PRIVATE)
+
+@EntityListeners(CreateMaNhanVienEntityListener.class)
 public class NhanVien extends PrimaryEntity implements Serializable {
   @Column(name = "ma_nhan_vien")
   String maNhanVien;
 
   @Column(name = "ho_va_ten")
   String hoVaTen;
-
-
 
   @Column(name = "gioi_tinh")
   @Enumerated(EnumType.STRING)
