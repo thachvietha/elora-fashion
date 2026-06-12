@@ -429,8 +429,9 @@ public class SanPhamServiceImpl implements SanPhamService {
       return new ResponseObject<>(
           null, HttpStatus.BAD_REQUEST, "Số lượng phải từ 0 đến 1.000.000");
     }
-    Optional<String> imageError =
-        validateImages(resolveImages(request.getDanhSachAnh(), request.getAnhSanPham()));
+    List<String> requestedImageUrls =
+        resolveImages(request.getDanhSachAnh(), request.getAnhSanPham());
+    Optional<String> imageError = validateImages(requestedImageUrls);
     if ((request.getDanhSachAnh() != null || request.getAnhSanPham() != null)
         && imageError.isPresent()) {
       return new ResponseObject<>(null, HttpStatus.BAD_REQUEST, imageError.get());
@@ -494,8 +495,13 @@ public class SanPhamServiceImpl implements SanPhamService {
     sanPhamRepository.save(sanPham);
     sanPhamChiTietRepository.save(spct);
     if (request.getDanhSachAnh() != null || request.getAnhSanPham() != null) {
-      hinhAnhRepository.deleteBySanPhamChiTietId(spct.getId());
-      saveImages(spct, resolveImages(request.getDanhSachAnh(), request.getAnhSanPham()));
+      List<SanPhamChiTiet> sameColorVariants =
+          sanPhamChiTietRepository.findBySanPhamIdAndMauSacId(
+              sanPham.getId(), targetMauSacId);
+      for (SanPhamChiTiet sameColorVariant : sameColorVariants) {
+        hinhAnhRepository.deleteBySanPhamChiTietId(sameColorVariant.getId());
+        saveImages(sameColorVariant, requestedImageUrls);
+      }
     }
 
     return new ResponseObject<>(null, HttpStatus.OK, "Cập nhật biến thể thành công");

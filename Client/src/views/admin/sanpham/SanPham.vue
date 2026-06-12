@@ -256,29 +256,6 @@ const columns: DataTableColumns<SanPhamResponse> = [
     ),
   },
   {
-    title: 'Giảm giá',
-    key: 'giaTriGiamGia',
-    align: 'center',
-    width: 190,
-    render: (row: SanPhamResponse) => row.giaTriGiamGia ? (
-      <div class="discount-cell">
-        <NTag type="error" bordered={false} round>
-          -{row.giaTriGiamGia}%
-        </NTag>
-        <NTooltip trigger="hover">
-          {{
-            trigger: () => (
-              <span class="discount-name">{row.tenDotGiamGia || 'Đang giảm giá'}</span>
-            ),
-            default: () => row.tenDotGiamGia || 'Đang giảm giá',
-          }}
-        </NTooltip>
-      </div>
-    ) : (
-      <span class="text-gray-400">Không áp dụng</span>
-    ),
-  },
-  {
     title: 'Trạng thái',
     key: 'trangThai',
     align: 'center',
@@ -560,22 +537,6 @@ onMounted(() => {
   grid-template-columns: repeat(4, 1fr);
   gap: 14px;
   margin-bottom: 0;
-}
-
-.discount-cell {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 4px;
-}
-
-.discount-name {
-  max-width: 160px;
-  overflow: hidden;
-  color: #64748b;
-  font-size: 12px;
-  text-overflow: ellipsis;
-  white-space: nowrap;
 }
 
 @media (max-width: 1400px) {

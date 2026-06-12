@@ -3,8 +3,8 @@ package udpm.hn.server.repository;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.stereotype.Repository;
 import udpm.hn.server.entity.SanPhamChiTiet;
-import udpm.hn.server.entity.XuatXu;
 
+import java.util.List;
 import java.util.Optional;
 
 @Repository
@@ -20,4 +20,6 @@ public interface SanPhamChiTietRepository extends JpaRepository<SanPhamChiTiet,S
             String mauSacId,
             String kichCoId,
             String id);
+
+    List<SanPhamChiTiet> findBySanPhamIdAndMauSacId(String sanPhamId, String mauSacId);
 }

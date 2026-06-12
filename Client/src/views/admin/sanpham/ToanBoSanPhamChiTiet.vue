@@ -22,7 +22,7 @@ import {
   NUpload,
   type UploadFileInfo,
 } from 'naive-ui'
-import { ArrowLeft, Reset, View, CloudUpload, QrCode, Camera } from '@vicons/carbon'
+import { ArrowLeft, Reset, View, CloudUpload, QrCode } from '@vicons/carbon'
 import { BrowserQRCodeReader } from '@zxing/library'
 import {
   getToanBoSanPhamChiTiet,
@@ -74,6 +74,44 @@ const showDetailModal = ref(false)
 const detailForm = ref<SanPhamChiTietDetailResponse | null>(null)
 const updateForm = reactive<UpdateSanPhamChiTietRequest>({})
 const detailFileList = ref<UploadFileInfo[]>([])
+
+function buildDetailImageFileList(detail: SanPhamChiTietDetailResponse): UploadFileInfo[] {
+  const imageUrls = detail.danhSachAnh?.length
+    ? detail.danhSachAnh
+    : detail.anhSanPham
+      ? [detail.anhSanPham]
+      : []
+
+  return imageUrls.map((url, index) => ({
+    id: `existing-image-${index}`,
+    name: `Ảnh sản phẩm ${index + 1}`,
+    status: 'finished',
+    url,
+  }))
+}
+
+async function resolveDetailImageUrls(): Promise<string[]> {
+  const imageUrls: string[] = []
+
+  for (const item of detailFileList.value) {
+    if (item.file) {
+      const formData = new FormData()
+      formData.append('file', item.file)
+
+      const uploadRes = await request({
+        url: '/api/v1/cloud/upload',
+        method: 'POST',
+        data: formData,
+        headers: { 'Content-Type': 'multipart/form-data' },
+      })
+      imageUrls.push(uploadRes.data.url)
+    } else if (item.url) {
+      imageUrls.push(item.url)
+    }
+  }
+
+  return [...new Set(imageUrls)]
+}
 
 function statusLabel(status: number) {
   return status === 0 ? 'Kinh doanh' : 'Ngừng kinh doanh'
@@ -274,15 +312,7 @@ async function handleViewVariantDetail(row: SanPhamChiTietResponse) {
     updateForm.danhSachAnh = [...(detail.danhSachAnh || [])]
     updateForm.anhSanPham = undefined
     
-    detailFileList.value = []
-    if (detail.anhSanPham && detail.anhSanPham.trim() !== '') {
-      detailFileList.value = [{
-        id: 'existing-image',
-        name: 'Ảnh hiện tại',
-        status: 'finished',
-        url: detail.anhSanPham,
-      }]
-    }
+    detailFileList.value = buildDetailImageFileList(detail)
     
     showDetailModal.value = true
   } catch (error: any) {
@@ -304,20 +334,13 @@ async function handleSubmitUpdate() {
   }
 
   try {
-    if (detailFileList.value.length > 0 && detailFileList.value[0].file) {
-      const formData = new FormData()
-      formData.append('file', detailFileList.value[0].file)
-      
-      const uploadRes = await request({
-        url: '/api/v1/cloud/upload',
-        method: 'POST',
-        data: formData,
-        headers: { 'Content-Type': 'multipart/form-data' },
-      })
-      
-      updateForm.danhSachAnh = [uploadRes.data.url]
-      updateForm.anhSanPham = undefined
+    if (detailFileList.value.length === 0) {
+      window.$message.error('Sản phẩm chi tiết phải có ít nhất 1 ảnh')
+      return
     }
+
+    updateForm.danhSachAnh = await resolveDetailImageUrls()
+    updateForm.anhSanPham = undefined
 
     const res = await updateSanPhamChiTiet(detailForm.value.id, updateForm)
     window.$message.success(res.message || 'Cập nhật biến thể thành công')
@@ -681,7 +704,9 @@ onMounted(() => {
                 <NUpload
                   v-model:file-list="detailFileList"
                   list-type="image-card"
-                  :max="3"
+                  :max="5"
+                  multiple
+                  :default-upload="false"
                   accept="image/*"
                   :image-group-props="{ showToolbar: true }"
                   style="--n-item-size: 150px"
@@ -717,59 +742,20 @@ onMounted(() => {
       </template>
     </NModal>
 
-    <!-- Modal quét QR code -->
-    <NModal v-model:show="showQRScanModal" preset="card" title="Quét mã QR sản phẩm" style="width: 600px">
-      <NForm label-placement="top">
-        <NFormItem label="Nhập hoặc quét mã sản phẩm chi tiết (SPCT)">
-          <NInput 
-            v-model:value="qrScanResult" 
-            placeholder="Nhập mã SPCT hoặc đang tự động quét..." 
-            clearable
-            @keyup.enter="searchByQRCode"
-          />
-        </NFormItem>
-        
-        <!-- Camera viewer với video element -->
-        <div style="margin-bottom: 16px">
-          <div style="position: relative; width: 100%; max-width: 500px; margin: 0 auto; height: 400px; overflow: hidden; border-radius: 8px; border: 2px solid #3b82f6">
-            <video 
-              ref="videoRef" 
-              autoplay
-              style="width: 100%; height: 100%; object-fit: cover"
-            ></video>
-            <div style="position: absolute; top: 10px; right: 10px; background: rgba(0,0,0,0.7); color: white; padding: 8px 12px; border-radius: 6px; font-size: 12px">
-              📷 Đang quét...
-            </div>
-          </div>
-        </div>
-
-        <div v-if="cameraError" style="color: red; margin-top: 8px; padding: 12px; background: #fee; border-radius: 6px">
-          {{ cameraError }}
-        </div>
-
-        <div style="padding: 12px; background: #f8fafc; border-radius: 8px; margin-top: 12px">
-          <div style="color: #64748b; font-size: 13px; line-height: 1.6">
-            <div style="font-weight: 600; margin-bottom: 8px; color: #475569">💡 Hướng dẫn:</div>
-            <ul style="margin: 0; padding-left: 20px">
-              <li>Camera sẽ tự động bật khi mở modal</li>
-              <li>Đưa QR code vào khung hình để quét tự động</li>
-              <li>Hoặc nhập mã sản phẩm chi tiết thủ công (vd: SPCT1, SPCT2...)</li>
-              <li>Nhấn Enter hoặc nút "Tìm kiếm" để lọc kết quả</li>
-            </ul>
-          </div>
-        </div>
-      </NForm>
-      <template #footer>
-        <NSpace justify="end">
-          <NButton @click="showQRScanModal = false">Hủy</NButton>
-          <NButton 
-            style="background-color: #A88148; border-color: #A88148; color: white;"
-            @click="searchByQRCode">
-            <template #icon><NIcon><QrCode /></NIcon></template>
-            Tìm kiếm
-          </NButton>
-        </NSpace>
-      </template>
+    <NModal
+      v-model:show="showQRScanModal"
+      preset="card"
+      title="Quét mã QR sản phẩm"
+      :style="{ width: '520px', maxWidth: 'calc(100vw - 32px)' }"
+      content-style="padding: 0"
+    >
+      <video
+        ref="videoRef"
+        autoplay
+        muted
+        playsinline
+        class="qr-camera"
+      ></video>
     </NModal>
   </div>
 </template>
@@ -779,6 +765,14 @@ onMounted(() => {
   min-height: 100%;
   padding: 24px;
   background: #f4f6f9;
+}
+
+.qr-camera {
+  display: block;
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  background: #111;
+  object-fit: cover;
 }
 
 .page-header {
