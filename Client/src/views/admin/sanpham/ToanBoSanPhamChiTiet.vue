@@ -579,6 +579,17 @@ onMounted(() => {
             </template>
             <span>Đặt lại bộ lọc</span>
           </NTooltip>
+        </div>
+      </div>
+    </NCard>
+
+    <NCard class="table-card" :bordered="false" content-style="padding: 0">
+      <div class="table-toolbar">
+        <div>
+          <h2>Danh sách toàn bộ biến thể</h2>
+          <p>Quản lý các biến thể sản phẩm</p>
+        </div>
+        <NSpace class="table-actions" align="center">
           <NTooltip trigger="hover" style="--n-color: #A88148; background-color: #A88148; color: white;">
             <template #trigger>
               <NButton
@@ -592,11 +603,8 @@ onMounted(() => {
             </template>
             <span>Quét mã QR</span>
           </NTooltip>
-        </div>
+        </NSpace>
       </div>
-    </NCard>
-
-    <NCard class="table-card" :bordered="false" content-style="padding: 0">
       <NDataTable :columns="columns" :data="tableData" :loading="loading" bordered striped size="small" />
       <div class="flex items-center justify-between w-full" style="padding: 14px 18px; border-top: 1px solid #eef2f7">
         <!-- Trái: tổng số -->
@@ -829,6 +837,31 @@ onMounted(() => {
   align-items: flex-end;
 }
 
+.table-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 18px 24px 12px;
+}
+
+.table-toolbar h2 {
+  margin: 0;
+  color: #1f2937;
+  font-size: 16px;
+  font-weight: 700;
+}
+
+.table-toolbar p {
+  margin: 2px 0 0;
+  color: #64748b;
+  font-size: 12px;
+}
+
+.table-actions {
+  margin-left: auto;
+}
+
 .gold-button {
   background-color: #a98248;
   border-color: #a98248;
@@ -893,7 +926,8 @@ onMounted(() => {
   .toan-bo-san-pham-chi-tiet-page { padding: 16px; }
   .page-header { align-items: flex-start; flex-direction: column; gap: 8px; }
   .filter-grid { grid-template-columns: 1fr; }
-  .filter-row-2 { flex-direction: column; align-items: flex-start; }
+  .filter-row-2, .table-toolbar { flex-direction: column; align-items: flex-start; }
   .price-filter-box { max-width: 100%; width: 100%; }
+  .table-actions { margin-left: 0; width: 100%; }
 }
 </style>

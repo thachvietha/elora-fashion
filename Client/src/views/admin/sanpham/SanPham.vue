@@ -356,60 +356,6 @@ onMounted(() => {
             </template>
             <span>Đặt lại bộ lọc</span>
           </NTooltip>
-          <NTooltip trigger="hover" style="--n-color: #A88148; background-color: #A88148; color: white;">
-            <template #trigger>
-              <NButton
-                color="#A88148"
-                ghost
-                style="border-radius: 6px; font-weight: 600; padding: 0 18px; font-size: 15px; height: 34px;"
-                @click="handleExportExcel">
-                <template #icon>
-                  <NIcon><DocumentExport /></NIcon>
-                </template>
-              </NButton>
-            </template>
-            <span>Tải Excel</span>
-          </NTooltip>
-          <NTooltip trigger="hover" style="--n-color: #A88148; background-color: #A88148; color: white;">
-            <template #trigger>
-              <NButton
-                color="#A88148"
-                ghost
-                style="border-radius: 6px; font-weight: 600; padding: 0 18px; font-size: 15px; height: 34px;">
-                <template #icon>
-                  <NIcon><DocumentImport /></NIcon>
-                </template>
-              </NButton>
-            </template>
-            <span>Nhập Excel</span>
-          </NTooltip>
-          <NTooltip trigger="hover" style="--n-color: #A88148; background-color: #A88148; color: white;">
-            <template #trigger>
-              <NButton
-                color="#A88148"
-                style="border-radius: 6px; font-weight: 600; padding: 0 20px; font-size: 15px; height: 34px;"
-                @click="handleAddDetail">
-                <template #icon>
-                  <NIcon><Add /></NIcon>
-                </template>
-              </NButton>
-            </template>
-            <span>Thêm chi tiết sản phẩm</span>
-          </NTooltip>
-          <NTooltip trigger="hover" style="--n-color: #A88148; background-color: #A88148; color: white;">
-            <template #trigger>
-              <NButton
-                color="#A88148"
-                ghost
-                style="border-radius: 6px; font-weight: 600; padding: 0 18px; font-size: 15px; height: 34px;"
-                @click="handleViewAllVariants">
-                <template #icon>
-                  <NIcon><View /></NIcon>
-                </template>
-              </NButton>
-            </template>
-            <span>Xem toàn bộ biến thể</span>
-          </NTooltip>
         </div>
       </NCard>
 
@@ -427,6 +373,63 @@ onMounted(() => {
               <p class="text-xs text-gray-500 m-0">
                 Lọc nhanh theo trạng thái
               </p>
+            </div>
+
+            <div class="ml-auto flex items-center gap-2">
+              <NTooltip trigger="hover" style="--n-color: #A88148; background-color: #A88148; color: white;">
+            <template #trigger>
+              <NButton
+                color="#A88148"
+                ghost
+                style="border-radius: 6px; font-weight: 600; padding: 0 18px; font-size: 15px; height: 34px;"
+                @click="handleExportExcel">
+                <template #icon>
+                  <NIcon><DocumentExport /></NIcon>
+                </template>
+              </NButton>
+            </template>
+            <span>Tải Excel</span>
+          </NTooltip>
+              <NTooltip trigger="hover" style="--n-color: #A88148; background-color: #A88148; color: white;">
+            <template #trigger>
+              <NButton
+                color="#A88148"
+                ghost
+                style="border-radius: 6px; font-weight: 600; padding: 0 18px; font-size: 15px; height: 34px;">
+                <template #icon>
+                  <NIcon><DocumentImport /></NIcon>
+                </template>
+              </NButton>
+            </template>
+            <span>Nhập Excel</span>
+          </NTooltip>
+              <NTooltip trigger="hover" style="--n-color: #A88148; background-color: #A88148; color: white;">
+            <template #trigger>
+              <NButton
+                color="#A88148"
+                style="border-radius: 6px; font-weight: 600; padding: 0 20px; font-size: 15px; height: 34px;"
+                @click="handleAddDetail">
+                <template #icon>
+                  <NIcon><Add /></NIcon>
+                </template>
+              </NButton>
+            </template>
+            <span>Thêm chi tiết sản phẩm</span>
+          </NTooltip>
+              <NTooltip trigger="hover" style="--n-color: #A88148; background-color: #A88148; color: white;">
+            <template #trigger>
+              <NButton
+                color="#A88148"
+                ghost
+                style="border-radius: 6px; font-weight: 600; padding: 0 18px; font-size: 15px; height: 34px;"
+                @click="handleViewAllVariants">
+                <template #icon>
+                  <NIcon><View /></NIcon>
+                </template>
+              </NButton>
+            </template>
+            <span>Xem toàn bộ biến thể</span>
+          </NTooltip>
             </div>
           </div>
 

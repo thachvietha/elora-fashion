@@ -292,7 +292,7 @@ onMounted(() => fetchData(1))
             style="width: 100%"
           />
         </div>
-        <div style="display: flex; justify-content: flex-end; gap: 8px">
+        <div style="display: flex; justify-content: flex-end; gap: 8px; margin-top: 14px">
           <NTooltip trigger="hover" style="--n-color: #A88148; background-color: #A88148; color: white;">
             <template #trigger>
               <NButton
@@ -306,33 +306,6 @@ onMounted(() => fetchData(1))
               </NButton>
             </template>
             <span>Đặt lại bộ lọc</span>
-          </NTooltip>
-          <NTooltip trigger="hover" style="--n-color: #A88148; background-color: #A88148; color: white;">
-            <template #trigger>
-              <NButton
-                color="#A88148"
-                ghost
-                style="border-radius: 6px; font-weight: 600; padding: 0 18px; font-size: 15px; height: 34px;"
-                @click="handleExportExcel">
-                <template #icon>
-                  <NIcon><DocumentExport /></NIcon>
-                </template>
-              </NButton>
-            </template>
-            <span>Xuất Excel</span>
-          </NTooltip>
-          <NTooltip trigger="hover" style="--n-color: #A88148; background-color: #A88148; color: white;">
-            <template #trigger>
-              <NButton
-                color="#A88148"
-                style="border-radius: 6px; font-weight: 600; padding: 0 20px; font-size: 15px; height: 34px;"
-                @click="openCreateModal">
-                <template #icon>
-                  <NIcon><Add /></NIcon>
-                </template>
-              </NButton>
-            </template>
-            <span>Tạo mới</span>
           </NTooltip>
         </div>
       </NCard>
@@ -351,6 +324,36 @@ onMounted(() => fetchData(1))
               <p class="text-xs text-gray-500 m-0">
                 Lọc nhanh theo trạng thái
               </p>
+            </div>
+
+            <div class="ml-auto flex items-center gap-2">
+              <NTooltip trigger="hover" style="--n-color: #A88148; background-color: #A88148; color: white;">
+            <template #trigger>
+              <NButton
+                color="#A88148"
+                ghost
+                style="border-radius: 6px; font-weight: 600; padding: 0 18px; font-size: 15px; height: 34px;"
+                @click="handleExportExcel">
+                <template #icon>
+                  <NIcon><DocumentExport /></NIcon>
+                </template>
+              </NButton>
+            </template>
+            <span>Xuất Excel</span>
+          </NTooltip>
+              <NTooltip trigger="hover" style="--n-color: #A88148; background-color: #A88148; color: white;">
+            <template #trigger>
+              <NButton
+                color="#A88148"
+                style="border-radius: 6px; font-weight: 600; padding: 0 20px; font-size: 15px; height: 34px;"
+                @click="openCreateModal">
+                <template #icon>
+                  <NIcon><Add /></NIcon>
+                </template>
+              </NButton>
+            </template>
+            <span>Tạo mới</span>
+          </NTooltip>
             </div>
           </div>
 

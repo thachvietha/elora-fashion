@@ -227,16 +227,7 @@ onMounted(() => fetchData(1))
     </div>
     <NCard class="filter-card" :bordered="false">
       <div class="filter-title">Bộ lọc tìm kiếm</div>
-      <div class="flex flex-wrap items-center w-full gap-3 mb-4">
-        <button 
-          v-for="tab in tabs" 
-          :key="String(tab.value)"
-          class="px-5 py-1.5 rounded-full text-[13px] font-medium transition-all duration-200 border cursor-pointer relative"
-          :class="activeTab === tab.value ? 'bg-[#A88148] text-white border-[#A88148] shadow-md' : 'bg-white text-gray-500 border-gray-200 hover:border-gray-300'"
-          @click="activeTab = tab.value">
-          {{ tab.label }}
-        </button>
-      </div>
+
       <div class="filter-grid">
         <NInput v-model:value="filters.tenTayAo" clearable placeholder="Tìm kiếm tay áo..." />
         <NDatePicker v-model:value="filters.ngayTaoRange" type="daterange" clearable format="dd/MM/yyyy" start-placeholder="Ngày tạo từ" end-placeholder="Ngày tạo đến" />
@@ -249,6 +240,16 @@ onMounted(() => fetchData(1))
             </template>
             Đặt lại bộ lọc
           </NTooltip>
+        </NSpace>
+      </div>
+    </NCard>
+    <NCard class="table-card" :bordered="false" content-style="padding: 0">
+      <div class="table-toolbar">
+        <div>
+          <h2>Danh sách tay áo</h2>
+          <p>Lọc nhanh theo trạng thái</p>
+        </div>
+        <NSpace class="table-actions" align="center">
           <NTooltip trigger="hover" style="--n-color: #A88148; background-color: #A88148; color: white;">
             <template #trigger>
               <NButton color="#A88148" style="border-radius: 6px; font-weight: 600; padding: 0 18px; height: 34px;" @click="openCreateModal">
@@ -259,8 +260,17 @@ onMounted(() => fetchData(1))
           </NTooltip>
         </NSpace>
       </div>
-    </NCard>
-    <NCard class="table-card" :bordered="false" content-style="padding: 0">
+      <div class="flex flex-wrap items-center w-full gap-3 mt-3 px-6 pb-4">
+        <button
+          v-for="tab in tabs"
+          :key="String(tab.value)"
+          class="px-5 py-1.5 rounded-full text-[13px] font-medium transition-all duration-200 border cursor-pointer relative"
+          :class="activeTab === tab.value ? 'bg-[#A88148] text-white border-[#A88148] shadow-md' : 'bg-white text-gray-500 border-gray-200 hover:border-gray-300'"
+          @click="activeTab = tab.value">
+          {{ tab.label }}
+        </button>
+      </div>
+
       <NDataTable :columns="columns" :data="tableData" :loading="loading" bordered striped size="small" :single-line="false" remote />
       <div class="table-footer">
         <span class="text-sm text-gray-500">Tổng {{ totalItems }} tay áo</span>
@@ -298,6 +308,11 @@ onMounted(() => fetchData(1))
 </template>
 
 <style scoped>
+.table-toolbar { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 18px 24px 12px; }
+.table-toolbar h2 { margin: 0; color: #1f2937; font-size: 16px; font-weight: 700; }
+.table-toolbar p { margin: 2px 0 0; color: #64748b; font-size: 12px; }
+.table-actions { margin-left: auto; }
+
 .dict-page { min-height: 100%; padding: 24px; background: #f4f6f9; }
 .page-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 18px; }
 .page-header h1 { margin: 0; color: #111827; font-size: 22px; font-weight: 800; }
