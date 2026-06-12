@@ -14,6 +14,7 @@ export interface ParamsGetHoaDon extends PaginationParams {
   ngayKetThuc?: number
   loaiHoaDon?: string
   trangThaiHoaDon?: string
+  daHoanPhi?:string
 }
 
 export interface ParamsGetHoaDonExcel {
@@ -22,6 +23,7 @@ export interface ParamsGetHoaDonExcel {
   ngayKetThuc?: number
   loaiHoaDon?: string
   trangThaiHoaDon?: string
+   daHoanPhi?:string
 }
 export interface HoaDonResponse {
   id: string;
@@ -79,6 +81,8 @@ export async function exportHoaDon(params: ParamsGetHoaDonExcel) {
 export interface HoaDonDetailResponse {
   maHoaDon: string;
   maPhieuGiamGia: string ;
+  loaiGiamGia: 'TIEM' | 'PHAN_TRAM' ;
+    giaTriGiamm: number; 
   hoVaTenKhachHang: string;
   soDienThoaiKhachHang: string;
   diaChiKhachHang: string;
@@ -386,6 +390,7 @@ export interface HienThiSoLuongDonResponse {
     soLuongDaGiaoHang: number;
     soLuongDaHoanThanh: number;
     soLuongDaHuy: number;
+    soLuongDaHoanPhi: number;
 }
 export async function hienThiSoLuongTrangThai(params: ParamsGetHoaDonSoLuong) {
   try {

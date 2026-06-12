@@ -56,10 +56,10 @@ const listData = ref<PhieuGiamGia[]>([])
 // ================== PAGINATION ==================
 const pagination = reactive({
   page: 1,
-  pageSize: 10,
+  pageSize: 5,
   itemCount: 0,
   showSizePicker: true,
-  pageSizes: [10, 20, 50, 100],
+  pageSizes: [5, 10, 20, 50, 100],
   onChange: (page: number) => {
     pagination.page = page
     fetchData()
@@ -373,6 +373,7 @@ const columns: DataTableColumns<PhieuGiamGia> = [
                     size="small"
                     value={(row.trangThaiPhieuGiamGia === 'HET_HAN' || row.trangThaiPhieuGiamGia === 'HET_LUOT') ? false : row.entityStatus === 'ACTIVE'}
                     disabled={row.trangThaiPhieuGiamGia === 'HET_HAN' || row.trangThaiPhieuGiamGia === 'HET_LUOT'}
+                    themeOverrides={{ railColorActive: '#A88148' }}
                     onUpdateValue={() => handleToggleStatus(row)}
                   />
                 </div>
@@ -411,10 +412,10 @@ onMounted(fetchData)
       </div>
 
       <NCard title="Bộ lọc tìm kiếm" class="shadow-sm border-none rounded-xl mb-4">
-        <NForm label-placement="top" :show-feedback="false" size="large">
+        <NForm label-placement="top" :show-feedback="false">
           <NGrid :cols="24" :x-gap="12" :y-gap="12">
             <NFormItemGi :span="5" label="Tên hoặc mã phiếu">
-              <NInput v-model:value="model.searchText" placeholder="Nhập tên hoặc mã" clearable size="large" />
+              <NInput v-model:value="model.searchText" placeholder="Nhập tên hoặc mã" clearable />
             </NFormItemGi>
 
             <NFormItemGi :span="4" label="Kiểu giảm">
@@ -426,7 +427,6 @@ onMounted(fetchData)
                   { label: 'Tiền mặt', value: 'TIEM' },
                 ]"
                 clearable
-                size="large"
               />
             </NFormItemGi>
 
@@ -439,7 +439,6 @@ onMounted(fetchData)
                   { label: 'Cá nhân', value: 'CA_NHAN' },
                 ]"
                 clearable
-                size="large"
               />
             </NFormItemGi>
 
@@ -454,11 +453,10 @@ onMounted(fetchData)
                   { label: 'Hết lượt', value: 'HET_LUOT' },
                 ]"
                 clearable
-                size="large"
               />
             </NFormItemGi>
 
-            <NFormItemGi :span="6" label="Thời gian">
+            <NFormItemGi :span="7" label="Thời gian">
               <NDatePicker
                 v-model:value="model.thoiGian"
                 type="datetimerange"
@@ -466,11 +464,10 @@ onMounted(fetchData)
                 style="width: 100%"
                 format="dd/MM/yyyy HH:mm:ss"
                 :actions="null"
-                size="large"
               />
             </NFormItemGi>
 
-            <NFormItemGi :span="2" label=" ">
+            <NFormItemGi :span="1" label=" ">
               <div style="display: flex; justify-content: flex-end; width: 100%;">
                 <NTooltip trigger="hover" style="--n-color: #A88148; background-color: #A88148; color: white;">
                   <template #trigger>
@@ -500,7 +497,7 @@ onMounted(fetchData)
             <div class="ml-auto flex items-center gap-2">
               <NTooltip trigger="hover" style="--n-color: #A88148; background-color: #A88148; color: white;">
                 <template #trigger>
-                  <NButton color="#A88148" style="border-radius: 6px; font-weight: 600; padding: 0 20px; font-size: 15px; height: 34px;" @click="handleExport">
+                <NButton class="shift-guard-mutate" color="#A88148" style="border-radius: 6px; font-weight: 600; padding: 0 20px; font-size: 15px; height: 34px;" @click="handleExport">
                     <template #icon><icon-park-outline-excel style="color: white; font-size: 18px;" /></template>
                   </NButton>
                 </template>
@@ -509,7 +506,7 @@ onMounted(fetchData)
 
               <NTooltip trigger="hover" style="--n-color: #A88148; background-color: #A88148; color: white;">
                 <template #trigger>
-                  <NButton color="#A88148" style="border-radius: 6px; font-weight: 600; padding: 0 14px; font-size: 15px; height: 34px;" @click="handleAdd">
+                <NButton class="shift-guard-mutate" color="#A88148" style="border-radius: 6px; font-weight: 600; padding: 0 14px; font-size: 15px; height: 34px;" @click="handleAdd">
                     <template #icon><icon-park-outline-plus style="color: white; font-size: 18px;" /></template>
                   </NButton>
                 </template>

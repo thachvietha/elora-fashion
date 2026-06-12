@@ -8,6 +8,7 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import udpm.hn.server.core.admin.banhang.service.DotGiamGiaGioHangService;
 import udpm.hn.server.core.admin.dotgiamgia.dto.request.ADAddChiTietDotGiamGiaRequest;
 import udpm.hn.server.core.admin.dotgiamgia.dto.request.ADCreateDotGiamGiaRequest;
 import udpm.hn.server.core.admin.dotgiamgia.dto.request.ADSearchDotGiamGiaRequest;
@@ -64,7 +65,7 @@ public class ADDotGiamGiaServiceImpl implements ADDotGiamGiaService {
     private final MauSacRepository mauSacRepository;
     private final KichThuocRepository kichThuocRepository;
     private final HinhAnhRepository hinhAnhRepository;
-
+private  final DotGiamGiaGioHangService dotGiamGiaGioHangService;
     @Override
     public ResponseObject<?> layTatCa(ADSearchDotGiamGiaRequest request) {
         if (request.getPage() <= 0) {
@@ -145,6 +146,7 @@ public class ADDotGiamGiaServiceImpl implements ADDotGiamGiaService {
                     ganGiaTruocVaSauGiam(ctdgg, saved, spct, null);
                     ctdgg.setTrangThai(EntityStatus.ACTIVE);
                     chiTietRepository.save(ctdgg);
+                    dotGiamGiaGioHangService.addDotUpdateGiaGioHang(spctId,ctdgg,true);
                 }
             }
         }
@@ -204,10 +206,8 @@ public class ADDotGiamGiaServiceImpl implements ADDotGiamGiaService {
 
             for (ChiTietDotGiamGia ct : existingChiTiets) {
                 if (!newSpctIds.contains(ct.getSanPhamChiTiet().getId())) {
+                    dotGiamGiaGioHangService.addDotUpdateGiaGioHang(ct.getSanPhamChiTiet().getId(),ct,false);
                     chiTietRepository.delete(ct);
-                } else {
-                    ganGiaTruocVaSauGiam(ct, dgg, ct.getSanPhamChiTiet(), ct.getGiaTriGiamRieng());
-                    chiTietRepository.save(ct);
                 }
             }
 
@@ -222,6 +222,7 @@ public class ADDotGiamGiaServiceImpl implements ADDotGiamGiaService {
                         ganGiaTruocVaSauGiam(ctdgg, dgg, spct, null);
                         ctdgg.setTrangThai(EntityStatus.ACTIVE);
                         chiTietRepository.save(ctdgg);
+                        dotGiamGiaGioHangService.addDotUpdateGiaGioHang(spctId,ctdgg,true);
                     }
                 }
             }
@@ -256,18 +257,22 @@ public class ADDotGiamGiaServiceImpl implements ADDotGiamGiaService {
         if (dgg == null) {
             return ResponseObject.errorForward("Không tìm thấy đợt giảm giá", org.springframework.http.HttpStatus.NOT_FOUND);
         }
-
+        Boolean trangThaiDeCapNhatGiaGioHang;
         dgg.setTrangThai(status);
         if (status == EntityStatus.INACTIVE) {
+            trangThaiDeCapNhatGiaGioHang=false;
             dgg.setTrangThaiDotGiamGia(EntityTrangThaiDotGiamGia.CANCELLED);
         } else {
             dgg.setTrangThaiDotGiamGia(xacDinhTrangThaiNghiepVu(dgg.getNgayBatDau(), dgg.getNgayKetThuc()));
+            trangThaiDeCapNhatGiaGioHang=true;
         }
         dotGiamGiaRepository.save(dgg);
 
         List<ChiTietDotGiamGia> chiTiets = chiTietRepository.findByDotGiamGiaId(id);
         for (ChiTietDotGiamGia chiTiet : chiTiets) {
+       dotGiamGiaGioHangService.addDotUpdateGiaGioHang(chiTiet.getSanPhamChiTiet().getId(),chiTiet,trangThaiDeCapNhatGiaGioHang);
             chiTiet.setTrangThai(status);
+
         }
         chiTietRepository.saveAll(chiTiets);
         return ResponseObject.successForward(null, "Thay đổi trạng thái đợt giảm giá thành công");
@@ -307,8 +312,6 @@ public class ADDotGiamGiaServiceImpl implements ADDotGiamGiaService {
         ctdgg.setDotGiamGia(dgg);
         ctdgg.setSanPhamChiTiet(spct);
         ctdgg.setSoLuongApDung(request.getSoLuongApDung());
-        ctdgg.setGiaTriGiamRieng(request.getGiaTriGiamRieng());
-        ctdgg.setSoTienDoiDaGiamRieng(request.getSoTienDoiDaGiamRieng());
         ganGiaTruocVaSauGiam(ctdgg, dgg, spct, request.getGiaTriGiamRieng());
         ctdgg.setGhiChu(request.getGhiChu());
         ctdgg.setTrangThai(EntityStatus.ACTIVE);
@@ -352,8 +355,6 @@ public class ADDotGiamGiaServiceImpl implements ADDotGiamGiaService {
         }
 
         ctdgg.setSoLuongApDung(request.getSoLuongApDung());
-        ctdgg.setGiaTriGiamRieng(request.getGiaTriGiamRieng());
-        ctdgg.setSoTienDoiDaGiamRieng(request.getSoTienDoiDaGiamRieng());
         ganGiaTruocVaSauGiam(ctdgg, ctdgg.getDotGiamGia(), spct, request.getGiaTriGiamRieng());
         ctdgg.setGhiChu(request.getGhiChu());
 
@@ -501,14 +502,6 @@ public class ADDotGiamGiaServiceImpl implements ADDotGiamGiaService {
         return null;
     }
 
-    private LocalDateTime chuanHoaNgayBatDau(LocalDateTime ngayBatDau) {
-        return ngayBatDau;
-    }
-
-    private LocalDateTime chuanHoaNgayKetThuc(LocalDateTime ngayKetThuc) {
-        return ngayKetThuc;
-    }
-
     private EntityTrangThaiDotGiamGia xacDinhTrangThaiNghiepVu(LocalDateTime ngayBatDau, LocalDateTime ngayKetThuc) {
         LocalDateTime now = LocalDateTime.now();
         if (ngayBatDau.isAfter(now)) {
@@ -562,8 +555,6 @@ public class ADDotGiamGiaServiceImpl implements ADDotGiamGiaService {
         response.setSanPhamChiTietId(ctdgg.getSanPhamChiTiet().getId());
         response.setMaSanPhamChiTiet(ctdgg.getSanPhamChiTiet().getMaSanPhamChiTiet());
         response.setSoLuongApDung(ctdgg.getSoLuongApDung());
-        response.setGiaTriGiamRieng(ctdgg.getGiaTriGiamRieng());
-        response.setSoTienDoiDaGiamRieng(ctdgg.getSoTienDoiDaGiamRieng());
         response.setGiaTrcGiamGia(ctdgg.getGiaTrcGiamGia());
         response.setGiaSauGiam(ctdgg.getGiaSauGiam());
         response.setGhiChu(ctdgg.getGhiChu());

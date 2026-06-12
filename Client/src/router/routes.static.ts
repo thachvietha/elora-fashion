@@ -24,7 +24,7 @@ export const staticRoutes: AppRoute.RowRoute[] = [
     menuType: 'page',
     id: 124,
     pid: null,
-    roles: [RoleType.ADMIN],
+    roles: [RoleType.ADMIN, RoleType.STAFF],
   },
   {
     name: 'hoaDon',
@@ -36,8 +36,9 @@ export const staticRoutes: AppRoute.RowRoute[] = [
     menuType: 'page',
     id: 125,
     pid: null,
-    roles: [RoleType.ADMIN],
+    roles: [RoleType.ADMIN, RoleType.STAFF],
   },
+
   {
     name: 'chiTietHoaDon',
     path: '/hoa-don/:id',
@@ -48,7 +49,7 @@ export const staticRoutes: AppRoute.RowRoute[] = [
     id: 174,
     pid: null,
     menuType: 'page',
-    roles: [RoleType.ADMIN],
+    roles: [RoleType.ADMIN, RoleType.STAFF],
   },
   {
     name: 'sanPham',
@@ -268,6 +269,18 @@ export const staticRoutes: AppRoute.RowRoute[] = [
     id: 507,
     pid: 5679,
     menuType: 'page',
+    roles: [RoleType.ADMIN, RoleType.STAFF],
+  },
+  {
+    name: 'lichSuHoatDong',
+    path: '/lich-lam-viec/lich-su-hoat-dong',
+    title: 'Lịch sử hoạt động',
+    requiresAuth: true,
+    icon: 'icon-park-outline:history',
+    componentPath: '/admin/giaoca/LichSuHoatDong.vue',
+    menuType: 'page',
+    id: 150,
+    pid: 5679,
     roles: [RoleType.ADMIN],
   },
   // {
@@ -281,5 +294,16 @@ export const staticRoutes: AppRoute.RowRoute[] = [
   //   pid: null,
   //   menuType: 'page',
   //   roles: [RoleType.ADMIN, RoleType.STAFF],
-  // },
+  {
+    name: 'userCenter',
+    path: '/user-center',
+    title: 'Hồ sơ cá nhân',
+    requiresAuth: true,
+    componentPath: '/user-center/UserCenter.vue',
+    hide: true,
+    id: 999,
+    pid: null,
+    menuType: 'page',
+    roles: [RoleType.ADMIN, RoleType.STAFF],
+  },
 ]

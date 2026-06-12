@@ -8,7 +8,7 @@ import {
   type FormRules,
   type DataTableColumns,
 } from 'naive-ui'
-import { updatePhieuGiamGia, getDetailPhieuGiamGia } from '@/service/api/admin/phieugiamgia'
+import { updatePhieuGiamGia, getDetailPhieuGiamGia, searchPhieuGiamGia } from '@/service/api/admin/phieugiamgia'
 import dayjs from 'dayjs'
 
 const toLocalDateTimeString = (timestamp: number | null): string | null => {
@@ -224,7 +224,7 @@ const rules: FormRules = {
     {
       trigger: ['blur', 'input'],
       validator: (_: any, value: string) => {
-        if (value && value.length > 500) return new Error('Mô tả không được vượt quá 500 ký tự')
+        if (value && value.length > 255) return new Error('Mô tả không được vượt quá 255 ký tự')
         return true
       },
     },
@@ -484,11 +484,30 @@ const doUpdate = async () => {
 }
 
 const handleSubmit = () => {
-  formRef.value?.validate((errors) => {
+  formRef.value?.validate(async (errors) => {
     if (errors) return
     if (formValue.doiTuongApDung === 'CA_NHAN' && selectedKhachHang.value.length === 0) {
       message.error('Vui lòng chọn ít nhất 1 khách hàng cho phiếu cá nhân')
       return
+    }
+    // Kiểm tra trùng tên (loại trừ phiếu hiện tại)
+    const currentId = route.params.id as string
+    try {
+      const res = await searchPhieuGiamGia({ keyword: formValue.tenPhieuGiamGia.trim(), page: 1, size: 50 })
+      const isResponseObject = res.data && res.data.data && typeof res.data.data.data !== 'undefined'
+      const items = isResponseObject ? res.data.data.data : (res.data.content ?? res.data)
+      const tenLower = formValue.tenPhieuGiamGia.trim().toLowerCase()
+      const isDuplicate = (items as any[]).some((item: any) => {
+        const tenExisting = (item.tenPhieuGiamGia || '').trim().toLowerCase()
+        return tenExisting === tenLower && item.id !== currentId
+      })
+      if (isDuplicate) {
+        message.error('Tên phiếu giảm giá đã tồn tại, vui lòng chọn tên khác')
+        return
+      }
+    }
+    catch {
+      // Bỏ qua lỗi kiểm tra trùng tên
     }
     dialog.warning({
       title: 'Xác nhận cập nhật',
@@ -722,7 +741,7 @@ const handleCancel = () => {
             type="textarea"
             placeholder="Nhập ghi chú hoặc điều kiện áp dụng phiếu..."
             :rows="3"
-            :maxlength="500"
+            :maxlength="255"
             show-count
             :disabled="isHetHan"
           />
@@ -828,6 +847,7 @@ const handleCancel = () => {
       <n-button @click="handleCancel">Quay lại</n-button>
       <n-button
         v-if="!isHetHan || canReactivate"
+        class="shift-guard-mutate"
         color="#b08d57"
         :disabled="isSubmitting"
         :loading="isSubmitting"

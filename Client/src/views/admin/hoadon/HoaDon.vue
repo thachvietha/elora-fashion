@@ -23,11 +23,13 @@ import { EyeOutline, QrCodeOutline, PrintOutline, CloseOutline } from '@vicons/i
 import dayjs from 'dayjs'
 import { getAllHoaDon, exportHoaDon, inHoaDonAPI, hienThiSoLuongTrangThai } from '@/service/api/admin/hoadon'
 import QrScannerModal from './components/QrScannerModal.vue'
+import { useGiaoCaStore } from '@/store'
 
 const dialog = useDialog()
 const message = useMessage()
-
 const router = useRouter()
+const giaoCaStore = useGiaoCaStore()
+const canEdit = computed(() => giaoCaStore.hasActiveShift)
 
 const loading = ref(false)
 const qrScannerRef = ref<InstanceType<typeof QrScannerModal> | null>(null)
@@ -58,7 +60,8 @@ async function handleExport() {
       ngayBatDau: model.ngayBatDau ? dayjs(model.ngayBatDau).startOf('day').valueOf() : undefined,
       ngayKetThuc: model.ngayKetThuc ? dayjs(model.ngayKetThuc).endOf('day').valueOf() : undefined,
       loaiHoaDon: model.loaiDon || undefined,
-      trangThaiHoaDon: activeTab.value || undefined,
+      trangThaiHoaDon: activeTab.value === 'DA_HOAN_PHI' ? undefined : (activeTab.value || undefined),
+      daHoanPhi: activeTab.value === 'DA_HOAN_PHI' ? 'DA_HOAN_PHI' : undefined,
     }
     const res = await exportHoaDon(params)
     const blob = new Blob([res.data], {
@@ -96,7 +99,8 @@ async function handleExport() {
         ngayBatDau: model.ngayBatDau ? dayjs(model.ngayBatDau).startOf('day').valueOf() : undefined,
         ngayKetThuc: model.ngayKetThuc ? dayjs(model.ngayKetThuc).endOf('day').valueOf() : undefined,
         loaiHoaDon: model.loaiDon || undefined,
-        trangThaiHoaDon: activeTab.value || undefined,
+        trangThaiHoaDon: activeTab.value === 'DA_HOAN_PHI' ? undefined : (activeTab.value || undefined),
+        daHoanPhi: activeTab.value === 'DA_HOAN_PHI' ? 'DA_HOAN_PHI' : undefined,
       }
       const res = await getAllHoaDon(params)
       listData.value = res.items
@@ -117,7 +121,8 @@ async function handleExport() {
     soLuongDangGiaoHang: 0,
     soLuongDaGiaoHang: 0,
     soLuongDaHoanThanh: 0,
-    soLuongDaHuy: 0
+    soLuongDaHuy: 0,
+    soLuongDaHoanPhi: 0
   })
 
   async function fetchStatusCounts() {
@@ -147,6 +152,7 @@ async function handleExport() {
       case 'DA_GIAO_HANG': return statusCounts.value.soLuongDaGiaoHang || 0
       case 'DA_HOAN_THANH': return statusCounts.value.soLuongDaHoanThanh || 0
       case 'DA_HUY': return statusCounts.value.soLuongDaHuy || 0
+      case 'DA_HOAN_PHI': return statusCounts.value.soLuongDaHoanPhi || 0
       default: return null
     }
   }
@@ -166,6 +172,7 @@ async function handleExport() {
     { label: 'Đã giao hàng', value: 'DA_GIAO_HANG' },
     { label: 'Đã hoàn thành', value: 'DA_HOAN_THANH' },
     { label: 'Đã hủy', value: 'DA_HUY' },
+    { label: 'Đã hoàn tiền', value: 'DA_HOAN_PHI' },
 
   ]
 
@@ -402,20 +409,22 @@ async function handleExport() {
             }}
           </NTooltip>
 
-          <NTooltip trigger="hover" style="--n-color: #A88148; background-color: #A88148; color: white;">
-            {{
-              trigger: () => (
-                <NButton
-                  size="medium"
-                  style="background:#f5ecd9;padding:6px 10px;border:none;border-radius:8px;"
-                  onClick={() => handleInHoaDon(row.id)}
-                >
-                  <NIcon component={PrintOutline} size="18" color="#A88148" />
-                </NButton>
-              ),
-              default: () => 'In hóa đơn'
-            }}
-          </NTooltip>
+          {canEdit.value && (
+            <NTooltip trigger="hover" style="--n-color: #A88148; background-color: #A88148; color: white;">
+              {{
+                trigger: () => (
+                  <NButton
+                    size="medium"
+                    style="background:#f5ecd9;padding:6px 10px;border:none;border-radius:8px;"
+                    onClick={() => handleInHoaDon(row.id)}
+                  >
+                    <NIcon component={PrintOutline} size="18" color="#A88148" />
+                  </NButton>
+                ),
+                default: () => 'In hóa đơn'
+              }}
+            </NTooltip>
+          )}
 
         
         </NSpace>
@@ -500,7 +509,7 @@ async function handleExport() {
 
             <div class="ml-auto flex items-center gap-2">
               <!-- Quét QR -->
-              <NTooltip trigger="hover" style="--n-color: #A88148; background-color: #A88148; color: white;">
+              <NTooltip v-if="canEdit" trigger="hover" style="--n-color: #A88148; background-color: #A88148; color: white;">
                 <template #trigger>
                   <NButton 
                     color="#A88148"
@@ -516,7 +525,7 @@ async function handleExport() {
               </NTooltip>
 
               <!-- Xuất Excel -->
-              <NTooltip trigger="hover" style="--n-color: #A88148; background-color: #A88148; color: white;">
+              <NTooltip v-if="canEdit" trigger="hover" style="--n-color: #A88148; background-color: #A88148; color: white;">
                 <template #trigger>
                   <NButton
                     color="#A88148"

@@ -122,7 +122,7 @@ async function handleSetMacDinh(row: CustomerAddress) {
   if (row.diaChiMacDinh) return
   if (!row.id) return
 
-  
+
   if (row.trangThai === 1) {
     window.$message.warning('Không thể đặt mặc định vì địa chỉ này đang ngưng hoạt động')
     return
@@ -139,7 +139,7 @@ async function handleSetMacDinh(row: CustomerAddress) {
     settingDefaultId.value = null
   }
 }
-  if (row.diaChiMacDinh) return   
+  if (row.diaChiMacDinh) return
   if (!row.id) return
   settingDefaultId.value = row.id
   try {
@@ -348,7 +348,7 @@ onMounted(() => {
   >
     <template #header>
       <div style="display:flex;align-items:center;gap:10px;">
-     
+
         <div>
           <div style="font-size:18px;font-weight:700;">Địa chỉ khách hàng</div>
           <div style="font-size:14px;color:#94a3b8;margin-top:2px;">
@@ -453,7 +453,7 @@ onMounted(() => {
               </n-gi>
               <n-gi :span="2">
                 <div style="display:flex;align-items:center;gap:8px;">
-                  <n-switch v-model:value="formModel.diaChiMacDinh" size="small" 
+                  <n-switch v-model:value="formModel.diaChiMacDinh" size="small"
                   :rail-style="({ checked }) => checked ? { backgroundColor: '#A88148' } : {}" />
                   <span style="font-size:13px;color:#374151;">Đặt làm địa chỉ mặc định</span>
                 </div>

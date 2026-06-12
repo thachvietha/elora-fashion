@@ -1,0 +1,50 @@
+package udpm.hn.server.core.admin.giaoca.controller;
+
+import lombok.RequiredArgsConstructor;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.*;
+import udpm.hn.server.core.admin.giaoca.model.request.KetCaRequest;
+import udpm.hn.server.core.admin.giaoca.model.request.NhanCaRequest;
+import udpm.hn.server.core.admin.giaoca.service.GiaoCaService;
+import udpm.hn.server.infrastructure.constant.MappingConstants;
+import udpm.hn.server.utils.Helper;
+
+import org.springframework.security.access.prepost.PreAuthorize;
+
+@RestController
+@RequestMapping(MappingConstants.API_ADMIN_GIAO_CA)
+@RequiredArgsConstructor
+public class GiaoCaController {
+
+    private final GiaoCaService giaoCaService;
+
+    @GetMapping("/current")
+    public ResponseEntity<?> getCurrentGiaoCa() {
+        return ResponseEntity.ok(giaoCaService.getCurrentGiaoCa(Helper.getIdUser()));
+    }
+
+    @PostMapping("/nhan-ca")
+    public ResponseEntity<?> nhanCa(@RequestBody NhanCaRequest request) {
+        return ResponseEntity.ok(giaoCaService.nhanCa(Helper.getIdUser(), request));
+    }
+
+    @PostMapping("/ket-ca")
+    public ResponseEntity<?> ketCa(@RequestBody KetCaRequest request) {
+        return ResponseEntity.ok(giaoCaService.ketCa(Helper.getIdUser(), request));
+    }
+
+    @PreAuthorize("hasAuthority('ADMIN')")
+    @PostMapping("/force-close/{id}")
+    public ResponseEntity<?> forceClose(@PathVariable String id) {
+        return ResponseEntity.ok(giaoCaService.forceClose(id));
+    }
+
+    @GetMapping("/lich-su")
+    public ResponseEntity<?> getLichSuHoatDong(udpm.hn.server.core.admin.giaoca.model.request.LichSuHoatDongRequest request) {
+        return ResponseEntity.ok(udpm.hn.server.core.common.base.ResponseObject.successForward(
+            giaoCaService.getLichSuHoatDong(request), 
+            "Lấy danh sách lịch sử hoạt động thành công"
+        ));
+    }
+
+}

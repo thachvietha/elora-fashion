@@ -66,7 +66,7 @@ export const useRouteStore = defineStore('route-store', {
         const rowRoutes = await this.initRouteInfo()
         if (!rowRoutes) {
           const error = new Error('Failed to get route information')
-          window.$message.error($t(`app.getRouteError`))
+          window.$message?.error($t(`app.getRouteError`))
           throw error
         }
         this.rowRoutes = rowRoutes

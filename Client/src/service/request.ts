@@ -25,6 +25,22 @@ request.interceptors.request.use(
         config.headers.Authorization = `Bearer ${token}`
       }
     }
+
+    // Chặn thao tác Thêm/Sửa/Xóa nếu đang ở chế độ Chỉ Xem (Chưa nhận ca / Đã hết ca)
+    const method = (config.method || '').toLowerCase()
+    if (['post', 'put', 'delete', 'patch'].includes(method)) {
+      // Bỏ qua các API auth, upload và giao-ca
+      if (!config.url?.includes('/auth/') && !config.url?.includes('/giao-ca/')) {
+        if (document.body.classList.contains('is-read-only')) {
+          // Thông báo lỗi (nếu có window.$message từ Naive UI)
+          if ((window as any).$message) {
+            (window as any).$message.error('Bạn chưa nhận ca hoặc đã hết ca, không thể thao tác!')
+          }
+          return Promise.reject(new Error('READ_ONLY_MODE_ACTIVE'))
+        }
+      }
+    }
+
     return config
   },
   (error) => {

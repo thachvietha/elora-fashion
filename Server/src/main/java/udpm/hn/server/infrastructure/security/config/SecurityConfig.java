@@ -7,6 +7,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.http.HttpMethod;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.ProviderManager;
 import org.springframework.security.authentication.dao.DaoAuthenticationProvider;
@@ -130,8 +131,32 @@ public class SecurityConfig {
                     "/oauth/**")
                 .permitAll()
 
-                // STAFF + ADMIN
+                // STAFF + ADMIN — Khách hàng
                 .requestMatchers(Helper.appendWildcard(MappingConstants.API_ADMIN_KHACH_HANG))
+                .hasAnyAuthority(Role.ADMIN.name(), Role.STAFF.name())
+
+                // STAFF + ADMIN — Bán hàng tại quầy
+                .requestMatchers(Helper.appendWildcard(MappingConstants.API_ADMIN_BAN_HANG))
+                .hasAnyAuthority(Role.ADMIN.name(), Role.STAFF.name())
+
+                // STAFF + ADMIN — Hóa đơn
+                .requestMatchers(Helper.appendWildcard(MappingConstants.API_ADMIN_HOA_DON))
+                .hasAnyAuthority(Role.ADMIN.name(), Role.STAFF.name())
+
+                // STAFF + ADMIN — Lịch làm (GET only)
+                .requestMatchers(HttpMethod.GET, Helper.appendWildcard(MappingConstants.API_ADMIN_LICH_LAM))
+                .hasAnyAuthority(Role.ADMIN.name(), Role.STAFF.name())
+
+                // STAFF + ADMIN — Ca làm (GET only)
+                .requestMatchers(HttpMethod.GET, Helper.appendWildcard(MappingConstants.API_ADMIN_CA_LAM))
+                .hasAnyAuthority(Role.ADMIN.name(), Role.STAFF.name())
+
+                // STAFF + ADMIN — Nhân viên (GET only)
+                .requestMatchers(HttpMethod.GET, Helper.appendWildcard(MappingConstants.API_ADMIN_NHAN_VIEN))
+                .hasAnyAuthority(Role.ADMIN.name(), Role.STAFF.name())
+
+                // STAFF + ADMIN — Giao ca
+                .requestMatchers(Helper.appendWildcard(MappingConstants.API_ADMIN_GIAO_CA))
                 .hasAnyAuthority(Role.ADMIN.name(), Role.STAFF.name())
 
                 // ADMIN ONLY

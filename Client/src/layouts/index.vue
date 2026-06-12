@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { useAppStore, useRouteStore } from '@/store'
+import { useAppStore, useRouteStore, useGiaoCaStore } from '@/store'
 import {
   BackTop,
   Breadcrumb,
@@ -10,9 +10,10 @@ import {
   Notices,
   Search,
   Setting,
-  SettingDrawer,
   TabBar,
   UserCenter,
+  GiaoCaAction,
+  GlobalGiaoCaGuard,
 } from './components'
 import Content from './Content.vue'
 import { ProLayout, useLayoutMenu } from 'pro-naive-ui'
@@ -20,13 +21,30 @@ import { ProLayout, useLayoutMenu } from 'pro-naive-ui'
 const route = useRoute()
 const appStore = useAppStore()
 const routeStore = useRouteStore()
+const giaoCaStore = useGiaoCaStore()
 
 const { layoutMode } = storeToRefs(useAppStore())
+
+const displayMenus = computed(() => {
+  if (giaoCaStore.requiresShiftGuard && !giaoCaStore.hasActiveShift) {
+    const filterMenus = (menus: any[]) => {
+      return menus.map(m => ({ ...m })).filter(menu => {
+        if (menu.key === '/ban-hang') return false
+        if (menu.children && menu.children.length) {
+          menu.children = filterMenus(menu.children)
+        }
+        return true
+      })
+    }
+    return filterMenus(routeStore.menus)
+  }
+  return routeStore.menus
+})
 
 const { layout, activeKey } = useLayoutMenu({
   mode: layoutMode,
   accordion: true,
-  menus: routeStore.menus,
+  menus: displayMenus as any,
 })
 
 watch(
@@ -114,6 +132,7 @@ const hidenCollapaseButton = computed(
           <!-- <FullScreen /> -->
           <!-- <DarkModeSwitch /> -->
           <!-- <LangsSwitch /> -->
+          <GiaoCaAction />
           <!-- <Setting /> -->
           <UserCenter />
         </template>
@@ -150,5 +169,7 @@ const hidenCollapaseButton = computed(
     <MobileDrawer v-model:show="showMobileDrawer">
       <n-menu v-bind="layout.verticalMenuProps" />
     </MobileDrawer>
+
+    <GlobalGiaoCaGuard />
   </ProLayout>
 </template>
