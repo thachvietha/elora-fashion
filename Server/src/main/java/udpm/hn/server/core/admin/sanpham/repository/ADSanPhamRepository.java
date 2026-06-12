@@ -35,7 +35,7 @@ public interface ADSanPhamRepository extends SanPhamRepository {
                           ROUND(
                               (ctdgg.gia_ban_trc_giam - ctdgg.gia_ban_sau_giam)
                               * 100 / NULLIF(ctdgg.gia_ban_trc_giam, 0),
-                              2
+                              0
                           ),
                           dgg.gia_tri_giam_gia
                       )
@@ -126,7 +126,7 @@ public interface ADSanPhamRepository extends SanPhamRepository {
                           ROUND(
                               (ctdgg.gia_ban_trc_giam - ctdgg.gia_ban_sau_giam)
                               * 100 / NULLIF(ctdgg.gia_ban_trc_giam, 0),
-                              2
+                              0
                           ),
                           dgg.gia_tri_giam_gia
                       )

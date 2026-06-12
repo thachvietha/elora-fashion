@@ -121,6 +121,10 @@ function formatCurrency(value: number) {
   return new Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND' }).format(value)
 }
 
+function formatDiscountPercent(value?: number) {
+  return Math.round(Number(value) || 0)
+}
+
 function buildQueryParams(page?: number) {
   const params: any = {}
   if (page) {
@@ -404,7 +408,7 @@ const columns: DataTableColumns<SanPhamChiTietResponse> = [
                 borderRadius: '4px',
                 lineHeight: '1'
               }}>
-                -{row.giaTriGiamGia}%
+                -{formatDiscountPercent(row.giaTriGiamGia)}%
               </div>
             )}
           </div>
