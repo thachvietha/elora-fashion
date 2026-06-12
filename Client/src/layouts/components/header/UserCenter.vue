@@ -3,7 +3,6 @@ import { computed, ref } from 'vue'
 import { useAuthStore } from '@/store'
 import { useGiaoCaStore } from '@/store/giaoca'
 import { storeToRefs } from 'pinia'
-import { renderIcon } from '@/utils/icon'
 import IconLock from '~icons/icon-park-outline/lock'
 import IconLogout from '~icons/icon-park-outline/logout'
 import IconPreviewOpen from '~icons/icon-park-outline/preview-open'
@@ -65,10 +64,11 @@ function handleSelect(key: string | number) {
       positiveText: t('common.confirm'),
       negativeText: t('common.cancel'),
       positiveButtonProps: {
-        style: 'background:#A88148;border:none;color:#fff;',
+        color: '#A88148',
       },
       negativeButtonProps: {
-        style: 'border:1px solid #A88148;color:#A88148;background:#fff;',
+        color: '#A88148',
+        ghost: true,
       },
       onPositiveClick: () => {
         logout()

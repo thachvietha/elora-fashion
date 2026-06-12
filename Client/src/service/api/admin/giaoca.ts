@@ -13,6 +13,7 @@ export interface GiaoCaResponse {
   nhanVienId: string
   hoVaTenNhanVien: string
   maNhanVien: string
+  lichLamViecId: string
   tienMatBanGiaoCaTruoc: number
   doanhThuTamTinh: number
   tongTienMat: number
@@ -31,7 +32,7 @@ export function getCurrentGiaoCa() {
   })
 }
 
-export function nhanCa(data: { tienDauCa: number }) {
+export function nhanCa(data: { tienMat: number; tienChuyenKhoan: number; tongTien: number }) {
   return request({
     url: '/api/v1/admin/giao-ca/nhan-ca',
     method: 'post',

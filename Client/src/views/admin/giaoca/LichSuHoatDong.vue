@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { ref, reactive, h, onMounted, watch } from 'vue'
 import {
-  NCard, NDataTable, NInput, NDatePicker, NButton,
+  NAvatar, NCard, NDataTable, NInput, NDatePicker, NButton,
   NIcon, NSpace, NTag, NText, useMessage, NForm, NGrid, NFormItemGi, NPagination, NSelect, NTooltip
 } from 'naive-ui'
 import { SearchOutlined, ReloadOutlined, ClockCircleOutlined, LogoutOutlined, LoginOutlined } from '@vicons/antd'
@@ -23,8 +23,14 @@ function changePage(page: number) {
 // Search Params
 const model = reactive({
   keyword: '',
-  dateRange: null as [number, number] | null
+  dateRange: null as [number, number] | null,
+  trangThai: null as string | null,
 })
+
+const statusOptions = [
+  { label: 'Đang làm', value: 'DANG_LAM' },
+  { label: 'Đã kết ca', value: 'DA_KET_CA' },
+]
 
 const data = ref<any[]>([])
 const loading = ref(false)
@@ -33,9 +39,17 @@ const formatMoney = (amount: number) => {
   return new Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND' }).format(amount || 0)
 }
 
-const formatDate = (dateString: string | null) => {
-  if (!dateString) return ''
-  return dayjs(dateString).format('HH:mm DD/MM/YYYY')
+const formatDateParts = (dateString: string | null) => {
+  if (!dateString) return { time: '', date: '' }
+  const date = dayjs(dateString)
+  return {
+    time: date.format('HH:mm'),
+    date: date.format('DD/MM/YYYY')
+  }
+}
+
+const getInitial = (name?: string) => {
+  return (name || '?').trim().charAt(0).toUpperCase()
 }
 
 // Columns definition matching HoaDon template
@@ -52,42 +66,67 @@ const columns = [
   {
     title: 'Nhân viên / Ca làm việc',
     key: 'nhanVien',
+    minWidth: 230,
     render: (row: any) => {
-      return h('div', { class: 'flex flex-col' }, [
-        h(NText, { strong: true }, { default: () => `${row.tenNhanVien || 'Không rõ'} (${row.maNhanVien || 'N/A'})` }),
-        h(NText, { depth: 3, size: 'small' }, { default: () => row.thoiGianCaLam || 'N/A' })
+      return h('div', { class: 'history-employee' }, [
+        h(NAvatar, {
+          round: true,
+          size: 32,
+          src: row.anhNhanVien || undefined,
+          style: 'background:#ecfdf5;color:#059669;font-weight:700;'
+        }, { default: () => getInitial(row.tenNhanVien) }),
+        h('div', { class: 'history-employee__info' }, [
+          h('div', { class: 'history-employee__name' }, `${row.tenNhanVien || 'Không rõ'} (${row.maNhanVien || 'N/A'})`),
+          h('div', { class: 'history-employee__shift' }, row.thoiGianCaLam || 'N/A')
+        ])
       ])
     }
   },
   {
     title: 'Vào ca',
     key: 'thoiGianVaoCa',
+    minWidth: 170,
     render: (row: any) => {
-      const vaoCa = formatDate(row.thoiGianVaoCa)
-      const lateStr = row.soPhutDiMuon > 0 ? `Đi muộn ${row.soPhutDiMuon} phút` : ''
+      const vaoCa = formatDateParts(row.thoiGianVaoCa)
+      const lateMinutes = Number(row.soPhutDiMuon || 0)
 
-      return h('div', { class: 'flex flex-col' }, [
-        h('div', { class: 'flex items-center text-[#52c41a] mb-1' }, [
+      return h('div', { class: 'history-time' }, [
+        h('div', { class: 'history-time__line history-time__line--in' }, [
           h(NIcon, { style: 'margin-right: 4px' }, { default: () => h(LoginOutlined) }),
-          h('span', null, vaoCa || 'Chưa vào ca')
+          vaoCa.time
+            ? h('span', null, [
+                h('strong', null, vaoCa.time),
+                h('span', { class: 'history-time__date' }, vaoCa.date)
+              ])
+            : h('span', null, 'Chưa vào ca')
         ]),
-        lateStr ? h(NTag, { type: 'error', size: 'small', bordered: false }, { default: () => lateStr }) : null
+        lateMinutes > 0
+          ? h(NTag, { type: 'error', size: 'small', bordered: false, class: 'history-tag history-tag--late' }, { default: () => `Đi muộn ${lateMinutes} phút` })
+          : null
       ])
     }
   },
   {
     title: 'Ra ca',
     key: 'thoiGianRaCa',
+    minWidth: 170,
     render: (row: any) => {
-      const raCa = formatDate(row.thoiGianRaCa)
-      const earlyStr = row.soPhutRaSom > 0 ? `Ra sớm ${row.soPhutRaSom} phút` : ''
+      const raCa = formatDateParts(row.thoiGianRaCa)
+      const earlyMinutes = Number(row.soPhutRaSom || 0)
 
-      return h('div', { class: 'flex flex-col' }, [
-        h('div', { class: 'flex items-center text-[#faad14] mb-1' }, [
+      return h('div', { class: 'history-time' }, [
+        h('div', { class: 'history-time__line history-time__line--out' }, [
           h(NIcon, { style: 'margin-right: 4px' }, { default: () => h(LogoutOutlined) }),
-          h('span', null, raCa || 'Chưa kết ca')
+          raCa.time
+            ? h('span', null, [
+                h('strong', null, raCa.time),
+                h('span', { class: 'history-time__date' }, raCa.date)
+              ])
+            : h('span', null, 'Chưa kết ca')
         ]),
-        earlyStr ? h(NTag, { type: 'warning', size: 'small', bordered: false }, { default: () => earlyStr }) : null
+        earlyMinutes > 0
+          ? h(NTag, { type: 'warning', size: 'small', bordered: false, class: 'history-tag history-tag--early' }, { default: () => `Ra sớm ${earlyMinutes} phút` })
+          : null
       ])
     }
   },
@@ -144,10 +183,14 @@ const fetchData = async (page = 1) => {
     }
 
     const res: any = await getLichSuHoatDong(params)
-    if (res.data) {
-      data.value = res.data.content || []
-      totalItems.value = res.data.totalElements || 0
-    }
+    const payload = res?.data?.data || res?.data || res
+    const rows = payload?.content || payload?.data || []
+    data.value = model.trangThai
+      ? rows.filter((item: any) => item.trangThai === model.trangThai)
+      : rows
+    totalItems.value = model.trangThai
+      ? data.value.length
+      : payload?.totalElements || data.value.length || 0
   } catch (error) {
     message.error('Lỗi tải dữ liệu lịch sử hoạt động')
   } finally {
@@ -158,11 +201,12 @@ const fetchData = async (page = 1) => {
 const handleResetSearch = () => {
   model.keyword = ''
   model.dateRange = null
+  model.trangThai = null
   fetchData(1)
 }
 
 watch(
-  () => [model.keyword, model.dateRange],
+  () => [model.keyword, model.dateRange, model.trangThai],
   () => {
     fetchData(1)
   }
@@ -185,11 +229,12 @@ onMounted(() => {
       <NCard title="Bộ lọc tìm kiếm" class="shadow-sm border-none rounded-xl mb-4">
         <NForm :model="model" label-placement="top" :show-feedback="false">
           <NGrid :cols="24" :x-gap="12" :y-gap="12">
-            <NFormItemGi :span="13" label="Từ khóa tìm kiếm">
+            <NFormItemGi :span="8" label="Từ khóa tìm kiếm">
               <NInput
                 v-model:value="model.keyword"
                 placeholder="Nhập tên nhân viên, tên ca..."
                 clearable
+                style="width: 100%"
               >
                 <template #prefix>
                   <NIcon><SearchOutlined /></NIcon>
@@ -197,7 +242,7 @@ onMounted(() => {
               </NInput>
             </NFormItemGi>
 
-            <NFormItemGi :span="10" label="Lọc theo thời gian">
+            <NFormItemGi :span="8" label="Thời gian vào ca">
               <NDatePicker
                 v-model:value="model.dateRange"
                 type="daterange"
@@ -208,8 +253,18 @@ onMounted(() => {
               />
             </NFormItemGi>
 
+            <NFormItemGi :span="7" label="Trạng thái">
+              <NSelect
+                v-model:value="model.trangThai"
+                :options="statusOptions"
+                placeholder="Chọn trạng thái"
+                clearable
+                style="width: 100%"
+              />
+            </NFormItemGi>
+
             <NFormItemGi :span="1" label=" ">
-              <div style="display: flex; justify-content: flex-start; width: 100%;">
+              <div style="display: flex; justify-content: flex-end; width: 100%;">
                 <NTooltip trigger="hover" style="--n-color: #A88148; background-color: #A88148; color: white;">
                   <template #trigger>
                     <NButton
@@ -328,5 +383,72 @@ onMounted(() => {
 
 :deep(.n-base-select-option__content) {
   font-size: 14px;
+}
+
+:deep(.history-employee) {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+:deep(.history-employee__info) {
+  min-width: 0;
+  line-height: 1.35;
+}
+
+:deep(.history-employee__name) {
+  color: #1f2937;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+:deep(.history-employee__shift) {
+  color: #64748b;
+  font-size: 12px;
+  margin-top: 2px;
+}
+
+:deep(.history-time) {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 5px;
+  line-height: 1.2;
+}
+
+:deep(.history-time__line) {
+  display: inline-flex;
+  align-items: center;
+  font-size: 13px;
+  white-space: nowrap;
+}
+
+:deep(.history-time__line--in) {
+  color: #10b981;
+}
+
+:deep(.history-time__line--out) {
+  color: #f59e0b;
+}
+
+:deep(.history-time__date) {
+  color: #64748b;
+  margin-left: 8px;
+  font-weight: 500;
+}
+
+:deep(.history-tag) {
+  font-size: 11px;
+  line-height: 18px;
+}
+
+:deep(.history-tag--late) {
+  color: #ef4444;
+  background-color: #fee2e2;
+}
+
+:deep(.history-tag--early) {
+  color: #d97706;
+  background-color: #fef3c7;
 }
 </style>

@@ -58,12 +58,16 @@ import type {
 import LichSuThaoTacModal from '../components/LichSuThaoTacModal.vue'
 import HoanTienModal from '../components/HoanTienModal.vue'
 import type { DataCombobox } from '@/typings/api/api.common.js'
+import { useGiaoCaStore } from '@/store'
+
 const router = useRouter()
 const route = useRoute()
 const hoaDonId = route.params.id as string
 
 const dialog = useDialog()
 const message = useMessage()
+const giaoCaStore = useGiaoCaStore()
+const canEdit = computed(() => giaoCaStore.hasActiveShift)
 
 const hoaDonDetail = ref<HoaDonDetailResponse | null>(null)
 const lichSuThanhToan = ref<LichSuThanhToanHoaDonResponse[]>([])
@@ -474,7 +478,7 @@ const handleHoanTien = () => {
   <div class="flex flex-col justify-end items-end">
     <div class="flex gap-2">
       <NButton 
-        v-if="(hoaDonDetail?.trangThaiHoaDon === 'DA_HUY' || hoaDonDetail?.trangThaiHoaDon === 'YEU_CAU_HUY') && hoaDonDetail?.daHoanPhi !== 'DA_HOAN_PHI'"
+        v-if="(hoaDonDetail?.trangThaiHoaDon === 'DA_HUY' || hoaDonDetail?.trangThaiHoaDon === 'YEU_CAU_HUY') && hoaDonDetail?.daHoanPhi !== 'DA_HOAN_PHI' && canEdit"
         color="#A88148"
         ghost
         style="border-radius: 6px; font-weight: 600; padding: 0 14px; font-size: 14px; height: 34px;"
@@ -484,6 +488,7 @@ const handleHoanTien = () => {
       </NButton>
 
       <NButton 
+        v-if="canEdit"
         color="#A88148"
         style="border-radius: 6px; font-weight: 600; padding: 0 14px; font-size: 14px; height: 34px;"
         @click="handleInHoaDon"
@@ -584,7 +589,7 @@ const handleHoanTien = () => {
             <NSpace size="medium">
               <!-- Nút hủy đơn hàng nếu ở trạng thái chờ xác nhận -->
               <NButton 
-                v-if="hoaDonDetail?.trangThaiHoaDon === 'CHO_XAC_NHAN'" 
+                v-if="hoaDonDetail?.trangThaiHoaDon === 'CHO_XAC_NHAN' && canEdit" 
                 color="#A88148"
                 ghost
                 style="border-radius: 6px; font-weight: 600; padding: 0 14px; font-size: 14px; height: 34px;"
@@ -596,7 +601,7 @@ const handleHoanTien = () => {
 
               <!-- Nút chuyển trạng thái tiếp theo -->
               <NButton 
-                v-if="nextStatusInfo" 
+                v-if="nextStatusInfo && canEdit" 
                 color="#A88148"
                 style="border-radius: 6px; font-weight: 600; padding: 0 14px; font-size: 14px; height: 34px;"
                 @click="handleChuyenTrangThai"
@@ -633,11 +638,10 @@ const handleHoanTien = () => {
                 <span>Tổng tiền hàng</span>
                 <span class="font-medium text-gray-800">{{ formatCurrency(hoaDonDetail.tongTienTruocGiam) }}</span>
               </div>
-              <div class="flex justify-between items-center text-gray-600 py-2">
+              <div v-if="hoaDonDetail.maPhieuGiamGia" class="flex justify-between items-center text-gray-600 py-2">
                 <span class="flex items-center gap-2">
-                  Giảm giá
+                  Giảm giá {{ hoaDonDetail.loaiGiamGia === 'PHAN_TRAM' ? hoaDonDetail.giaTriGiam + '%' : formatCurrency(hoaDonDetail.giaTriGiam) }}
                   <span
-                    v-if="hoaDonDetail.maPhieuGiamGia"
                     class="text-xs font-semibold px-2 py-0.5 rounded-full border"
                     style="background:#fff7ed; color:#A88148; border-color:#A88148;"
                   >
@@ -652,8 +656,8 @@ const handleHoanTien = () => {
                   <img
                     src="https://res.cloudinary.com/dkeb5f3nm/image/upload/v1780324701/pezqyuc7yttwgd7p2noj.png"
                     alt="GHTK"
-                    class="h-5 object-contain"
-                    style="max-width: 48px;"
+                    class="h-10 object-contain"
+                    style="max-width: 100px;"
                   />
                 </span>
                 <span class="font-medium text-gray-800">+ {{ formatCurrency(hoaDonDetail.phiVanChuyen) }}</span>
@@ -735,7 +739,7 @@ const handleHoanTien = () => {
                   v-if="ls.anhDaiDien && !ls.tenPhuongThuc?.toLowerCase().includes('tiền mặt')"
                   :src="ls.anhDaiDien"
                   :alt="ls.tenPhuongThuc"
-                  class="w-8 h-8 rounded-full object-cover border border-gray-200"
+                  class="w-12 h-12 rounded-full object-cover border border-gray-200"
                 />
                 <span class="text-gray-700 text-sm font-medium">{{ ls.tenPhuongThuc || 'Khác' }}</span>
               </div>

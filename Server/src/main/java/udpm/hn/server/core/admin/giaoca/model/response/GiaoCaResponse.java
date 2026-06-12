@@ -22,6 +22,7 @@ public class GiaoCaResponse {
     private String nhanVienId;
     private String hoVaTenNhanVien;
     private String maNhanVien;
+    private String lichLamViecId;
     
     // Additional fields for checking the expected tienDauCa from previous shift
     private BigDecimal tienMatBanGiaoCaTruoc;

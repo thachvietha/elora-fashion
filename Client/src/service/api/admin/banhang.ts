@@ -265,6 +265,9 @@ export interface DanhSachSanPhamGioHangResponse {
   soLuong: number;
   thanhTien: number;
   soLuongKho: number;
+  giaBan:number;
+  giaTriGiamGia: number;
+  ngayTao: number;
 }
 export async function getSanPhamGioHang( id:string,params: SearchSanPhamGioHangRequest) {
   try {
@@ -306,7 +309,7 @@ export async function tangGiamSoLuongSanPhamGioHang(data: TangGiamSoLuongSanPham
       method: 'PATCH',
       data,
     })
-    return res.data.data as { soLuongKho: number }
+    return res.data.data
   } catch (error: any) {
     throw new Error(error.response?.data?.message || 'Không thể cập nhật số lượng sản phẩm')
   }

@@ -36,9 +36,10 @@ const loadGiaoCaInfo = async () => {
   fetching.value = true
   try {
     const res: any = await getCurrentGiaoCa()
-    if (res.status === 200 && res.data) {
-      giaoCaInfo.value = res.data
-      tienMatThucTe.value = res.data.tienMatHeThong || 0
+    const data = res?.data?.data || res?.data || res
+    if (data) {
+      giaoCaInfo.value = data
+      tienMatThucTe.value = data.tienMatHeThong || 0
     }
   } catch (error) {
     message.error('Lỗi khi lấy thông tin ca hiện tại')

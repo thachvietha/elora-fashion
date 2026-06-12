@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref, watch } from 'vue'
+import { ref, watch, computed } from 'vue'
 import { NModal, NCard, NForm, NFormItem, NInputNumber, NButton, useMessage, NText, NSpace, NAlert } from 'naive-ui'
 import { nhanCa } from '@/service/api/admin/giaoca'
 
@@ -15,33 +15,44 @@ const emit = defineEmits<{
 
 const message = useMessage()
 const loading = ref(false)
-const tienDauCa = ref<number | null>(null)
+const tienMat = ref<number | null>(null)
+const tienChuyenKhoan = ref<number | null>(0)
+
+const tongTien = computed(() => {
+  return (tienMat.value || 0) + (tienChuyenKhoan.value || 0)
+})
 
 watch(() => props.show, (newVal) => {
   if (newVal) {
-    tienDauCa.value = props.expectedAmount || 0
+    tienMat.value = props.expectedAmount || 0
+    tienChuyenKhoan.value = 0
   }
 })
 
 const onSubmit = async () => {
-  if (tienDauCa.value === null) {
-    message.warning('Vui lòng nhập số tiền đầu ca!')
+  if (tienMat.value === null) {
+    message.warning('Vui lòng nhập số tiền mặt đầu ca!')
     return
   }
-  if (tienDauCa.value !== props.expectedAmount) {
-    message.error(`Số tiền đầu ca không khớp với ca trước (${new Intl.NumberFormat('vi-VN').format(props.expectedAmount)} VNĐ).`)
+  if (tienChuyenKhoan.value === null) {
+    message.warning('Vui lòng nhập số tiền chuyển khoản đầu ca!')
     return
   }
-  
+
   loading.value = true
   try {
-    const res: any = await nhanCa({ tienDauCa: tienDauCa.value })
-    if (res.status === 200) {
+    const res: any = await nhanCa({ 
+      tienMat: tienMat.value,
+      tienChuyenKhoan: tienChuyenKhoan.value,
+      tongTien: tongTien.value
+    })
+    
+    if (res.status === 200 || res.data) {
       message.success('Nhận ca thành công!')
       emit('success')
       emit('update:show', false)
     } else {
-      message.error(res.message || 'Lỗi nhận ca!')
+      message.error(res?.message || 'Lỗi nhận ca!')
     }
   } catch (error: any) {
     message.error(error.response?.data?.message || 'Có lỗi xảy ra!')
@@ -54,11 +65,12 @@ const onSubmit = async () => {
 <template>
   <NModal
     :show="show"
-    @update:show="$emit('update:show', $event)"
+    @update:show="() => {}"
     preset="card"
     title="Nhận Ca Làm Việc"
     style="width: 500px"
     :mask-closable="false"
+    :closable="false"
   >
     <NAlert type="info" style="margin-bottom: 20px;">
       Vui lòng kiểm đếm tiền mặt trong két và nhập số tiền nhận đầu ca.
@@ -66,18 +78,35 @@ const onSubmit = async () => {
       Tiền mặt bàn giao từ ca trước: <NText strong type="error">{{ new Intl.NumberFormat('vi-VN').format(expectedAmount) }} VNĐ</NText>
     </NAlert>
     <NForm>
-      <NFormItem label="Số tiền đầu ca (VNĐ)" required>
+      <NFormItem label="Số tiền mặt (VNĐ)" required>
         <NInputNumber 
-          v-model:value="tienDauCa" 
+          v-model:value="tienMat" 
           :min="0"
           :step="1000"
           style="width: 100%"
           placeholder="Nhập số tiền mặt đầu ca..."
         />
       </NFormItem>
+
+      <NFormItem label="Số tiền chuyển khoản (VNĐ)" required>
+        <NInputNumber 
+          v-model:value="tienChuyenKhoan" 
+          :min="0"
+          :step="1000"
+          style="width: 100%"
+          placeholder="Nhập số tiền chuyển khoản đầu ca..."
+        />
+      </NFormItem>
+
+      <NFormItem label="Tổng tiền (VNĐ)">
+        <NInputNumber 
+          v-model:value="tongTien" 
+          readonly
+          style="width: 100%"
+        />
+      </NFormItem>
       
       <NSpace justify="end">
-        <NButton @click="$emit('update:show', false)">Hủy</NButton>
         <NButton type="primary" color="#A88148" :loading="loading" @click="onSubmit">Xác Nhận Nhận Ca</NButton>
       </NSpace>
     </NForm>

@@ -5,6 +5,9 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.stereotype.Repository;
 import udpm.hn.server.entity.DotGiamGia;
 
+import java.time.LocalDateTime;
+import java.util.List;
+
 @Repository
 public interface DotGiamGiaRepository extends JpaRepository<DotGiamGia, String> {
 
@@ -19,4 +22,6 @@ public interface DotGiamGiaRepository extends JpaRepository<DotGiamGia, String> 
       """,
         nativeQuery = true)
     String findLastMaDotGiamGia();
+
+    List<DotGiamGia> findByNgayKetThucBefore(LocalDateTime currentTime);
 }

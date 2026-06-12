@@ -19,6 +19,7 @@ export default defineConfig(({ mode }) => {
     server: {
       host: "0.0.0.0",
       port: 9980,
+      historyApiFallback: true,
       headers: {
         "Cache-Control": "no-store",
       },

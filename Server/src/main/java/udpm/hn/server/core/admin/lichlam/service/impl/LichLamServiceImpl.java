@@ -6,6 +6,8 @@ import lombok.experimental.FieldDefaults;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.messaging.simp.SimpMessagingTemplate;
+import org.springframework.transaction.annotation.Transactional;
 import udpm.hn.server.core.admin.lichlam.dto.request.CopyWeekRequest;
 import udpm.hn.server.core.admin.lichlam.dto.request.CopyMonthRequest;
 import udpm.hn.server.core.admin.lichlam.dto.request.SaveLichLamRequest;
@@ -37,6 +39,7 @@ public class LichLamServiceImpl implements LichLamService {
     ADLichLamViecNhanVienRepository adLichLamViecNhanVienRepository;
     CaLamRepository caLamRepository;
     NhanVienRepository nhanVienRepository;
+    SimpMessagingTemplate messagingTemplate;
 
     @Override
     public ResponseObject<?> getLichLam(String startDate, String endDate) {
@@ -143,7 +146,7 @@ public class LichLamServiceImpl implements LichLamService {
             if (!newAssignments.isEmpty()) {
                 adLichLamViecNhanVienRepository.saveAll(newAssignments);
             }
-
+            messagingTemplate.convertAndSend("/topic/giao-ca", "LichLamViecChanged");
             return new ResponseObject<>(null, HttpStatus.OK, "Cập nhật phân ca thành công");
         } catch (Exception e) {
             return new ResponseObject<>(null, HttpStatus.BAD_REQUEST, "Lỗi khi lưu phân ca: " + e.getMessage());
@@ -223,7 +226,7 @@ public class LichLamServiceImpl implements LichLamService {
                     }
                 }
             }
-
+            messagingTemplate.convertAndSend("/topic/giao-ca", "LichLamViecChanged");
             return new ResponseObject<>(null, HttpStatus.OK, "Sao chép lịch làm việc tuần trước thành công");
         } catch (Exception e) {
             return new ResponseObject<>(null, HttpStatus.BAD_REQUEST, "Lỗi khi sao chép lịch: " + e.getMessage());
@@ -310,7 +313,7 @@ public class LichLamServiceImpl implements LichLamService {
                     }
                 }
             }
-
+            messagingTemplate.convertAndSend("/topic/giao-ca", "LichLamViecChanged");
             return new ResponseObject<>(null, HttpStatus.OK, "Sao chép lịch làm việc tháng trước thành công");
         } catch (Exception e) {
             return new ResponseObject<>(null, HttpStatus.BAD_REQUEST, "Lỗi khi sao chép lịch: " + e.getMessage());

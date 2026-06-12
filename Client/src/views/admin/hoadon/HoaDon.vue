@@ -23,11 +23,13 @@ import { EyeOutline, QrCodeOutline, PrintOutline, CloseOutline } from '@vicons/i
 import dayjs from 'dayjs'
 import { getAllHoaDon, exportHoaDon, inHoaDonAPI, hienThiSoLuongTrangThai } from '@/service/api/admin/hoadon'
 import QrScannerModal from './components/QrScannerModal.vue'
+import { useGiaoCaStore } from '@/store'
 
 const dialog = useDialog()
 const message = useMessage()
-
 const router = useRouter()
+const giaoCaStore = useGiaoCaStore()
+const canEdit = computed(() => giaoCaStore.hasActiveShift)
 
 const loading = ref(false)
 const qrScannerRef = ref<InstanceType<typeof QrScannerModal> | null>(null)
@@ -407,20 +409,22 @@ async function handleExport() {
             }}
           </NTooltip>
 
-          <NTooltip trigger="hover" style="--n-color: #A88148; background-color: #A88148; color: white;">
-            {{
-              trigger: () => (
-                <NButton
-                  size="medium"
-                  style="background:#f5ecd9;padding:6px 10px;border:none;border-radius:8px;"
-                  onClick={() => handleInHoaDon(row.id)}
-                >
-                  <NIcon component={PrintOutline} size="18" color="#A88148" />
-                </NButton>
-              ),
-              default: () => 'In hóa đơn'
-            }}
-          </NTooltip>
+          {canEdit.value && (
+            <NTooltip trigger="hover" style="--n-color: #A88148; background-color: #A88148; color: white;">
+              {{
+                trigger: () => (
+                  <NButton
+                    size="medium"
+                    style="background:#f5ecd9;padding:6px 10px;border:none;border-radius:8px;"
+                    onClick={() => handleInHoaDon(row.id)}
+                  >
+                    <NIcon component={PrintOutline} size="18" color="#A88148" />
+                  </NButton>
+                ),
+                default: () => 'In hóa đơn'
+              }}
+            </NTooltip>
+          )}
 
         
         </NSpace>
@@ -505,7 +509,7 @@ async function handleExport() {
 
             <div class="ml-auto flex items-center gap-2">
               <!-- Quét QR -->
-              <NTooltip trigger="hover" style="--n-color: #A88148; background-color: #A88148; color: white;">
+              <NTooltip v-if="canEdit" trigger="hover" style="--n-color: #A88148; background-color: #A88148; color: white;">
                 <template #trigger>
                   <NButton 
                     color="#A88148"
@@ -521,7 +525,7 @@ async function handleExport() {
               </NTooltip>
 
               <!-- Xuất Excel -->
-              <NTooltip trigger="hover" style="--n-color: #A88148; background-color: #A88148; color: white;">
+              <NTooltip v-if="canEdit" trigger="hover" style="--n-color: #A88148; background-color: #A88148; color: white;">
                 <template #trigger>
                   <NButton
                     color="#A88148"

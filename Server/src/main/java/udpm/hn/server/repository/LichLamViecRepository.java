@@ -7,7 +7,7 @@ import org.springframework.stereotype.Repository;
 import udpm.hn.server.entity.LichLamViec;
 
 import java.time.LocalDate;
-import java.util.Optional;
+import java.util.List;
 
 @Repository
 public interface LichLamViecRepository extends JpaRepository<LichLamViec, String> {
@@ -17,8 +17,10 @@ public interface LichLamViecRepository extends JpaRepository<LichLamViec, String
      */
     @Query("SELECT llv FROM LichLamViec llv " +
            "JOIN LichLamViecNhanVien llvnv ON llvnv.lichLamViec.id = llv.id " +
-           "WHERE llvnv.nhanVien.id = :nhanVienId AND llv.ngayLamViec = :ngay")
-    Optional<LichLamViec> findTodayScheduleByNhanVienId(
+           "LEFT JOIN llv.caLam cl " +
+           "WHERE llvnv.nhanVien.id = :nhanVienId AND llv.ngayLamViec = :ngay " +
+           "ORDER BY cl.thoiGianBatDau ASC, llv.ngayTao ASC")
+    List<LichLamViec> findTodaySchedulesByNhanVienId(
             @Param("nhanVienId") String nhanVienId,
             @Param("ngay") LocalDate ngay);
 }

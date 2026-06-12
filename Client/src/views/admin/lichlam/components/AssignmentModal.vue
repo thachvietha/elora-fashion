@@ -56,7 +56,9 @@ async function fetchActiveNhanVien() {
   isLoadingNhanVien.value = true
   try {
     const res = await getAllNhanVien({ page: 1, size: 1000, status: 0 })
-    nhanVienOptions.value = res.items.map((item: any) => ({
+    nhanVienOptions.value = res.items
+      .filter((item: any) => item.tenVaiTro && item.tenVaiTro.toLowerCase() === 'nhân viên')
+      .map((item: any) => ({
       label: `${item.hoVaTen} (${item.maNhanVien})`,
       value: item.id,
     }))

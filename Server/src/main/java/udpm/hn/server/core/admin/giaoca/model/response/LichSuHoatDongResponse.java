@@ -19,6 +19,7 @@ public class LichSuHoatDongResponse {
     // Employee Info
     private String tenNhanVien;
     private String maNhanVien;
+    private String anhNhanVien;
     
     // Shift Info
     private String tenCaLam;

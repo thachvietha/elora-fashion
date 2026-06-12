@@ -2,6 +2,7 @@ package udpm.hn.server.core.admin.giaoca.service.impl;
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.messaging.simp.SimpMessagingTemplate;
 import org.springframework.stereotype.Service;
 import udpm.hn.server.core.admin.giaoca.model.request.KetCaRequest;
 import udpm.hn.server.core.admin.giaoca.model.request.NhanCaRequest;
@@ -23,6 +24,7 @@ import udpm.hn.server.repository.HoaDonRepository;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.time.LocalTime;
 import java.util.List;
 import java.util.Optional;
 
@@ -35,6 +37,7 @@ public class GiaoCaServiceImpl implements GiaoCaService {
     private final NhanVienRepository nhanVienRepository;
     private final HoaDonRepository hoaDonRepository;
     private final LichLamViecRepository lichLamViecRepository;
+    private final SimpMessagingTemplate messagingTemplate;
 
     @Override
     public ResponseObject<GiaoCaResponse> getCurrentGiaoCa(String nhanVienId) {
@@ -60,24 +63,68 @@ public class GiaoCaServiceImpl implements GiaoCaService {
             response.setTrangThaiGiaoCa(EntityTrangThaiGiaoCa.CHUA_NHAN);
             
             // Tìm LichLamViec của nhân viên này cho ngày hôm nay
-            Optional<LichLamViec> todaySchedule = lichLamViecRepository
-                    .findTodayScheduleByNhanVienId(nhanVienId, LocalDate.now());
+            List<LichLamViec> todaySchedules = lichLamViecRepository
+                    .findTodaySchedulesByNhanVienId(nhanVienId, LocalDate.now());
             
-            if (todaySchedule.isPresent()) {
-                LichLamViec llv = todaySchedule.get();
-                if (llv.getCaLam() != null) {
-                    // Tính thời gian bắt đầu và kết thúc ca theo lịch phân công hôm nay
-                    LocalDate today = LocalDate.now();
-                    response.setThoiGianBatDauCaLichPhan(
-                            LocalDateTime.of(today, llv.getCaLam().getThoiGianBatDau()));
-                    response.setThoiGianKetThucCaLichPhan(
-                            LocalDateTime.of(today, llv.getCaLam().getThoiGianKetThuc()));
-                    response.setTenCaLam(llv.getCaLam().getTenCaLam());
+            Optional<LichLamViec> selectedSchedule = resolveTodaySchedule(todaySchedules, LocalTime.now(), nhanVienId);
+            if (selectedSchedule.isPresent()) {
+                LichLamViec llv = selectedSchedule.get();
+                Optional<GiaoCa> existedGiaoCa = giaoCaRepository
+                        .findFirstByNhanVien_IdAndLichLamViec_IdOrderByNgayTaoDesc(nhanVienId, llv.getId());
+                if (existedGiaoCa.isPresent()) {
+                    mapToResponse(existedGiaoCa.get(), response);
+                    calculateTemporaryRevenue(existedGiaoCa.get(), response);
+                    return ResponseObject.successForward(response, "Lấy thông tin giao ca thành công");
                 }
+                applyScheduleToResponse(llv, response);
             }
         }
         
         return ResponseObject.successForward(response, "Lấy thông tin giao ca thành công");
+    }
+
+    private Optional<LichLamViec> resolveTodaySchedule(List<LichLamViec> schedules, LocalTime now, String nhanVienId) {
+        if (schedules == null || schedules.isEmpty()) {
+            return Optional.empty();
+        }
+
+        if (schedules.size() > 1) {
+            log.warn("Nhan vien {} co {} lich lam viec trong ngay hom nay, chon ca phu hop theo thoi gian hien tai",
+                    nhanVienId, schedules.size());
+        }
+
+        Optional<LichLamViec> activeSchedule = schedules.stream()
+                .filter(this::hasValidShiftTime)
+                .filter(schedule -> {
+                    LocalTime startTime = schedule.getCaLam().getThoiGianBatDau();
+                    LocalTime endTime = schedule.getCaLam().getThoiGianKetThuc();
+                    return !now.isBefore(startTime) && !now.isAfter(endTime);
+                })
+                .findFirst();
+
+        if (activeSchedule.isPresent()) {
+            return activeSchedule;
+        }
+
+        Optional<LichLamViec> upcomingSchedule = schedules.stream()
+                .filter(this::hasValidShiftTime)
+                .filter(schedule -> schedule.getCaLam().getThoiGianBatDau().isAfter(now))
+                .findFirst();
+
+        if (upcomingSchedule.isPresent()) {
+            return upcomingSchedule;
+        }
+
+        return schedules.stream()
+                .filter(schedule -> schedule.getCaLam() != null)
+                .reduce((previous, current) -> current)
+                .or(() -> schedules.stream().findFirst());
+    }
+
+    private boolean hasValidShiftTime(LichLamViec schedule) {
+        return schedule.getCaLam() != null
+                && schedule.getCaLam().getThoiGianBatDau() != null
+                && schedule.getCaLam().getThoiGianKetThuc() != null;
     }
 
     @Override
@@ -90,21 +137,37 @@ public class GiaoCaServiceImpl implements GiaoCaService {
             throw AppException.badRequest("Bạn đang có một ca làm việc chưa kết thúc!");
         }
 
+        List<LichLamViec> todaySchedules = lichLamViecRepository
+                .findTodaySchedulesByNhanVienId(nhanVienId, LocalDate.now());
+        LichLamViec lichLamViec = resolveTodaySchedule(todaySchedules, LocalTime.now(), nhanVienId)
+                .orElseThrow(() -> AppException.badRequest("Bạn không có lịch làm việc trong hôm nay."));
+        validateCanReceiveSchedule(lichLamViec, LocalTime.now());
+
+        Optional<GiaoCa> existedGiaoCa = giaoCaRepository
+                .findFirstByNhanVien_IdAndLichLamViec_IdOrderByNgayTaoDesc(nhanVienId, lichLamViec.getId());
+        if (existedGiaoCa.isPresent()) {
+            if (existedGiaoCa.get().getTrangThaiGiaoCa() == EntityTrangThaiGiaoCa.DA_KET_CA) {
+                throw AppException.badRequest("Ca này đã kết thúc, không thể nhận lại ca.");
+            }
+            throw AppException.badRequest("Ca này đã được nhận trước đó.");
+        }
+
         BigDecimal expectedTienDauCa = BigDecimal.ZERO;
         Optional<GiaoCa> previousGiaoCa = giaoCaRepository.findFirstByTrangThaiGiaoCaOrderByThoiGianKetThucCaDesc(EntityTrangThaiGiaoCa.DA_KET_CA);
         if (previousGiaoCa.isPresent()) {
             expectedTienDauCa = previousGiaoCa.get().getTienMatBanGiao() != null ? previousGiaoCa.get().getTienMatBanGiao() : BigDecimal.ZERO;
         }
 
-        if (request.getTienDauCa() == null || request.getTienDauCa().compareTo(expectedTienDauCa) != 0) {
+        if (request.getTienMat() == null || request.getTienMat().compareTo(expectedTienDauCa) != 0) {
             throw AppException.badRequest("Số tiền đầu ca không khớp với ca trước. Vui lòng kiểm tra lại két hoặc báo Quản lý.");
         }
 
         GiaoCa newGiaoCa = new GiaoCa();
         newGiaoCa.setNhanVien(nhanVien);
+        newGiaoCa.setLichLamViec(lichLamViec);
         newGiaoCa.setThoiGianNhanCa(LocalDateTime.now());
         newGiaoCa.setTrangThaiGiaoCa(EntityTrangThaiGiaoCa.DANG_LAM);
-        newGiaoCa.setTienDauCa(request.getTienDauCa());
+        newGiaoCa.setTienDauCa(request.getTienMat());
         if (previousGiaoCa.isPresent()) {
             newGiaoCa.setGiaoCaTruocId(previousGiaoCa.get().getId());
         }
@@ -114,6 +177,7 @@ public class GiaoCaServiceImpl implements GiaoCaService {
         GiaoCaResponse response = new GiaoCaResponse();
         mapToResponse(newGiaoCa, response);
         response.setTienMatBanGiaoCaTruoc(expectedTienDauCa);
+        publishShiftChange(nhanVienId, response);
 
         return ResponseObject.successForward(response, "Nhận ca thành công");
     }
@@ -161,6 +225,7 @@ public class GiaoCaServiceImpl implements GiaoCaService {
 
         GiaoCaResponse response = new GiaoCaResponse();
         mapToResponse(giaoCa, response);
+        publishShiftChange(nhanVienId, response);
 
         return ResponseObject.successForward(response, "Kết ca thành công");
     }
@@ -194,6 +259,9 @@ public class GiaoCaServiceImpl implements GiaoCaService {
         giaoCa.setSoTienHoan(tienHoan);
 
         giaoCaRepository.save(giaoCa);
+        if (giaoCa.getNhanVien() != null) {
+            publishShiftChange(giaoCa.getNhanVien().getId(), null);
+        }
 
         return ResponseObject.successForward(null, "Kết ca ép buộc thành công.");
     }
@@ -213,6 +281,41 @@ public class GiaoCaServiceImpl implements GiaoCaService {
             response.setHoVaTenNhanVien(giaoCa.getNhanVien().getHoVaTen());
             response.setMaNhanVien(giaoCa.getNhanVien().getMaNhanVien());
         }
+        if (giaoCa.getLichLamViec() != null) {
+            applyScheduleToResponse(giaoCa.getLichLamViec(), response);
+        }
+    }
+
+    private void applyScheduleToResponse(LichLamViec lichLamViec, GiaoCaResponse response) {
+        response.setLichLamViecId(lichLamViec.getId());
+        if (lichLamViec.getCaLam() == null) {
+            return;
+        }
+        LocalDate ngayLamViec = lichLamViec.getNgayLamViec() != null ? lichLamViec.getNgayLamViec() : LocalDate.now();
+        response.setThoiGianBatDauCaLichPhan(
+                LocalDateTime.of(ngayLamViec, lichLamViec.getCaLam().getThoiGianBatDau()));
+        response.setThoiGianKetThucCaLichPhan(
+                LocalDateTime.of(ngayLamViec, lichLamViec.getCaLam().getThoiGianKetThuc()));
+        response.setTenCaLam(lichLamViec.getCaLam().getTenCaLam());
+    }
+
+    private void validateCanReceiveSchedule(LichLamViec lichLamViec, LocalTime now) {
+        if (!hasValidShiftTime(lichLamViec)) {
+            throw AppException.badRequest("Lịch làm việc chưa có thời gian ca hợp lệ.");
+        }
+        LocalTime startTime = lichLamViec.getCaLam().getThoiGianBatDau();
+        LocalTime endTime = lichLamViec.getCaLam().getThoiGianKetThuc();
+        if (now.isBefore(startTime)) {
+            throw AppException.badRequest("Chưa đến giờ nhận ca.");
+        }
+        if (!now.isBefore(endTime)) {
+            throw AppException.badRequest("Ca này đã hết giờ nhận ca.");
+        }
+    }
+
+    private void publishShiftChange(String nhanVienId, GiaoCaResponse response) {
+        messagingTemplate.convertAndSend("/topic/giao-ca", response);
+        messagingTemplate.convertAndSend("/topic/giao-ca/" + nhanVienId, response);
     }
 
     private void calculateTemporaryRevenue(GiaoCa giaoCa, GiaoCaResponse response) {
@@ -251,6 +354,7 @@ public class GiaoCaServiceImpl implements GiaoCaService {
             if (giaoCa.getNhanVien() != null) {
                 res.setTenNhanVien(giaoCa.getNhanVien().getHoVaTen());
                 res.setMaNhanVien(giaoCa.getNhanVien().getMaNhanVien());
+                res.setAnhNhanVien(giaoCa.getNhanVien().getAnhNhanVien());
             }
             if (giaoCa.getLichLamViec() != null && giaoCa.getLichLamViec().getCaLam() != null) {
                 udpm.hn.server.entity.CaLam cl = giaoCa.getLichLamViec().getCaLam();

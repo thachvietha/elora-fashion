@@ -72,7 +72,7 @@ public class GiaoCa extends PrimaryEntity implements Serializable {
     @Column(name = "ghi_chu")
     String ghiChu;
 
-    @Column(name = "trang_thai_giao_ca")
+    @Column(name = "trang_thai_giao_ca", length = 30)
     @Enumerated(EnumType.STRING)
     EntityTrangThaiGiaoCa trangThaiGiaoCa;
 

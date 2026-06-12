@@ -56,7 +56,7 @@ const filterModel = ref({ ...initialFilter })
 // Main pagination
 const pagination = reactive({
   page: 1,
-  pageSize: 10,
+  pageSize: 5,
   itemCount: 0,
   onChange: (page: number) => { pagination.page = page; fetchList() },
   onUpdatePageSize: (pageSize: number) => { pagination.pageSize = pageSize; pagination.page = 1; fetchList() },
@@ -437,9 +437,74 @@ const isStartDateDisabled = computed(() => {
   return false
 })
 
+const ngayBatDauError = computed(() => {
+  const start = formModel.value.ngayBatDau
+  const end = formModel.value.ngayKetThuc
+  if (!start) return ''
+  
+  const now = dayjs()
+  if (!isEdit.value || !isStartDateDisabled.value) {
+    if (dayjs(start).isBefore(now.subtract(1, 'minute'))) {
+      return 'Thời gian bắt đầu không được nhỏ hơn thời gian hiện tại'
+    }
+  }
+  
+  const startHour = dayjs(start).hour()
+  if (startHour === 0) {
+    return 'Không được chọn giờ bắt đầu là 00h'
+  }
+  
+  if (end && start >= end) {
+    return 'Ngày bắt đầu phải nhỏ hơn ngày kết thúc'
+  }
+  
+  return ''
+})
+
+const ngayKetThucError = computed(() => {
+  const start = formModel.value.ngayBatDau
+  const end = formModel.value.ngayKetThuc
+  if (!end) return ''
+  
+  const now = dayjs()
+  if (dayjs(end).isBefore(now)) {
+    return 'Thời gian kết thúc không được nhỏ hơn thời gian hiện tại'
+  }
+  
+  const endDate = dayjs(end)
+  if (endDate.hour() === 23 && endDate.minute() === 59) {
+    return 'Không được chọn giờ kết thúc là 23h59'
+  }
+  
+  if (start && start >= end) {
+    return 'Ngày kết thúc phải lớn hơn ngày bắt đầu'
+  }
+  
+  return ''
+})
+
 async function handleSaveCampaign() {
   if (!formModel.value.tenDotGiamGia) {
     window.$message?.error('Vui lòng nhập tên đợt giảm giá'); return
+  }
+  // Validate trùng tên đợt giảm giá
+  try {
+    const checkRes = await searchDotGiamGia({ keyword: formModel.value.tenDotGiamGia.trim(), page: 1, size: 50 })
+    const { data: existingItems } = parsePageable(checkRes.data)
+    const tenInput = formModel.value.tenDotGiamGia.trim().toLowerCase()
+    const isDuplicate = existingItems.some((item: any) => {
+      const tenExisting = (item.tenDotGiamGia || '').trim().toLowerCase()
+      if (isEdit.value) {
+        return tenExisting === tenInput && item.id !== formModel.value.id
+      }
+      return tenExisting === tenInput
+    })
+    if (isDuplicate) {
+      window.$message?.error('Tên đợt giảm giá đã tồn tại, vui lòng chọn tên khác'); return
+    }
+  }
+  catch {
+    // Bỏ qua lỗi kiểm tra trùng tên, tiếp tục lưu
   }
   if (!formModel.value.giaTriGiamGia || formModel.value.giaTriGiamGia <= 0) {
     window.$message?.error('Giá trị giảm phải lớn hơn 0'); return
@@ -748,71 +813,77 @@ onMounted(() => {
 
       <div class="space-y-6 animate-fade-in">
         <!-- Bộ lọc -->
-        <NCard title="Bộ lọc tìm kiếm" class="discount-filter-card shadow-sm border-none rounded-xl mb-4">
-          <div class="discount-filter-grid">
-            <div class="filter-field">
-              <span class="filter-label">Từ khóa tìm kiếm</span>
-              <NInput
-                v-model:value="filterModel.searchText"
-                placeholder="Mã hoặc tên đợt giảm giá"
-                clearable
-              />
-            </div>
+        <NCard title="Bộ lọc tìm kiếm" class="shadow-sm border-none rounded-xl mb-4">
+          <NForm :model="filterModel" label-placement="top" :show-feedback="false">
+            <NGrid :cols="24" :x-gap="12" :y-gap="12">
+              <NFormItemGi :span="6" label="Từ khóa tìm kiếm">
+                <NInput
+                  v-model:value="filterModel.searchText"
+                  placeholder="Mã hoặc tên đợt giảm giá"
+                  clearable
+                />
+              </NFormItemGi>
 
-            <div class="filter-field">
-              <span class="filter-label">Thời gian áp dụng</span>
-              <NDatePicker
-                v-model:value="filterModel.thoiGian"
-                type="datetimerange"
-                format="dd-MM-yyyy HH:mm:ss"
-                clearable
-                style="width: 100%"
-                start-placeholder="Ngày bắt đầu"
-                end-placeholder="Ngày kết thúc"
-              />
-            </div>
+              <NFormItemGi :span="12" label="Thời gian áp dụng">
+                <NDatePicker
+                  v-model:value="filterModel.thoiGian"
+                  type="datetimerange"
+                  format="dd-MM-yyyy HH:mm:ss"
+                  clearable
+                  style="width: 100%"
+                  start-placeholder="Ngày bắt đầu"
+                  end-placeholder="Ngày kết thúc"
+                />
+              </NFormItemGi>
 
-            <div class="filter-field">
-              <span class="filter-label">Trạng thái</span>
-              <NSelect
-                v-model:value="filterModel.trangThai"
-                placeholder="Chọn trạng thái"
-                :options="[
-                  { label: 'Sắp diễn ra', value: 'COMING_SOON' },
-                  { label: 'Đang diễn ra', value: 'ONGOING' },
-                  { label: 'Kết thúc', value: 'EXPIRED' },
-                  { label: 'Tạm dừng', value: 'PAUSED' },
-                  { label: 'Bị hủy', value: 'CANCELLED' },
-                ]"
-                clearable
-              />
-            </div>
+              <NFormItemGi :span="5" label="Trạng thái">
+                <NSelect
+                  v-model:value="filterModel.trangThai"
+                  placeholder="Chọn trạng thái"
+                  :options="[
+                    { label: 'Sắp diễn ra', value: 'COMING_SOON' },
+                    { label: 'Đang diễn ra', value: 'ONGOING' },
+                    { label: 'Kết thúc', value: 'EXPIRED' },
+                    { label: 'Tạm dừng', value: 'PAUSED' },
+                    { label: 'Bị hủy', value: 'CANCELLED' },
+                  ]"
+                  clearable
+                />
+              </NFormItemGi>
 
-            <div class="filter-action">
-              <NTooltip trigger="hover" style="--n-color: #A88148; background-color: #A88148; color: white;">
-                <template #trigger>
-                  <NButton
-                    color="#A88148"
-                    class="discount-filter-refresh"
-                    @click="handleResetFilter"
-                  >
-                    <template #icon>
-                      <icon-park-outline-refresh style="color: white;" />
+              <NFormItemGi :span="1" label=" ">
+                <div style="display: flex; justify-content: flex-end; width: 100%;">
+                  <NTooltip trigger="hover" style="--n-color: #A88148; background-color: #A88148; color: white;">
+                    <template #trigger>
+                      <NButton
+                        color="#A88148"
+                        style="padding: 0 14px; border-radius: 4px; width: 100%; height: 34px;"
+                        @click="handleResetFilter"
+                      >
+                        <template #icon>
+                          <icon-park-outline-refresh style="color: white;" />
+                        </template>
+                      </NButton>
                     </template>
-                  </NButton>
-                </template>
-                <span>Làm mới bộ lọc</span>
-              </NTooltip>
-            </div>
-          </div>
+                    <span>Làm mới bộ lọc</span>
+                  </NTooltip>
+                </div>
+              </NFormItemGi>
+            </NGrid>
+          </NForm>
         </NCard>
 
         <!-- Bảng danh sách -->
         <NCard class="shadow-sm border-none rounded-xl">
           <div class="flex items-center justify-between mb-4">
-            <div>
-              <h2 class="text-lg font-bold text-gray-800 m-0">Danh sách đợt giảm giá</h2>
-              <p class="text-sm text-gray-500 m-0">Quản lý các đợt giảm giá</p>
+            <div class="flex items-center gap-2">
+              <div class="w-8 h-8 rounded-lg bg-orange-50 flex items-center justify-center text-[#A88148]">
+                <icon-park-outline-ticket />
+              </div>
+              <div>
+                <h2 class="text-base font-bold text-gray-800 m-0">Danh sách đợt giảm giá</h2>
+                <p class="text-xs text-gray-500 m-0">Quản lý các đợt giảm giá</p>
+              </div>
             </div>
             <div class="ml-auto flex items-center gap-2">
               <NTooltip trigger="hover" style="--n-color: #A88148; background-color: #A88148; color: white;">
@@ -902,13 +973,19 @@ onMounted(() => {
                   </NFormItem>
                 </div>
                 <div>
-                  <NFormItem label="Phần trăm giảm giá (%)" required>
+                  <NFormItem
+                    label="Phần trăm giảm giá (%)"
+                    required
+                    :validation-status="formModel.giaTriGiamGia !== null && formModel.giaTriGiamGia > 100 ? 'error' : undefined"
+                    :feedback="formModel.giaTriGiamGia !== null && formModel.giaTriGiamGia > 100 ? 'Phần trăm giảm giá không được vượt quá 100%' : undefined"
+                  >
                     <NInputNumber
                       v-model:value="formModel.giaTriGiamGia"
                       :min="1"
-                      :max="100"
+                      :max="1000"
                       style="width: 100%"
                       placeholder="10"
+                      @update:value="(v: number | null) => { if (v !== null && v > 1000) formModel.giaTriGiamGia = 1000 }"
                     />
                   </NFormItem>
                 </div>
@@ -916,7 +993,12 @@ onMounted(() => {
 
               <div class="discount-form-grid">
                 <div>
-                  <NFormItem label="Ngày bắt đầu" required>
+                  <NFormItem
+                    label="Ngày bắt đầu"
+                    required
+                    :validation-status="ngayBatDauError ? 'error' : undefined"
+                    :feedback="ngayBatDauError || undefined"
+                  >
                     <NDatePicker
                       v-model:value="formModel.ngayBatDau"
                       type="datetime"
@@ -927,7 +1009,12 @@ onMounted(() => {
                   </NFormItem>
                 </div>
                 <div>
-                  <NFormItem label="Ngày kết thúc" required>
+                  <NFormItem
+                    label="Ngày kết thúc"
+                    required
+                    :validation-status="ngayKetThucError ? 'error' : undefined"
+                    :feedback="ngayKetThucError || undefined"
+                  >
                     <NDatePicker
                       v-model:value="formModel.ngayKetThuc"
                       type="datetime"
