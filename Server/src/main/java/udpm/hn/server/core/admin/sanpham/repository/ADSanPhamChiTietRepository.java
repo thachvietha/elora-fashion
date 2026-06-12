@@ -59,7 +59,14 @@ public interface ADSanPhamChiTietRepository extends SanPhamChiTietRepository {
           LEFT JOIN (
               SELECT
                   ctdgg.san_pham_chi_tiet_id,
-                  COALESCE(ctdgg.gia_tri_giam_rieng, dgg.gia_tri_giam_gia) AS giaTriGiamGia,
+                  COALESCE(
+                      ROUND(
+                          (ctdgg.gia_ban_trc_giam - ctdgg.gia_ban_sau_giam)
+                          * 100 / NULLIF(ctdgg.gia_ban_trc_giam, 0),
+                          0
+                      ),
+                      dgg.gia_tri_giam_gia
+                  ) AS giaTriGiamGia,
                   ctdgg.gia_ban_sau_giam AS giaSauGiam,
                   dgg.ten_dot_giam_gia AS tenDotGiamGia
               FROM chi_tiet_dot_giam_gia ctdgg
@@ -186,7 +193,14 @@ public interface ADSanPhamChiTietRepository extends SanPhamChiTietRepository {
           LEFT JOIN (
               SELECT
                   ctdgg.san_pham_chi_tiet_id,
-                  COALESCE(ctdgg.gia_tri_giam_rieng, dgg.gia_tri_giam_gia) AS giaTriGiamGia,
+                  COALESCE(
+                      ROUND(
+                          (ctdgg.gia_ban_trc_giam - ctdgg.gia_ban_sau_giam)
+                          * 100 / NULLIF(ctdgg.gia_ban_trc_giam, 0),
+                          0
+                      ),
+                      dgg.gia_tri_giam_gia
+                  ) AS giaTriGiamGia,
                   ctdgg.gia_ban_sau_giam AS giaSauGiam,
                   dgg.ten_dot_giam_gia AS tenDotGiamGia
               FROM chi_tiet_dot_giam_gia ctdgg

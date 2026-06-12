@@ -66,7 +66,7 @@ const filters = reactive({
   keyword: '',
   mauSacId: null as string | null,
   kichCoId: null as string | null,
-  giaRange: [0, 300000] as [number, number],
+  giaRange: [0, 500000] as [number, number],
 })
 
 // Tabs for status filtering
@@ -138,6 +138,10 @@ function statusLabel(status: number) {
 
 function formatCurrency(value: number) {
   return new Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND' }).format(value)
+}
+
+function formatDiscountPercent(value?: number) {
+  return Math.round(Number(value) || 0)
 }
 
 function buildQueryParams(page?: number) {
@@ -231,7 +235,7 @@ function resetFilters() {
   filters.keyword = ''
   filters.mauSacId = null
   filters.kichCoId = null
-  filters.giaRange = [0, 300000]
+  filters.giaRange = [0, 500000]
   activeTab.value = ''
   fetchData(1)
 }
@@ -501,7 +505,7 @@ const columns = [
             />
             {row.giaTriGiamGia && (
               <div style="position: absolute; top: -4px; right: -4px; background: #ef4444; color: white; font-size: 10px; font-weight: 600; padding: 2px 4px; border-radius: 4px; line-height: 1;">
-                -{row.giaTriGiamGia}%
+                -{formatDiscountPercent(row.giaTriGiamGia)}%
               </div>
             )}
           </div>
@@ -629,19 +633,7 @@ onMounted(() => {
 
     <NCard class="filter-card" :bordered="false">
       <div class="filter-title">Bộ lọc tìm kiếm</div>
-      
-      <!-- Status Tabs -->
-      <div class="flex flex-wrap items-center w-full gap-3 mb-4">
-        <button 
-          v-for="tab in tabs" 
-          :key="String(tab.value)"
-          class="px-5 py-1.5 rounded-full text-[13px] font-medium transition-all duration-200 border cursor-pointer relative"
-          :class="activeTab === tab.value ? 'bg-[#A88148] text-white border-[#A88148] shadow-md' : 'bg-white text-gray-500 border-gray-200 hover:border-gray-300'"
-          @click="activeTab = tab.value">
-          {{ tab.label }}
-        </button>
-      </div>
-      
+
       <div class="filter-grid">
         <NInput v-model:value="filters.keyword" clearable placeholder="Tìm theo mã SKU..." />
         <NSelect
@@ -663,7 +655,7 @@ onMounted(() => {
           <NSlider
             v-model:value="filters.giaRange"
             :min="0"
-            :max="300000"
+            :max="500000"
             :step="10000"
             range
             :format-tooltip="(value: number) => formatCurrency(value)"
@@ -683,6 +675,17 @@ onMounted(() => {
             </template>
             Đặt lại bộ lọc
           </NTooltip>
+        </div>
+      </div>
+    </NCard>
+
+    <NCard class="table-card" :bordered="false" content-style="padding: 0">
+      <div class="table-toolbar">
+        <div>
+          <h2>Danh sách biến thể sản phẩm</h2>
+          <p>Lọc nhanh theo trạng thái</p>
+        </div>
+        <NSpace class="table-actions" align="center">
           <NTooltip trigger="hover" style="--n-color: #A88148; background-color: #A88148; color: white;">
             <template #trigger>
               <NButton
@@ -723,11 +726,18 @@ onMounted(() => {
             </template>
             Quét QR
           </NTooltip>
-        </div>
+        </NSpace>
       </div>
-    </NCard>
-
-    <NCard class="table-card" :bordered="false" content-style="padding: 0">
+      <div class="flex flex-wrap items-center w-full gap-3 px-6 pb-4">
+        <button
+          v-for="tab in tabs"
+          :key="String(tab.value)"
+          class="px-5 py-1.5 rounded-full text-[13px] font-medium transition-all duration-200 border cursor-pointer relative"
+          :class="activeTab === tab.value ? 'bg-[#A88148] text-white border-[#A88148] shadow-md' : 'bg-white text-gray-500 border-gray-200 hover:border-gray-300'"
+          @click="activeTab = tab.value">
+          {{ tab.label }}
+        </button>
+      </div>
       <NDataTable
         :columns="columns"
         :data="tableData"
@@ -1014,31 +1024,56 @@ onMounted(() => {
 
 .filter-row-2 {
   display: flex;
-  align-items: center;
+  align-items: flex-end;
   justify-content: space-between;
-  gap: 18px;
-  margin-top: 14px;
+  gap: 16px;
+  margin-top: 16px;
 }
 
 .price-filter-box {
-  flex: 1;
-  padding: 14px;
-  background: #f9fafb;
-  border-radius: 8px;
-  border: 1px solid #e5e7eb;
+  flex: 10 1 auto;
+  min-width: 0;
+  max-width: none;
 }
 
 .price-label {
+  display: block;
+  margin-bottom: 8px;
+  color: #475569;
   font-size: 13px;
-  color: #6b7280;
-  margin-bottom: 10px;
   font-weight: 500;
 }
 
 .filter-actions {
   display: flex;
-  gap: 10px;
-  flex-shrink: 0;
+  gap: 8px;
+  flex: 0 0 auto;
+  align-items: flex-end;
+}
+
+.table-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 18px 24px 12px;
+}
+
+.table-toolbar h2 {
+  margin: 0;
+  color: #1f2937;
+  font-size: 16px;
+  font-weight: 700;
+}
+
+.table-toolbar p {
+  margin: 2px 0 0;
+  color: #64748b;
+  font-size: 12px;
+}
+
+.table-actions {
+  margin-left: auto;
 }
 
 .table-footer {
@@ -1084,5 +1119,26 @@ onMounted(() => {
 
 :deep(.n-base-select-option__content) {
   font-size: 14px;
+}
+
+@media (max-width: 720px) {
+  .filter-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .filter-row-2,
+  .table-toolbar {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .price-filter-box,
+  .table-actions {
+    width: 100%;
+  }
+
+  .table-actions {
+    margin-left: 0;
+  }
 }
 </style>

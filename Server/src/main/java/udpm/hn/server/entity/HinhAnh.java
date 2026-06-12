@@ -32,7 +32,7 @@ public class HinhAnh extends PrimaryEntity implements Serializable {
     @ManyToOne
     SanPhamChiTiet sanPhamChiTiet;
 
-    @Column(name = "duong_dan_anh", columnDefinition = "LONGTEXT")
+    @Column(name = "duong_dan_anh", nullable = false, length = 1000)
     String duongDanAnh;
 
     @Column(name = "la_anh_chinh")
