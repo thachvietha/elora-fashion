@@ -362,9 +362,9 @@ onMounted(() => {
     </template>
 
     <!-- Body 2 cột -->
-    <div style="display:grid;grid-template-columns:55% 45%;min-height:460px;">
+    <div class="address-grid" style="display:grid;grid-template-columns:55% 45%;min-height:460px;">
       <!-- Cột trái: Bảng danh sách -->
-      <div style="border-right:2px solid #e5e7eb;padding:24px;background:#fafafa;">
+      <div class="address-left-col" style="border-right:2px solid #e5e7eb;padding:24px;background:#fafafa;">
         <div style="font-size:15px;font-weight:700;color:#374151;display:flex;align-items:center;gap:8px;padding-bottom:12px;margin-bottom:16px;border-bottom:1px solid #e5e7eb;">
           Danh sách địa chỉ hiện có
           <span style="font-size:12px;font-weight:400;color:#94a3b8;margin-left:4px;">
@@ -413,7 +413,7 @@ onMounted(() => {
       </div>
 
 
-      <div style="padding:24px;background:#fff;display:flex;flex-direction:column;">
+      <div class="shift-guard-mutate" style="padding:24px;background:#fff;display:flex;flex-direction:column;">
         <div style="font-size:15px;font-weight:700;color:#374151;display:flex;align-items:center;gap:8px;padding-bottom:12px;margin-bottom:16px;border-bottom:1px solid #e5e7eb;">
           <n-icon size="16"><AddThree /></n-icon>
           Thêm nhanh địa chỉ
@@ -487,5 +487,15 @@ onMounted(() => {
 }
 :deep(.n-select .n-base-selection) {
   font-size: 13px;
+}
+</style>
+
+<style>
+/* Khi không có ca làm, ẩn form thêm nhanh và chỉ hiện 1 cột */
+body.is-read-only .address-grid {
+  grid-template-columns: 1fr !important;
+}
+body.is-read-only .address-left-col {
+  border-right: none !important;
 }
 </style>

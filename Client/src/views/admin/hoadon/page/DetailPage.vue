@@ -479,6 +479,7 @@ const handleHoanTien = () => {
     <div class="flex gap-2">
       <NButton 
         v-if="(hoaDonDetail?.trangThaiHoaDon === 'DA_HUY' || hoaDonDetail?.trangThaiHoaDon === 'YEU_CAU_HUY') && hoaDonDetail?.daHoanPhi !== 'DA_HOAN_PHI' && canEdit"
+        class="shift-guard-mutate"
         color="#A88148"
         ghost
         style="border-radius: 6px; font-weight: 600; padding: 0 14px; font-size: 14px; height: 34px;"
@@ -489,6 +490,7 @@ const handleHoanTien = () => {
 
       <NButton 
         v-if="canEdit"
+        class="shift-guard-mutate"
         color="#A88148"
         style="border-radius: 6px; font-weight: 600; padding: 0 14px; font-size: 14px; height: 34px;"
         @click="handleInHoaDon"
@@ -590,6 +592,7 @@ const handleHoanTien = () => {
               <!-- Nút hủy đơn hàng nếu ở trạng thái chờ xác nhận -->
               <NButton 
                 v-if="hoaDonDetail?.trangThaiHoaDon === 'CHO_XAC_NHAN' && canEdit" 
+                class="shift-guard-mutate"
                 color="#A88148"
                 ghost
                 style="border-radius: 6px; font-weight: 600; padding: 0 14px; font-size: 14px; height: 34px;"
@@ -602,6 +605,7 @@ const handleHoanTien = () => {
               <!-- Nút chuyển trạng thái tiếp theo -->
               <NButton 
                 v-if="nextStatusInfo && canEdit" 
+                class="shift-guard-mutate"
                 color="#A88148"
                 style="border-radius: 6px; font-weight: 600; padding: 0 14px; font-size: 14px; height: 34px;"
                 @click="handleChuyenTrangThai"

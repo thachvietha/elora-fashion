@@ -93,7 +93,7 @@ const columns = computed(() => [
     key: 'soLuong',
     align: 'center',
     render: (row: DanhSachSanPhamGioHangResponse) => {
-      return h('div', { class: 'flex items-center justify-center gap-1' }, [
+      return h('div', { class: 'flex items-center justify-center gap-1 shift-guard-mutate' }, [
         h(NButton, {
           size: 'tiny',
           circle: true,
@@ -159,10 +159,12 @@ const columns = computed(() => [
     key: 'actions',
     align: 'center',
     render: (row: DanhSachSanPhamGioHangResponse) => {
-      return h(NTooltip, { trigger: 'hover', style: '--n-color: #A88148; background-color: #A88148; color: white;' }, {
-        trigger: () => h(NButton, { text: true, type: 'error', size: 'small', onClick: () => handleXoaMotSanPham(row) }, { default: () => h(resolveComponent('icon-park-outline-delete'), { style: { fontSize: '18px' } }) }),
-        default: () => 'Xóa sản phẩm'
-      })
+      return h('div', { class: 'shift-guard-mutate' }, [
+        h(NTooltip, { trigger: 'hover', style: '--n-color: #A88148; background-color: #A88148; color: white;' }, {
+          trigger: () => h(NButton, { text: true, type: 'error', size: 'small', onClick: () => handleXoaMotSanPham(row) }, { default: () => h(resolveComponent('icon-park-outline-delete'), { style: { fontSize: '18px' } }) }),
+          default: () => 'Xóa sản phẩm'
+        })
+      ])
     }
   }
 ])
@@ -824,6 +826,7 @@ onUnmounted(() => {
               <n-tooltip trigger="hover" style="--n-color: #A88148; background-color: #A88148; color: white;">
                 <template #trigger>
                   <n-button
+                    class="shift-guard-mutate"
                     @click="handleTaoHoaDonMoi"
                     :loading="loading"
                     style="background-color: #A88148; border: none; color: white; border-radius: 6px; padding: 0 12px; height: 36px;"
@@ -850,7 +853,7 @@ onUnmounted(() => {
                     <span class="font-bold text-sm" :style="activeHoaDonId === hd.id ? 'color: #A88148;' : 'color: #374151;'">
                       {{ hd.maHoaDon }}
                     </span>
-                    <n-button text type="error" size="tiny" @click.stop="handleXoaHoaDon(hd)">
+                    <n-button class="shift-guard-mutate" text type="error" size="tiny" @click.stop="handleXoaHoaDon(hd)">
                       <icon-park-outline-delete />
                     </n-button>
                   </div>
@@ -874,7 +877,7 @@ onUnmounted(() => {
               <n-text class="font-bold text-lg text-black">Giỏ hàng</n-text>
             </template>
             <template #header-extra>
-              <n-space>
+              <n-space class="shift-guard-mutate">
                 <!-- Nút xóa nhiều — chỉ hiện khi có item được chọn -->
                 <n-tooltip v-if="selectedIds.length > 0" trigger="hover" style="--n-color: #A88148; background-color: #A88148; color: white;">
                   <template #trigger>
@@ -957,7 +960,7 @@ onUnmounted(() => {
             <template #header>
               <div class="flex justify-between items-center w-full">
                 <n-text class="font-bold text-lg text-black">Thông tin người nhận</n-text>
-                <n-button color="#A88148" ghost style="border-radius: 6px; height: 32px; padding: 0 12px; font-weight: 500;" @click="showEditRecipientModal = true">Chỉnh sửa</n-button>
+                <n-button class="shift-guard-mutate" color="#A88148" ghost style="border-radius: 6px; height: 32px; padding: 0 12px; font-weight: 500;" @click="showEditRecipientModal = true">Chỉnh sửa</n-button>
               </div>
             </template>
             <div class="grid grid-cols-1 lg:grid-cols-3 gap-4 bg-gray-50/50 p-4 rounded-md border border-gray-100">
@@ -1011,7 +1014,7 @@ onUnmounted(() => {
             <template #header>
               <div class="flex justify-between items-center w-full">
                 <n-text class="font-bold text-lg text-black">Khách hàng</n-text>
-                <div class="flex gap-2">
+                <div class="flex gap-2 shift-guard-mutate">
                   <n-tooltip trigger="hover" style="--n-color: #A88148; background-color: #A88148; color: white;">
                     <template #trigger>
                       <n-button
@@ -1128,7 +1131,7 @@ onUnmounted(() => {
                 <n-text class="font-bold text-lg text-black">Thông tin đơn hàng</n-text>
                 <div class="flex items-center gap-2 text-sm font-normal text-gray-600">
                   <span>{{ isDelivery ? 'Giao hàng' : 'Tại quầy' }}</span>
-                  <n-switch v-model:value="isDelivery" size="small" style="--n-rail-color-active: #A88148;" />
+                  <n-switch class="shift-guard-mutate" v-model:value="isDelivery" size="small" style="--n-rail-color-active: #A88148;" />
                 </div>
               </div>
             </template>
@@ -1160,7 +1163,7 @@ onUnmounted(() => {
                 <n-text :style="`color:${PRIMARY}`" class="font-bold text-xl">{{ fmt(tongThanhToan) }}</n-text>
               </div>
 
-              <div>
+              <div class="shift-guard-mutate">
                 <div class="text-xs text-gray-500 mb-2">Phương thức thanh toán:</div>
                 <n-space>
                   <n-button
@@ -1203,6 +1206,7 @@ onUnmounted(() => {
 
               <div class="mt-6">
                 <n-button
+                  class="shift-guard-mutate"
                   block
                   size="large"
                   :disabled="isXacNhanDisabled"
