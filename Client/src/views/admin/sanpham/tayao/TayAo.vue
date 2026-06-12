@@ -28,6 +28,7 @@ import {
   updateTayAo,
   type TayAoResponse,
 } from '@/service/api/admin/tayao'
+import { createAttributeNameRules } from '@/utils/product-validation'
 
 const loading = ref(false)
 const tableData = ref<TayAoResponse[]>([])
@@ -53,10 +54,7 @@ const createForm = reactive({ tenTayAo: '' })
 const updateForm = reactive({ id: '', tenTayAo: '' })
 
 const rules: FormRules = {
-  tenTayAo: [
-    { required: true, message: 'Vui lòng nhập tên tay áo', trigger: ['blur', 'input'] },
-    { min: 2, max: 100, message: 'Tên tay áo phải từ 2 đến 100 ký tự', trigger: ['blur', 'input'] },
-  ],
+  tenTayAo: createAttributeNameRules('Tên tay áo'),
 }
 
 function statusLabel(status: number) {

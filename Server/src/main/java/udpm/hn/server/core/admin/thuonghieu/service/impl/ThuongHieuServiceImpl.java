@@ -22,6 +22,7 @@ import udpm.hn.server.core.common.base.ResponseObject;
 import udpm.hn.server.entity.ThuongHieu;
 import udpm.hn.server.infrastructure.constant.EntityStatus;
 import udpm.hn.server.utils.Helper;
+import udpm.hn.server.utils.ProductValidationUtils;
 
 @Service
 @RequiredArgsConstructor
@@ -52,9 +53,11 @@ public class ThuongHieuServiceImpl implements ThuongHieuService {
 
   @Override
   public ResponseObject<?> addThuongHieu(AddThuongHieuRequest request) {
-    String tenThuongHieu = Helper.normalizeSpace(Optional.ofNullable(request.getTenThuongHieu()).orElse(""));
-    if (tenThuongHieu.isBlank()) {
-      return new ResponseObject<>(null, HttpStatus.BAD_REQUEST, "Tên thương hiệu không được để trống");
+    String tenThuongHieu = ProductValidationUtils.normalizeName(request.getTenThuongHieu());
+    Optional<String> validationError =
+        ProductValidationUtils.validateName(tenThuongHieu, "Tên thương hiệu", 2, 100, false);
+    if (validationError.isPresent()) {
+      return new ResponseObject<>(null, HttpStatus.BAD_REQUEST, validationError.get());
     }
     if (thuongHieuRepository.existsByTenThuongHieuIgnoreCase(tenThuongHieu)) {
       return new ResponseObject<>(null, HttpStatus.BAD_REQUEST, "Tên thương hiệu đã tồn tại");
@@ -72,9 +75,11 @@ public class ThuongHieuServiceImpl implements ThuongHieuService {
     if (thuongHieuOptional.isEmpty()) {
       return new ResponseObject<>(null, HttpStatus.NOT_FOUND, "Thương hiệu không tồn tại");
     }
-    String tenThuongHieu = Helper.normalizeSpace(Optional.ofNullable(request.getTenThuongHieu()).orElse(""));
-    if (tenThuongHieu.isBlank()) {
-      return new ResponseObject<>(null, HttpStatus.BAD_REQUEST, "Tên thương hiệu không được để trống");
+    String tenThuongHieu = ProductValidationUtils.normalizeName(request.getTenThuongHieu());
+    Optional<String> validationError =
+        ProductValidationUtils.validateName(tenThuongHieu, "Tên thương hiệu", 2, 100, false);
+    if (validationError.isPresent()) {
+      return new ResponseObject<>(null, HttpStatus.BAD_REQUEST, validationError.get());
     }
     ThuongHieu thuongHieu = thuongHieuOptional.get();
     if (thuongHieuRepository.existsByTenThuongHieuIgnoreCaseAndIdNot(tenThuongHieu, thuongHieu.getId())) {

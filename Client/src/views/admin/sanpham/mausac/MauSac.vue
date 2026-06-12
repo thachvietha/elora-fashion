@@ -30,8 +30,7 @@ import {
   updateMauSac,
   type MauSacResponse,
 } from '@/service/api/admin/mausac'
-
-const HEX_REGEX = /^#[0-9A-Fa-f]{6}$/
+import { createAttributeNameRules, HEX_COLOR_RULES } from '@/utils/product-validation'
 
 const loading = ref(false)
 const tableData = ref<MauSacResponse[]>([])
@@ -60,18 +59,8 @@ const createForm = reactive({ tenMauSac: '', maMauHex: '#A98248' })
 const updateForm = reactive({ id: '', tenMauSac: '', maMauHex: '#A98248' })
 
 const rules: FormRules = {
-  tenMauSac: [
-    { required: true, message: 'Vui lòng nhập tên màu sắc', trigger: ['blur', 'input'] },
-    { min: 2, max: 100, message: 'Tên màu sắc phải từ 2 đến 100 ký tự', trigger: ['blur', 'input'] },
-  ],
-  maMauHex: [
-    { required: true, message: 'Vui lòng chọn mã màu', trigger: ['blur', 'input'] },
-    {
-      validator: (_rule, value: string) => HEX_REGEX.test(value || ''),
-      message: 'Mã màu hex phải có dạng #RRGGBB',
-      trigger: ['blur', 'input'],
-    },
-  ],
+  tenMauSac: createAttributeNameRules('Tên màu sắc'),
+  maMauHex: HEX_COLOR_RULES,
 }
 
 function statusLabel(status: number) {

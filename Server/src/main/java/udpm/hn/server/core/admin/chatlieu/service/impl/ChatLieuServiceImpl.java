@@ -22,6 +22,7 @@ import udpm.hn.server.core.common.base.ResponseObject;
 import udpm.hn.server.entity.ChatLieu;
 import udpm.hn.server.infrastructure.constant.EntityStatus;
 import udpm.hn.server.utils.Helper;
+import udpm.hn.server.utils.ProductValidationUtils;
 
 @Service
 @RequiredArgsConstructor
@@ -52,9 +53,11 @@ public class ChatLieuServiceImpl implements ChatLieuService {
 
   @Override
   public ResponseObject<?> addChatLieu(AddChatLieuRequest request) {
-    String tenChatLieu = Helper.normalizeSpace(Optional.ofNullable(request.getTenChatLieu()).orElse(""));
-    if (tenChatLieu.isBlank()) {
-      return new ResponseObject<>(null, HttpStatus.BAD_REQUEST, "Tên chất liệu không được để trống");
+    String tenChatLieu = ProductValidationUtils.normalizeName(request.getTenChatLieu());
+    Optional<String> validationError =
+        ProductValidationUtils.validateName(tenChatLieu, "Tên chất liệu", 2, 100, false);
+    if (validationError.isPresent()) {
+      return new ResponseObject<>(null, HttpStatus.BAD_REQUEST, validationError.get());
     }
     if (chatLieuRepository.existsByTenChatLieuIgnoreCase(tenChatLieu)) {
       return new ResponseObject<>(null, HttpStatus.BAD_REQUEST, "Tên chất liệu đã tồn tại");
@@ -72,9 +75,11 @@ public class ChatLieuServiceImpl implements ChatLieuService {
     if (chatLieuOptional.isEmpty()) {
       return new ResponseObject<>(null, HttpStatus.NOT_FOUND, "Chất liệu không tồn tại");
     }
-    String tenChatLieu = Helper.normalizeSpace(Optional.ofNullable(request.getTenChatLieu()).orElse(""));
-    if (tenChatLieu.isBlank()) {
-      return new ResponseObject<>(null, HttpStatus.BAD_REQUEST, "Tên chất liệu không được để trống");
+    String tenChatLieu = ProductValidationUtils.normalizeName(request.getTenChatLieu());
+    Optional<String> validationError =
+        ProductValidationUtils.validateName(tenChatLieu, "Tên chất liệu", 2, 100, false);
+    if (validationError.isPresent()) {
+      return new ResponseObject<>(null, HttpStatus.BAD_REQUEST, validationError.get());
     }
     ChatLieu chatLieu = chatLieuOptional.get();
     if (chatLieuRepository.existsByTenChatLieuIgnoreCaseAndIdNot(tenChatLieu, chatLieu.getId())) {

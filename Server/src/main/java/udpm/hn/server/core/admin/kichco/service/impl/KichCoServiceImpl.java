@@ -22,6 +22,7 @@ import udpm.hn.server.core.common.base.ResponseObject;
 import udpm.hn.server.entity.KichCo;
 import udpm.hn.server.infrastructure.constant.EntityStatus;
 import udpm.hn.server.utils.Helper;
+import udpm.hn.server.utils.ProductValidationUtils;
 
 @Service
 @RequiredArgsConstructor
@@ -47,9 +48,11 @@ public class KichCoServiceImpl implements KichCoService {
 
   @Override
   public ResponseObject<?> addKichCo(AddKichCoRequest request) {
-    String tenKichCo = Helper.normalizeSpace(Optional.ofNullable(request.getTenKichCo()).orElse(""));
-    if (tenKichCo.isBlank()) {
-      return new ResponseObject<>(null, HttpStatus.BAD_REQUEST, "Tên kích cỡ không được để trống");
+    String tenKichCo = ProductValidationUtils.normalizeName(request.getTenKichCo());
+    Optional<String> validationError =
+        ProductValidationUtils.validateName(tenKichCo, "Tên kích cỡ", 1, 50, true);
+    if (validationError.isPresent()) {
+      return new ResponseObject<>(null, HttpStatus.BAD_REQUEST, validationError.get());
     }
     if (kichCoRepository.existsByTenKichCoIgnoreCase(tenKichCo)) {
       return new ResponseObject<>(null, HttpStatus.BAD_REQUEST, "Tên kích cỡ đã tồn tại");
@@ -67,9 +70,11 @@ public class KichCoServiceImpl implements KichCoService {
     if (kichCoOptional.isEmpty()) {
       return new ResponseObject<>(null, HttpStatus.NOT_FOUND, "Kích cỡ không tồn tại");
     }
-    String tenKichCo = Helper.normalizeSpace(Optional.ofNullable(request.getTenKichCo()).orElse(""));
-    if (tenKichCo.isBlank()) {
-      return new ResponseObject<>(null, HttpStatus.BAD_REQUEST, "Tên kích cỡ không được để trống");
+    String tenKichCo = ProductValidationUtils.normalizeName(request.getTenKichCo());
+    Optional<String> validationError =
+        ProductValidationUtils.validateName(tenKichCo, "Tên kích cỡ", 1, 50, true);
+    if (validationError.isPresent()) {
+      return new ResponseObject<>(null, HttpStatus.BAD_REQUEST, validationError.get());
     }
     KichCo kichCo = kichCoOptional.get();
     if (kichCoRepository.existsByTenKichCoIgnoreCaseAndIdNot(tenKichCo, kichCo.getId())) {

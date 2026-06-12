@@ -33,4 +33,11 @@ public interface SanPhamChiTietResponse {
   String getQrCode();
 
   Integer getTrangThai();
+
+  // Thông tin đợt giảm giá
+  BigDecimal getGiaTriGiamGia();
+
+  BigDecimal getGiaSauGiam();
+
+  String getTenDotGiamGia();
 }

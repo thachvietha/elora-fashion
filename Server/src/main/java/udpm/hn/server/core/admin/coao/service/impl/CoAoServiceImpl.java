@@ -16,6 +16,7 @@ import udpm.hn.server.core.common.base.ResponseObject;
 import udpm.hn.server.entity.CoAo;
 import udpm.hn.server.infrastructure.constant.EntityStatus;
 import udpm.hn.server.utils.Helper;
+import udpm.hn.server.utils.ProductValidationUtils;
 
 @Service
 @RequiredArgsConstructor
@@ -46,9 +47,11 @@ public class CoAoServiceImpl implements CoAoService {
 
   @Override
   public ResponseObject<?> addCoAo(AddCoAoRequest request) {
-    String tenCoAo = Helper.normalizeSpace(Optional.ofNullable(request.getTenCoAo()).orElse(""));
-    if (tenCoAo.isBlank()) {
-      return new ResponseObject<>(null, HttpStatus.BAD_REQUEST, "Tên cổ áo không được để trống");
+    String tenCoAo = ProductValidationUtils.normalizeName(request.getTenCoAo());
+    Optional<String> validationError =
+        ProductValidationUtils.validateName(tenCoAo, "Tên cổ áo", 2, 100, false);
+    if (validationError.isPresent()) {
+      return new ResponseObject<>(null, HttpStatus.BAD_REQUEST, validationError.get());
     }
     if (coAoRepository.existsByTenCoAoIgnoreCase(tenCoAo)) {
       return new ResponseObject<>(null, HttpStatus.BAD_REQUEST, "Tên cổ áo đã tồn tại");
@@ -66,9 +69,11 @@ public class CoAoServiceImpl implements CoAoService {
     if (coAoOptional.isEmpty()) {
       return new ResponseObject<>(null, HttpStatus.NOT_FOUND, "Cổ áo không tồn tại");
     }
-    String tenCoAo = Helper.normalizeSpace(Optional.ofNullable(request.getTenCoAo()).orElse(""));
-    if (tenCoAo.isBlank()) {
-      return new ResponseObject<>(null, HttpStatus.BAD_REQUEST, "Tên cổ áo không được để trống");
+    String tenCoAo = ProductValidationUtils.normalizeName(request.getTenCoAo());
+    Optional<String> validationError =
+        ProductValidationUtils.validateName(tenCoAo, "Tên cổ áo", 2, 100, false);
+    if (validationError.isPresent()) {
+      return new ResponseObject<>(null, HttpStatus.BAD_REQUEST, validationError.get());
     }
     CoAo coAo = coAoOptional.get();
     if (coAoRepository.existsByTenCoAoIgnoreCaseAndIdNot(tenCoAo, coAo.getId())) {

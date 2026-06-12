@@ -29,6 +29,7 @@ import {
   updateChatLieu,
   type ChatLieuResponse,
 } from '@/service/api/admin/chatlieu'
+import { createAttributeNameRules } from '@/utils/product-validation'
 
 const loading = ref(false)
 const tableData = ref<ChatLieuResponse[]>([])
@@ -57,10 +58,7 @@ const createForm = reactive({ tenChatLieu: '' })
 const updateForm = reactive({ id: '', tenChatLieu: '' })
 
 const rules: FormRules = {
-  tenChatLieu: [
-    { required: true, message: 'Vui lòng nhập tên chất liệu', trigger: ['blur', 'input'] },
-    { min: 2, max: 100, message: 'Tên chất liệu phải từ 2 đến 100 ký tự', trigger: ['blur', 'input'] },
-  ],
+  tenChatLieu: createAttributeNameRules('Tên chất liệu'),
 }
 
 function statusLabel(status: number) {

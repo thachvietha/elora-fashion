@@ -209,6 +209,7 @@ function handleAddVariant() {
   addForm.soLuong = 0
   addForm.giaNhap = 0
   addForm.giaBan = 0
+  addForm.danhSachAnh = []
   addForm.anhSanPham = ''
   addFileList.value = []
   showAddModal.value = true
@@ -227,6 +228,26 @@ async function handleSubmitAdd() {
     window.$message.error('Giá bán phải lớn hơn 0')
     return
   }
+  if (!Number.isInteger(addForm.soLuong) || addForm.soLuong < 0 || addForm.soLuong > 1_000_000) {
+    window.$message.error('Số lượng phải là số nguyên từ 0 đến 1.000.000')
+    return
+  }
+  if (!Number.isInteger(addForm.giaNhap) || addForm.giaNhap <= 0 || addForm.giaNhap > 1_000_000_000) {
+    window.$message.error('Giá nhập phải là số nguyên từ 1 đến 1.000.000.000 VNĐ')
+    return
+  }
+  if (!Number.isInteger(addForm.giaBan) || addForm.giaBan > 1_000_000_000) {
+    window.$message.error('Giá bán phải là số nguyên và không vượt quá 1.000.000.000 VNĐ')
+    return
+  }
+  if (addForm.giaBan < addForm.giaNhap) {
+    window.$message.error('Giá bán không được thấp hơn giá nhập')
+    return
+  }
+  if (!addFileList.value.length) {
+    window.$message.error('Vui lòng chọn ảnh sản phẩm')
+    return
+  }
 
   try {
     // Upload ảnh nếu có
@@ -241,7 +262,8 @@ async function handleSubmitAdd() {
         headers: { 'Content-Type': 'multipart/form-data' },
       })
       
-      addForm.anhSanPham = uploadRes.data.url
+      addForm.danhSachAnh = [uploadRes.data.url]
+      addForm.anhSanPham = undefined
     }
 
     const res = await addSanPhamChiTiet(sanPhamId, addForm)
@@ -268,7 +290,8 @@ async function handleViewVariantDetail(row: SanPhamChiTietResponse) {
     updateForm.giaBan = detail.giaBan
     updateForm.soLuong = detail.soLuong
     updateForm.moTa = detail.moTa
-    updateForm.anhSanPham = detail.anhSanPham
+    updateForm.danhSachAnh = [...(detail.danhSachAnh || [])]
+    updateForm.anhSanPham = undefined
     
     // Load existing images into file list for preview
     detailFileList.value = []
@@ -289,6 +312,16 @@ async function handleViewVariantDetail(row: SanPhamChiTietResponse) {
 
 async function handleSubmitUpdate() {
   if (!detailForm.value) return
+  if (updateForm.giaBan !== undefined
+    && (!Number.isInteger(updateForm.giaBan) || updateForm.giaBan <= 0 || updateForm.giaBan > 1_000_000_000)) {
+    window.$message.error('Giá bán phải là số nguyên từ 1 đến 1.000.000.000 VNĐ')
+    return
+  }
+  if (updateForm.soLuong !== undefined
+    && (!Number.isInteger(updateForm.soLuong) || updateForm.soLuong < 0 || updateForm.soLuong > 1_000_000)) {
+    window.$message.error('Số lượng phải là số nguyên từ 0 đến 1.000.000')
+    return
+  }
 
   try {
     // Upload ảnh mới nếu có
@@ -303,7 +336,8 @@ async function handleSubmitUpdate() {
         headers: { 'Content-Type': 'multipart/form-data' },
       })
       
-      updateForm.anhSanPham = uploadRes.data.url
+      updateForm.danhSachAnh = [uploadRes.data.url]
+      updateForm.anhSanPham = undefined
     }
 
     const res = await updateSanPhamChiTiet(detailForm.value.id, updateForm)
@@ -440,19 +474,26 @@ const columns = [
     titleAlign: 'center',
     width: 80,
     render: (row: SanPhamChiTietResponse) => (
-      <div style="display: flex; align-items: center; justify-content: center; height: 60px">
+      <div style="display: flex; align-items: center; justify-content: center; height: 60px; position: relative">
         {!row.anhSanPham || row.anhSanPham.trim() === '' ? (
           <div style="display: flex; align-items: center; justify-content: center; width: 50px; height: 50px; background: #f1f5f9; border-radius: 6px; color: #94a3b8; font-size: 11px; text-align: center; line-height: 1.2; padding: 4px">
             📷
           </div>
         ) : (
-          <NImage
-            width={50}
-            height={50}
-            src={row.anhSanPham}
-            objectFit="cover"
-            style="border-radius: 6px"
-          />
+          <div style="position: relative">
+            <NImage
+              width={50}
+              height={50}
+              src={row.anhSanPham}
+              objectFit="cover"
+              style="border-radius: 6px"
+            />
+            {row.giaTriGiamGia && (
+              <div style="position: absolute; top: -4px; right: -4px; background: #ef4444; color: white; font-size: 10px; font-weight: 600; padding: 2px 4px; border-radius: 4px; line-height: 1;">
+                -{row.giaTriGiamGia}%
+              </div>
+            )}
+          </div>
         )}
       </div>
     ),
@@ -494,8 +535,19 @@ const columns = [
     key: 'giaBan',
     align: 'center',
     titleAlign: 'center',
-    width: 140,
-    render: (row: SanPhamChiTietResponse) => <span class="font-semibold text-green-600">{formatCurrency(row.giaBan)}</span>,
+    width: 160,
+    render: (row: SanPhamChiTietResponse) => (
+      <div style="display: flex; flex-direction: column; align-items: center; gap: 2px">
+        {row.giaTriGiamGia ? (
+          <>
+            <span style="font-size: 11px; color: #94a3b8; text-decoration: line-through">{formatCurrency(row.giaBan)}</span>
+            <span class="font-semibold" style="color: #ef4444">{formatCurrency(row.giaSauGiam || 0)}</span>
+          </>
+        ) : (
+          <span class="font-semibold text-green-600">{formatCurrency(row.giaBan)}</span>
+        )}
+      </div>
+    ),
   },
   {
     title: 'Tồn kho',
@@ -717,13 +769,13 @@ onMounted(() => {
             <NSelect v-model:value="addForm.kichCoId" :options="kichCoOptions" placeholder="Chọn kích thước" />
           </NFormItem>
           <NFormItem label="Giá nhập">
-            <NInputNumber v-model:value="addForm.giaNhap" :min="0" style="width: 100%" placeholder="0" />
+            <NInputNumber v-model:value="addForm.giaNhap" :min="0" :max="1000000000" :precision="0" style="width: 100%" placeholder="0" />
           </NFormItem>
           <NFormItem label="Giá bán" required>
-            <NInputNumber v-model:value="addForm.giaBan" :min="0" style="width: 100%" placeholder="0" />
+            <NInputNumber v-model:value="addForm.giaBan" :min="0" :max="1000000000" :precision="0" style="width: 100%" placeholder="0" />
           </NFormItem>
           <NFormItem label="Số lượng" required>
-            <NInputNumber v-model:value="addForm.soLuong" :min="0" style="width: 100%" placeholder="0" />
+            <NInputNumber v-model:value="addForm.soLuong" :min="0" :max="1000000" :precision="0" style="width: 100%" placeholder="0" />
           </NFormItem>
         </div>
         <NFormItem label="Hình ảnh biến thể">
@@ -773,10 +825,10 @@ onMounted(() => {
                 <NSelect v-model:value="updateForm.kichCoId" :options="kichCoOptions" placeholder="Chọn kích thước" />
               </NFormItem>
               <NFormItem label="Giá bán" required>
-                <NInputNumber v-model:value="updateForm.giaBan" :min="0" style="width: 100%" placeholder="0" :format-value="(val) => new Intl.NumberFormat('vi-VN').format(val)" :parse-value="(val) => Number(val.replace(/\D/g, ''))" />
+                <NInputNumber v-model:value="updateForm.giaBan" :min="0" :max="1000000000" :precision="0" style="width: 100%" placeholder="0" :format-value="(val) => new Intl.NumberFormat('vi-VN').format(val)" :parse-value="(val) => Number(val.replace(/\D/g, ''))" />
               </NFormItem>
               <NFormItem label="Số lượng tồn" required>
-                <NInputNumber v-model:value="updateForm.soLuong" :min="0" style="width: 100%" placeholder="0" />
+                <NInputNumber v-model:value="updateForm.soLuong" :min="0" :max="1000000" :precision="0" style="width: 100%" placeholder="0" />
               </NFormItem>
             </div>
 

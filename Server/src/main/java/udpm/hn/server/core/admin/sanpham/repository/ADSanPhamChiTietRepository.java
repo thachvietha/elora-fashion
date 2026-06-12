@@ -41,13 +41,34 @@ public interface ADSanPhamChiTietRepository extends SanPhamChiTietRepository {
               kc.ten_kich_co AS tenKichCo,
               spct.so_luong AS soLuong,
               spct.gia_ban AS giaBan,
-              spct.anh_san_pham AS anhSanPham,
+              (
+                  SELECT ha.duong_dan_anh
+                  FROM hinh_anh ha
+                  WHERE ha.san_pham_chi_tiet_id = spct.id
+                  ORDER BY ha.la_anh_chinh DESC, ha.ngay_tao ASC
+                  LIMIT 1
+              ) AS anhSanPham,
               spct.qr_code AS qrCode,
-              spct.trang_thai AS trangThai
+              spct.trang_thai AS trangThai,
+              dgg_info.giaTriGiamGia AS giaTriGiamGia,
+              dgg_info.giaSauGiam AS giaSauGiam,
+              dgg_info.tenDotGiamGia AS tenDotGiamGia
           FROM san_pham_chi_tiet spct
           LEFT JOIN san_pham sp ON spct.san_pham_id = sp.id
           LEFT JOIN mau_sac ms ON spct.mau_sac_id = ms.id
           LEFT JOIN kich_co kc ON spct.kich_co_id = kc.id
+          LEFT JOIN (
+              SELECT
+                  ctdgg.san_pham_chi_tiet_id,
+                  COALESCE(ctdgg.gia_tri_giam_rieng, dgg.gia_tri_giam_gia) AS giaTriGiamGia,
+                  ctdgg.gia_ban_sau_giam AS giaSauGiam,
+                  dgg.ten_dot_giam_gia AS tenDotGiamGia
+              FROM chi_tiet_dot_giam_gia ctdgg
+              INNER JOIN dot_giam_gia dgg ON ctdgg.dot_giam_gia_id = dgg.id
+              WHERE dgg.trang_thai = 0
+                AND dgg.trang_thai_dot_giam_gia = 'ONGOING'
+                AND CURRENT_TIMESTAMP BETWEEN dgg.ngay_bat_dau AND dgg.ngay_ket_thuc
+          ) dgg_info ON spct.id = dgg_info.san_pham_chi_tiet_id
           WHERE
               spct.san_pham_id = :#{#request.sanPhamId}
               AND (
@@ -108,7 +129,13 @@ public interface ADSanPhamChiTietRepository extends SanPhamChiTietRepository {
               spct.gia_ban AS giaBan,
               spct.so_luong AS soLuong,
               sp.mo_ta AS moTa,
-              spct.anh_san_pham AS anhSanPham,
+              (
+                  SELECT ha.duong_dan_anh
+                  FROM hinh_anh ha
+                  WHERE ha.san_pham_chi_tiet_id = spct.id
+                  ORDER BY ha.la_anh_chinh DESC, ha.ngay_tao ASC
+                  LIMIT 1
+              ) AS anhSanPham,
               spct.qr_code AS qrCode,
               spct.trang_thai AS trangThai
           FROM san_pham_chi_tiet spct
@@ -141,15 +168,36 @@ public interface ADSanPhamChiTietRepository extends SanPhamChiTietRepository {
               kc.ten_kich_co AS tenKichCo,
               spct.so_luong AS soLuong,
               spct.gia_ban AS giaBan,
-              spct.anh_san_pham AS anhSanPham,
+              (
+                  SELECT ha.duong_dan_anh
+                  FROM hinh_anh ha
+                  WHERE ha.san_pham_chi_tiet_id = spct.id
+                  ORDER BY ha.la_anh_chinh DESC, ha.ngay_tao ASC
+                  LIMIT 1
+              ) AS anhSanPham,
               spct.qr_code AS qrCode,
-              spct.trang_thai AS trangThai
+              spct.trang_thai AS trangThai,
+              dgg_info.giaTriGiamGia AS giaTriGiamGia,
+              dgg_info.giaSauGiam AS giaSauGiam,
+              dgg_info.tenDotGiamGia AS tenDotGiamGia
           FROM san_pham_chi_tiet spct
           LEFT JOIN san_pham sp ON spct.san_pham_id = sp.id
           LEFT JOIN mau_sac ms ON spct.mau_sac_id = ms.id
           LEFT JOIN kich_co kc ON spct.kich_co_id = kc.id
           LEFT JOIN thuong_hieu th ON sp.thuong_hieu_id = th.id
           LEFT JOIN chat_lieu cl ON sp.chat_lieu_id = cl.id
+          LEFT JOIN (
+              SELECT
+                  ctdgg.san_pham_chi_tiet_id,
+                  COALESCE(ctdgg.gia_tri_giam_rieng, dgg.gia_tri_giam_gia) AS giaTriGiamGia,
+                  ctdgg.gia_ban_sau_giam AS giaSauGiam,
+                  dgg.ten_dot_giam_gia AS tenDotGiamGia
+              FROM chi_tiet_dot_giam_gia ctdgg
+              INNER JOIN dot_giam_gia dgg ON ctdgg.dot_giam_gia_id = dgg.id
+              WHERE dgg.trang_thai = 0
+                AND dgg.trang_thai_dot_giam_gia = 'ONGOING'
+                AND CURRENT_TIMESTAMP BETWEEN dgg.ngay_bat_dau AND dgg.ngay_ket_thuc
+          ) dgg_info ON spct.id = dgg_info.san_pham_chi_tiet_id
           WHERE
               (
                   :#{#request.keyword} IS NULL

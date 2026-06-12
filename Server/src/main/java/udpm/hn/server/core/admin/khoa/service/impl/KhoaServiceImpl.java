@@ -22,6 +22,7 @@ import udpm.hn.server.core.common.base.ResponseObject;
 import udpm.hn.server.entity.Khoa;
 import udpm.hn.server.infrastructure.constant.EntityStatus;
 import udpm.hn.server.utils.Helper;
+import udpm.hn.server.utils.ProductValidationUtils;
 
 @Service
 @RequiredArgsConstructor
@@ -47,9 +48,11 @@ public class KhoaServiceImpl implements KhoaService {
 
   @Override
   public ResponseObject<?> addKhoa(AddKhoaRequest request) {
-    String tenKhoa = Helper.normalizeSpace(Optional.ofNullable(request.getTenKhoa()).orElse(""));
-    if (tenKhoa.isBlank()) {
-      return new ResponseObject<>(null, HttpStatus.BAD_REQUEST, "Tên khoá không được để trống");
+    String tenKhoa = ProductValidationUtils.normalizeName(request.getTenKhoa());
+    Optional<String> validationError =
+        ProductValidationUtils.validateName(tenKhoa, "Tên khoá", 2, 100, false);
+    if (validationError.isPresent()) {
+      return new ResponseObject<>(null, HttpStatus.BAD_REQUEST, validationError.get());
     }
     if (khoaRepository.existsByTenKhoaIgnoreCase(tenKhoa)) {
       return new ResponseObject<>(null, HttpStatus.BAD_REQUEST, "Tên khoá đã tồn tại");
@@ -67,9 +70,11 @@ public class KhoaServiceImpl implements KhoaService {
     if (khoaOptional.isEmpty()) {
       return new ResponseObject<>(null, HttpStatus.NOT_FOUND, "Khoá không tồn tại");
     }
-    String tenKhoa = Helper.normalizeSpace(Optional.ofNullable(request.getTenKhoa()).orElse(""));
-    if (tenKhoa.isBlank()) {
-      return new ResponseObject<>(null, HttpStatus.BAD_REQUEST, "Tên khoá không được để trống");
+    String tenKhoa = ProductValidationUtils.normalizeName(request.getTenKhoa());
+    Optional<String> validationError =
+        ProductValidationUtils.validateName(tenKhoa, "Tên khoá", 2, 100, false);
+    if (validationError.isPresent()) {
+      return new ResponseObject<>(null, HttpStatus.BAD_REQUEST, validationError.get());
     }
     Khoa khoa = khoaOptional.get();
     if (khoaRepository.existsByTenKhoaIgnoreCaseAndIdNot(tenKhoa, khoa.getId())) {

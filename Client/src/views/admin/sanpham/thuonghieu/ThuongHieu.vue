@@ -29,6 +29,7 @@ import {
   updateThuongHieu,
   type ThuongHieuResponse,
 } from '@/service/api/admin/thuonghieu'
+import { createAttributeNameRules } from '@/utils/product-validation'
 
 const loading = ref(false)
 const tableData = ref<ThuongHieuResponse[]>([])
@@ -55,10 +56,7 @@ const createForm = reactive({ tenThuongHieu: '' })
 const updateForm = reactive({ id: '', tenThuongHieu: '' })
 
 const rules: FormRules = {
-  tenThuongHieu: [
-    { required: true, message: 'Vui lòng nhập tên thương hiệu', trigger: ['blur', 'input'] },
-    { min: 2, max: 100, message: 'Tên thương hiệu phải từ 2 đến 100 ký tự', trigger: ['blur', 'input'] },
-  ],
+  tenThuongHieu: createAttributeNameRules('Tên thương hiệu'),
 }
 
 function statusLabel(status: number) {

@@ -1,7 +1,6 @@
 package udpm.hn.server.core.admin.mausac.service.impl;
 
 import java.util.Optional;
-import java.util.regex.Pattern;
 import lombok.AccessLevel;
 import lombok.RequiredArgsConstructor;
 import lombok.experimental.FieldDefaults;
@@ -17,13 +16,12 @@ import udpm.hn.server.core.common.base.ResponseObject;
 import udpm.hn.server.entity.MauSac;
 import udpm.hn.server.infrastructure.constant.EntityStatus;
 import udpm.hn.server.utils.Helper;
+import udpm.hn.server.utils.ProductValidationUtils;
 
 @Service
 @RequiredArgsConstructor
 @FieldDefaults(level = AccessLevel.PRIVATE, makeFinal = true)
 public class MauSacServiceImpl implements MauSacService {
-
-  private static final Pattern HEX_PATTERN = Pattern.compile("^#[0-9A-Fa-f]{6}$");
 
   ADMauSacRepository mauSacRepository;
 
@@ -49,14 +47,17 @@ public class MauSacServiceImpl implements MauSacService {
 
   @Override
   public ResponseObject<?> addMauSac(AddMauSacRequest request) {
-    String tenMauSac = Helper.normalizeSpace(Optional.ofNullable(request.getTenMauSac()).orElse(""));
-    String maMauHex = normalizeHex(request.getMaMauHex());
+    String tenMauSac = ProductValidationUtils.normalizeName(request.getTenMauSac());
+    String maMauHex = ProductValidationUtils.normalizeHex(request.getMaMauHex());
     ResponseObject<?> validation = validateRequest(tenMauSac, maMauHex);
     if (!validation.isSuccess()) {
       return validation;
     }
     if (mauSacRepository.existsByTenMauSacIgnoreCase(tenMauSac)) {
       return new ResponseObject<>(null, HttpStatus.BAD_REQUEST, "Tên màu sắc đã tồn tại");
+    }
+    if (mauSacRepository.existsByMaMauHexIgnoreCase(maMauHex)) {
+      return new ResponseObject<>(null, HttpStatus.BAD_REQUEST, "Mã màu hex đã được sử dụng");
     }
 
     MauSac mauSac = new MauSac();
@@ -74,8 +75,8 @@ public class MauSacServiceImpl implements MauSacService {
       return new ResponseObject<>(null, HttpStatus.NOT_FOUND, "Màu sắc không tồn tại");
     }
 
-    String tenMauSac = Helper.normalizeSpace(Optional.ofNullable(request.getTenMauSac()).orElse(""));
-    String maMauHex = normalizeHex(request.getMaMauHex());
+    String tenMauSac = ProductValidationUtils.normalizeName(request.getTenMauSac());
+    String maMauHex = ProductValidationUtils.normalizeHex(request.getMaMauHex());
     ResponseObject<?> validation = validateRequest(tenMauSac, maMauHex);
     if (!validation.isSuccess()) {
       return validation;
@@ -84,6 +85,9 @@ public class MauSacServiceImpl implements MauSacService {
     MauSac mauSac = mauSacOptional.get();
     if (mauSacRepository.existsByTenMauSacIgnoreCaseAndIdNot(tenMauSac, mauSac.getId())) {
       return new ResponseObject<>(null, HttpStatus.BAD_REQUEST, "Tên màu sắc đã tồn tại");
+    }
+    if (mauSacRepository.existsByMaMauHexIgnoreCaseAndIdNot(maMauHex, mauSac.getId())) {
+      return new ResponseObject<>(null, HttpStatus.BAD_REQUEST, "Mã màu hex đã được sử dụng");
     }
 
     mauSac.setTenMauSac(tenMauSac);
@@ -106,21 +110,15 @@ public class MauSacServiceImpl implements MauSacService {
   }
 
   private ResponseObject<?> validateRequest(String tenMauSac, String maMauHex) {
-    if (tenMauSac.isBlank()) {
-      return new ResponseObject<>(null, HttpStatus.BAD_REQUEST, "Tên màu sắc không được để trống");
+    Optional<String> validationError =
+        ProductValidationUtils.validateName(tenMauSac, "Tên màu sắc", 2, 100, false);
+    if (validationError.isPresent()) {
+      return new ResponseObject<>(null, HttpStatus.BAD_REQUEST, validationError.get());
     }
-    if (!HEX_PATTERN.matcher(maMauHex).matches()) {
+    if (!ProductValidationUtils.isValidHex(maMauHex)) {
       return new ResponseObject<>(null, HttpStatus.BAD_REQUEST, "Mã màu hex không hợp lệ");
     }
     return ResponseObject.successForward(null, "Hợp lệ");
-  }
-
-  private String normalizeHex(String hex) {
-    String value = Optional.ofNullable(hex).orElse("").trim();
-    if (!value.isBlank() && !value.startsWith("#")) {
-      value = "#" + value;
-    }
-    return value.toUpperCase();
   }
 
   private String generateMaMauSac() {

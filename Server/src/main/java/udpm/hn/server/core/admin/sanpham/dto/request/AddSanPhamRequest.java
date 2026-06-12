@@ -38,6 +38,6 @@ public class AddSanPhamRequest {
     private Long soLuong;
     private BigDecimal giaNhap;
     private BigDecimal giaBan;
-    private String anhSanPham;
+    private List<String> danhSachAnh;
   }
 }

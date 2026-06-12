@@ -29,6 +29,7 @@ import {
   updateCoAo,
   type CoAoResponse,
 } from '@/service/api/admin/coao'
+import { createAttributeNameRules } from '@/utils/product-validation'
 
 const loading = ref(false)
 const tableData = ref<CoAoResponse[]>([])
@@ -54,10 +55,7 @@ const createForm = reactive({ tenCoAo: '' })
 const updateForm = reactive({ id: '', tenCoAo: '' })
 
 const rules: FormRules = {
-  tenCoAo: [
-    { required: true, message: 'Vui lòng nhập tên cổ áo', trigger: ['blur', 'input'] },
-    { min: 2, max: 100, message: 'Tên cổ áo phải từ 2 đến 100 ký tự', trigger: ['blur', 'input'] },
-  ],
+  tenCoAo: createAttributeNameRules('Tên cổ áo'),
 }
 
 function statusLabel(status: number) {

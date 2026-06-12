@@ -29,6 +29,7 @@ import {
   updateKichCo,
   type KichCoResponse,
 } from '@/service/api/admin/kichco'
+import { createAttributeNameRules } from '@/utils/product-validation'
 
 const loading = ref(false)
 const tableData = ref<KichCoResponse[]>([])
@@ -57,10 +58,7 @@ const createForm = reactive({ tenKichCo: '' })
 const updateForm = reactive({ id: '', tenKichCo: '' })
 
 const rules: FormRules = {
-  tenKichCo: [
-    { required: true, message: 'Vui lòng nhập tên kích cỡ', trigger: ['blur', 'input'] },
-    { min: 1, max: 50, message: 'Tên kích cỡ phải từ 1 đến 50 ký tự', trigger: ['blur', 'input'] },
-  ],
+  tenKichCo: createAttributeNameRules('Tên kích cỡ', 1, 50, true),
 }
 
 function statusLabel(status: number) {

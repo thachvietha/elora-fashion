@@ -29,6 +29,30 @@ public interface ADSanPhamRepository extends SanPhamRepository {
               xx.id AS xuatXuId,
               xx.ten_xuat_xu AS tenXuatXu,
               COALESCE(SUM(spct.so_luong), 0) AS soLuongTon,
+              (
+                  SELECT MAX(COALESCE(ctdgg.gia_tri_giam_rieng, dgg.gia_tri_giam_gia))
+                  FROM san_pham_chi_tiet discount_spct
+                  INNER JOIN chi_tiet_dot_giam_gia ctdgg
+                      ON ctdgg.san_pham_chi_tiet_id = discount_spct.id
+                  INNER JOIN dot_giam_gia dgg
+                      ON dgg.id = ctdgg.dot_giam_gia_id
+                  WHERE discount_spct.san_pham_id = sp.id
+                    AND dgg.trang_thai = 0
+                    AND dgg.trang_thai_dot_giam_gia = 'ONGOING'
+                    AND CURRENT_TIMESTAMP BETWEEN dgg.ngay_bat_dau AND dgg.ngay_ket_thuc
+              ) AS giaTriGiamGia,
+              (
+                  SELECT GROUP_CONCAT(DISTINCT dgg.ten_dot_giam_gia ORDER BY dgg.ten_dot_giam_gia SEPARATOR ', ')
+                  FROM san_pham_chi_tiet discount_spct
+                  INNER JOIN chi_tiet_dot_giam_gia ctdgg
+                      ON ctdgg.san_pham_chi_tiet_id = discount_spct.id
+                  INNER JOIN dot_giam_gia dgg
+                      ON dgg.id = ctdgg.dot_giam_gia_id
+                  WHERE discount_spct.san_pham_id = sp.id
+                    AND dgg.trang_thai = 0
+                    AND dgg.trang_thai_dot_giam_gia = 'ONGOING'
+                    AND CURRENT_TIMESTAMP BETWEEN dgg.ngay_bat_dau AND dgg.ngay_ket_thuc
+              ) AS tenDotGiamGia,
               sp.trang_thai AS trangThai
           FROM san_pham sp
           LEFT JOIN thuong_hieu th ON sp.thuong_hieu_id = th.id
@@ -87,6 +111,30 @@ public interface ADSanPhamRepository extends SanPhamRepository {
               xx.id AS xuatXuId,
               xx.ten_xuat_xu AS tenXuatXu,
               COALESCE(SUM(spct.so_luong), 0) AS soLuongTon,
+              (
+                  SELECT MAX(COALESCE(ctdgg.gia_tri_giam_rieng, dgg.gia_tri_giam_gia))
+                  FROM san_pham_chi_tiet discount_spct
+                  INNER JOIN chi_tiet_dot_giam_gia ctdgg
+                      ON ctdgg.san_pham_chi_tiet_id = discount_spct.id
+                  INNER JOIN dot_giam_gia dgg
+                      ON dgg.id = ctdgg.dot_giam_gia_id
+                  WHERE discount_spct.san_pham_id = sp.id
+                    AND dgg.trang_thai = 0
+                    AND dgg.trang_thai_dot_giam_gia = 'ONGOING'
+                    AND CURRENT_TIMESTAMP BETWEEN dgg.ngay_bat_dau AND dgg.ngay_ket_thuc
+              ) AS giaTriGiamGia,
+              (
+                  SELECT GROUP_CONCAT(DISTINCT dgg.ten_dot_giam_gia ORDER BY dgg.ten_dot_giam_gia SEPARATOR ', ')
+                  FROM san_pham_chi_tiet discount_spct
+                  INNER JOIN chi_tiet_dot_giam_gia ctdgg
+                      ON ctdgg.san_pham_chi_tiet_id = discount_spct.id
+                  INNER JOIN dot_giam_gia dgg
+                      ON dgg.id = ctdgg.dot_giam_gia_id
+                  WHERE discount_spct.san_pham_id = sp.id
+                    AND dgg.trang_thai = 0
+                    AND dgg.trang_thai_dot_giam_gia = 'ONGOING'
+                    AND CURRENT_TIMESTAMP BETWEEN dgg.ngay_bat_dau AND dgg.ngay_ket_thuc
+              ) AS tenDotGiamGia,
               sp.trang_thai AS trangThai
           FROM san_pham sp
           LEFT JOIN thuong_hieu th ON sp.thuong_hieu_id = th.id

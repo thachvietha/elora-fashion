@@ -10,4 +10,14 @@ import java.util.Optional;
 @Repository
 public interface SanPhamChiTietRepository extends JpaRepository<SanPhamChiTiet,String> {
 
+    boolean existsBySanPhamIdAndMauSacIdAndKichCoId(
+            String sanPhamId,
+            String mauSacId,
+            String kichCoId);
+
+    boolean existsBySanPhamIdAndMauSacIdAndKichCoIdAndIdNot(
+            String sanPhamId,
+            String mauSacId,
+            String kichCoId,
+            String id);
 }

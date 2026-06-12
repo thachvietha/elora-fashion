@@ -16,6 +16,7 @@ import udpm.hn.server.core.common.base.ResponseObject;
 import udpm.hn.server.entity.OngTayAo;
 import udpm.hn.server.infrastructure.constant.EntityStatus;
 import udpm.hn.server.utils.Helper;
+import udpm.hn.server.utils.ProductValidationUtils;
 
 @Service
 @RequiredArgsConstructor
@@ -46,9 +47,11 @@ public class TayAoServiceImpl implements TayAoService {
 
   @Override
   public ResponseObject<?> addTayAo(AddTayAoRequest request) {
-    String tenTayAo = Helper.normalizeSpace(Optional.ofNullable(request.getTenTayAo()).orElse(""));
-    if (tenTayAo.isBlank()) {
-      return new ResponseObject<>(null, HttpStatus.BAD_REQUEST, "Tên tay áo không được để trống");
+    String tenTayAo = ProductValidationUtils.normalizeName(request.getTenTayAo());
+    Optional<String> validationError =
+        ProductValidationUtils.validateName(tenTayAo, "Tên tay áo", 2, 100, false);
+    if (validationError.isPresent()) {
+      return new ResponseObject<>(null, HttpStatus.BAD_REQUEST, validationError.get());
     }
     if (tayAoRepository.existsByTenTayAoIgnoreCase(tenTayAo)) {
       return new ResponseObject<>(null, HttpStatus.BAD_REQUEST, "Tên tay áo đã tồn tại");
@@ -66,9 +69,11 @@ public class TayAoServiceImpl implements TayAoService {
     if (tayAoOptional.isEmpty()) {
       return new ResponseObject<>(null, HttpStatus.NOT_FOUND, "Tay áo không tồn tại");
     }
-    String tenTayAo = Helper.normalizeSpace(Optional.ofNullable(request.getTenTayAo()).orElse(""));
-    if (tenTayAo.isBlank()) {
-      return new ResponseObject<>(null, HttpStatus.BAD_REQUEST, "Tên tay áo không được để trống");
+    String tenTayAo = ProductValidationUtils.normalizeName(request.getTenTayAo());
+    Optional<String> validationError =
+        ProductValidationUtils.validateName(tenTayAo, "Tên tay áo", 2, 100, false);
+    if (validationError.isPresent()) {
+      return new ResponseObject<>(null, HttpStatus.BAD_REQUEST, validationError.get());
     }
     OngTayAo tayAo = tayAoOptional.get();
     if (tayAoRepository.existsByTenTayAoIgnoreCaseAndIdNot(tenTayAo, tayAo.getId())) {

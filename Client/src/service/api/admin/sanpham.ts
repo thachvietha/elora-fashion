@@ -25,6 +25,8 @@ export interface SanPhamResponse {
   xuatXuId: string
   tenXuatXu: string
   soLuongTon: number
+  giaTriGiamGia?: number
+  tenDotGiamGia?: string
   trangThai: number
 }
 
@@ -100,7 +102,7 @@ export interface ChiTietSanPhamRequest {
   soLuong: number
   giaNhap: number
   giaBan: number
-  anhSanPham?: string
+  danhSachAnh?: string[]
 }
 
 export async function addSanPham(data: AddSanPhamRequest) {
@@ -179,6 +181,10 @@ export interface SanPhamChiTietResponse {
   anhSanPham: string
   qrCode: string
   trangThai: number
+  // Thông tin đợt giảm giá
+  giaTriGiamGia?: number
+  giaSauGiam?: number
+  tenDotGiamGia?: string
 }
 
 export async function getAllSanPhamChiTiet(id: string, params: SanPhamChiTietParams) {
@@ -206,6 +212,7 @@ export interface AddSanPhamChiTietRequest {
   soLuong: number
   giaNhap: number
   giaBan: number
+  danhSachAnh?: string[]
   anhSanPham?: string
 }
 
@@ -247,6 +254,7 @@ export interface SanPhamChiTietDetailResponse {
   soLuong: number
   moTa: string
   anhSanPham: string
+  danhSachAnh: string[]
   qrCode: string
   trangThai: number
 }
@@ -275,6 +283,7 @@ export interface UpdateSanPhamChiTietRequest {
   giaBan?: number
   soLuong?: number
   moTa?: string
+  danhSachAnh?: string[]
   anhSanPham?: string
 }
 

@@ -22,6 +22,7 @@ import udpm.hn.server.core.common.base.ResponseObject;
 import udpm.hn.server.entity.XuatXu;
 import udpm.hn.server.infrastructure.constant.EntityStatus;
 import udpm.hn.server.utils.Helper;
+import udpm.hn.server.utils.ProductValidationUtils;
 
 @Service
 @RequiredArgsConstructor
@@ -53,9 +54,11 @@ public class XuatXuServiceImpl implements XuatXuService {
 
   @Override
   public ResponseObject<?> addXuatXu(AddXuatXuRequest request) {
-    String tenXuatXu = Helper.normalizeSpace(Optional.ofNullable(request.getTenXuatXu()).orElse(""));
-    if (tenXuatXu.isBlank()) {
-      return new ResponseObject<>(null, HttpStatus.BAD_REQUEST, "Tên xuất xứ không được để trống");
+    String tenXuatXu = ProductValidationUtils.normalizeName(request.getTenXuatXu());
+    Optional<String> validationError =
+        ProductValidationUtils.validateName(tenXuatXu, "Tên xuất xứ", 2, 100, false);
+    if (validationError.isPresent()) {
+      return new ResponseObject<>(null, HttpStatus.BAD_REQUEST, validationError.get());
     }
 
     if (xuatXuRepository.existsByTenXuatXuIgnoreCase(tenXuatXu)) {
@@ -77,9 +80,11 @@ public class XuatXuServiceImpl implements XuatXuService {
       return new ResponseObject<>(null, HttpStatus.NOT_FOUND, "Xuất xứ không tồn tại");
     }
 
-    String tenXuatXu = Helper.normalizeSpace(Optional.ofNullable(request.getTenXuatXu()).orElse(""));
-    if (tenXuatXu.isBlank()) {
-      return new ResponseObject<>(null, HttpStatus.BAD_REQUEST, "Tên xuất xứ không được để trống");
+    String tenXuatXu = ProductValidationUtils.normalizeName(request.getTenXuatXu());
+    Optional<String> validationError =
+        ProductValidationUtils.validateName(tenXuatXu, "Tên xuất xứ", 2, 100, false);
+    if (validationError.isPresent()) {
+      return new ResponseObject<>(null, HttpStatus.BAD_REQUEST, validationError.get());
     }
 
     XuatXu xuatXu = xuatXuOptional.get();

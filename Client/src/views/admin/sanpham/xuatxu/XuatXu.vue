@@ -29,6 +29,7 @@ import {
   updateXuatXu,
   type XuatXuResponse,
 } from '@/service/api/admin/xuatxu'
+import { createAttributeNameRules } from '@/utils/product-validation'
 
 const loading = ref(false)
 const tableData = ref<XuatXuResponse[]>([])
@@ -55,10 +56,7 @@ const createForm = reactive({ tenXuatXu: '' })
 const updateForm = reactive({ id: '', tenXuatXu: '' })
 
 const rules: FormRules = {
-  tenXuatXu: [
-    { required: true, message: 'Vui lòng nhập tên xuất xứ', trigger: ['blur', 'input'] },
-    { min: 2, max: 100, message: 'Tên xuất xứ phải từ 2 đến 100 ký tự', trigger: ['blur', 'input'] },
-  ],
+  tenXuatXu: createAttributeNameRules('Tên xuất xứ'),
 }
 
 function statusLabel(status: number) {

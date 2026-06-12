@@ -3,6 +3,8 @@ package udpm.hn.server.core.admin.sanpham.dto.request;
 import lombok.Getter;
 import lombok.Setter;
 
+import java.util.List;
+
 @Getter
 @Setter
 public class UpdateSanPhamChiTietRequest {
@@ -26,6 +28,8 @@ public class UpdateSanPhamChiTietRequest {
   private Long soLuong;
 
   private String moTa;
+
+  private List<String> danhSachAnh;
 
   private String anhSanPham;
 }

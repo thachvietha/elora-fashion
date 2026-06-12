@@ -91,6 +91,10 @@ public interface ADMauSacRepository extends MauSacRepository {
 
   boolean existsByTenMauSacIgnoreCaseAndIdNot(String tenMauSac, String id);
 
+  boolean existsByMaMauHexIgnoreCase(String maMauHex);
+
+  boolean existsByMaMauHexIgnoreCaseAndIdNot(String maMauHex, String id);
+
   boolean existsByMaMauSac(String maMauSac);
 
   @Query(

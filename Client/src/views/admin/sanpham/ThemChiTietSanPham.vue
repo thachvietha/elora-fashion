@@ -27,6 +27,8 @@ import { getAllKhoa, addKhoa } from '@/service/api/admin/khoa'
 import { getAllHoaTiet, addHoaTiet } from '@/service/api/admin/hoatiet'
 import { getAllMauSac, type MauSacResponse } from '@/service/api/admin/mausac'
 import { getAllKichCo, type KichCoResponse } from '@/service/api/admin/kichco'
+import request from '@/service/request'
+import { createProductNameRules, normalizeProductName } from '@/utils/product-validation'
 
 const router = useRouter()
 const formRef = ref<FormInst | null>(null)
@@ -166,19 +168,35 @@ interface VariantItem {
   soLuong: number
   giaNhap: number
   giaBan: number
-  anhSanPham: string
+  danhSachAnh: string[]
   selected?: boolean
 }
 
 const variants = ref<VariantItem[]>([])
 const filterColor = ref<string | null>(null)
 const selectedVariantsByColor = ref<Record<string, boolean>>({})
+const showImageModal = ref(false)
+const imageModalColorId = ref<string | null>(null)
+const imageModalColorName = ref('')
+const pendingImages = ref<string[]>([])
+const imageLibraries = ref<Record<string, string[]>>({})
+const currentImageLibrary = ref<string[]>([])
+const uploadingImages = ref(false)
 
 const rules: FormRules = {
-  tenSanPham: [
-    { required: true, message: 'Vui lòng nhập tên sản phẩm', trigger: ['blur', 'input'] },
-    { min: 2, max: 200, message: 'Tên sản phẩm phải từ 2 đến 200 ký tự', trigger: ['blur', 'input'] },
-  ],
+  tenSanPham: createProductNameRules(),
+  thuongHieuId: [{ required: true, message: 'Vui lòng chọn thương hiệu', trigger: ['blur', 'change'] }],
+  xuatXuId: [{ required: true, message: 'Vui lòng chọn xuất xứ', trigger: ['blur', 'change'] }],
+  chatLieuId: [{ required: true, message: 'Vui lòng chọn chất liệu', trigger: ['blur', 'change'] }],
+  coAoId: [{ required: true, message: 'Vui lòng chọn cổ áo', trigger: ['blur', 'change'] }],
+  tayAoId: [{ required: true, message: 'Vui lòng chọn tay áo', trigger: ['blur', 'change'] }],
+  khoaId: [{ required: true, message: 'Vui lòng chọn khóa áo', trigger: ['blur', 'change'] }],
+  hoaTietId: [{ required: true, message: 'Vui lòng chọn họa tiết', trigger: ['blur', 'change'] }],
+  moTa: [{
+    validator: (_rule, value: string) => !value || value.trim().length <= 5000,
+    message: 'Mô tả không được vượt quá 5.000 ký tự',
+    trigger: ['blur', 'input'],
+  }],
 }
 
 function isAllSelectedInColor(colorId: string): boolean {
@@ -245,10 +263,21 @@ function confirmKichCo() {
   generateVariants()
 }
 
+function removeSelectedColor(colorId: string) {
+  selectedMauSac.value = selectedMauSac.value.filter(id => id !== colorId)
+  generateVariants()
+}
+
+function removeSelectedSize(sizeId: string) {
+  selectedKichCo.value = selectedKichCo.value.filter(id => id !== sizeId)
+  generateVariants()
+}
+
 function generateVariants() {
   const newVariants: VariantItem[] = []
   for (const mauSacId of selectedMauSac.value) {
     const mauSac = mauSacList.value.find((m) => m.id === mauSacId)
+    const colorImages = variants.value.find((v) => v.mauSacId === mauSacId)?.danhSachAnh || []
     for (const kichCoId of selectedKichCo.value) {
       const kichCo = kichCoList.value.find((k) => k.id === kichCoId)
       const existing = variants.value.find((v) => v.mauSacId === mauSacId && v.kichCoId === kichCoId)
@@ -260,7 +289,7 @@ function generateVariants() {
         soLuong: existing?.soLuong || 0,
         giaNhap: existing?.giaNhap || 0,
         giaBan: existing?.giaBan || 0,
-        anhSanPham: existing?.anhSanPham || '',
+        danhSachAnh: existing?.danhSachAnh || [...colorImages],
         selected: existing?.selected || false,
       })
     }
@@ -299,6 +328,22 @@ function openBulkEdit(colorId: string) {
 
 function applyBulkEdit() {
   if (!bulkEditColor.value) return
+  if (!Number.isInteger(bulkEditData.soLuong) || bulkEditData.soLuong < 0 || bulkEditData.soLuong > 1_000_000) {
+    window.$message.error('Số lượng phải là số nguyên từ 0 đến 1.000.000')
+    return
+  }
+  if (!Number.isInteger(bulkEditData.giaNhap) || bulkEditData.giaNhap <= 0 || bulkEditData.giaNhap > 1_000_000_000) {
+    window.$message.error('Giá nhập phải là số nguyên từ 1 đến 1.000.000.000 VNĐ')
+    return
+  }
+  if (!Number.isInteger(bulkEditData.giaBan) || bulkEditData.giaBan <= 0 || bulkEditData.giaBan > 1_000_000_000) {
+    window.$message.error('Giá bán phải là số nguyên từ 1 đến 1.000.000.000 VNĐ')
+    return
+  }
+  if (bulkEditData.giaBan < bulkEditData.giaNhap) {
+    window.$message.error('Giá bán không được thấp hơn giá nhập')
+    return
+  }
   let count = 0
   variants.value.forEach((v) => {
     if (v.mauSacId === bulkEditColor.value && v.selected) {
@@ -312,24 +357,106 @@ function applyBulkEdit() {
   window.$message.success(`Cập nhật nhanh ${count} biến thể thành công`)
 }
 
-function handleImageUpload(variant: VariantItem, event: Event) {
-  const input = event.target as HTMLInputElement
-  if (input.files && input.files[0]) {
-    const file = input.files[0]
-    const reader = new FileReader()
-    reader.onload = (e) => {
-      variant.anhSanPham = e.target?.result as string
-    }
-    reader.readAsDataURL(file)
-  }
+function getColorImages(colorId: string): string[] {
+  return variants.value.find((variant) => variant.mauSacId === colorId)?.danhSachAnh || []
 }
 
-function triggerImageUpload(variant: VariantItem) {
+function setColorImages(colorId: string, images: string[]) {
+  variants.value.forEach((variant) => {
+    if (variant.mauSacId === colorId) {
+      variant.danhSachAnh = [...images]
+    }
+  })
+}
+
+function openImageModal(colorId: string, colorName: string) {
+  imageModalColorId.value = colorId
+  imageModalColorName.value = colorName
+  pendingImages.value = [...getColorImages(colorId)]
+  const existingLibrary = imageLibraries.value[colorId] || []
+  currentImageLibrary.value = Array.from(new Set([...existingLibrary, ...pendingImages.value]))
+  imageLibraries.value[colorId] = [...currentImageLibrary.value]
+  showImageModal.value = true
+}
+
+function triggerMultipleImageUpload() {
   const input = document.createElement('input')
   input.type = 'file'
   input.accept = 'image/*'
-  input.onchange = (e) => handleImageUpload(variant, e)
+  input.multiple = true
+  input.onchange = handleMultipleImageUpload
   input.click()
+}
+
+async function handleMultipleImageUpload(event: Event) {
+  const input = event.target as HTMLInputElement
+  const files = Array.from(input.files || [])
+  const availableSlots = 20 - currentImageLibrary.value.length
+  const selectedFiles = files.slice(0, availableSlots)
+  if (!selectedFiles.length) return
+
+  uploadingImages.value = true
+  try {
+    for (const file of selectedFiles) {
+      const formData = new FormData()
+      formData.append('file', file)
+      const uploadRes = await request({
+        url: '/api/v1/cloud/upload',
+        method: 'POST',
+        data: formData,
+        headers: { 'Content-Type': 'multipart/form-data' },
+      })
+      const imageUrl = uploadRes.data?.url
+      if (imageUrl) {
+        currentImageLibrary.value.push(imageUrl)
+        if (pendingImages.value.length < 5) {
+          pendingImages.value.push(imageUrl)
+        }
+      }
+    }
+    if (files.length > availableSlots) {
+      window.$message.warning('Thư viện của mỗi màu chứa tối đa 20 ảnh')
+    }
+  } catch (error: any) {
+    window.$message.error(error.response?.data?.message || 'Không thể tải ảnh lên')
+  } finally {
+    uploadingImages.value = false
+  }
+}
+
+function removePendingImage(index: number) {
+  pendingImages.value.splice(index, 1)
+}
+
+function isImageSelected(image: string): boolean {
+  return pendingImages.value.includes(image)
+}
+
+function toggleLibraryImage(image: string) {
+  const selectedIndex = pendingImages.value.indexOf(image)
+  if (selectedIndex >= 0) {
+    pendingImages.value.splice(selectedIndex, 1)
+    return
+  }
+  if (pendingImages.value.length >= 5) {
+    window.$message.warning('Mỗi màu chỉ được chọn tối đa 5 ảnh')
+    return
+  }
+  pendingImages.value.push(image)
+}
+
+function confirmColorImages() {
+  if (!imageModalColorId.value) return
+  setColorImages(imageModalColorId.value, pendingImages.value)
+  imageLibraries.value[imageModalColorId.value] = [...currentImageLibrary.value]
+  showImageModal.value = false
+}
+
+function closeImageModal() {
+  if (uploadingImages.value) return
+  showImageModal.value = false
+  pendingImages.value = []
+  currentImageLibrary.value = []
 }
 
 function removeVariant(index: number) {
@@ -468,6 +595,29 @@ async function handleSubmit() {
     window.$message.error('Vui lòng thêm ít nhất một biến thể sản phẩm')
     return
   }
+  for (const variant of variants.value) {
+    const variantLabel = `${variant.mauSacTen} - ${variant.kichCoTen}`
+    if (!Number.isInteger(variant.soLuong) || variant.soLuong < 0 || variant.soLuong > 1_000_000) {
+      window.$message.error(`${variantLabel}: số lượng phải là số nguyên từ 0 đến 1.000.000`)
+      return
+    }
+    if (!Number.isInteger(variant.giaNhap) || variant.giaNhap <= 0 || variant.giaNhap > 1_000_000_000) {
+      window.$message.error(`${variantLabel}: giá nhập phải là số nguyên từ 1 đến 1.000.000.000 VNĐ`)
+      return
+    }
+    if (!Number.isInteger(variant.giaBan) || variant.giaBan <= 0 || variant.giaBan > 1_000_000_000) {
+      window.$message.error(`${variantLabel}: giá bán phải là số nguyên từ 1 đến 1.000.000.000 VNĐ`)
+      return
+    }
+    if (variant.giaBan < variant.giaNhap) {
+      window.$message.error(`${variantLabel}: giá bán không được thấp hơn giá nhập`)
+      return
+    }
+    if (!variant.danhSachAnh.length) {
+      window.$message.error(`Vui lòng chọn ít nhất một ảnh cho màu ${variant.mauSacTen}`)
+      return
+    }
+  }
   loading.value = true
   try {
     const chiTietList: ChiTietSanPhamRequest[] = variants.value.map((v) => ({
@@ -476,11 +626,11 @@ async function handleSubmit() {
       soLuong: v.soLuong,
       giaNhap: v.giaNhap,
       giaBan: v.giaBan,
-      anhSanPham: v.anhSanPham,
+      danhSachAnh: v.danhSachAnh,
     }))
     const request: AddSanPhamRequest = {
-      tenSanPham: form.tenSanPham.trim(),
-      moTa: form.moTa,
+      tenSanPham: normalizeProductName(form.tenSanPham),
+      moTa: form.moTa.trim(),
       thuongHieuId: form.thuongHieuId || undefined,
       xuatXuId: form.xuatXuId || undefined,
       chatLieuId: form.chatLieuId || undefined,
@@ -521,7 +671,7 @@ onMounted(() => {
           <NInput v-model:value="form.tenSanPham" placeholder="Nhập tên sản phẩm" />
         </NFormItem>
         <div class="form-grid">
-          <NFormItem label="Thương hiệu">
+          <NFormItem label="Thương hiệu" path="thuongHieuId">
             <NSelect
               v-model:value="form.thuongHieuId"
               :options="thuongHieuOptionsWithAdd"
@@ -532,7 +682,7 @@ onMounted(() => {
               @update:value="handleThuongHieuChange"
             />
           </NFormItem>
-          <NFormItem label="Chất liệu">
+          <NFormItem label="Chất liệu" path="chatLieuId">
             <NSelect
               v-model:value="form.chatLieuId"
               :options="chatLieuOptionsWithAdd"
@@ -545,7 +695,7 @@ onMounted(() => {
           </NFormItem>
         </div>
         <div class="form-grid">
-          <NFormItem label="Cổ áo">
+          <NFormItem label="Cổ áo" path="coAoId">
             <NSelect
               v-model:value="form.coAoId"
               :options="coAoOptionsWithAdd"
@@ -556,7 +706,7 @@ onMounted(() => {
               @update:value="handleCoAoChange"
             />
           </NFormItem>
-          <NFormItem label="Tay áo">
+          <NFormItem label="Tay áo" path="tayAoId">
             <NSelect
               v-model:value="form.tayAoId"
               :options="tayAoOptionsWithAdd"
@@ -569,7 +719,7 @@ onMounted(() => {
           </NFormItem>
         </div>
         <div class="form-grid">
-          <NFormItem label="Xuất xứ">
+          <NFormItem label="Xuất xứ" path="xuatXuId">
             <NSelect
               v-model:value="form.xuatXuId"
               :options="xuatXuOptionsWithAdd"
@@ -580,7 +730,7 @@ onMounted(() => {
               @update:value="handleXuatXuChange"
             />
           </NFormItem>
-          <NFormItem label="Khoá">
+          <NFormItem label="Khoá" path="khoaId">
             <NSelect
               v-model:value="form.khoaId"
               :options="khoaOptionsWithAdd"
@@ -592,7 +742,7 @@ onMounted(() => {
             />
           </NFormItem>
         </div>
-        <NFormItem label="Hoạ tiết">
+        <NFormItem label="Hoạ tiết" path="hoaTietId">
           <NSelect
             v-model:value="form.hoaTietId"
             :options="hoaTietOptionsWithAdd"
@@ -603,7 +753,7 @@ onMounted(() => {
             @update:value="handleHoaTietChange"
           />
         </NFormItem>
-        <NFormItem label="Mô tả sản phẩm">
+        <NFormItem label="Mô tả sản phẩm" path="moTa">
           <NInput
             v-model:value="form.moTa"
             type="textarea"
@@ -623,7 +773,7 @@ onMounted(() => {
               v-for="id in selectedMauSac"
               :key="id"
               closable
-              @close="selectedMauSac = selectedMauSac.filter((i) => i !== id)"
+              @close="removeSelectedColor(id)"
             >
               {{ mauSacList.find((m) => m.id === id)?.tenMauSac }}
             </NTag>
@@ -641,7 +791,7 @@ onMounted(() => {
               v-for="id in selectedKichCo"
               :key="id"
               closable
-              @close="selectedKichCo = selectedKichCo.filter((i) => i !== id)"
+              @close="removeSelectedSize(id)"
             >
               {{ kichCoList.find((k) => k.id === id)?.tenKichCo }}
             </NTag>
@@ -684,47 +834,64 @@ onMounted(() => {
               </NSpace>
             </div>
           </template>
-          <div class="variant-table">
-            <div class="variant-table-header">
-              <div class="col-checkbox">
-                <NCheckbox :checked="isAllSelectedInColor(items[0].mauSacId)" @update:checked="() => toggleAllInColor(items[0].mauSacId)" />
-              </div>
-              <div class="col-size">Kích cỡ</div>
-              <div class="col-qty">Số lượng</div>
-              <div class="col-price">Giá nhập (VNĐ)</div>
-              <div class="col-price">Giá bán (VNĐ)</div>
-              <div class="col-image">Xóa</div>
-              <div class="col-image">ẢNH SẢN PHẨM</div>
-              <div class="col-actions">0 ảnh</div>
-            </div>
-            <div v-for="(item, index) in items" :key="index" class="variant-table-row">
-              <div class="col-checkbox">
-                <NCheckbox v-model:checked="item.selected" />
-              </div>
-              <div class="col-size">{{ item.kichCoTen }}</div>
-              <div class="col-qty">
-                <NInputNumber v-model:value="item.soLuong" :min="0" size="small" style="width: 100%" />
-              </div>
-              <div class="col-price">
-                <NInputNumber v-model:value="item.giaNhap" :min="0" size="small" style="width: 100%" />
-              </div>
-              <div class="col-price">
-                <NInputNumber v-model:value="item.giaBan" :min="0" size="small" style="width: 100%" />
-              </div>
-              <div class="col-image">
-                <NButton size="small" quaternary circle @click="removeVariant(variants.indexOf(item))">
-                  <template #icon>
-                    <NIcon color="#ef4444"><TrashCan /></NIcon>
-                  </template>
-                </NButton>
-              </div>
-              <div class="col-image">
-                <div v-if="item.anhSanPham" class="image-preview" @click="triggerImageUpload(item)">
-                  <img :src="item.anhSanPham" alt="Preview" />
+          <div class="color-group-content">
+            <div class="variant-table">
+              <div class="variant-table-header">
+                <div class="col-checkbox">
+                  <NCheckbox :checked="isAllSelectedInColor(items[0].mauSacId)" @update:checked="() => toggleAllInColor(items[0].mauSacId)" />
                 </div>
-                <div v-else class="image-placeholder" @click="triggerImageUpload(item)">Chọn ảnh</div>
+                <div class="col-size">Kích cỡ</div>
+                <div class="col-qty">Số lượng</div>
+                <div class="col-price">Giá nhập (VNĐ)</div>
+                <div class="col-price">Giá bán (VNĐ)</div>
+                <div class="col-image">Xóa</div>
               </div>
-              <div class="col-actions">{{ item.anhSanPham ? '1 ảnh' : '0 ảnh' }}</div>
+              <div v-for="(item, index) in items" :key="index" class="variant-table-row">
+                <div class="col-checkbox">
+                  <NCheckbox v-model:checked="item.selected" />
+                </div>
+                <div class="col-size">{{ item.kichCoTen }}</div>
+                <div class="col-qty">
+                  <NInputNumber v-model:value="item.soLuong" :min="0" :max="1000000" :precision="0" size="small" style="width: 100%" />
+                </div>
+                <div class="col-price">
+                  <NInputNumber v-model:value="item.giaNhap" :min="0" :max="1000000000" :precision="0" size="small" style="width: 100%" />
+                </div>
+                <div class="col-price">
+                  <NInputNumber v-model:value="item.giaBan" :min="0" :max="1000000000" :precision="0" size="small" style="width: 100%" />
+                </div>
+                <div class="col-image">
+                  <NButton size="small" quaternary circle @click="removeVariant(variants.indexOf(item))">
+                    <template #icon>
+                      <NIcon color="#ef4444"><TrashCan /></NIcon>
+                    </template>
+                  </NButton>
+                </div>
+              </div>
+            </div>
+            <div
+              class="color-image-panel"
+              :style="{ '--variant-image-height': `${Math.min(270, Math.max(108, items.length * 54))}px` }"
+            >
+              <span class="color-image-label">Ảnh sản phẩm màu {{ colorName }}</span>
+              <div class="color-image-body">
+                <div
+                  v-if="getColorImages(items[0].mauSacId).length"
+                  class="color-image-preview"
+                  title="Bấm để quản lý ảnh"
+                  @click="openImageModal(items[0].mauSacId, String(colorName))"
+                >
+                  <img :src="getColorImages(items[0].mauSacId)[0]" :alt="`Ảnh màu ${colorName}`" />
+                  <span class="color-image-count">{{ getColorImages(items[0].mauSacId).length }} ảnh</span>
+                </div>
+                <div
+                  v-else
+                  class="color-image-placeholder"
+                  @click="openImageModal(items[0].mauSacId, String(colorName))"
+                >
+                  Chọn ảnh
+                </div>
+              </div>
             </div>
           </div>
         </NCard>
@@ -790,19 +957,82 @@ onMounted(() => {
       <div class="bulk-edit-form">
         <div class="bulk-edit-note">Đang áp dụng cho {{ bulkEditColor ? getSelectedCountInColor(bulkEditColor) : 0 }} phân loại.</div>
         <NFormItem label="Số lượng">
-          <NInputNumber v-model:value="bulkEditData.soLuong" :min="0" style="width: 100%" />
+          <NInputNumber v-model:value="bulkEditData.soLuong" :min="0" :max="1000000" :precision="0" style="width: 100%" />
         </NFormItem>
         <NFormItem label="Giá nhập">
-          <NInputNumber v-model:value="bulkEditData.giaNhap" :min="0" style="width: 100%" />
+          <NInputNumber v-model:value="bulkEditData.giaNhap" :min="0" :max="1000000000" :precision="0" style="width: 100%" />
         </NFormItem>
         <NFormItem label="Giá bán">
-          <NInputNumber v-model:value="bulkEditData.giaBan" :min="0" style="width: 100%" />
+          <NInputNumber v-model:value="bulkEditData.giaBan" :min="0" :max="1000000000" :precision="0" style="width: 100%" />
         </NFormItem>
       </div>
       <template #footer>
         <NSpace justify="end">
           <NButton @click="showBulkEditModal = false">Đóng</NButton>
           <NButton class="gold-button" @click="applyBulkEdit">Áp dụng</NButton>
+        </NSpace>
+      </template>
+    </NModal>
+
+    <NModal
+      v-model:show="showImageModal"
+      preset="card"
+      :title="`Quản lý ảnh cho màu: ${imageModalColorName}`"
+      class="image-manager-modal"
+      style="width: 600px; max-width: calc(100vw - 32px)"
+      :mask-closable="false"
+      :closable="!uploadingImages"
+      :close-on-esc="!uploadingImages"
+      @close="closeImageModal"
+    >
+      <div class="image-manager-summary">
+        <strong>Ảnh đã chọn ({{ pendingImages.length }}/5)</strong>
+      </div>
+
+      <div v-if="pendingImages.length" class="selected-image-grid">
+        <div v-for="(image, index) in pendingImages" :key="`${image.slice(-20)}-${index}`" class="selected-image-item">
+          <img :src="image" :alt="`Ảnh ${index + 1} của màu ${imageModalColorName}`" />
+          <span v-if="index === 0" class="main-image-indicator">Chính</span>
+          <button class="remove-selected-image" type="button" title="Bỏ chọn ảnh" @click="removePendingImage(index)">×</button>
+        </div>
+      </div>
+      <div v-else class="empty-selected-state">Chưa chọn ảnh nào</div>
+
+      <div class="image-library-header">
+        <strong>Thư viện ảnh</strong>
+        <NButton
+          class="gold-button"
+          size="small"
+          :loading="uploadingImages"
+          :disabled="currentImageLibrary.length >= 20"
+          @click="triggerMultipleImageUpload"
+        >
+          <template #icon>
+            <NIcon><Add /></NIcon>
+          </template>
+          Tải ảnh mới
+        </NButton>
+      </div>
+
+      <div v-if="currentImageLibrary.length" class="image-library-grid">
+        <button
+          v-for="(image, index) in currentImageLibrary"
+          :key="`${image.slice(-20)}-library-${index}`"
+          type="button"
+          class="library-image-item"
+          :class="{ selected: isImageSelected(image) }"
+          @click="toggleLibraryImage(image)"
+        >
+          <img :src="image" :alt="`Ảnh thư viện ${index + 1}`" />
+          <span v-if="isImageSelected(image)" class="library-selected-mark">✓</span>
+        </button>
+      </div>
+      <div v-else class="empty-library-state">Chưa có ảnh trong thư viện</div>
+
+      <template #footer>
+        <NSpace justify="end">
+          <NButton :disabled="uploadingImages" @click="closeImageModal">Hủy</NButton>
+          <NButton class="gold-button" :disabled="uploadingImages" @click="confirmColorImages">Xác nhận</NButton>
         </NSpace>
       </template>
     </NModal>
@@ -886,11 +1116,231 @@ onMounted(() => {
   display: flex;
   align-items: center;
   justify-content: space-between;
+  gap: 20px;
 }
 
 .color-group-title {
   font-weight: 700;
   color: #111827;
+}
+
+.color-group-content {
+  display: grid;
+  grid-template-columns: minmax(0, 4fr) minmax(180px, 1fr);
+  gap: 24px;
+  align-items: stretch;
+}
+
+.color-image-panel {
+  min-height: 100%;
+  border-left: 1px solid #e5e7eb;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-start;
+}
+
+.color-image-label {
+  height: 49px;
+  border-bottom: 1px solid #e5e7eb;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #475569;
+  font-size: 13px;
+  font-weight: 600;
+  text-align: center;
+}
+
+.color-image-body {
+  position: relative;
+  padding: 0 16px;
+}
+
+.color-image-placeholder,
+.color-image-preview {
+  width: 100%;
+  height: var(--variant-image-height);
+  flex: none;
+  border-radius: 6px;
+  cursor: pointer;
+}
+
+.color-image-placeholder {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 2px dashed #d1d5db;
+  color: #9ca3af;
+  font-size: 12px;
+}
+
+.color-image-placeholder:hover,
+.color-image-preview:hover {
+  border-color: #a98248;
+}
+
+.color-image-preview {
+  overflow: hidden;
+  border: 2px solid #e5e7eb;
+  background: #fff;
+  position: relative;
+}
+
+.color-image-preview img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.color-image-count {
+  position: absolute;
+  right: 8px;
+  bottom: 8px;
+  padding: 3px 8px;
+  border-radius: 12px;
+  background: rgba(17, 24, 39, 0.78);
+  color: #fff;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.image-manager-summary,
+.image-library-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.image-manager-summary {
+  padding-bottom: 10px;
+}
+
+.selected-image-grid {
+  min-height: 72px;
+  padding-bottom: 18px;
+  border-bottom: 1px solid #e5e7eb;
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+}
+
+.selected-image-item {
+  position: relative;
+  width: 58px;
+  height: 58px;
+  flex: 0 0 58px;
+  overflow: hidden;
+  border: 1px solid #d1d5db;
+  border-radius: 4px;
+  background: #f8fafc;
+}
+
+.selected-image-item:first-child {
+  border-color: #a98248;
+}
+
+.selected-image-item img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.main-image-indicator {
+  position: absolute;
+  bottom: 2px;
+  left: 2px;
+  padding: 1px 4px;
+  border-radius: 3px;
+  background: rgba(169, 130, 72, 0.9);
+  color: #fff;
+  font-size: 9px;
+}
+
+.remove-selected-image {
+  position: absolute;
+  top: 2px;
+  right: 2px;
+  width: 16px;
+  height: 16px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: rgba(17, 24, 39, 0.72);
+  color: #fff;
+  cursor: pointer;
+  font-size: 13px;
+  line-height: 15px;
+}
+
+.empty-selected-state {
+  height: 72px;
+  border-bottom: 1px solid #e5e7eb;
+  display: flex;
+  align-items: center;
+  color: #94a3b8;
+  font-size: 13px;
+}
+
+.image-library-header {
+  padding: 14px 0 10px;
+}
+
+.image-library-grid {
+  min-height: 110px;
+  display: grid;
+  grid-template-columns: repeat(4, 92px);
+  gap: 10px;
+}
+
+.library-image-item {
+  position: relative;
+  width: 92px;
+  height: 92px;
+  padding: 0;
+  overflow: hidden;
+  border: 2px solid transparent;
+  border-radius: 5px;
+  background: #f8fafc;
+  cursor: pointer;
+}
+
+.library-image-item:hover {
+  border-color: #d6b784;
+}
+
+.library-image-item.selected {
+  border-color: #a98248;
+  box-shadow: 0 0 0 1px rgba(169, 130, 72, 0.18);
+}
+
+.library-image-item img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.library-selected-mark {
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  width: 17px;
+  height: 17px;
+  border-radius: 50%;
+  background: #a98248;
+  color: #fff;
+  font-size: 11px;
+  line-height: 17px;
+  text-align: center;
+}
+
+.empty-library-state {
+  min-height: 110px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #94a3b8;
+  font-size: 13px;
 }
 
 .variant-table {
@@ -901,7 +1351,7 @@ onMounted(() => {
 .variant-table-header,
 .variant-table-row {
   display: grid;
-  grid-template-columns: 50px 100px 120px 150px 150px 60px 150px 80px;
+  grid-template-columns: 44px 70px minmax(100px, 1fr) minmax(120px, 1.2fr) minmax(120px, 1.2fr) 52px;
   gap: 12px;
   align-items: center;
   padding: 12px 0;
@@ -934,50 +1384,6 @@ onMounted(() => {
 .col-image {
   display: flex;
   justify-content: center;
-}
-
-.col-actions {
-  text-align: center;
-  color: #64748b;
-  font-size: 13px;
-}
-
-.image-placeholder {
-  width: 100px;
-  height: 60px;
-  border: 2px dashed #d1d5db;
-  border-radius: 6px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  color: #9ca3af;
-  font-size: 12px;
-  cursor: pointer;
-}
-
-.image-placeholder:hover {
-  border-color: #a98248;
-  color: #a98248;
-}
-
-.image-preview {
-  width: 100px;
-  height: 60px;
-  border: 2px solid #e5e7eb;
-  border-radius: 6px;
-  overflow: hidden;
-  cursor: pointer;
-  position: relative;
-}
-
-.image-preview:hover {
-  border-color: #a98248;
-}
-
-.image-preview img {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
 }
 
 .form-actions {
@@ -1056,8 +1462,55 @@ onMounted(() => {
 
   .variant-table-header,
   .variant-table-row {
-    grid-template-columns: 40px 80px 100px 120px 120px 50px 120px 70px;
+    grid-template-columns: 40px 64px minmax(90px, 1fr) minmax(110px, 1.2fr) minmax(110px, 1.2fr) 46px;
     gap: 8px;
+  }
+}
+
+@media (max-width: 992px) {
+  .color-group-content {
+    grid-template-columns: 1fr;
+  }
+
+  .color-image-panel {
+    border-top: 1px solid #e5e7eb;
+    border-left: 0;
+  }
+
+  .color-image-body {
+    display: flex;
+    justify-content: center;
+  }
+
+  .color-image-placeholder,
+  .color-image-preview {
+    width: min(100%, 240px);
+    height: 140px;
+  }
+
+  .image-library-grid {
+    grid-template-columns: repeat(3, 82px);
+  }
+
+  .library-image-item {
+    width: 82px;
+    height: 82px;
+  }
+}
+
+@media (max-width: 640px) {
+  .color-group-header {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .variant-table {
+    overflow-x: auto;
+  }
+
+  .variant-table-header,
+  .variant-table-row {
+    min-width: 650px;
   }
 }
 </style>

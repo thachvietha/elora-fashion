@@ -1,5 +1,7 @@
 package udpm.hn.server.core.admin.sanpham.dto.response;
 
+import java.math.BigDecimal;
+
 public interface SanPhamResponse {
 
   Integer getOrderNumber();
@@ -23,6 +25,10 @@ public interface SanPhamResponse {
   String getTenXuatXu();
 
   Long getSoLuongTon();
+
+  BigDecimal getGiaTriGiamGia();
+
+  String getTenDotGiamGia();
 
   Integer getTrangThai();
 }

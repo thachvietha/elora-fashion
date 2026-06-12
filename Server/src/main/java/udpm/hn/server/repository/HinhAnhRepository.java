@@ -9,4 +9,8 @@ import java.util.List;
 @Repository
 public interface HinhAnhRepository extends JpaRepository<HinhAnh,String> {
     List<HinhAnh> findBySanPhamChiTietInAndLaAnhChinhTrue(List<SanPhamChiTiet> sanPhamChiTiets);
+
+    List<HinhAnh> findBySanPhamChiTietIdOrderByLaAnhChinhDescNgayTaoAsc(String sanPhamChiTietId);
+
+    void deleteBySanPhamChiTietId(String sanPhamChiTietId);
 }

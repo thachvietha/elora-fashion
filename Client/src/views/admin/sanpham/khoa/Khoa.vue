@@ -29,6 +29,7 @@ import {
   updateKhoa,
   type KhoaResponse,
 } from '@/service/api/admin/khoa'
+import { createAttributeNameRules } from '@/utils/product-validation'
 
 const loading = ref(false)
 const tableData = ref<KhoaResponse[]>([])
@@ -56,10 +57,7 @@ const createForm = reactive({ tenKhoa: '' })
 const updateForm = reactive({ id: '', tenKhoa: '' })
 
 const rules: FormRules = {
-  tenKhoa: [
-    { required: true, message: 'Vui lòng nhập tên khoá', trigger: ['blur', 'input'] },
-    { min: 2, max: 100, message: 'Tên khoá phải từ 2 đến 100 ký tự', trigger: ['blur', 'input'] },
-  ],
+  tenKhoa: createAttributeNameRules('Tên khoá'),
 }
 
 function statusLabel(status: number) {

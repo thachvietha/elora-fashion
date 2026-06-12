@@ -271,7 +271,8 @@ async function handleViewVariantDetail(row: SanPhamChiTietResponse) {
     updateForm.giaBan = detail.giaBan
     updateForm.soLuong = detail.soLuong
     updateForm.moTa = detail.moTa
-    updateForm.anhSanPham = detail.anhSanPham
+    updateForm.danhSachAnh = [...(detail.danhSachAnh || [])]
+    updateForm.anhSanPham = undefined
     
     detailFileList.value = []
     if (detail.anhSanPham && detail.anhSanPham.trim() !== '') {
@@ -291,6 +292,16 @@ async function handleViewVariantDetail(row: SanPhamChiTietResponse) {
 
 async function handleSubmitUpdate() {
   if (!detailForm.value) return
+  if (updateForm.giaBan !== undefined
+    && (!Number.isInteger(updateForm.giaBan) || updateForm.giaBan <= 0 || updateForm.giaBan > 1_000_000_000)) {
+    window.$message.error('Giá bán phải là số nguyên từ 1 đến 1.000.000.000 VNĐ')
+    return
+  }
+  if (updateForm.soLuong !== undefined
+    && (!Number.isInteger(updateForm.soLuong) || updateForm.soLuong < 0 || updateForm.soLuong > 1_000_000)) {
+    window.$message.error('Số lượng phải là số nguyên từ 0 đến 1.000.000')
+    return
+  }
 
   try {
     if (detailFileList.value.length > 0 && detailFileList.value[0].file) {
@@ -304,7 +315,8 @@ async function handleSubmitUpdate() {
         headers: { 'Content-Type': 'multipart/form-data' },
       })
       
-      updateForm.anhSanPham = uploadRes.data.url
+      updateForm.danhSachAnh = [uploadRes.data.url]
+      updateForm.anhSanPham = undefined
     }
 
     const res = await updateSanPhamChiTiet(detailForm.value.id, updateForm)
@@ -331,7 +343,7 @@ const columns: DataTableColumns<SanPhamChiTietResponse> = [
     align: 'center',
     width: 80,
     render: (row: SanPhamChiTietResponse) => (
-      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', height: '60px' }}>
+      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', height: '60px', position: 'relative' }}>
         {!row.anhSanPham || row.anhSanPham.trim() === '' ? (
           <div style={{ 
             display: 'flex', 
@@ -348,13 +360,31 @@ const columns: DataTableColumns<SanPhamChiTietResponse> = [
             padding: '4px'
           }}>📷</div>
         ) : (
-          <NImage
-            width={50}
-            height={50}
-            src={row.anhSanPham}
-            objectFit="cover"
-            style={{ borderRadius: '6px' }}
-          />
+          <div style={{ position: 'relative' }}>
+            <NImage
+              width={50}
+              height={50}
+              src={row.anhSanPham}
+              objectFit="cover"
+              style={{ borderRadius: '6px' }}
+            />
+            {row.giaTriGiamGia && (
+              <div style={{
+                position: 'absolute',
+                top: '-4px',
+                right: '-4px',
+                background: '#ef4444',
+                color: 'white',
+                fontSize: '10px',
+                fontWeight: 600,
+                padding: '2px 4px',
+                borderRadius: '4px',
+                lineHeight: '1'
+              }}>
+                -{row.giaTriGiamGia}%
+              </div>
+            )}
+          </div>
         )}
       </div>
     ),
@@ -394,9 +424,18 @@ const columns: DataTableColumns<SanPhamChiTietResponse> = [
     title: 'Giá bán', 
     key: 'giaBan', 
     align: 'center', 
-    width: 150, 
+    width: 160,
     render: (row: SanPhamChiTietResponse) => (
-      <span class="font-semibold text-green-600">{formatCurrency(row.giaBan)}</span>
+      <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '2px' }}>
+        {row.giaTriGiamGia ? (
+          <>
+            <span style={{ fontSize: '11px', color: '#94a3b8', textDecoration: 'line-through' }}>{formatCurrency(row.giaBan)}</span>
+            <span class="font-semibold" style={{ color: '#ef4444' }}>{formatCurrency(row.giaSauGiam || 0)}</span>
+          </>
+        ) : (
+          <span class="font-semibold text-green-600">{formatCurrency(row.giaBan)}</span>
+        )}
+      </div>
     ),
   },
   { 
@@ -586,10 +625,10 @@ onMounted(() => {
                 <NSelect v-model:value="updateForm.kichCoId" :options="kichCoOptions" placeholder="Chọn kích thước" />
               </NFormItem>
               <NFormItem label="Giá bán" required>
-                <NInputNumber v-model:value="updateForm.giaBan" :min="0" style="width: 100%" placeholder="0" :format-value="(val) => new Intl.NumberFormat('vi-VN').format(val)" :parse-value="(val) => Number(val.replace(/\D/g, ''))" />
+                <NInputNumber v-model:value="updateForm.giaBan" :min="0" :max="1000000000" :precision="0" style="width: 100%" placeholder="0" :format-value="(val) => new Intl.NumberFormat('vi-VN').format(val)" :parse-value="(val) => Number(val.replace(/\D/g, ''))" />
               </NFormItem>
               <NFormItem label="Số lượng tồn" required>
-                <NInputNumber v-model:value="updateForm.soLuong" :min="0" style="width: 100%" placeholder="0" />
+                <NInputNumber v-model:value="updateForm.soLuong" :min="0" :max="1000000" :precision="0" style="width: 100%" placeholder="0" />
               </NFormItem>
             </div>
 

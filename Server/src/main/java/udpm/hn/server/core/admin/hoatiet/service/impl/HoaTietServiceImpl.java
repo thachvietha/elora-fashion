@@ -22,6 +22,7 @@ import udpm.hn.server.core.common.base.ResponseObject;
 import udpm.hn.server.entity.HoaTiet;
 import udpm.hn.server.infrastructure.constant.EntityStatus;
 import udpm.hn.server.utils.Helper;
+import udpm.hn.server.utils.ProductValidationUtils;
 
 @Service
 @RequiredArgsConstructor
@@ -47,9 +48,11 @@ public class HoaTietServiceImpl implements HoaTietService {
 
   @Override
   public ResponseObject<?> addHoaTiet(AddHoaTietRequest request) {
-    String tenHoaTiet = Helper.normalizeSpace(Optional.ofNullable(request.getTenHoaTiet()).orElse(""));
-    if (tenHoaTiet.isBlank()) {
-      return new ResponseObject<>(null, HttpStatus.BAD_REQUEST, "Tên hoạ tiết không được để trống");
+    String tenHoaTiet = ProductValidationUtils.normalizeName(request.getTenHoaTiet());
+    Optional<String> validationError =
+        ProductValidationUtils.validateName(tenHoaTiet, "Tên hoạ tiết", 2, 100, false);
+    if (validationError.isPresent()) {
+      return new ResponseObject<>(null, HttpStatus.BAD_REQUEST, validationError.get());
     }
     if (hoaTietRepository.existsByTenHoaTietIgnoreCase(tenHoaTiet)) {
       return new ResponseObject<>(null, HttpStatus.BAD_REQUEST, "Tên hoạ tiết đã tồn tại");
@@ -67,9 +70,11 @@ public class HoaTietServiceImpl implements HoaTietService {
     if (hoaTietOptional.isEmpty()) {
       return new ResponseObject<>(null, HttpStatus.NOT_FOUND, "Hoạ tiết không tồn tại");
     }
-    String tenHoaTiet = Helper.normalizeSpace(Optional.ofNullable(request.getTenHoaTiet()).orElse(""));
-    if (tenHoaTiet.isBlank()) {
-      return new ResponseObject<>(null, HttpStatus.BAD_REQUEST, "Tên hoạ tiết không được để trống");
+    String tenHoaTiet = ProductValidationUtils.normalizeName(request.getTenHoaTiet());
+    Optional<String> validationError =
+        ProductValidationUtils.validateName(tenHoaTiet, "Tên hoạ tiết", 2, 100, false);
+    if (validationError.isPresent()) {
+      return new ResponseObject<>(null, HttpStatus.BAD_REQUEST, validationError.get());
     }
     HoaTiet hoaTiet = hoaTietOptional.get();
     if (hoaTietRepository.existsByTenHoaTietIgnoreCaseAndIdNot(tenHoaTiet, hoaTiet.getId())) {

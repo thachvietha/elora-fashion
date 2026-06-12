@@ -30,6 +30,7 @@ import {
   updateHoaTiet,
   type HoaTietResponse,
 } from '@/service/api/admin/hoatiet'
+import { createAttributeNameRules } from '@/utils/product-validation'
 
 const loading = ref(false)
 const tableData = ref<HoaTietResponse[]>([])
@@ -58,10 +59,7 @@ const createForm = reactive({ tenHoaTiet: '' })
 const updateForm = reactive({ id: '', tenHoaTiet: '' })
 
 const rules: FormRules = {
-  tenHoaTiet: [
-    { required: true, message: 'Vui lòng nhập tên hoạ tiết', trigger: ['blur', 'input'] },
-    { min: 2, max: 100, message: 'Tên hoạ tiết phải từ 2 đến 100 ký tự', trigger: ['blur', 'input'] },
-  ],
+  tenHoaTiet: createAttributeNameRules('Tên hoạ tiết'),
 }
 
 function statusLabel(status: number) {
