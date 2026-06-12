@@ -17,8 +17,6 @@ public class AddSanPhamChiTietRequest {
 
   private Long soLuong;
 
-  private Long giaNhap;
-
   private Long giaBan;
 
   private List<String> danhSachAnh;

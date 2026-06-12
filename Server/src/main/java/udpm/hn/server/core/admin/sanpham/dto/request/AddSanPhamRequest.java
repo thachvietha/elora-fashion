@@ -36,7 +36,6 @@ public class AddSanPhamRequest {
     private String mauSacId;
     private String kichCoId;
     private Long soLuong;
-    private BigDecimal giaNhap;
     private BigDecimal giaBan;
     private List<String> danhSachAnh;
   }

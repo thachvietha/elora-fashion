@@ -83,7 +83,6 @@ const addForm = reactive<AddSanPhamChiTietRequest>({
   mauSacId: '',
   kichCoId: '',
   soLuong: 0,
-  giaNhap: 0,
   giaBan: 0,
   anhSanPham: '',
 })
@@ -245,7 +244,6 @@ function handleAddVariant() {
   addForm.mauSacId = ''
   addForm.kichCoId = ''
   addForm.soLuong = 0
-  addForm.giaNhap = 0
   addForm.giaBan = 0
   addForm.danhSachAnh = []
   addForm.anhSanPham = ''
@@ -270,16 +268,8 @@ async function handleSubmitAdd() {
     window.$message.error('Số lượng phải là số nguyên từ 0 đến 1.000.000')
     return
   }
-  if (!Number.isInteger(addForm.giaNhap) || addForm.giaNhap <= 0 || addForm.giaNhap > 1_000_000_000) {
-    window.$message.error('Giá nhập phải là số nguyên từ 1 đến 1.000.000.000 VNĐ')
-    return
-  }
   if (!Number.isInteger(addForm.giaBan) || addForm.giaBan > 1_000_000_000) {
     window.$message.error('Giá bán phải là số nguyên và không vượt quá 1.000.000.000 VNĐ')
-    return
-  }
-  if (addForm.giaBan < addForm.giaNhap) {
-    window.$message.error('Giá bán không được thấp hơn giá nhập')
     return
   }
   if (!addFileList.value.length) {
@@ -788,9 +778,6 @@ onMounted(() => {
           </NFormItem>
           <NFormItem label="Kích thước" required>
             <NSelect v-model:value="addForm.kichCoId" :options="kichCoOptions" placeholder="Chọn kích thước" />
-          </NFormItem>
-          <NFormItem label="Giá nhập">
-            <NInputNumber v-model:value="addForm.giaNhap" :min="0" :max="1000000000" :precision="0" style="width: 100%" placeholder="0" />
           </NFormItem>
           <NFormItem label="Giá bán" required>
             <NInputNumber v-model:value="addForm.giaBan" :min="0" :max="1000000000" :precision="0" style="width: 100%" placeholder="0" />

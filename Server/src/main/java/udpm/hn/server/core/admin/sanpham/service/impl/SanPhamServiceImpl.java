@@ -193,7 +193,6 @@ public class SanPhamServiceImpl implements SanPhamService {
       spct.setMaSanPhamChiTiet(maSPCT);
       spct.setSanPham(savedSanPham);
       spct.setSoLuong(chiTiet.getSoLuong());
-      spct.setGiaNhap(chiTiet.getGiaNhap());
       spct.setGiaBan(chiTiet.getGiaBan());
       
       // Tự động sinh mã QR từ mã sản phẩm chi tiết
@@ -285,14 +284,8 @@ public class SanPhamServiceImpl implements SanPhamService {
       if (request.getSoLuong() > 1_000_000) {
         return new ResponseObject<>(null, HttpStatus.BAD_REQUEST, "Số lượng không được vượt quá 1.000.000");
       }
-      if (request.getGiaNhap() == null || request.getGiaNhap() <= 0) {
-        return new ResponseObject<>(null, HttpStatus.BAD_REQUEST, "Giá nhập phải lớn hơn 0");
-      }
-      if (request.getGiaBan() > 1_000_000_000L || request.getGiaNhap() > 1_000_000_000L) {
-        return new ResponseObject<>(null, HttpStatus.BAD_REQUEST, "Giá không được vượt quá 1.000.000.000 VNĐ");
-      }
-      if (request.getGiaBan() < request.getGiaNhap()) {
-        return new ResponseObject<>(null, HttpStatus.BAD_REQUEST, "Giá bán không được thấp hơn giá nhập");
+      if (request.getGiaBan() > 1_000_000_000L) {
+        return new ResponseObject<>(null, HttpStatus.BAD_REQUEST, "Giá bán không được vượt quá 1.000.000.000 VNĐ");
       }
       Optional<String> imageError =
           validateImages(resolveImages(request.getDanhSachAnh(), request.getAnhSanPham()));
@@ -325,7 +318,6 @@ public class SanPhamServiceImpl implements SanPhamService {
       spct.setMaSanPhamChiTiet(maSPCT);
       spct.setSanPham(sanPhamOptional.get());
       spct.setSoLuong(request.getSoLuong());
-      spct.setGiaNhap(BigDecimal.valueOf(request.getGiaNhap()));
       spct.setGiaBan(BigDecimal.valueOf(request.getGiaBan()));
       
       // Tự động sinh mã QR từ mã sản phẩm chi tiết
@@ -605,18 +597,10 @@ public class SanPhamServiceImpl implements SanPhamService {
           || detail.getSoLuong() > 1_000_000) {
         return Optional.of(rowLabel + ": số lượng phải từ 0 đến 1.000.000");
       }
-      Optional<String> purchasePriceError =
-          validateMoney(detail.getGiaNhap(), rowLabel + ": giá nhập");
-      if (purchasePriceError.isPresent()) {
-        return purchasePriceError;
-      }
       Optional<String> salePriceError =
           validateMoney(detail.getGiaBan(), rowLabel + ": giá bán");
       if (salePriceError.isPresent()) {
         return salePriceError;
-      }
-      if (detail.getGiaBan().compareTo(detail.getGiaNhap()) < 0) {
-        return Optional.of(rowLabel + ": giá bán không được thấp hơn giá nhập");
       }
       Optional<String> imageError = validateImages(detail.getDanhSachAnh());
       if (imageError.isPresent()) {

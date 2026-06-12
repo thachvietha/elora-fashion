@@ -41,10 +41,6 @@ public class SanPhamChiTiet extends PrimaryEntity implements Serializable {
     @Column(name = "gia_ban")
     BigDecimal giaBan;
 
-    @Column(name = "gia_nhap")
-    BigDecimal giaNhap;
-
-
     @Column(name = "ghi_chu")
     String ghiChu;
 
