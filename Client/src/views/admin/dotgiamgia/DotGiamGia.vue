@@ -716,7 +716,7 @@ const columns: DataTableColumns<DotGiamGia> = [
     title: 'Trạng thái', key: 'trangThai', align: 'center', width: 140,
     render: (row) => {
       const cfg = statusMap[row.trangThaiDotGiamGia] || { type: 'default', label: 'Không xác định' }
-      return <NTag type={cfg.type} bordered={false}>{cfg.label}</NTag>
+      return <NTag type={cfg.type} bordered={false} round={true}>{cfg.label}</NTag>
     },
   },
   {

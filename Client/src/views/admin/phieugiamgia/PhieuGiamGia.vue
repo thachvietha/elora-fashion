@@ -232,7 +232,7 @@ const columns: DataTableColumns<PhieuGiamGia> = [
     render: (row) => {
       const label = row.loaiGiamGia === 'PHAN_TRAM' ? 'Phần trăm' : 'Tiền mặt'
       const type = row.loaiGiamGia === 'PHAN_TRAM' ? 'info' : 'success'
-      return <NTag type={type}>{label}</NTag>
+      return <NTag type={type} round={true}>{label}</NTag>
     },
   },
   {
@@ -243,7 +243,7 @@ const columns: DataTableColumns<PhieuGiamGia> = [
     render: (row) => {
       const label = row.doiTuongApDung === 'TAT_CA' ? 'Công khai' : 'Cá nhân'
       const type = row.doiTuongApDung === 'TAT_CA' ? 'success' : 'warning'
-      return <NTag type={type}>{label}</NTag>
+      return <NTag type={type} round={true}>{label}</NTag>
     },
   },
   {
@@ -310,7 +310,7 @@ const columns: DataTableColumns<PhieuGiamGia> = [
       if (isExpiredStatus) {
         const s = trangThaiDongMap[row.trangThaiPhieuGiamGia]
         return (
-          <NTag type={s.type} bordered={false}>
+          <NTag type={s.type} bordered={false} round={true}>
             {s.label}
           </NTag>
         )
@@ -318,7 +318,7 @@ const columns: DataTableColumns<PhieuGiamGia> = [
 
       if (row.entityStatus === 'INACTIVE') {
         return (
-          <NTag type="error" bordered={false}>
+          <NTag type="error" bordered={false} round={true}>
             Không hoạt động
           </NTag>
         )
@@ -326,7 +326,7 @@ const columns: DataTableColumns<PhieuGiamGia> = [
 
       const s = trangThaiDongMap[row.trangThaiPhieuGiamGia]
       return (
-        <NTag type={s?.type || 'default'} bordered={false}>
+        <NTag type={s?.type || 'default'} bordered={false} round={true}>
           {s?.label || 'Không xác định'}
         </NTag>
       )
