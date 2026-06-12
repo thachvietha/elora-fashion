@@ -50,7 +50,5 @@ public interface SanPhamChiTietDetailResponse {
 
   String getAnhSanPham();
 
-  String getQrCode();
-
   Integer getTrangThai();
 }

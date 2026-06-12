@@ -194,14 +194,6 @@ public class SanPhamServiceImpl implements SanPhamService {
       spct.setSanPham(savedSanPham);
       spct.setSoLuong(chiTiet.getSoLuong());
       spct.setGiaBan(chiTiet.getGiaBan());
-      
-      // Tự động sinh mã QR từ mã sản phẩm chi tiết
-      try {
-        String qrCode = QRCodeGenerator.generateQRCodeBase64(maSPCT);
-        spct.setQrCode(qrCode);
-      } catch (Exception e) {
-        // Nếu không tạo được QR code thì bỏ qua
-      }
 
       if (chiTiet.getMauSacId() != null) {
         MauSac mauSac = new MauSac();
@@ -319,14 +311,6 @@ public class SanPhamServiceImpl implements SanPhamService {
       spct.setSanPham(sanPhamOptional.get());
       spct.setSoLuong(request.getSoLuong());
       spct.setGiaBan(BigDecimal.valueOf(request.getGiaBan()));
-      
-      // Tự động sinh mã QR từ mã sản phẩm chi tiết
-      try {
-        String qrCode = QRCodeGenerator.generateQRCodeBase64(maSPCT);
-        spct.setQrCode(qrCode);
-      } catch (Exception e) {
-        // Nếu không tạo được QR code thì bỏ qua
-      }
 
       if (request.getMauSacId() != null) {
         MauSac mauSac = new MauSac();
@@ -383,7 +367,9 @@ public class SanPhamServiceImpl implements SanPhamService {
         .stream()
         .map(HinhAnh::getDuongDanAnh)
         .toList());
-    response.put("qrCode", detail.getQrCode());
+    response.put(
+        "qrCode",
+        QRCodeGenerator.generateQRCodeBase64(detail.getMaSanPhamChiTiet()));
     response.put("trangThai", detail.getTrangThai());
     return new ResponseObject<>(response, HttpStatus.OK, "Lấy chi tiết biến thể thành công");
   }

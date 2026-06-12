@@ -178,7 +178,6 @@ export interface SanPhamChiTietResponse {
   soLuong: number
   giaBan: number
   anhSanPham: string
-  qrCode: string
   trangThai: number
   // Thông tin đợt giảm giá
   giaTriGiamGia?: number
