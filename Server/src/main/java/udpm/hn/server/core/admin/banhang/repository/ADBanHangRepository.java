@@ -46,7 +46,7 @@ public interface ADBanHangRepository extends HoaDonRepository {
                              AND dgg2.trang_thai_dot_giam_gia = 'ONGOING'
                          ) > 0
                          THEN (
-                            SELECT distinct (ctdgg3.gia_ban_trc_giam)
+                            SELECT avg (ctdgg3.gia_ban_trc_giam)
                              FROM chi_tiet_dot_giam_gia ctdgg3
                                                                                  JOIN dot_giam_gia dgg3 ON dgg3.id = ctdgg3.dot_giam_gia_id
                                                                                  WHERE ctdgg3.san_pham_chi_tiet_id = spct.id
@@ -165,7 +165,7 @@ public interface ADBanHangRepository extends HoaDonRepository {
                             AND dgg2.trangThaiDotGiamGia = 'ONGOING'
                         ) > 0
                         THEN (
-                            SELECT distinct (ctdgg3.giaTrcGiamGia)
+                            SELECT avg (ctdgg3.giaTrcGiamGia)
                             FROM ChiTietDotGiamGia ctdgg3
                             JOIN ctdgg3.dotGiamGia dgg3
                             WHERE ctdgg3.sanPhamChiTiet = spct

@@ -133,32 +133,19 @@ const columns = computed(() => [
           h('span', { style: 'font-size:13px; color:#ef4444; font-weight:700;' }, fmt(row.donGia))
         ])
       }
-      // Nếu không có giảm giá VÀ đơn giá khác giá bán gốc (giá thay đổi)
-      if (row.giaTriGiamGia == null && row.donGia !== row.giaBan) {
-        // Lấy tất cả các dòng cùng maSanPhamChiTiet và giaTriGiamGia == null
-        const siblings = gioHangList.value.filter(
-          (item) => item.maSanPhamChiTiet === row.maSanPhamChiTiet && item.giaTriGiamGia == null
-        )
-        // Sắp xếp theo ngayTao tăng dần (cũ nhất → mới nhất)
-        const sorted = [...siblings].sort((a, b) => {
-          return new Date(a.ngayTao).getTime() - new Date(b.ngayTao).getTime()
-        })
-        const giaGoc = sorted[0]?.donGia         // giá cũ nhất (đầu tiên tạo)
-        const giaMoi = sorted[sorted.length - 1]?.donGia // giá mới nhất
-
-        if (giaGoc !== undefined && giaMoi !== undefined && giaGoc !== giaMoi) {
-          const isTang = giaMoi > giaGoc
-          const color = isTang ? '#16a34a' : '#dc2626'
-          const label = isTang ? '▲ Tăng' : '▼ Giảm'
-          return h('div', { style: 'text-align: center; line-height: 1.6;' }, [
-            h('div', { style: `font-size: 11px; font-weight: 600; color: ${color};` }, label),
-            h('div', { style: 'font-size: 12px; color: #6b7280;' }, [
-              h('span', {}, fmt(giaGoc)),
-              h('span', { style: `color: ${color}; font-weight: 700; margin: 0 4px;` }, '→'),
-              h('span', { style: `color: ${color}; font-weight: 700;` }, fmt(giaMoi))
-            ])
+      // Nếu donGia (giá lúc thêm vào giỏ) khác giaBan (giá bán hiện tại) → giá đã thay đổi
+      if (row.donGia !== row.giaBan) {
+        const isTang = row.giaBan > row.donGia
+        const color = isTang ? '#16a34a' : '#dc2626'
+        const label = isTang ? '▲ Tăng' : '▼ Giảm'
+        return h('div', { style: 'text-align: center; line-height: 1.6;' }, [
+          h('div', { style: `font-size: 11px; font-weight: 600; color: ${color};` }, label),
+          h('div', { style: 'font-size: 12px; color: #6b7280;' }, [
+            h('span', {}, fmt(row.donGia)),
+            h('span', { style: `color: ${color}; font-weight: 700; margin: 0 4px;` }, '→'),
+            h('span', { style: `color: ${color}; font-weight: 700;` }, fmt(row.giaBan))
           ])
-        }
+        ])
       }
       return fmt(row.donGia)
     }
