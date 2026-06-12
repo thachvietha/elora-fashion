@@ -13,7 +13,6 @@ import {
   getDetailCustomers,
 } from '@/service/api/admin/khachhang'
 import type { DiaChiResponse } from '@/service/api/admin/khachhang'
-import { useGiaoCaStore } from '@/store'
 
 interface CustomerAddress {
   id?: string
@@ -46,9 +45,6 @@ const addressList = ref<CustomerAddress[]>([])
 const totalItems = ref(0)
 const currentPage = ref(1)
 const pageSize = ref(5)
-
-const giaoCaStore = useGiaoCaStore()
-const canEdit = computed(() => giaoCaStore.hasActiveShift)
 
 
 const settingDefaultId = ref<string | null>(null)
@@ -126,7 +122,7 @@ async function handleSetMacDinh(row: CustomerAddress) {
   if (row.diaChiMacDinh) return
   if (!row.id) return
 
-  
+
   if (row.trangThai === 1) {
     window.$message.warning('Không thể đặt mặc định vì địa chỉ này đang ngưng hoạt động')
     return
@@ -143,7 +139,7 @@ async function handleSetMacDinh(row: CustomerAddress) {
     settingDefaultId.value = null
   }
 }
-  if (row.diaChiMacDinh) return   
+  if (row.diaChiMacDinh) return
   if (!row.id) return
   settingDefaultId.value = row.id
   try {
@@ -171,100 +167,95 @@ const addressColumns: DataTableColumns<CustomerAddress> = [
     align: 'left',
     render: (row) => `${row.diaChiChiTiet}, ${row.phuongXa}, ${row.tinhThanh}`,
   },
- {
-  title: 'Mặc định',
-  key: 'diaChiMacDinh',
-  align: 'center',
-  width: 90,
-  render: (row) => {
-    const isMacDinh = row.diaChiMacDinh
-    const isLoading = settingDefaultId.value === row.id
-    const isInactive = row.trangThai === 1 
+  {
+    title: 'Mặc định',
+    key: 'diaChiMacDinh',
+    align: 'center',
+    width: 90,
+    render: (row) => {
+      const isMacDinh = row.diaChiMacDinh
+      const isLoading = settingDefaultId.value === row.id
+      const isInactive = row.trangThai === 1
 
-    if (isMacDinh) {
-      return h(
-        NTooltip, { trigger: 'hover' },
-        {
-          default: () => 'Địa chỉ mặc định hiện tại',
-          trigger: () =>
-            h(NIcon,
-              { size: 22, color: '#f5b301', style: { filter: 'drop-shadow(0 0 3px #f5b30188)' } },
-              { default: () => h(Star) }
-            ),
-        }
-      )
-    }
-
-    if (!canEdit.value) {
-      return h(
-        NTooltip, { trigger: 'hover' },
-        {
-          default: () => 'Không thể đặt mặc định khi chưa có ca',
-          trigger: () =>
-            h(NIcon,
-              { size: 22, color: '#e5e7eb', style: { cursor: 'not-allowed' } },
-              { default: () => h(StarOutline) }
-            ),
-        }
-      )
-    }
-
-    if (isInactive) {
-      return h(
-        NTooltip, { trigger: 'hover' },
-        {
-          default: () => 'Địa chỉ ngưng hoạt động, không thể đặt mặc định',
-          trigger: () =>
-            h(NIcon,
-              { size: 22, color: '#e5e7eb', style: { cursor: 'not-allowed' } },
-              { default: () => h(StarOutline) }
-            ),
-        }
-      )
-    }
-
-    return h(
-      NPopconfirm,
-      {
-        positiveText: 'Xác nhận',
-        negativeText: 'Hủy',
-        positiveButtonProps: { 
-          style: 'background-color:#A88148;color:#fff;border:none;' 
-        },
-        negativeButtonProps: { 
-          style: 'border:1.5px solid #A88148;color:#A88148;background:#fff;' 
-        },
-        onPositiveClick: async () => { await handleSetMacDinh(row) },
-      },
-      {
-        default: () => 'Đặt địa chỉ này làm mặc định?',
-        trigger: () =>
-          h(
-            NTooltip, { trigger: 'hover' },
-            {
-              default: () => 'Nhấn để đặt làm mặc định',
-              trigger: () =>
-                h('div',
-                  {
-                    style: {
-                      display: 'inline-flex',
-                      alignItems: 'center',
-                      justifyContent: 'center',
-                      cursor: 'pointer',
-                      opacity: isLoading ? '0.4' : '1',
-                      transition: 'opacity 0.2s, transform 0.15s',
-                      transform: isLoading ? 'scale(0.85)' : 'scale(1)',
-                      pointerEvents: isLoading ? 'none' : 'auto',
-                    },
-                  },
-                  [ h(NIcon, { size: 22, color: '#d1d5db' }, { default: () => h(StarOutline) }) ]
-                ),
-            }
-          ),
+      if (isMacDinh) {
+        return h(
+          NTooltip,
+          {
+            trigger: 'hover',
+            themeOverrides: { color: '#A88148', textColor: '#fff' },
+          },
+          {
+            default: () => 'Địa chỉ mặc định hiện tại',
+            trigger: () =>
+              h(NIcon, { size: 22, color: '#f5b301', style: { filter: 'drop-shadow(0 0 3px #f5b30188)' } }, { default: () => h(Star) }),
+          }
+        )
       }
-    )
+
+      if (isInactive) {
+        return h(
+          NTooltip,
+          {
+            trigger: 'hover',
+            themeOverrides: { color: '#A88148', textColor: '#fff' },
+          },
+          {
+            default: () => 'Địa chỉ ngưng hoạt động, không thể đặt mặc định',
+            trigger: () =>
+              h(NIcon, { size: 22, color: '#e5e7eb', style: { cursor: 'not-allowed' } }, { default: () => h(StarOutline) }),
+          }
+        )
+      }
+
+      return h(
+        NPopconfirm,
+        {
+          positiveText: 'Xác nhận',
+          negativeText: 'Hủy',
+          positiveButtonProps: {
+            style: 'background-color:#A88148;color:#fff;border:none;',
+          },
+          negativeButtonProps: {
+            style: 'border:1.5px solid #A88148;color:#A88148;background:#fff;',
+          },
+          onPositiveClick: async () => {
+            await handleSetMacDinh(row)
+          },
+        },
+        {
+          default: () => 'Đặt địa chỉ này làm mặc định?',
+          trigger: () =>
+            h(
+              NTooltip,
+              {
+                trigger: 'hover',
+                themeOverrides: { color: '#A88148', textColor: '#fff' },
+              },
+              {
+                default: () => 'Nhấn để đặt làm mặc định',
+                trigger: () =>
+                  h(
+                    'div',
+                    {
+                      style: {
+                        display: 'inline-flex',
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        cursor: 'pointer',
+                        opacity: isLoading ? '0.4' : '1',
+                        transition: 'opacity 0.2s, transform 0.15s',
+                        transform: isLoading ? 'scale(0.85)' : 'scale(1)',
+                        pointerEvents: isLoading ? 'none' : 'auto',
+                      },
+                    },
+                    [h(NIcon, { size: 22, color: '#d1d5db' }, { default: () => h(StarOutline) })]
+                  ),
+              }
+            ),
+        }
+      )
+    },
   },
-},
   {
     title: 'Trạng thái',
     key: 'trangThai',
@@ -276,7 +267,7 @@ const addressColumns: DataTableColumns<CustomerAddress> = [
         '1': { label: 'Ngưng hoạt động', type: 'error' },
       }
       const s = map[String(row.trangThai)] || { label: '-', type: 'success' }
-      return h(NTag, { type: s.type, size: 'medium',round: true }, { default: () => s.label })
+      return h(NTag, { type: s.type, size: 'medium', round: true }, { default: () => s.label })
     },
   },
 ]
@@ -357,7 +348,7 @@ onMounted(() => {
   >
     <template #header>
       <div style="display:flex;align-items:center;gap:10px;">
-     
+
         <div>
           <div style="font-size:18px;font-weight:700;">Địa chỉ khách hàng</div>
           <div style="font-size:14px;color:#94a3b8;margin-top:2px;">
@@ -371,9 +362,9 @@ onMounted(() => {
     </template>
 
     <!-- Body 2 cột -->
-    <div :style="{ display: 'grid', gridTemplateColumns: canEdit ? '55% 45%' : '100%', minHeight: '460px' }">
+    <div style="display:grid;grid-template-columns:55% 45%;min-height:460px;">
       <!-- Cột trái: Bảng danh sách -->
-      <div :style="{ borderRight: canEdit ? '2px solid #e5e7eb' : 'none', padding: '24px', background: '#fafafa' }">
+      <div style="border-right:2px solid #e5e7eb;padding:24px;background:#fafafa;">
         <div style="font-size:15px;font-weight:700;color:#374151;display:flex;align-items:center;gap:8px;padding-bottom:12px;margin-bottom:16px;border-bottom:1px solid #e5e7eb;">
           Danh sách địa chỉ hiện có
           <span style="font-size:12px;font-weight:400;color:#94a3b8;margin-left:4px;">
@@ -421,8 +412,8 @@ onMounted(() => {
         </div>
       </div>
 
-      <!-- Cột phải: Thêm mới -->
-      <div v-if="canEdit" style="padding:24px;background:#fff;display:flex;flex-direction:column;">
+
+      <div style="padding:24px;background:#fff;display:flex;flex-direction:column;">
         <div style="font-size:15px;font-weight:700;color:#374151;display:flex;align-items:center;gap:8px;padding-bottom:12px;margin-bottom:16px;border-bottom:1px solid #e5e7eb;">
           <n-icon size="16"><AddThree /></n-icon>
           Thêm nhanh địa chỉ
@@ -462,7 +453,7 @@ onMounted(() => {
               </n-gi>
               <n-gi :span="2">
                 <div style="display:flex;align-items:center;gap:8px;">
-                  <n-switch v-model:value="formModel.diaChiMacDinh" size="small" 
+                  <n-switch v-model:value="formModel.diaChiMacDinh" size="small"
                   :rail-style="({ checked }) => checked ? { backgroundColor: '#A88148' } : {}" />
                   <span style="font-size:13px;color:#374151;">Đặt làm địa chỉ mặc định</span>
                 </div>

@@ -275,7 +275,7 @@ public class ADNhanVienServiceImpl implements ADNhanVienService {
       CellStyle headerStyle = workbook.createCellStyle();
       Font headerFont = workbook.createFont();
       headerFont.setBold(true);
-      headerFont.setColor(IndexedColors.WHITE.getIndex()); // chữ trắng cho đẹp
+      headerFont.setColor(IndexedColors.WHITE.getIndex());
       headerStyle.setFont(headerFont);
 
       headerStyle.setAlignment(HorizontalAlignment.CENTER);
