@@ -145,6 +145,7 @@ public interface ADBanHangRepository extends HoaDonRepository {
 
     @Query("""
                 select new udpm.hn.server.core.admin.banhang.dto.response.DanhSachSanPhamGioHangResponse(
+                       ROW_NUMBER() OVER (ORDER BY hdct.ngayTao DESC),
                     hdct.id,
                     ha.duongDanAnh,
                     spct.maSanPhamChiTiet,

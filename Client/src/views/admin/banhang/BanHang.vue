@@ -61,9 +61,7 @@ const columns = computed(() => [
     title: 'STT',
     key: 'stt',
     align: 'center',
-    render: (_: any, index: number) => {
-      return (gioHangPage.value - 1) * gioHangSize.value + index + 1
-    }
+    render: (row: DanhSachSanPhamGioHangResponse) => row.orderNumber
   },
   {
     title: 'Ảnh',
