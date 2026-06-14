@@ -29,7 +29,6 @@ import {
   updateKichCo,
   type KichCoResponse,
 } from '@/service/api/admin/kichco'
-import { createAttributeNameRules } from '@/utils/product-validation'
 
 const loading = ref(false)
 const tableData = ref<KichCoResponse[]>([])
@@ -56,9 +55,25 @@ const updateLoading = ref(false)
 const formRef = ref<FormInst | null>(null)
 const createForm = reactive({ tenKichCo: '' })
 const updateForm = reactive({ id: '', tenKichCo: '' })
+const standardSizeOptions = ['XS', 'S', 'M', 'L', 'XL', 'XXL'].map(size => ({
+  label: size,
+  value: size,
+}))
 
 const rules: FormRules = {
-  tenKichCo: createAttributeNameRules('Tên kích cỡ', 1, 50, true),
+  tenKichCo: [
+    {
+      required: true,
+      message: 'Vui lòng chọn kích cỡ',
+      trigger: ['blur', 'change'],
+    },
+    {
+      validator: (_rule, value: string) =>
+        standardSizeOptions.some(option => option.value === value?.toUpperCase()),
+      message: 'Kích cỡ chỉ nhận XS, S, M, L, XL hoặc XXL',
+      trigger: ['blur', 'change'],
+    },
+  ],
 }
 
 function statusLabel(status: number) {
@@ -121,7 +136,7 @@ function openCreateModal() {
 async function handleCreate() {
   await formRef.value?.validate()
   try {
-    const res = await addKichCo({ tenKichCo: createForm.tenKichCo.trim() })
+    const res = await addKichCo({ tenKichCo: createForm.tenKichCo.toUpperCase() })
     window.$message.success(res.message || 'Tạo kích cỡ thành công')
     createVisible.value = false
     fetchData(1)
@@ -150,7 +165,7 @@ async function openUpdate(row: KichCoResponse) {
 async function handleUpdate() {
   await formRef.value?.validate()
   try {
-    const res = await updateKichCo(updateForm.id, { tenKichCo: updateForm.tenKichCo.trim() })
+    const res = await updateKichCo(updateForm.id, { tenKichCo: updateForm.tenKichCo.toUpperCase() })
     window.$message.success(res.message || 'Cập nhật kích cỡ thành công')
     updateVisible.value = false
     fetchData(currentPage.value)
@@ -415,7 +430,11 @@ onMounted(() => fetchData(1))
     >
       <NForm ref="formRef" :model="createForm" :rules="rules" label-placement="top">
         <NFormItem label="Tên kích cỡ" path="tenKichCo">
-          <NInput v-model:value="createForm.tenKichCo" placeholder="Nhập tên kích cỡ (VD: S, M, L, XL)" />
+          <NSelect
+            v-model:value="createForm.tenKichCo"
+            :options="standardSizeOptions"
+            placeholder="Chọn kích cỡ"
+          />
         </NFormItem>
       </NForm>
       <template #footer>
@@ -435,10 +454,11 @@ onMounted(() => fetchData(1))
     >
       <NForm ref="formRef" :model="updateForm" :rules="rules" label-placement="top">
         <NFormItem label="Tên kích cỡ" path="tenKichCo">
-          <NInput
+          <NSelect
             v-model:value="updateForm.tenKichCo"
             :loading="updateLoading"
-            placeholder="Nhập tên kích cỡ (VD: S, M, L, XL)"
+            :options="standardSizeOptions"
+            placeholder="Chọn kích cỡ"
             clearable
           />
         </NFormItem>

@@ -118,6 +118,20 @@ export async function addSanPham(data: AddSanPhamRequest) {
   }
 }
 
+export async function updateSanPhamVaBienThe(id: string, data: AddSanPhamRequest) {
+  try {
+    const res = (await request({
+      url: `${API_ADMIN_SAN_PHAM}/${id}`,
+      method: 'PUT',
+      data,
+    })) as AxiosResponse<DefaultResponse<null>>
+
+    return res.data
+  } catch (error: any) {
+    throw new Error(error.response?.data?.message || 'Không thể cập nhật sản phẩm và biến thể')
+  }
+}
+
 export interface SanPhamDetailResponse {
   id: string
   maSanPham: string
@@ -150,6 +164,31 @@ export async function getSanPhamDetail(id: string) {
     return res.data.data
   } catch (error: any) {
     throw new Error(error.response?.data?.message || 'Không thể tải chi tiết sản phẩm')
+  }
+}
+
+export async function getSanPhamByTen(tenSanPham: string) {
+  try {
+    const res = (await request({
+      url: `${API_ADMIN_SAN_PHAM}/theo-ten`,
+      method: 'GET',
+      params: { tenSanPham },
+    })) as AxiosResponse<DefaultResponse<{
+      exists: boolean
+      id?: string
+      tenSanPham?: string
+    }>>
+
+    const result = res.data.data
+    if (!result.exists || !result.id || !result.tenSanPham)
+      return null
+
+    return {
+      id: result.id,
+      tenSanPham: result.tenSanPham,
+    }
+  } catch (error: any) {
+    throw new Error(error.response?.data?.message || 'Không thể tìm sản phẩm theo tên')
   }
 }
 

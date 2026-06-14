@@ -29,7 +29,7 @@ import {
   updateChatLieu,
   type ChatLieuResponse,
 } from '@/service/api/admin/chatlieu'
-import { createAttributeNameRules } from '@/utils/product-validation'
+import { createAttributeNameRules, normalizeProductName } from '@/utils/product-validation'
 
 const loading = ref(false)
 const tableData = ref<ChatLieuResponse[]>([])
@@ -119,9 +119,10 @@ function openCreateModal() {
 }
 
 async function handleCreate() {
+  createForm.tenChatLieu = normalizeProductName(createForm.tenChatLieu)
   await formRef.value?.validate()
   try {
-    const res = await addChatLieu({ tenChatLieu: createForm.tenChatLieu.trim() })
+    const res = await addChatLieu({ tenChatLieu: createForm.tenChatLieu })
     window.$message.success(res.message || 'Tạo chất liệu thành công')
     createVisible.value = false
     fetchData(1)
@@ -148,9 +149,10 @@ async function openUpdate(row: ChatLieuResponse) {
 }
 
 async function handleUpdate() {
+  updateForm.tenChatLieu = normalizeProductName(updateForm.tenChatLieu)
   await formRef.value?.validate()
   try {
-    const res = await updateChatLieu(updateForm.id, { tenChatLieu: updateForm.tenChatLieu.trim() })
+    const res = await updateChatLieu(updateForm.id, { tenChatLieu: updateForm.tenChatLieu })
     window.$message.success(res.message || 'Cập nhật chất liệu thành công')
     updateVisible.value = false
     fetchData(currentPage.value)
@@ -420,7 +422,11 @@ onMounted(() => fetchData(1))
     >
       <NForm ref="formRef" :model="createForm" :rules="rules" label-placement="top">
         <NFormItem label="Tên chất liệu" path="tenChatLieu">
-          <NInput v-model:value="createForm.tenChatLieu" placeholder="Nhập tên chất liệu" />
+          <NInput
+            v-model:value="createForm.tenChatLieu"
+            placeholder="Nhập tên chất liệu"
+            @blur="createForm.tenChatLieu = normalizeProductName(createForm.tenChatLieu)"
+          />
         </NFormItem>
       </NForm>
       <template #footer>
@@ -445,6 +451,7 @@ onMounted(() => fetchData(1))
             :loading="updateLoading"
             placeholder="Nhập tên chất liệu"
             clearable
+            @blur="updateForm.tenChatLieu = normalizeProductName(updateForm.tenChatLieu)"
           />
         </NFormItem>
       </NForm>

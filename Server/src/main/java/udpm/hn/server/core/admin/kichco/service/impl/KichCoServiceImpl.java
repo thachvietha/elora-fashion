@@ -3,6 +3,7 @@ package udpm.hn.server.core.admin.kichco.service.impl;
 import java.io.ByteArrayOutputStream;
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 import lombok.AccessLevel;
 import lombok.RequiredArgsConstructor;
 import lombok.experimental.FieldDefaults;
@@ -22,12 +23,14 @@ import udpm.hn.server.core.common.base.ResponseObject;
 import udpm.hn.server.entity.KichCo;
 import udpm.hn.server.infrastructure.constant.EntityStatus;
 import udpm.hn.server.utils.Helper;
-import udpm.hn.server.utils.ProductValidationUtils;
 
 @Service
 @RequiredArgsConstructor
 @FieldDefaults(level = AccessLevel.PRIVATE, makeFinal = true)
 public class KichCoServiceImpl implements KichCoService {
+
+  private static final Set<String> STANDARD_SIZES =
+      Set.of("XS", "S", "M", "L", "XL", "XXL");
 
   ADKichCoRepository kichCoRepository;
 
@@ -48,9 +51,8 @@ public class KichCoServiceImpl implements KichCoService {
 
   @Override
   public ResponseObject<?> addKichCo(AddKichCoRequest request) {
-    String tenKichCo = ProductValidationUtils.normalizeName(request.getTenKichCo());
-    Optional<String> validationError =
-        ProductValidationUtils.validateName(tenKichCo, "Tên kích cỡ", 1, 50, true);
+    String tenKichCo = normalizeSize(request.getTenKichCo());
+    Optional<String> validationError = validateStandardSize(tenKichCo);
     if (validationError.isPresent()) {
       return new ResponseObject<>(null, HttpStatus.BAD_REQUEST, validationError.get());
     }
@@ -59,7 +61,7 @@ public class KichCoServiceImpl implements KichCoService {
     }
     KichCo kichCo = new KichCo();
     kichCo.setMaKichCo(generateMaKichCo());
-    kichCo.setTenKichCo(tenKichCo);
+    kichCo.setTenKichCo(tenKichCo.toUpperCase());
     kichCoRepository.save(kichCo);
     return new ResponseObject<>(null, HttpStatus.CREATED, "Tạo kích cỡ thành công");
   }
@@ -70,9 +72,8 @@ public class KichCoServiceImpl implements KichCoService {
     if (kichCoOptional.isEmpty()) {
       return new ResponseObject<>(null, HttpStatus.NOT_FOUND, "Kích cỡ không tồn tại");
     }
-    String tenKichCo = ProductValidationUtils.normalizeName(request.getTenKichCo());
-    Optional<String> validationError =
-        ProductValidationUtils.validateName(tenKichCo, "Tên kích cỡ", 1, 50, true);
+    String tenKichCo = normalizeSize(request.getTenKichCo());
+    Optional<String> validationError = validateStandardSize(tenKichCo);
     if (validationError.isPresent()) {
       return new ResponseObject<>(null, HttpStatus.BAD_REQUEST, validationError.get());
     }
@@ -80,7 +81,7 @@ public class KichCoServiceImpl implements KichCoService {
     if (kichCoRepository.existsByTenKichCoIgnoreCaseAndIdNot(tenKichCo, kichCo.getId())) {
       return new ResponseObject<>(null, HttpStatus.BAD_REQUEST, "Tên kích cỡ đã tồn tại");
     }
-    kichCo.setTenKichCo(tenKichCo);
+    kichCo.setTenKichCo(tenKichCo.toUpperCase());
     kichCoRepository.save(kichCo);
     return new ResponseObject<>(null, HttpStatus.OK, "Cập nhật kích cỡ thành công");
   }
@@ -131,5 +132,16 @@ public class KichCoServiceImpl implements KichCoService {
       maKichCo = "KC" + sequence;
     }
     return maKichCo;
+  }
+
+  private Optional<String> validateStandardSize(String size) {
+    if (size == null || !STANDARD_SIZES.contains(size.toUpperCase())) {
+      return Optional.of("Kích cỡ chỉ chấp nhận một trong các giá trị: XS, S, M, L, XL, XXL");
+    }
+    return Optional.empty();
+  }
+
+  private String normalizeSize(String size) {
+    return size == null ? null : size.trim().toUpperCase();
   }
 }

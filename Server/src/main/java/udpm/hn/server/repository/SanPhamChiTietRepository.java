@@ -15,6 +15,11 @@ public interface SanPhamChiTietRepository extends JpaRepository<SanPhamChiTiet,S
             String mauSacId,
             String kichCoId);
 
+    Optional<SanPhamChiTiet> findBySanPhamIdAndMauSacIdAndKichCoId(
+            String sanPhamId,
+            String mauSacId,
+            String kichCoId);
+
     boolean existsBySanPhamIdAndMauSacIdAndKichCoIdAndIdNot(
             String sanPhamId,
             String mauSacId,
