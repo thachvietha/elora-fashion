@@ -23,9 +23,6 @@ export function createAttributeNameRules(
         if (!normalized) {
           return new Error(`Vui lòng nhập ${fieldLabel.toLowerCase()}`)
         }
-        if (value !== value.trim().replace(/\s+/g, ' ')) {
-          return new Error(`${fieldLabel} không được có khoảng trắng đầu, cuối hoặc nhiều khoảng trắng liên tiếp`)
-        }
         if (normalized.length < minLength || normalized.length > maxLength) {
           return new Error(`${fieldLabel} phải từ ${minLength} đến ${maxLength} ký tự`)
         }

@@ -11,13 +11,19 @@ public interface SanPhamService {
 
   ResponseObject<?> getAllSanPham(SearchSanPhamRequest request);
 
+  ResponseObject<?> getSoLuongTrangThai(SearchSanPhamRequest request);
+
   ResponseObject<?> addSanPham(AddSanPhamRequest request);
+
+  ResponseObject<?> updateSanPhamVaBienThe(String id, AddSanPhamRequest request);
 
   ResponseObject<?> changeStatusSanPham(String id);
 
   ResponseObject<byte[]> exportExcelSanPham(SearchSanPhamRequest request);
 
   ResponseObject<?> getSanPhamDetail(String id);
+
+  ResponseObject<?> getSanPhamByTen(String tenSanPham);
 
   ResponseObject<?> getAllSanPhamChiTiet(SearchSanPhamChiTietRequest request);
 

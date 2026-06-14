@@ -6,6 +6,7 @@ import {
   NButton,
   NCard,
   NCheckbox,
+  NColorPicker,
   NForm,
   NFormItem,
   NIcon,
@@ -17,7 +18,7 @@ import {
   NTag,
 } from 'naive-ui'
 import { Add, TrashCan } from '@vicons/carbon'
-import { addSanPham, type AddSanPhamRequest, type ChiTietSanPhamRequest } from '@/service/api/admin/sanpham'
+import { addSanPham, getSanPhamByTen, updateSanPhamVaBienThe, type AddSanPhamRequest, type ChiTietSanPhamRequest } from '@/service/api/admin/sanpham'
 import { getAllChatLieu, addChatLieu } from '@/service/api/admin/chatlieu'
 import { getAllThuongHieu, addThuongHieu } from '@/service/api/admin/thuonghieu'
 import { getAllXuatXu, addXuatXu } from '@/service/api/admin/xuatxu'
@@ -25,14 +26,36 @@ import { getAllCoAo, addCoAo } from '@/service/api/admin/coao'
 import { getAllTayAo, addTayAo } from '@/service/api/admin/tayao'
 import { getAllKhoa, addKhoa } from '@/service/api/admin/khoa'
 import { getAllHoaTiet, addHoaTiet } from '@/service/api/admin/hoatiet'
-import { getAllMauSac, type MauSacResponse } from '@/service/api/admin/mausac'
-import { getAllKichCo, type KichCoResponse } from '@/service/api/admin/kichco'
+import { addMauSac, getAllMauSac, type MauSacResponse } from '@/service/api/admin/mausac'
+import { addKichCo, getAllKichCo, type KichCoResponse } from '@/service/api/admin/kichco'
 import request from '@/service/request'
 import { createProductNameRules, normalizeProductName } from '@/utils/product-validation'
 
 const router = useRouter()
 const formRef = ref<FormInst | null>(null)
 const loading = ref(false)
+
+function formatMoneyInput(value: number | null) {
+  return value === null ? '' : new Intl.NumberFormat('vi-VN').format(value)
+}
+
+function parseMoneyInput(value: string) {
+  return Number(value.replace(/\D/g, ''))
+}
+
+function confirmAction(title: string, content: string): Promise<boolean> {
+  return new Promise((resolve) => {
+    window.$dialog.warning({
+      title,
+      content,
+      positiveText: 'Xác nhận',
+      negativeText: 'Hủy',
+      onPositiveClick: () => resolve(true),
+      onNegativeClick: () => resolve(false),
+      onClose: () => resolve(false),
+    })
+  })
+}
 
 const form = reactive({
   tenSanPham: '',
@@ -45,6 +68,43 @@ const form = reactive({
   khoaId: null as string | null,
   hoaTietId: null as string | null,
 })
+
+function normalizeGeneralInformation() {
+  form.tenSanPham = normalizeProductName(form.tenSanPham)
+  form.moTa = form.moTa.trim().replace(/[ \t]+/g, ' ')
+}
+
+function isDuplicateProductNameError(message?: string) {
+  return !!message && message.toLocaleLowerCase('vi-VN').includes('tên sản phẩm đã tồn tại')
+}
+
+async function findExistingProductByName(productName: string) {
+  return getSanPhamByTen(normalizeProductName(productName))
+}
+
+async function confirmUpdateExistingProduct(
+  request: AddSanPhamRequest,
+  existingProduct?: { id: string; tenSanPham: string } | null,
+) {
+  try {
+    const product = existingProduct || await findExistingProductByName(request.tenSanPham)
+    if (!product) {
+      window.$message.error('Không tìm thấy sản phẩm đã tồn tại')
+      return
+    }
+    const confirmed = await confirmAction(
+      'Tên sản phẩm đã tồn tại',
+      `Sản phẩm "${product.tenSanPham}" đã tồn tại. Bạn có muốn cập nhật thông tin sản phẩm và các biến thể đang nhập vào sản phẩm này không?`,
+    )
+    if (confirmed) {
+      const res = await updateSanPhamVaBienThe(product.id, request)
+      window.$message.success(res.message || 'Cập nhật sản phẩm và biến thể thành công')
+      router.push(`/san-pham/${product.id}/chi-tiet`)
+    }
+  } catch (error: any) {
+    window.$message.error(error.message || 'Không thể mở sản phẩm đã tồn tại')
+  }
+}
 
 const thuongHieuOptions = ref<Array<{ label: string; value: string }>>([])
 const xuatXuOptions = ref<Array<{ label: string; value: string }>>([])
@@ -152,6 +212,19 @@ const selectedMauSac = ref<string[]>([])
 const selectedKichCo = ref<string[]>([])
 const showMauSacModal = ref(false)
 const showKichCoModal = ref(false)
+const showQuickColorModal = ref(false)
+const showQuickSizeModal = ref(false)
+const quickColorForm = reactive({
+  tenMauSac: '',
+  maMauHex: '#A98248',
+})
+const quickSizeForm = reactive({
+  tenKichCo: '',
+})
+const standardSizeOptions = ['XS', 'S', 'M', 'L', 'XL', 'XXL'].map(size => ({
+  label: size,
+  value: size,
+}))
 const showBulkEditModal = ref(false)
 const bulkEditColor = ref<string | null>(null)
 const bulkEditData = reactive({
@@ -251,6 +324,86 @@ function openKichCoModal() {
   showKichCoModal.value = true
 }
 
+function openQuickColorModal() {
+  quickColorForm.tenMauSac = ''
+  quickColorForm.maMauHex = '#A98248'
+  showQuickColorModal.value = true
+}
+
+function openQuickSizeModal() {
+  quickSizeForm.tenKichCo = ''
+  showQuickSizeModal.value = true
+}
+
+async function handleQuickCreateColor() {
+  const colorName = quickColorForm.tenMauSac.trim().replace(/\s+/g, ' ')
+  if (!colorName) {
+    window.$message.error('Vui lòng nhập tên màu sắc')
+    return
+  }
+  const existingColor = mauSacList.value.find(
+    item => item.tenMauSac.toLocaleLowerCase('vi-VN') === colorName.toLocaleLowerCase('vi-VN'),
+  )
+  if (existingColor) {
+    if (!selectedMauSac.value.includes(existingColor.id)) {
+      selectedMauSac.value.push(existingColor.id)
+    }
+    generateVariants()
+    showQuickColorModal.value = false
+    window.$message.info('Màu sắc đã tồn tại và đã được chọn')
+    return
+  }
+  try {
+    const res = await addMauSac({
+      tenMauSac: colorName,
+      maMauHex: quickColorForm.maMauHex.toUpperCase(),
+    })
+    await loadDropdownData()
+    const createdColor = mauSacList.value.find(
+      item => item.tenMauSac.toLocaleLowerCase('vi-VN') === colorName.toLocaleLowerCase('vi-VN'),
+    )
+    if (createdColor && !selectedMauSac.value.includes(createdColor.id)) {
+      selectedMauSac.value.push(createdColor.id)
+    }
+    generateVariants()
+    showQuickColorModal.value = false
+    window.$message.success(res.message || 'Tạo màu sắc thành công')
+  } catch (error: any) {
+    window.$message.error(error.message || 'Không thể tạo màu sắc')
+  }
+}
+
+async function handleQuickCreateSize() {
+  const size = quickSizeForm.tenKichCo.toUpperCase()
+  if (!standardSizeOptions.some(option => option.value === size)) {
+    window.$message.error('Kích cỡ chỉ nhận XS, S, M, L, XL hoặc XXL')
+    return
+  }
+  const existingSize = kichCoList.value.find(item => item.tenKichCo.toUpperCase() === size)
+  if (existingSize) {
+    if (!selectedKichCo.value.includes(existingSize.id)) {
+      selectedKichCo.value.push(existingSize.id)
+    }
+    generateVariants()
+    showQuickSizeModal.value = false
+    window.$message.info('Kích cỡ đã tồn tại và đã được chọn')
+    return
+  }
+  try {
+    const res = await addKichCo({ tenKichCo: size })
+    await loadDropdownData()
+    const createdSize = kichCoList.value.find(item => item.tenKichCo.toUpperCase() === size)
+    if (createdSize && !selectedKichCo.value.includes(createdSize.id)) {
+      selectedKichCo.value.push(createdSize.id)
+    }
+    generateVariants()
+    showQuickSizeModal.value = false
+    window.$message.success(res.message || 'Tạo kích cỡ thành công')
+  } catch (error: any) {
+    window.$message.error(error.message || 'Không thể tạo kích cỡ')
+  }
+}
+
 function confirmMauSac() {
   showMauSacModal.value = false
   generateVariants()
@@ -324,12 +477,28 @@ function openBulkEdit(colorId: string) {
 
 function applyBulkEdit() {
   if (!bulkEditColor.value) return
-  if (!Number.isInteger(bulkEditData.soLuong) || bulkEditData.soLuong < 0 || bulkEditData.soLuong > 1_000_000) {
-    window.$message.error('Số lượng phải là số nguyên từ 0 đến 1.000.000')
+  if (bulkEditData.soLuong === null || bulkEditData.soLuong === undefined) {
+    window.$message.error('Số lượng không được để trống')
     return
   }
-  if (!Number.isInteger(bulkEditData.giaBan) || bulkEditData.giaBan <= 0 || bulkEditData.giaBan > 1_000_000_000) {
-    window.$message.error('Giá bán phải là số nguyên từ 1 đến 1.000.000.000 VNĐ')
+  if (!Number.isInteger(bulkEditData.soLuong)) {
+    window.$message.error('Số lượng phải là số nguyên')
+    return
+  }
+  if (bulkEditData.soLuong < 0 || bulkEditData.soLuong > 1_000_000) {
+    window.$message.error('Số lượng phải từ 0 đến 1.000.000')
+    return
+  }
+  if (bulkEditData.giaBan === null || bulkEditData.giaBan === undefined || bulkEditData.giaBan === 0) {
+    window.$message.error('Giá bán không được để trống')
+    return
+  }
+  if (!Number.isInteger(bulkEditData.giaBan)) {
+    window.$message.error('Giá bán phải là số nguyên VNĐ')
+    return
+  }
+  if (bulkEditData.giaBan < 0 || bulkEditData.giaBan > 1_000_000_000) {
+    window.$message.error('Giá bán phải từ 1 đến 1.000.000.000 VNĐ')
     return
   }
   let count = 0
@@ -411,7 +580,9 @@ async function handleMultipleImageUpload(event: Event) {
   }
 }
 
-function removePendingImage(index: number) {
+async function removePendingImage(index: number) {
+  const confirmed = await confirmAction('Xác nhận bỏ ảnh', 'Bỏ ảnh này khỏi danh sách đã chọn?')
+  if (!confirmed) return
   pendingImages.value.splice(index, 1)
 }
 
@@ -446,7 +617,14 @@ function closeImageModal() {
   currentImageLibrary.value = []
 }
 
-function removeVariant(index: number) {
+async function removeVariant(index: number) {
+  const variant = variants.value[index]
+  if (!variant) return
+  const confirmed = await confirmAction(
+    'Xác nhận xóa biến thể',
+    `Xóa biến thể ${variant.mauSacTen} - ${variant.kichCoTen} khỏi danh sách?`,
+  )
+  if (!confirmed) return
   variants.value.splice(index, 1)
 }
 
@@ -577,6 +755,7 @@ async function handleHoaTietChange(value: string | null) {
 }
 
 async function handleSubmit() {
+  normalizeGeneralInformation()
   await formRef.value?.validate()
   if (variants.value.length === 0) {
     window.$message.error('Vui lòng thêm ít nhất một biến thể sản phẩm')
@@ -584,12 +763,28 @@ async function handleSubmit() {
   }
   for (const variant of variants.value) {
     const variantLabel = `${variant.mauSacTen} - ${variant.kichCoTen}`
-    if (!Number.isInteger(variant.soLuong) || variant.soLuong < 0 || variant.soLuong > 1_000_000) {
-      window.$message.error(`${variantLabel}: số lượng phải là số nguyên từ 0 đến 1.000.000`)
+    if (variant.soLuong === null || variant.soLuong === undefined) {
+      window.$message.error(`${variantLabel}: số lượng không được để trống`)
       return
     }
-    if (!Number.isInteger(variant.giaBan) || variant.giaBan <= 0 || variant.giaBan > 1_000_000_000) {
-      window.$message.error(`${variantLabel}: giá bán phải là số nguyên từ 1 đến 1.000.000.000 VNĐ`)
+    if (!Number.isInteger(variant.soLuong)) {
+      window.$message.error(`${variantLabel}: số lượng phải là số nguyên`)
+      return
+    }
+    if (variant.soLuong < 0 || variant.soLuong > 1_000_000) {
+      window.$message.error(`${variantLabel}: số lượng phải từ 0 đến 1.000.000`)
+      return
+    }
+    if (variant.giaBan === null || variant.giaBan === undefined || variant.giaBan === 0) {
+      window.$message.error(`${variantLabel}: giá bán không được để trống`)
+      return
+    }
+    if (!Number.isInteger(variant.giaBan)) {
+      window.$message.error(`${variantLabel}: giá bán phải là số nguyên VNĐ`)
+      return
+    }
+    if (variant.giaBan < 0 || variant.giaBan > 1_000_000_000) {
+      window.$message.error(`${variantLabel}: giá bán phải từ 1 đến 1.000.000.000 VNĐ`)
       return
     }
     if (!variant.danhSachAnh.length) {
@@ -597,31 +792,48 @@ async function handleSubmit() {
       return
     }
   }
+  const confirmed = await confirmAction(
+    'Xác nhận tạo sản phẩm',
+    `Tạo sản phẩm "${form.tenSanPham}" với ${variants.value.length} biến thể?`,
+  )
+  if (!confirmed) return
+
+  const chiTietList: ChiTietSanPhamRequest[] = variants.value.map((variant) => ({
+    mauSacId: variant.mauSacId,
+    kichCoId: variant.kichCoId,
+    soLuong: variant.soLuong,
+    giaBan: variant.giaBan,
+    danhSachAnh: variant.danhSachAnh,
+  }))
+  const productRequest: AddSanPhamRequest = {
+    tenSanPham: normalizeProductName(form.tenSanPham),
+    moTa: form.moTa.trim(),
+    thuongHieuId: form.thuongHieuId || undefined,
+    xuatXuId: form.xuatXuId || undefined,
+    chatLieuId: form.chatLieuId || undefined,
+    coAoId: form.coAoId || undefined,
+    tayAoId: form.tayAoId || undefined,
+    khoaId: form.khoaId || undefined,
+    hoaTietId: form.hoaTietId || undefined,
+    chiTietList,
+  }
+
   loading.value = true
   try {
-    const chiTietList: ChiTietSanPhamRequest[] = variants.value.map((v) => ({
-      mauSacId: v.mauSacId,
-      kichCoId: v.kichCoId,
-      soLuong: v.soLuong,
-      giaBan: v.giaBan,
-      danhSachAnh: v.danhSachAnh,
-    }))
-    const request: AddSanPhamRequest = {
-      tenSanPham: normalizeProductName(form.tenSanPham),
-      moTa: form.moTa.trim(),
-      thuongHieuId: form.thuongHieuId || undefined,
-      xuatXuId: form.xuatXuId || undefined,
-      chatLieuId: form.chatLieuId || undefined,
-      coAoId: form.coAoId || undefined,
-      tayAoId: form.tayAoId || undefined,
-      khoaId: form.khoaId || undefined,
-      hoaTietId: form.hoaTietId || undefined,
-      chiTietList,
+    const existingProduct = await findExistingProductByName(productRequest.tenSanPham)
+    if (existingProduct) {
+      await confirmUpdateExistingProduct(productRequest, existingProduct)
+      return
     }
-    const res = await addSanPham(request)
+
+    const res = await addSanPham(productRequest)
     window.$message.success(res.message || 'Tạo sản phẩm thành công')
     router.push('/san-pham/danh-sach')
   } catch (error: any) {
+    if (isDuplicateProductNameError(error.message)) {
+      await confirmUpdateExistingProduct(productRequest)
+      return
+    }
     window.$message.error(error.message || 'Không thể tạo sản phẩm')
   } finally {
     loading.value = false
@@ -646,7 +858,11 @@ onMounted(() => {
     <NCard class="form-card" :bordered="false" title="THÔNG TIN CHUNG">
       <NForm ref="formRef" :model="form" :rules="rules" label-placement="top">
         <NFormItem label="Tên sản phẩm" path="tenSanPham">
-          <NInput v-model:value="form.tenSanPham" placeholder="Nhập tên sản phẩm" />
+          <NInput
+            v-model:value="form.tenSanPham"
+            placeholder="Nhập tên sản phẩm"
+            @blur="form.tenSanPham = normalizeProductName(form.tenSanPham)"
+          />
         </NFormItem>
         <div class="form-grid">
           <NFormItem label="Thương hiệu" path="thuongHieuId">
@@ -737,6 +953,7 @@ onMounted(() => {
             type="textarea"
             :rows="4"
             placeholder="Nhập mô tả chi tiết..."
+            @blur="form.moTa = form.moTa.trim().replace(/[ \t]+/g, ' ')"
           />
         </NFormItem>
       </NForm>
@@ -832,7 +1049,16 @@ onMounted(() => {
                   <NInputNumber v-model:value="item.soLuong" :min="0" :max="1000000" :precision="0" size="small" style="width: 100%" />
                 </div>
                 <div class="col-price">
-                  <NInputNumber v-model:value="item.giaBan" :min="0" :max="1000000000" :precision="0" size="small" style="width: 100%" />
+                  <NInputNumber
+                    v-model:value="item.giaBan"
+                    :min="0"
+                    :max="1000000000"
+                    :precision="0"
+                    :format-value="formatMoneyInput"
+                    :parse-value="parseMoneyInput"
+                    size="small"
+                    style="width: 100%"
+                  />
                 </div>
                 <div class="col-image">
                   <NButton size="small" quaternary circle @click="removeVariant(variants.indexOf(item))">
@@ -843,10 +1069,7 @@ onMounted(() => {
                 </div>
               </div>
             </div>
-            <div
-              class="color-image-panel"
-              :style="{ '--variant-image-height': `${Math.min(270, Math.max(108, items.length * 54))}px` }"
-            >
+            <div class="color-image-panel">
               <span class="color-image-label">Ảnh sản phẩm màu {{ colorName }}</span>
               <div class="color-image-body">
                 <div
@@ -880,6 +1103,12 @@ onMounted(() => {
     </div>
 
     <NModal v-model:show="showMauSacModal" preset="card" title="Chọn Màu sắc" style="width: 600px">
+      <div class="attribute-modal-toolbar">
+        <NButton color="#A88148" @click="openQuickColorModal">
+          <template #icon><NIcon><Add /></NIcon></template>
+          Thêm nhanh màu sắc
+        </NButton>
+      </div>
       <div class="color-grid">
         <div
           v-for="mauSac in mauSacList"
@@ -904,6 +1133,12 @@ onMounted(() => {
     </NModal>
 
     <NModal v-model:show="showKichCoModal" preset="card" title="Chọn Kích cỡ" style="width: 600px">
+      <div class="attribute-modal-toolbar">
+        <NButton color="#A88148" @click="openQuickSizeModal">
+          <template #icon><NIcon><Add /></NIcon></template>
+          Thêm nhanh kích cỡ
+        </NButton>
+      </div>
       <div class="size-grid">
         <div
           v-for="kichCo in kichCoList"
@@ -927,6 +1162,51 @@ onMounted(() => {
       </template>
     </NModal>
 
+    <NModal
+      v-model:show="showQuickColorModal"
+      preset="card"
+      title="Thêm nhanh màu sắc"
+      :style="{ width: '380px', maxWidth: 'calc(100vw - 32px)' }"
+    >
+      <NForm label-placement="top">
+        <NFormItem label="Tên màu" required>
+          <NInput v-model:value="quickColorForm.tenMauSac" placeholder="Nhập tên màu" />
+        </NFormItem>
+        <NFormItem label="Màu sắc" required>
+          <NColorPicker v-model:value="quickColorForm.maMauHex" :show-alpha="false" />
+        </NFormItem>
+      </NForm>
+      <template #footer>
+        <NSpace justify="end">
+          <NButton @click="showQuickColorModal = false">Hủy</NButton>
+          <NButton class="gold-button" @click="handleQuickCreateColor">Thêm màu</NButton>
+        </NSpace>
+      </template>
+    </NModal>
+
+    <NModal
+      v-model:show="showQuickSizeModal"
+      preset="card"
+      title="Thêm nhanh kích cỡ"
+      :style="{ width: '360px', maxWidth: 'calc(100vw - 32px)' }"
+    >
+      <NForm label-placement="top">
+        <NFormItem label="Kích cỡ" required>
+          <NSelect
+            v-model:value="quickSizeForm.tenKichCo"
+            :options="standardSizeOptions"
+            placeholder="Chọn XS, S, M, L, XL hoặc XXL"
+          />
+        </NFormItem>
+      </NForm>
+      <template #footer>
+        <NSpace justify="end">
+          <NButton @click="showQuickSizeModal = false">Hủy</NButton>
+          <NButton class="gold-button" @click="handleQuickCreateSize">Thêm kích cỡ</NButton>
+        </NSpace>
+      </template>
+    </NModal>
+
     <NModal v-model:show="showBulkEditModal" preset="card" :title="`Cập nhật nhanh: Màu ${bulkEditColor ? mauSacList.find(m => m.id === bulkEditColor)?.tenMauSac : ''}`" style="width: 400px">
       <div class="bulk-edit-form">
         <div class="bulk-edit-note">Đang áp dụng cho {{ bulkEditColor ? getSelectedCountInColor(bulkEditColor) : 0 }} phân loại.</div>
@@ -934,7 +1214,15 @@ onMounted(() => {
           <NInputNumber v-model:value="bulkEditData.soLuong" :min="0" :max="1000000" :precision="0" style="width: 100%" />
         </NFormItem>
         <NFormItem label="Giá bán">
-          <NInputNumber v-model:value="bulkEditData.giaBan" :min="0" :max="1000000000" :precision="0" style="width: 100%" />
+          <NInputNumber
+            v-model:value="bulkEditData.giaBan"
+            :min="0"
+            :max="1000000000"
+            :precision="0"
+            :format-value="formatMoneyInput"
+            :parse-value="parseMoneyInput"
+            style="width: 100%"
+          />
         </NFormItem>
       </div>
       <template #footer>
@@ -1011,6 +1299,12 @@ onMounted(() => {
 </template>
 
 <style scoped>
+.attribute-modal-toolbar {
+  display: flex;
+  justify-content: flex-end;
+  margin-bottom: 16px;
+}
+
 .them-san-pham-page {
   min-height: 100%;
   padding: 24px;
@@ -1096,41 +1390,38 @@ onMounted(() => {
 }
 
 .color-group-content {
-  display: grid;
-  grid-template-columns: minmax(0, 4fr) minmax(180px, 1fr);
-  gap: 24px;
-  align-items: stretch;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
 }
 
 .color-image-panel {
-  min-height: 100%;
-  border-left: 1px solid #e5e7eb;
+  width: 100%;
+  border-top: 1px solid #e5e7eb;
+  padding-top: 16px;
   display: flex;
   flex-direction: column;
-  justify-content: flex-start;
+  gap: 12px;
 }
 
 .color-image-label {
-  height: 49px;
-  border-bottom: 1px solid #e5e7eb;
   display: flex;
   align-items: center;
-  justify-content: center;
+  justify-content: flex-start;
   color: #475569;
   font-size: 13px;
   font-weight: 600;
-  text-align: center;
 }
 
 .color-image-body {
   position: relative;
-  padding: 0 16px;
+  width: 100%;
 }
 
 .color-image-placeholder,
 .color-image-preview {
   width: 100%;
-  height: var(--variant-image-height);
+  height: 150px;
   flex: none;
   border-radius: 6px;
   cursor: pointer;
@@ -1439,26 +1730,6 @@ onMounted(() => {
 }
 
 @media (max-width: 992px) {
-  .color-group-content {
-    grid-template-columns: 1fr;
-  }
-
-  .color-image-panel {
-    border-top: 1px solid #e5e7eb;
-    border-left: 0;
-  }
-
-  .color-image-body {
-    display: flex;
-    justify-content: center;
-  }
-
-  .color-image-placeholder,
-  .color-image-preview {
-    width: min(100%, 240px);
-    height: 140px;
-  }
-
   .image-library-grid {
     grid-template-columns: repeat(3, 82px);
   }

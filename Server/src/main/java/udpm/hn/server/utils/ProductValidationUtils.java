@@ -15,9 +15,11 @@ public final class ProductValidationUtils {
   }
 
   public static String normalizeName(String value) {
-    return Normalizer.normalize(
-        Optional.ofNullable(value).orElse(""),
-        Normalizer.Form.NFC);
+    String normalized =
+        Normalizer.normalize(
+            Optional.ofNullable(value).orElse(""),
+            Normalizer.Form.NFC);
+    return normalized.trim().replaceAll("[\\p{Z}\\s]+", " ");
   }
 
   public static Optional<String> validateName(

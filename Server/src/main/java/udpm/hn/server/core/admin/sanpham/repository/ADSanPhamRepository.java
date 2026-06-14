@@ -5,6 +5,7 @@ import java.util.Optional;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 import udpm.hn.server.core.admin.sanpham.dto.request.SearchSanPhamRequest;
 import udpm.hn.server.core.admin.sanpham.dto.response.SanPhamDetailResponse;
@@ -104,6 +105,28 @@ public interface ADSanPhamRepository extends SanPhamRepository {
           """,
       nativeQuery = true)
   Page<SanPhamResponse> getAllSanPham(SearchSanPhamRequest request, Pageable pageable);
+
+  @Query(
+      value =
+          """
+          SELECT COUNT(DISTINCT sp.id)
+          FROM san_pham sp
+          WHERE
+              (
+                  :#{#request.keyword} IS NULL
+                  OR :#{#request.keyword} = ''
+                  OR LOWER(sp.ten_san_pham) LIKE LOWER(CONCAT('%', :#{#request.keyword}, '%'))
+                  OR LOWER(sp.ma_san_pham) LIKE LOWER(CONCAT('%', :#{#request.keyword}, '%'))
+              )
+              AND (:#{#request.chatLieuId} IS NULL OR :#{#request.chatLieuId} = '' OR sp.chat_lieu_id = :#{#request.chatLieuId})
+              AND (:#{#request.thuongHieuId} IS NULL OR :#{#request.thuongHieuId} = '' OR sp.thuong_hieu_id = :#{#request.thuongHieuId})
+              AND (:#{#request.xuatXuId} IS NULL OR :#{#request.xuatXuId} = '' OR sp.xuat_xu_id = :#{#request.xuatXuId})
+              AND sp.trang_thai = :trangThai
+          """,
+      nativeQuery = true)
+  Long countByFiltersAndTrangThai(
+      SearchSanPhamRequest request,
+      @Param("trangThai") Integer trangThai);
 
   @Query(
       value =

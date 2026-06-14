@@ -22,7 +22,7 @@ import {
   NUpload,
   type UploadFileInfo,
 } from 'naive-ui'
-import { ArrowLeft, Reset, View, CloudUpload, QrCode } from '@vicons/carbon'
+import { ArrowLeft, Reset, View, CloudUpload, QrCode, Download } from '@vicons/carbon'
 import { BrowserQRCodeReader } from '@zxing/library'
 import {
   getToanBoSanPhamChiTiet,
@@ -58,6 +58,46 @@ const coAoOptions = ref<Array<{ label: string; value: string }>>([])
 const tayAoOptions = ref<Array<{ label: string; value: string }>>([])
 const xuatXuOptions = ref<Array<{ label: string; value: string }>>([])
 const khoaOptions = ref<Array<{ label: string; value: string }>>([])
+
+function formatMoneyInput(value: number | null) {
+  return value === null ? '' : new Intl.NumberFormat('vi-VN').format(value)
+}
+
+function parseMoneyInput(value: string) {
+  return Number(value.replace(/\D/g, ''))
+}
+
+function confirmAction(title: string, content: string): Promise<boolean> {
+  return new Promise((resolve) => {
+    window.$dialog.warning({
+      title,
+      content,
+      positiveText: 'Xác nhận',
+      negativeText: 'Hủy',
+      onPositiveClick: () => resolve(true),
+      onNegativeClick: () => resolve(false),
+      onClose: () => resolve(false),
+    })
+  })
+}
+
+async function handleDownloadQR(row: SanPhamChiTietResponse) {
+  try {
+    const detail = await getSanPhamChiTietDetail(row.id)
+    if (!detail.qrCode) {
+      window.$message.warning('Biến thể chưa có mã QR')
+      return
+    }
+    const link = document.createElement('a')
+    link.href = detail.qrCode
+    link.download = `QR-${row.maSanPhamChiTiet}.png`
+    document.body.appendChild(link)
+    link.click()
+    link.remove()
+  } catch (error: any) {
+    window.$message.error(error.message || 'Không thể tải mã QR')
+  }
+}
 
 const filters = reactive({
   keyword: '',
@@ -326,14 +366,28 @@ async function handleViewVariantDetail(row: SanPhamChiTietResponse) {
 
 async function handleSubmitUpdate() {
   if (!detailForm.value) return
-  if (updateForm.giaBan !== undefined
-    && (!Number.isInteger(updateForm.giaBan) || updateForm.giaBan <= 0 || updateForm.giaBan > 1_000_000_000)) {
-    window.$message.error('Giá bán phải là số nguyên từ 1 đến 1.000.000.000 VNĐ')
+  if (updateForm.giaBan === null || updateForm.giaBan === undefined || updateForm.giaBan === 0) {
+    window.$message.error('Giá bán không được để trống')
     return
   }
-  if (updateForm.soLuong !== undefined
-    && (!Number.isInteger(updateForm.soLuong) || updateForm.soLuong < 0 || updateForm.soLuong > 1_000_000)) {
-    window.$message.error('Số lượng phải là số nguyên từ 0 đến 1.000.000')
+  if (!Number.isInteger(updateForm.giaBan)) {
+    window.$message.error('Giá bán phải là số nguyên VNĐ')
+    return
+  }
+  if (updateForm.giaBan < 0 || updateForm.giaBan > 1_000_000_000) {
+    window.$message.error('Giá bán phải từ 1 đến 1.000.000.000 VNĐ')
+    return
+  }
+  if (updateForm.soLuong === null || updateForm.soLuong === undefined) {
+    window.$message.error('Số lượng không được để trống')
+    return
+  }
+  if (!Number.isInteger(updateForm.soLuong)) {
+    window.$message.error('Số lượng phải là số nguyên')
+    return
+  }
+  if (updateForm.soLuong < 0 || updateForm.soLuong > 1_000_000) {
+    window.$message.error('Số lượng phải từ 0 đến 1.000.000')
     return
   }
 
@@ -342,6 +396,12 @@ async function handleSubmitUpdate() {
       window.$message.error('Sản phẩm chi tiết phải có ít nhất 1 ảnh')
       return
     }
+    updateForm.moTa = updateForm.moTa?.trim().replace(/[ \t]+/g, ' ')
+    const confirmed = await confirmAction(
+      'Xác nhận cập nhật biến thể',
+      `Lưu thay đổi cho biến thể ${detailForm.value.maSanPhamChiTiet}?`,
+    )
+    if (!confirmed) return
 
     updateForm.danhSachAnh = await resolveDetailImageUrls()
     updateForm.anhSanPham = undefined
@@ -493,22 +553,38 @@ const columns: DataTableColumns<SanPhamChiTietResponse> = [
     title: 'Thao tác',
     key: 'actions',
     align: 'center',
-    width: 100,
+    width: 150,
     render: (row: SanPhamChiTietResponse) => (
-      <NTooltip trigger="hover" style="--n-color: #A88148; background-color: #A88148; color: white;">
-        {{
-          trigger: () => (
-            <NButton
-              size="medium"
-              style="background:#f5ecd9;padding:6px 10px;border:none;border-radius:8px;"
-              onClick={() => handleViewVariantDetail(row)}
-            >
-              <NIcon component={View} size="18" color="#A88148" />
-            </NButton>
-          ),
-          default: () => 'Xem chi tiết',
-        }}
-      </NTooltip>
+      <NSpace justify="center" size={8}>
+        <NTooltip trigger="hover" style="--n-color: #A88148; background-color: #A88148; color: white;">
+          {{
+            trigger: () => (
+              <NButton
+                size="medium"
+                style="background:#f5ecd9;padding:6px 10px;border:none;border-radius:8px;"
+                onClick={() => handleViewVariantDetail(row)}
+              >
+                <NIcon component={View} size="18" color="#A88148" />
+              </NButton>
+            ),
+            default: () => 'Xem chi tiết',
+          }}
+        </NTooltip>
+        <NTooltip trigger="hover" style="--n-color: #A88148; background-color: #A88148; color: white;">
+          {{
+            trigger: () => (
+              <NButton
+                size="medium"
+                style="background:#f5ecd9;padding:6px 10px;border:none;border-radius:8px;"
+                onClick={() => handleDownloadQR(row)}
+              >
+                <NIcon component={Download} size="18" color="#A88148" />
+              </NButton>
+            ),
+            default: () => 'Tải QR nhanh',
+          }}
+        </NTooltip>
+      </NSpace>
     ),
   },
 ]
@@ -641,7 +717,7 @@ onMounted(() => {
     <NModal v-model:show="showDetailModal" preset="card" title="Cập nhật chi tiết sản phẩm" style="width: 1100px; max-height: 90vh">
       <div style="max-height: calc(90vh - 180px); overflow-y: auto; padding-right: 8px">
         <NForm v-if="detailForm" label-placement="top" label-width="auto">
-          <div style="display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 16px">
+          <div class="detail-information-grid">
             <!-- CỘT 1: Thông tin cơ bản -->
             <div>
               <div style="font-weight: 600; font-size: 14px; color: #1f2937; margin-bottom: 12px; padding-bottom: 8px; border-bottom: 2px solid #e5e7eb">
@@ -660,7 +736,7 @@ onMounted(() => {
                 <NSelect v-model:value="updateForm.kichCoId" :options="kichCoOptions" placeholder="Chọn kích thước" />
               </NFormItem>
               <NFormItem label="Giá bán" required>
-                <NInputNumber v-model:value="updateForm.giaBan" :min="0" :max="1000000000" :precision="0" style="width: 100%" placeholder="0" :format-value="(val) => new Intl.NumberFormat('vi-VN').format(val)" :parse-value="(val) => Number(val.replace(/\D/g, ''))" />
+                <NInputNumber v-model:value="updateForm.giaBan" :min="0" :max="1000000000" :precision="0" style="width: 100%" placeholder="0" :format-value="formatMoneyInput" :parse-value="parseMoneyInput" />
               </NFormItem>
               <NFormItem label="Số lượng tồn" required>
                 <NInputNumber v-model:value="updateForm.soLuong" :min="0" :max="1000000" :precision="0" style="width: 100%" placeholder="0" />
@@ -692,46 +768,38 @@ onMounted(() => {
               </NFormItem>
             </div>
 
-            <!-- CỘT 3: QR & Ảnh -->
-            <div style="display: flex; flex-direction: column; gap: 16px">
-              <div style="font-weight: 600; font-size: 14px; color: #1f2937; margin-bottom: 0; padding-bottom: 8px; border-bottom: 2px solid #e5e7eb">
-                Hình ảnh & QR
+          </div>
+
+          <div class="detail-media-grid">
+            <NCard size="small" class="modal-section-card" title="Ảnh biến thể">
+              <NUpload
+                v-model:file-list="detailFileList"
+                list-type="image-card"
+                :max="5"
+                multiple
+                :default-upload="false"
+                accept="image/*"
+                :image-group-props="{ showToolbar: true }"
+                style="--n-item-size: 120px"
+              >
+                <NButton size="small">
+                  <template #icon>
+                    <NIcon><CloudUpload /></NIcon>
+                  </template>
+                  Tải ảnh
+                </NButton>
+              </NUpload>
+            </NCard>
+            <NCard v-if="detailForm.qrCode" size="small" class="modal-section-card" title="Mã QR">
+              <div class="qr-preview">
+                <NImage
+                  :src="detailForm.qrCode"
+                  width="150"
+                  height="150"
+                  object-fit="contain"
+                />
               </div>
-              <!-- QR Code -->
-              <div v-if="detailForm.qrCode">
-                <div style="margin-bottom: 8px; font-size: 13px; color: #64748b; font-weight: 500">Mã QR:</div>
-                <div style="display: flex; justify-content: center">
-                  <NImage
-                    :src="detailForm.qrCode"
-                    width="200"
-                    height="200"
-                    object-fit="contain"
-                    style="border: 1px solid #e5e7eb; border-radius: 6px; padding: 8px; background: white"
-                  />
-                </div>
-              </div>
-              <!-- Upload ảnh -->
-              <div>
-                <div style="margin-bottom: 8px; font-size: 13px; color: #64748b; font-weight: 500">Ảnh sản phẩm:</div>
-                <NUpload
-                  v-model:file-list="detailFileList"
-                  list-type="image-card"
-                  :max="5"
-                  multiple
-                  :default-upload="false"
-                  accept="image/*"
-                  :image-group-props="{ showToolbar: true }"
-                  style="--n-item-size: 150px"
-                >
-                  <NButton size="small" style="width: 100%">
-                    <template #icon>
-                      <NIcon><CloudUpload /></NIcon>
-                    </template>
-                    Tải ảnh
-                  </NButton>
-                </NUpload>
-              </div>
-            </div>
+            </NCard>
           </div>
 
           <!-- Mô tả - full width ở dưới -->
@@ -862,6 +930,30 @@ onMounted(() => {
   margin-left: auto;
 }
 
+.detail-information-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.detail-media-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 220px;
+  gap: 16px;
+  margin-top: 16px;
+}
+
+.modal-section-card {
+  border: 1px solid #e5e7eb;
+  box-shadow: none;
+}
+
+.qr-preview {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
 .gold-button {
   background-color: #a98248;
   border-color: #a98248;
@@ -929,5 +1021,6 @@ onMounted(() => {
   .filter-row-2, .table-toolbar { flex-direction: column; align-items: flex-start; }
   .price-filter-box { max-width: 100%; width: 100%; }
   .table-actions { margin-left: 0; width: 100%; }
+  .detail-information-grid, .detail-media-grid { grid-template-columns: 1fr; width: 100%; }
 }
 </style>

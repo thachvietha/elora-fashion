@@ -14,6 +14,7 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 import udpm.hn.server.core.admin.sanpham.dto.request.AddSanPhamChiTietRequest;
 import udpm.hn.server.core.admin.sanpham.dto.request.AddSanPhamRequest;
@@ -37,9 +38,26 @@ public class SanPhamController {
     return Helper.createResponseEntity(sanPhamService.getAllSanPham(request));
   }
 
+  @GetMapping("/so-luong-trang-thai")
+  public ResponseEntity<?> getSoLuongTrangThai(SearchSanPhamRequest request) {
+    return Helper.createResponseEntity(sanPhamService.getSoLuongTrangThai(request));
+  }
+
+  @GetMapping("/theo-ten")
+  public ResponseEntity<?> getSanPhamByTen(@RequestParam String tenSanPham) {
+    return Helper.createResponseEntity(sanPhamService.getSanPhamByTen(tenSanPham));
+  }
+
   @PostMapping
   public ResponseEntity<?> addSanPham(@RequestBody AddSanPhamRequest request) {
     return Helper.createResponseEntity(sanPhamService.addSanPham(request));
+  }
+
+  @PutMapping("/{id}")
+  public ResponseEntity<?> updateSanPhamVaBienThe(
+      @PathVariable String id,
+      @RequestBody AddSanPhamRequest request) {
+    return Helper.createResponseEntity(sanPhamService.updateSanPhamVaBienThe(id, request));
   }
 
   @PatchMapping("/{id}/trang-thai")

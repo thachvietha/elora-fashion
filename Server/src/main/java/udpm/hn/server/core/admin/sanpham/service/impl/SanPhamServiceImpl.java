@@ -91,6 +91,24 @@ public class SanPhamServiceImpl implements SanPhamService {
   }
 
   @Override
+  public ResponseObject<?> getSoLuongTrangThai(SearchSanPhamRequest request) {
+    Map<String, Long> counts = new LinkedHashMap<>();
+    counts.put(
+        "soLuongKinhDoanh",
+        Optional.ofNullable(
+                sanPhamRepository.countByFiltersAndTrangThai(
+                    request, EntityStatus.ACTIVE.ordinal()))
+            .orElse(0L));
+    counts.put(
+        "soLuongNgungKinhDoanh",
+        Optional.ofNullable(
+                sanPhamRepository.countByFiltersAndTrangThai(
+                    request, EntityStatus.INACTIVE.ordinal()))
+            .orElse(0L));
+    return new ResponseObject<>(counts, HttpStatus.OK, "Lấy số lượng trạng thái sản phẩm thành công");
+  }
+
+  @Override
   public ResponseObject<?> changeStatusSanPham(String id) {
     Optional<SanPham> sanPhamOptional = sanPhamRepository.findById(id);
     if (sanPhamOptional.isEmpty()) {
@@ -147,7 +165,7 @@ public class SanPhamServiceImpl implements SanPhamService {
     SanPham sanPham = new SanPham();
     sanPham.setMaSanPham(generateMaSanPham());
     sanPham.setTenSanPham(tenSanPham);
-    sanPham.setMoTa(request.getMoTa());
+    sanPham.setMoTa(request.getMoTa() == null ? null : request.getMoTa().trim());
 
     if (request.getThuongHieuId() != null) {
       ThuongHieu thuongHieu = new ThuongHieu();
@@ -213,6 +231,87 @@ public class SanPhamServiceImpl implements SanPhamService {
     return new ResponseObject<>(null, HttpStatus.CREATED, "Tạo sản phẩm thành công");
   }
 
+  @Override
+  @Transactional
+  public ResponseObject<?> updateSanPhamVaBienThe(String id, AddSanPhamRequest request) {
+    Optional<SanPham> existingProduct = sanPhamRepository.findById(id);
+    if (existingProduct.isEmpty()) {
+      return new ResponseObject<>(null, HttpStatus.NOT_FOUND, "Sản phẩm không tồn tại");
+    }
+
+    String tenSanPham = ProductValidationUtils.normalizeName(request.getTenSanPham());
+    Optional<String> validationError = validateProductPayload(request, tenSanPham, false);
+    if (validationError.isPresent()) {
+      return new ResponseObject<>(null, HttpStatus.BAD_REQUEST, validationError.get());
+    }
+
+    SanPham sanPham = existingProduct.get();
+    sanPham.setTenSanPham(tenSanPham);
+    sanPham.setMoTa(request.getMoTa() == null ? null : request.getMoTa().trim());
+    applyProductAttributes(sanPham, request);
+    sanPhamRepository.save(sanPham);
+
+    for (AddSanPhamRequest.ChiTietSanPhamRequest detail : request.getChiTietList()) {
+      SanPhamChiTiet sanPhamChiTiet =
+          sanPhamChiTietRepository
+              .findBySanPhamIdAndMauSacIdAndKichCoId(
+                  id, detail.getMauSacId(), detail.getKichCoId())
+              .orElseGet(
+                  () -> {
+                    SanPhamChiTiet newDetail = new SanPhamChiTiet();
+                    newDetail.setMaSanPhamChiTiet(generateMaSanPhamChiTiet());
+                    newDetail.setSanPham(sanPham);
+                    return newDetail;
+                  });
+
+      MauSac mauSac = new MauSac();
+      mauSac.setId(detail.getMauSacId());
+      sanPhamChiTiet.setMauSac(mauSac);
+      KichCo kichCo = new KichCo();
+      kichCo.setId(detail.getKichCoId());
+      sanPhamChiTiet.setKichCo(kichCo);
+      sanPhamChiTiet.setSoLuong(detail.getSoLuong());
+      sanPhamChiTiet.setGiaBan(detail.getGiaBan());
+
+      SanPhamChiTiet savedDetail = sanPhamChiTietRepository.save(sanPhamChiTiet);
+      hinhAnhRepository.deleteBySanPhamChiTietId(savedDetail.getId());
+      saveImages(savedDetail, detail.getDanhSachAnh());
+    }
+
+    return new ResponseObject<>(
+        null, HttpStatus.OK, "Cập nhật sản phẩm và biến thể thành công");
+  }
+
+  private void applyProductAttributes(SanPham sanPham, AddSanPhamRequest request) {
+    ThuongHieu thuongHieu = new ThuongHieu();
+    thuongHieu.setId(request.getThuongHieuId());
+    sanPham.setThuongHieu(thuongHieu);
+
+    XuatXu xuatXu = new XuatXu();
+    xuatXu.setId(request.getXuatXuId());
+    sanPham.setXuatXu(xuatXu);
+
+    ChatLieu chatLieu = new ChatLieu();
+    chatLieu.setId(request.getChatLieuId());
+    sanPham.setChatLieu(chatLieu);
+
+    CoAo coAo = new CoAo();
+    coAo.setId(request.getCoAoId());
+    sanPham.setCoAo(coAo);
+
+    OngTayAo tayAo = new OngTayAo();
+    tayAo.setId(request.getTayAoId());
+    sanPham.setOngTayAo(tayAo);
+
+    Khoa khoa = new Khoa();
+    khoa.setId(request.getKhoaId());
+    sanPham.setKhoa(khoa);
+
+    HoaTiet hoaTiet = new HoaTiet();
+    hoaTiet.setId(request.getHoaTietId());
+    sanPham.setHoaTiet(hoaTiet);
+  }
+
   private String generateMaSanPham() {
     int sequence = Optional.ofNullable(sanPhamRepository.getNextMaSanPhamSequence()).orElse(1);
     String maSanPham = "SP" + sequence;
@@ -240,6 +339,22 @@ public class SanPhamServiceImpl implements SanPhamService {
       return new ResponseObject<>(null, HttpStatus.NOT_FOUND, "Sản phẩm không tồn tại");
     }
     return new ResponseObject<>(sanPhamOptional.get(), HttpStatus.OK, "Lấy chi tiết sản phẩm thành công");
+  }
+
+  @Override
+  public ResponseObject<?> getSanPhamByTen(String tenSanPham) {
+    String normalizedName = ProductValidationUtils.normalizeName(tenSanPham);
+    Map<String, Object> result = new LinkedHashMap<>();
+    sanPhamRepository
+        .findByTenSanPhamIgnoreCase(normalizedName)
+        .ifPresentOrElse(
+            sanPham -> {
+              result.put("exists", true);
+              result.put("id", sanPham.getId());
+              result.put("tenSanPham", sanPham.getTenSanPham());
+            },
+            () -> result.put("exists", false));
+    return new ResponseObject<>(result, HttpStatus.OK, "Kiểm tra tên sản phẩm thành công");
   }
 
   @Override
@@ -441,7 +556,7 @@ public class SanPhamServiceImpl implements SanPhamService {
       sanPham.setXuatXu(xuatXu);
     }
     if (request.getMoTa() != null) {
-      sanPham.setMoTa(request.getMoTa());
+      sanPham.setMoTa(request.getMoTa().trim());
     }
 
     if (request.getMauSacId() != null && !request.getMauSacId().isBlank()) {
@@ -527,14 +642,23 @@ public class SanPhamServiceImpl implements SanPhamService {
 
   private Optional<String> validateNewProduct(
       AddSanPhamRequest request, String normalizedProductName) {
+    return validateProductPayload(request, normalizedProductName, true);
+  }
+
+  private Optional<String> validateProductPayload(
+      AddSanPhamRequest request,
+      String normalizedProductName,
+      boolean validateDuplicateName) {
     Optional<String> nameError =
         ProductValidationUtils.validateName(
             normalizedProductName, "Tên sản phẩm", 2, 200, false);
     if (nameError.isPresent()) {
       return nameError;
     }
-    if (sanPhamRepository.existsByTenSanPhamIgnoreCase(normalizedProductName)) {
-      return Optional.of("Tên sản phẩm đã tồn tại");
+    if (validateDuplicateName
+        && sanPhamRepository.existsByTenSanPhamIgnoreCase(normalizedProductName)) {
+      return Optional.of(
+          "Tên sản phẩm đã tồn tại. Hãy mở sản phẩm hiện có để bổ sung hoặc cập nhật biến thể");
     }
     if (request.getMoTa() != null && request.getMoTa().trim().length() > 5000) {
       return Optional.of("Mô tả sản phẩm không được vượt quá 5.000 ký tự");
