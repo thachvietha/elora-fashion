@@ -17,32 +17,35 @@ public interface KhachHangRepository extends JpaRepository<KhachHang, String> {
   Optional<KhachHang> findByEmail(String email);
 
   @Query(
-      """
-        SELECT new udpm.hn.server.core.admin.phieugiamgia.dto.response.ADKhachHangPhieuResponse(
-            kh.id,
-            kh.maKhachHang,
-            kh.hoVaTen,
-            kh.soDienThoai,
-            kh.email,
-            CAST(kh.ngaySinh AS string),
-            null,
-            0L,
-            null
-        )
-        FROM KhachHang kh
-        WHERE
-            (:keyword IS NULL OR :keyword = ''
-             OR LOWER(kh.maKhachHang) LIKE LOWER(CONCAT('%', :keyword, '%'))
-             OR LOWER(kh.hoVaTen)     LIKE LOWER(CONCAT('%', :keyword, '%'))
-             OR kh.soDienThoai        LIKE CONCAT('%', :keyword, '%')
-             OR LOWER(kh.email)       LIKE LOWER(CONCAT('%', :keyword, '%'))
+          """
+            SELECT new udpm.hn.server.core.admin.phieugiamgia.dto.response.ADKhachHangPhieuResponse(
+                kh.id,
+                kh.maKhachHang,
+                kh.hoVaTen,
+                kh.soDienThoai,
+                kh.email,
+                CAST(kh.ngaySinh AS string),
+                null,
+                0L,
+                null
             )
-        ORDER BY kh.ngayTao DESC
-    """)
+            FROM KhachHang kh
+            WHERE
+                (:keyword IS NULL OR :keyword = ''
+                 OR LOWER(kh.maKhachHang) LIKE LOWER(CONCAT('%', :keyword, '%'))
+                 OR LOWER(kh.hoVaTen)     LIKE LOWER(CONCAT('%', :keyword, '%'))
+                 OR kh.soDienThoai        LIKE CONCAT('%', :keyword, '%')
+                 OR LOWER(kh.email)       LIKE LOWER(CONCAT('%', :keyword, '%'))
+                )
+            ORDER BY kh.ngayTao DESC
+        """)
   Page<ADKhachHangPhieuResponse> searchKhachHangForPhieu(
-      @Param("keyword") String keyword, Pageable pageable);
+          @Param("keyword") String keyword, Pageable pageable);
 
   Optional<KhachHang> findByProviderId(String providerId);
-  @Query(value = "SELECT ma_khach_hang FROM khach_hang WHERE ma_khach_hang LIKE 'KH%' ORDER BY LENGTH(ma_khach_hang) DESC, ma_khach_hang DESC LIMIT 1", nativeQuery = true)
+
+
+  @Query(value = "SELECT ma_khach_hang FROM khach_hang WHERE ma_khach_hang REGEXP '^KH[0-9]+$' ORDER BY CAST(SUBSTRING(ma_khach_hang, 3) AS UNSIGNED) DESC LIMIT 1", nativeQuery = true)
   String findLastMaKhachHang();
+
 }
