@@ -695,7 +695,7 @@ const handleHoanTien = () => {
             </div>
             <div class="flex justify-between items-start gap-4">
               <span class="text-gray-500 whitespace-nowrap">Số điện thoại:</span>
-              <span class="font-medium text-gray-800 text-right break-words">{{ hoaDonDetail.soDienThoaiKhachHang || 'Không rõ' }}</span>
+              <span class="font-medium text-gray-800 text-right break-words">{{ hoaDonDetail.soDienThoaiKhachHang || 'Không xác định' }}</span>
             </div>
             <div class="flex justify-between items-start gap-4">
               <span class="text-gray-500 whitespace-nowrap">Email:</span>

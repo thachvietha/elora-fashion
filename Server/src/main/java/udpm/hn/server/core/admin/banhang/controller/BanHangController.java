@@ -121,4 +121,8 @@ public class BanHangController {
             @PathVariable String id,@RequestBody ThanhToanHoaDonRequest request) {
         return Helper.createResponseEntity(banHangService.thanhToan(id,request));
     }
+    @GetMapping("/{id}/check-pgg")
+    public ResponseEntity<?> checkPgg(@PathVariable String id) {
+        return Helper.createResponseEntity(banHangService.checkPgg(id));
+    }
 }

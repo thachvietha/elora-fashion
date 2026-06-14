@@ -214,14 +214,17 @@ public interface ADBanHangRepository extends HoaDonRepository {
                 pgg.giaTriGiamToiThieu,
                 pgg.soLuong,
                 pgg.thoiGianKetThuc,
-                pgg.trangThaiPhieuGiamGia
+                pgg.trangThaiPhieuGiamGia,
+                  pgg.trangThai
             )
             FROM PhieuGiamGia pgg
             WHERE pgg.thoiGianBatDau <= :thoiGianHienTai
               AND pgg.thoiGianKetThuc >= :thoiGianHienTai
               AND pgg.giaTriGiamToiThieu <= :tongTien
             AND (pgg.soLuong IS NULL OR pgg.soLuong > 0)
+               AND pgg.doiTuongApDung='TAT_CA'
               AND pgg.trangThaiPhieuGiamGia = 'DANG_AP_DUNG'
+              AND pgg.trangThai=0
             """)
     List<PhieuGiamGiaThichHopResponse> findPhieuHopLe(
             @Param("tongTien") BigDecimal tongTien,
@@ -239,7 +242,8 @@ public interface ADBanHangRepository extends HoaDonRepository {
                 pgg.giaTriGiamToiThieu,
                 pgg.soLuong,
                 pgg.thoiGianKetThuc,
-                pgg.trangThaiPhieuGiamGia
+                pgg.trangThaiPhieuGiamGia,
+                pgg.trangThai
             )
             FROM PhieuGiamGia pgg
             WHERE pgg.thoiGianBatDau <= :thoiGianHienTai
@@ -247,7 +251,10 @@ public interface ADBanHangRepository extends HoaDonRepository {
               AND pgg.giaTriGiamToiThieu > :tongTien
               AND (pgg.soLuong IS NULL OR pgg.soLuong > 0)
               AND pgg.trangThaiPhieuGiamGia = 'DANG_AP_DUNG'
+              AND pgg.doiTuongApDung='TAT_CA'
+                 AND pgg.trangThai=0
             ORDER BY pgg.giaTriGiamToiThieu ASC
+            
             """)
     List<PhieuGiamGiaGoiYResponse> findPhieuGoiY(
             @Param("tongTien") BigDecimal tongTien,

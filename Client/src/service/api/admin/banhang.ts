@@ -392,6 +392,7 @@ export interface PhieuGiamGiaThichHopResponse {
     soLuong: number | null;       
     thoiGianKetThuc: string;     
     trangThaiPhieuGiamGia:  'CHUA_KICH_HOAT' | 'DANG_AP_DUNG' | 'HET_HAN' | 'HET_LUOT';
+    trangThai:number;
 }
 
 
@@ -564,5 +565,20 @@ export async function thanhToan(id: string, data: ThanhToanHoaDonRequest) {
     return res.data
   } catch (error: any) {
     throw new Error(error.response?.data?.message || 'Không thể thanh toán hóa đơn')
+  }
+}
+
+export async function checkPgg(id: string) {
+  try {
+    const res = (await request({
+      url: `${API_ADMIN_BAN_HANG}/${id}/check-pgg`,
+      method: 'GET'
+      
+
+    })) as AxiosResponse<DefaultResponse<PhieuGiamGiaThichHopResponse | null>>
+
+    return res.data.data
+  } catch (error: any) {
+    throw new Error(error.response?.data?.message || 'Không thể hiện thị thông tin phiếu giảm giá')
   }
 }

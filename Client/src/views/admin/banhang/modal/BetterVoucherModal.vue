@@ -7,14 +7,16 @@ import type { PhieuGiamGiaThichHopResponse } from '@/service/api/admin/banhang'
 const props = defineProps<{
   show: boolean
   currentVoucher: PhieuGiamGiaThichHopResponse
-  newVoucher: PhieuGiamGiaThichHopResponse
+  newVoucher: PhieuGiamGiaThichHopResponse | null
   tongTienHang: number
+  errorMessage?: string
 }>()
 
 const emit = defineEmits<{
   (e: 'update:show', value: boolean): void
   (e: 'keep-old'): void
   (e: 'use-new'): void
+  (e: 'remove-and-continue'): void
 }>()
 
 const fmt = (v: number) => new Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND' }).format(v || 0)
@@ -54,6 +56,10 @@ const handleKeepOld = () => {
 const handleUseNew = () => {
   emit('use-new')
 }
+
+const handleRemoveAndContinue = () => {
+  emit('remove-and-continue')
+}
 </script>
 
 <template>
@@ -63,28 +69,36 @@ const handleUseNew = () => {
     preset="card"
     :style="{ width: '500px', borderRadius: '12px' }"
     :closable="true"
-    title="Có voucher tốt hơn"
+    title="Có phiếu giảm giá tốt hơn"
   >
     <template #header>
       <div class="flex items-center gap-2">
-        <n-icon size="24" color="#A88148"><InfoCircleFilled /></n-icon>
-        <span class="text-lg font-bold text-gray-800">Có voucher tốt hơn</span>
+        <n-icon size="24" :color="errorMessage ? '#EF4444' : '#A88148'">
+          <InfoCircleFilled v-if="!errorMessage" />
+          <CloseOutlined v-else />
+        </n-icon>
+        <span class="text-lg font-bold text-gray-800">
+          {{ errorMessage ? 'Phiếu giảm giá không hợp lệ' : 'Có phiếu giảm giá tốt hơn' }}
+        </span>
       </div>
     </template>
 
     <div class="flex flex-col gap-4">
       <!-- Banner -->
-      <div style="background-color: #FDF9F1; border: 1px solid #e8d5b0;" class="rounded-md p-3 flex items-center gap-2" >
+      <div v-if="newVoucher" style="background-color: #FDF9F1; border: 1px solid #e8d5b0;" class="rounded-md p-3 flex items-center gap-2" >
         <n-icon size="18" color="#A88148"><CheckCircleFilled /></n-icon>
-        <span class="font-medium" style="color: #A88148;">Có voucher tốt hơn cho đơn hàng của bạn!</span>
+        <span class="font-medium" style="color: #A88148;">Có phiếu giảm giá tốt hơn cho đơn hàng của bạn!</span>
       </div>
 
       <!-- Compare Vouchers -->
       <div class="grid grid-cols-2 gap-4">
         <!-- Voucher Hiện tại -->
         <div class="flex flex-col gap-2">
-          <span class="text-sm text-gray-500">Voucher hiện tại</span>
-          <span class="px-3 py-1 rounded-full text-sm font-semibold w-max" style="background-color: #f3f4f6; color: #6b7280; border: 1px solid #d1d5db;">
+          <span class="text-sm text-gray-500">
+            Phiếu giảm giá hiện tại 
+            <span v-if="errorMessage" style="color: #ef4444; font-weight: 500;"> - {{ errorMessage }}</span>
+          </span>
+          <span class="px-3 py-1 rounded-full text-sm font-semibold w-max" :style="errorMessage ? 'background-color: #fef2f2; color: #ef4444; border: 1px solid #fca5a5;' : 'background-color: #f3f4f6; color: #6b7280; border: 1px solid #d1d5db;'">
             {{ currentVoucher?.maPhieuGiamGia || 'Không có' }}
           </span>
           <span class="text-gray-600 text-sm">
@@ -94,7 +108,7 @@ const handleUseNew = () => {
 
         <!-- Voucher Mới -->
         <div class="flex flex-col gap-2">
-          <span class="text-sm font-semibold" style="color: #A88148;">Voucher mới</span>
+          <span class="text-sm font-semibold" style="color: #A88148;">Phiếu giảm giá mới</span>
           <span class="px-3 py-1 rounded-full text-sm font-semibold w-max" style="background-color: #FDF9F1; color: #A88148; border: 1px solid #e8d5b0;">
             {{ newVoucher?.maPhieuGiamGia || 'Không có' }}
           </span>
@@ -105,7 +119,7 @@ const handleUseNew = () => {
       </div>
 
       <!-- Tiết kiệm thêm -->
-      <div style="background-color: #FDF9F1;" class="rounded-md p-3 flex justify-between items-center text-sm">
+      <div v-if="!errorMessage && tietKiemThem > 0" style="background-color: #FDF9F1;" class="rounded-md p-3 flex justify-between items-center text-sm">
         <span class="font-bold text-gray-800">Bạn tiết kiệm thêm:</span>
         <span class="font-bold" style="color: #A88148;">+{{ fmt(tietKiemThem) }}</span>
       </div>
@@ -134,8 +148,9 @@ const handleUseNew = () => {
 
     <!-- Actions -->
     <template #footer>
-      <div class="flex justify-end gap-3 w-full">
+      <div class="flex justify-center gap-3 w-full">
         <n-button 
+          v-if="!errorMessage"
           @click="handleKeepOld" 
           ghost 
           style="background-color: #fff; border: 1.5px solid #A88148; color: #A88148; border-radius: 6px; font-weight: 500;"
@@ -143,6 +158,15 @@ const handleUseNew = () => {
           Giữ phiếu giảm giá cũ
         </n-button>
         <n-button 
+          v-if="errorMessage"
+          @click="handleRemoveAndContinue" 
+          ghost 
+          style="background-color: #fff; border: 1.5px solid #EF4444; color: #EF4444; border-radius: 6px; font-weight: 500;"
+        >
+          Bỏ phiếu giảm giá cũ và tiếp tục
+        </n-button>
+        <n-button 
+          v-if="newVoucher"
           @click="handleUseNew" 
           style="background-color: #A88148; border: none; color: white; border-radius: 6px; font-weight: 500;"
         >

@@ -5,7 +5,7 @@ import {
   getAllHoaDonCho, taoHoaDonCho, xoaHoaDonCho,
   getSanPhamGioHang, themSanPhamGioHang,
   tangGiamSoLuongSanPhamGioHang, xoaSanPhamGioHang,
-  defaultKhachHangLai, chonKhachHang, getGoiYPgg, getAllPTTT, thanhToan
+  defaultKhachHangLai, chonKhachHang, getGoiYPgg, getAllPTTT, thanhToan, checkPgg
 } from '@/service/api/admin/banhang'
 import type { DanhSachHoaDonChoResponse, DanhSachSanPhamGioHangResponse, PhieuGiamGiaBanHangResponse, PhuongThucThanhToanResponse } from '@/service/api/admin/banhang'
 import SelectCustomerModal from './modal/SelectCustomerModal.vue'
@@ -14,7 +14,7 @@ import SelectProductModal from './modal/SelectProductModal.vue'
 import EditRecipientModal from './modal/EditRecipientModal.vue'
 import VNPayModal from './modal/VNPayModal.vue'
 import BetterVoucherModal from './modal/BetterVoucherModal.vue'
-import { tinhPhiVanChuyen } from '@/service/api/admin/phivanchuyen'
+import { tinhPhiVanChuyen, type ShippingFeeRequest } from '@/service/api/admin/phivanchuyen'
 import { DeleteOutlined, MinusOutlined, PlusOutlined } from '@vicons/antd'
 
 const message = useMessage()
@@ -173,6 +173,7 @@ const phieuGiamGiaData = ref<PhieuGiamGiaBanHangResponse | null>(null)
 const showBetterVoucherModal = ref(false)
 const newBetterVoucher = ref<any>(null)
 const currentVoucherBeforeCheck = ref<any>(null)
+const voucherErrorMessage = ref('')
 
 async function fetchGoiYPgg(id: string) {
   try {
@@ -339,7 +340,7 @@ function handleXoaNhieu() {
 }
 
 const customerName = computed(() => activeHoaDon.value?.hoVaTenKhachHang || 'Khách vãng lai')
-const customerPhone = computed(() => activeHoaDon.value?.soDienThoaiKhachHang || 'Không rõ')
+const customerPhone = computed(() => activeHoaDon.value?.soDienThoaiKhachHang || 'Không xác định')
 const customerId = computed(() => activeHoaDon.value?.idKhachHang || null)
 
 async function handleCustomerCreated(customer: any) {
@@ -409,7 +410,12 @@ async function calculateShippingFee(addressString: string) {
       }
     }
 
-    const feeRes = await tinhPhiVanChuyen({ province, district, address });
+    const requestPayload: ShippingFeeRequest = {
+      province,
+      district,
+      address
+    };
+    const feeRes = await tinhPhiVanChuyen(requestPayload);
     if (feeRes.data && feeRes.data.fee) {
       phiVanChuyen.value = feeRes.data.fee.fee;
     }
@@ -707,17 +713,30 @@ function handleXacNhanThanhToan() {
     onPositiveClick: async () => {
       if (!activeHoaDonId.value) return
 
-      // Kiểm tra xem có voucher tốt hơn không trước khi thanh toán
       try {
         loading.value = true
-        const res = await getGoiYPgg(activeHoaDonId.value)
-        const latestBestPgg = res.data?.phieuGiamGiaThichHopResponse
+
+        const currentPggId = phieuGiamGiaData.value?.phieuGiamGiaThichHopResponse?.id
         const currentPgg = phieuGiamGiaData.value?.phieuGiamGiaThichHopResponse
 
-        if (latestBestPgg && currentPgg && latestBestPgg.id !== currentPgg.id) {
-          // Có voucher tốt hơn -> Hiển thị modal
-          newBetterVoucher.value = latestBestPgg
+        let voucherError = ''
+
+        if (currentPggId) {
+          try {
+            await checkPgg(currentPggId)
+          } catch (err: any) {
+            voucherError = err.message
+          }
+        }
+
+        const res = await getGoiYPgg(activeHoaDonId.value)
+        const latestBestPgg = res.data?.phieuGiamGiaThichHopResponse
+
+        if (voucherError || (latestBestPgg && currentPgg && latestBestPgg.id !== currentPgg.id)) {
+          // Có voucher lỗi hoặc có voucher tốt hơn -> Hiển thị modal
+          newBetterVoucher.value = latestBestPgg || null
           currentVoucherBeforeCheck.value = currentPgg
+          voucherErrorMessage.value = voucherError
           showBetterVoucherModal.value = true
           loading.value = false
           return // Ngưng luồng thanh toán hiện tại
@@ -778,6 +797,17 @@ function onUseNewVoucher() {
   }, 50)
 }
 
+function onRemoveAndContinue() {
+  showBetterVoucherModal.value = false
+  if (phieuGiamGiaData.value) {
+    phieuGiamGiaData.value.phieuGiamGiaThichHopResponse = null
+  }
+
+  setTimeout(() => {
+    processThanhToan(null, 0)
+  }, 50)
+}
+
 onMounted(() => {
   document.body.classList.add('hide-back-top')
   fetchHoaDonCho()
@@ -801,13 +831,15 @@ onUnmounted(() => {
       @confirm-payment="handleVNPayConfirm"
     />
     <BetterVoucherModal
-      v-if="currentVoucherBeforeCheck && newBetterVoucher"
+      v-if="currentVoucherBeforeCheck"
       v-model:show="showBetterVoucherModal"
       :current-voucher="currentVoucherBeforeCheck"
       :new-voucher="newBetterVoucher"
       :tong-tien-hang="tongTienHang"
+      :error-message="voucherErrorMessage"
       @keep-old="onKeepOldVoucher"
       @use-new="onUseNewVoucher"
+      @remove-and-continue="onRemoveAndContinue"
     />
     <div class="p-4 bg-gray-50/50 min-h-screen">
       <div class="mb-4">

@@ -26,7 +26,7 @@ public interface BanHangService {
     ResponseObject<?>goiYPhieuGiamGia(String hoaDonId);
     ResponseObject<?>getAllPTTT();
     ResponseObject<?>getAllTTChinhSuaNguoiNhan(String honDonId, SearchChinhSuaThongTinRequest request);
-
     ResponseObject<?>updateThongTinNguoiNhan(String honDonId, UpdateThongTinNguoiNhanRequest request);
     ResponseObject<?>thanhToan(String hoaDonId, ThanhToanHoaDonRequest request);
+    ResponseObject<?>checkPgg(String pggId);
 }

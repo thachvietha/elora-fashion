@@ -176,7 +176,7 @@ public class BanHangServiceImpl implements BanHangService {
             throw new AppException(HttpStatus.BAD_REQUEST, "Sản phẩm trong kho đã hết");
         }
         if (sanPhamChiTiet.getSoLuong() < request.getSoLuong()) {
-            throw new AppException(HttpStatus.BAD_REQUEST, "Sản phẩm trong kho không đủ");
+            throw new AppException(HttpStatus.BAD_REQUEST, "Sản phẩm trong kho không đủ, chỉ còn " + sanPhamChiTiet.getSoLuong());
         }
 
         lichSuHoaDonService.luuLichSuHoaDon(
@@ -192,10 +192,10 @@ public class BanHangServiceImpl implements BanHangService {
         BigDecimal donGia = dsGiamGia.isEmpty()
                 ? sanPhamChiTiet.getGiaBan()
                 : dsGiamGia.stream()
-                        .map(ChiTietDotGiamGia::getGiaSauGiam)
-                        .filter(Objects::nonNull)
-                        .reduce(BigDecimal.ZERO, BigDecimal::add)
-                        .divide(BigDecimal.valueOf(dsGiamGia.size()), 0, RoundingMode.HALF_UP);
+                .map(ChiTietDotGiamGia::getGiaSauGiam)
+                .filter(Objects::nonNull)
+                .reduce(BigDecimal.ZERO, BigDecimal::add)
+                .divide(BigDecimal.valueOf(dsGiamGia.size()), 0, RoundingMode.HALF_UP);
 
         Optional<HoaDonChiTiet> hoaDonChiTietOptional = hoaDonChiTietRepository
                 .findByHoaDonAndSanPhamChiTietAndDonGia(hoaDon, sanPhamChiTiet, donGia);
@@ -229,8 +229,6 @@ public class BanHangServiceImpl implements BanHangService {
 
         return new ResponseObject<>(null, HttpStatus.OK, "Thêm sản phẩm vào giỏ hàng thành công");
     }
-
-
 
 
     @Override
@@ -275,7 +273,7 @@ public class BanHangServiceImpl implements BanHangService {
             Long diff = newSoLuong - oldSoLuong; // 98
 
             if (sanPhamChiTiet.getSoLuong() - diff < 0) {
-                return new ResponseObject<>(null, HttpStatus.BAD_REQUEST, "Số lượng trong kho không đủ");
+                return new ResponseObject<>(null, HttpStatus.BAD_REQUEST, "Sản phẩm trong kho không đủ, chỉ còn " + sanPhamChiTiet.getSoLuong());
             }
             hoaDonChiTiet.setSoLuong(request.getSoLuong());
             sanPhamChiTiet.setSoLuong(sanPhamChiTiet.getSoLuong() - diff);
@@ -289,7 +287,7 @@ public class BanHangServiceImpl implements BanHangService {
         } else {
             if (request.getAddOrSub()) {
                 if (sanPhamChiTiet.getSoLuong() < 1) {
-                    return new ResponseObject<>(null, HttpStatus.BAD_REQUEST, "Số lượng trong kho không đủ");
+                    return new ResponseObject<>(null, HttpStatus.BAD_REQUEST, "Sản phẩm trong kho không đủ, chỉ còn " + sanPhamChiTiet.getSoLuong());
                 }
                 hoaDonChiTiet.setSoLuong(hoaDonChiTiet.getSoLuong() + 1);
                 hoaDonChiTiet.setThanhTien(
@@ -559,20 +557,31 @@ public class BanHangServiceImpl implements BanHangService {
                 return new ResponseObject<>(null, HttpStatus.OK, "Phiếu giảm giá không tồn tại");
             }
             PhieuGiamGia phieuGiamGia = phieuGiamGiaOptional.get();
+            if (phieuGiamGia.getTrangThai().equals(EntityStatus.INACTIVE)) {
+                return new ResponseObject<>(null, HttpStatus.BAD_REQUEST, "Phiếu giảm giá đã bị hủy");
+            }
             LocalDateTime hienTai = LocalDateTime.now();
             LocalDateTime batDau = phieuGiamGia.getThoiGianBatDau();
             LocalDateTime ketThuc = phieuGiamGia.getThoiGianKetThuc();
             if ((hienTai.isAfter(batDau) || hienTai.isEqual(batDau))
                     && (hienTai.isBefore(ketThuc) || hienTai.isEqual(ketThuc))) {
                 if (phieuGiamGia.getSoLuong() != null) {
+                    if (phieuGiamGia.getSoLuong() <= 0) {
+                        return new ResponseObject<>(null, HttpStatus.BAD_REQUEST, " Số lượng mã " + phieuGiamGia.getMaPhieuGiamGia() + "phiếu giảm giá đã hết");
+
+                    }
                     phieuGiamGia.setSoLuong(phieuGiamGia.getSoLuong() - 1);
+                    phieuGiamGia.setSoLuongSuDung(phieuGiamGia.getSoLuongSuDung() + 1);
+                    phieuGiamGiaRepository.save(phieuGiamGia);
+                }
+                else {
                     phieuGiamGia.setSoLuongSuDung(phieuGiamGia.getSoLuongSuDung() + 1);
                     phieuGiamGiaRepository.save(phieuGiamGia);
                 }
                 hoaDon.setPhieuGiamGia(phieuGiamGia);
                 hoaDon.setTongTienGiamGia(request.getSoTienGiamGia());
             } else {
-                return new ResponseObject<>(null, HttpStatus.BAD_REQUEST, "Phiếu giảm giá đã kết thúc ");
+                return new ResponseObject<>(null, HttpStatus.BAD_REQUEST, "Phiếu giảm giá đã hết hiệu lực ");
             }
 
         }
@@ -620,4 +629,34 @@ public class BanHangServiceImpl implements BanHangService {
         lichSuHoaDonService.luuLichSuHoaDon(hoaDon, "Thanh toán hóa đơn", null);
         return new ResponseObject<>(null, HttpStatus.OK, "Thanh toán hóa đơn thành công");
     }
+
+    @Override
+    public ResponseObject<?> checkPgg(String pggId) {
+        Optional<PhieuGiamGia> phieuGiamGiaOptional = phieuGiamGiaRepository.findById(pggId);
+        if (!phieuGiamGiaOptional.isPresent()) {
+            return new ResponseObject<>(null, HttpStatus.OK, "Phiếu giảm giá không tồn tại");
+        }
+        PhieuGiamGia phieuGiamGia = phieuGiamGiaOptional.get();
+        if (phieuGiamGia.getTrangThai().equals(EntityStatus.INACTIVE)) {
+            return new ResponseObject<>(banHangMapper.phieuGiamGiaToResponse(phieuGiamGia), HttpStatus.BAD_REQUEST, " Đã bị hủy");
+        }
+        LocalDateTime hienTai = LocalDateTime.now();
+        LocalDateTime batDau = phieuGiamGia.getThoiGianBatDau();
+        LocalDateTime ketThuc = phieuGiamGia.getThoiGianKetThuc();
+        if ((hienTai.isAfter(batDau) || hienTai.isEqual(batDau))
+                && (hienTai.isBefore(ketThuc) || hienTai.isEqual(ketThuc))) {
+            if (phieuGiamGia.getSoLuong() != null) {
+                if (phieuGiamGia.getSoLuong() <= 0) {
+                    return new ResponseObject<>(banHangMapper.phieuGiamGiaToResponse(phieuGiamGia), HttpStatus.BAD_REQUEST, " Số lượng mã " + phieuGiamGia.getMaPhieuGiamGia() + "phiếu giảm giá đã hết");
+
+                }
+            }
+            return new ResponseObject<>(banHangMapper.phieuGiamGiaToResponse(phieuGiamGia), HttpStatus.OK, "Phiểu giảm giá còn hiệu lực");
+        } else {
+            return new ResponseObject<>(banHangMapper.phieuGiamGiaToResponse(phieuGiamGia), HttpStatus.BAD_REQUEST, "Phiếu giảm giá đã hết hiệu lực ");
+        }
+
+    }
+
+
 }
