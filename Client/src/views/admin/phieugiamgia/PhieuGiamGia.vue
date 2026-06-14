@@ -291,9 +291,9 @@ const columns: DataTableColumns<PhieuGiamGia> = [
     render: (row) => {
       if (!row.thoiGianBatDau || !row.thoiGianKetThuc) return '---'
       return (
-        <div style="text-align:center">
-          <div>Từ: {formatDateTime(row.thoiGianBatDau)}</div>
-          <div>Đến: {formatDateTime(row.thoiGianKetThuc)}</div>
+        <div style="display:inline-block;text-align:left;">
+          <div><span style="display:inline-block;width:35px;color:#888">Từ:</span> {formatDateTime(row.thoiGianBatDau)}</div>
+          <div style="margin-top:4px"><span style="display:inline-block;width:35px;color:#888">Đến:</span> {formatDateTime(row.thoiGianKetThuc)}</div>
         </div>
       )
     },

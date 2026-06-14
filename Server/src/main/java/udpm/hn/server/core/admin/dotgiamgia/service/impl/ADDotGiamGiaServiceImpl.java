@@ -448,6 +448,10 @@ private  final DotGiamGiaGioHangService dotGiamGiaGioHangService;
         if (!ngayKetThuc.isAfter(now)) {
             return "Ngày kết thúc mới phải lớn hơn hiện tại";
         }
+        
+        if (ngayKetThuc.isAfter(dgg.getNgayKetThuc())) {
+            return "Không được gia hạn thêm ngày kết thúc so với ban đầu";
+        }
 
         if (!dgg.getNgayBatDau().isAfter(now) && !ngayBatDau.isEqual(dgg.getNgayBatDau())) {
             return "Không được sửa ngày bắt đầu khi đợt giảm giá đang diễn ra";
@@ -493,11 +497,8 @@ private  final DotGiamGiaGioHangService dotGiamGiaGioHangService;
     }
 
     private String validateChuaKetThucVaChuaBiXoa(DotGiamGia dgg, LocalDateTime now) {
-        if (dgg.getTrangThai() == EntityStatus.INACTIVE) {
-            return "Không được cập nhật đợt giảm giá đã kết thúc hoặc đã bị xóa";
-        }
         if (!dgg.getNgayKetThuc().isAfter(now)) {
-            return "Không được cập nhật đợt giảm giá đã kết thúc";
+            return "Không được cập nhật đợt giảm giá đã kết thúc (quá thời hạn)";
         }
         return null;
     }
