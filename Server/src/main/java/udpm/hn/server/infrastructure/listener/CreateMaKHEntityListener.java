@@ -11,7 +11,6 @@ import udpm.hn.server.repository.KhachHangRepository;
 public class CreateMaKHEntityListener {
   private static ApplicationContext applicationContext;
 
-  // 🔥 Thêm lock object để đồng bộ
   private static final Object LOCK = new Object();
 
   @Autowired

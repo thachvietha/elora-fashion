@@ -2,56 +2,52 @@ package udpm.hn.server.core.admin.thongke.controller;
 
 import lombok.RequiredArgsConstructor;
 import org.springframework.format.annotation.DateTimeFormat;
+import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
-import udpm.hn.server.core.admin.thongke.dto.*;
 import udpm.hn.server.core.admin.thongke.service.ThongKeService;
 import udpm.hn.server.core.common.base.ResponseObject;
 
 import java.time.LocalDate;
-import java.util.List;
 
 @RestController
 @RequestMapping("/api/admin/thong-ke")
 @RequiredArgsConstructor
 public class ThongKeController {
 
-    private final ThongKeService service;
+    private final ThongKeService thongKeService;
 
-    @GetMapping("/summary")
-    public ResponseObject<List<SummaryCardDTO>> getSummary() {
-        return service.getSummary();
+    @GetMapping("/tong-quan")
+    public ResponseEntity<ResponseObject<?>> getTongQuan(
+            @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate tuNgay,
+            @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate denNgay) {
+        return ResponseEntity.ok(thongKeService.getTongQuan(tuNgay, denNgay));
     }
 
-    @GetMapping("/revenue-chart")
-    public ResponseObject<RevenueChartDTO> getRevenueChart(
-            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate tuNgay,
-            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate denNgay,
-            @RequestParam(required = false, defaultValue = "month") String ky) {
-        return service.getRevenueChart(tuNgay, denNgay, ky);
+    @GetMapping("/doanh-thu")
+    public ResponseEntity<ResponseObject<?>> getDoanhThu(
+            @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate tuNgay,
+            @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate denNgay) {
+        return ResponseEntity.ok(thongKeService.getDoanhThuTheoNgay(tuNgay, denNgay));
     }
 
-    @GetMapping("/order-status")
-    public ResponseObject<OrderStatusDTO> getOrderStatus(
-            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate tuNgay,
-            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate denNgay,
-            @RequestParam(required = false, defaultValue = "month") String ky) {
-        return service.getOrderStatus(tuNgay, denNgay, ky);
+    @GetMapping("/trang-thai-don")
+    public ResponseEntity<ResponseObject<?>> getTrangThaiDon(
+            @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate tuNgay,
+            @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate denNgay) {
+        return ResponseEntity.ok(thongKeService.getTrangThaiDon(tuNgay, denNgay));
     }
 
-    @GetMapping("/top-products")
-    public ResponseObject<List<TopProductDTO>> getTopProducts(
-            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate tuNgay,
-            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate denNgay,
-            @RequestParam(required = false, defaultValue = "month") String ky,
-            @RequestParam(defaultValue = "5") int limit) {
-        return service.getTopProducts(tuNgay, denNgay, ky, limit);
+    @GetMapping("/top-san-pham")
+    public ResponseEntity<ResponseObject<?>> getTopSanPham(
+            @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate tuNgay,
+            @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate denNgay) {
+        return ResponseEntity.ok(thongKeService.getTopSanPham(tuNgay, denNgay));
     }
 
-    @GetMapping("/size-distribution")
-    public ResponseObject<SizeDistributionDTO> getSizeDistribution(
-            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate tuNgay,
-            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate denNgay,
-            @RequestParam(required = false, defaultValue = "month") String ky) {
-        return service.getSizeDistribution(tuNgay, denNgay, ky);
+    @GetMapping("/kich-co")
+    public ResponseEntity<ResponseObject<?>> getKichCo(
+            @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate tuNgay,
+            @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate denNgay) {
+        return ResponseEntity.ok(thongKeService.getKichCo(tuNgay, denNgay));
     }
 }
