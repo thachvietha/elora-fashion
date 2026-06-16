@@ -8,7 +8,6 @@ import {
   addKhachHang,
   fetchTinhThanhPho,
   fetchPhuongXaQuanHuyen,
-  getAllDiaChiCustomers,
   addDiaChiKhachHang,
   DiaChiResponse,
   updateDiaChiKhachHang,
@@ -19,15 +18,7 @@ import {
   getAllLichSuCustomers,
   uploadImage,
 } from '@/service/api/admin/khachhang'
-import {
-  AddThree,
-  UserBusiness,
-  Avatar,
-  LocalTwo,
-  HistoryQuery,
-  EditTwo,
-  Close,
-} from '@icon-park/vue-next'
+import { AddThree, Avatar, EditTwo, Close } from '@icon-park/vue-next'
 import { Star, StarOutline } from '@vicons/ionicons5'
 import type { DataTableColumns, FormInst, FormRules } from 'naive-ui'
 import {
@@ -115,14 +106,13 @@ const model = reactive({ ...initialModel })
 const formModel = ref<Customer>({ ...defaultCustomer })
 const showAddressForm = ref(false)
 
-const defaultAddressId = ref<string | null>(null)
 const selectedFile = ref<File | null>(null)
 
 const addressForms = ref<CustomerAddress[]>([])
 const phuongOptionsMap = ref<Record<number, any[]>>({})
 
 const isLoading = ref(false)
-const { bool: loading, setTrue: startLoading, setFalse: endLoading } = useBoolean(false)
+const { setTrue: startLoading, setFalse: endLoading } = useBoolean(false)
 const tinhThanhPhoOptions = ref<any[]>([])
 const totalItems = ref(0)
 const currentPage = ref(1)
@@ -166,11 +156,30 @@ function handleSubmit() {
   showConfirmModal.value = true
 }
 
+// Validate tuổi >= 15
+const validateAge = (timestamp: number | null) => {
+  if (!timestamp) return true
+  const birthDate = new Date(timestamp)
+  const today = new Date()
+  let age = today.getFullYear() - birthDate.getFullYear()
+  const monthDiff = today.getMonth() - birthDate.getMonth()
+  if (monthDiff < 0 || (monthDiff === 0 && today.getDate() < birthDate.getDate())) {
+    age--
+  }
+  return age >= 15
+}
+
 async function submitForm() {
   showConfirmModal.value = false
   try {
     await formRef.value?.validate()
   } catch {
+    return
+  }
+
+  // Kiểm tra tuổi trước khi submit
+  if (formModel.value.ngaySinh && !validateAge(formModel.value.ngaySinh)) {
+    window.$message.error('Khách hàng phải từ đủ 15 tuổi trở lên')
     return
   }
 
@@ -184,7 +193,6 @@ async function submitForm() {
       email: formModel.value.email || '',
       anhKhachHang: formModel.value.anhKhachHang || '',
       removeAvatar: removeAvatarFlag.value,
-      // FIX: addressList giờ đã có id đúng từ backend, không còn rỗng khi thêm mới
       diaChiIds: addressList.value.map((a) => a.id).filter(Boolean),
     }
 
@@ -349,9 +357,6 @@ async function saveAddress() {
   }
 
   try {
-    // FIX: Khi thêm KH mới (chưa có customerId), lưu địa chỉ tạm (khachHangId rỗng)
-    // rồi push id trả về từ backend vào addressList để submitForm dùng
-    // Khi edit (đã có customerId), vẫn fetch lại như cũ
     const newAddresses: CustomerAddress[] = []
 
     for (let i = 0; i < addressForms.value.length; i++) {
@@ -365,12 +370,10 @@ async function saveAddress() {
         phuongXa: phuongLabel,
         diaChiChiTiet: form.diaChiChiTiet?.trim(),
         diaChiMacDinh: form.diaChiMacDinh,
-        // Khi thêm KH mới chưa có id → truyền rỗng, backend cho phép null
         khachHangId: customerId.value || '',
       }
       const res = await addDiaChiKhachHang(payload as any)
 
-      // FIX: Backend giờ trả về id của địa chỉ vừa tạo trong res.data
       const savedId: string = (res as any)?.data || ''
 
       newAddresses.push({
@@ -390,10 +393,8 @@ async function saveAddress() {
     closeAddressForm()
 
     if (customerId.value) {
-      // Đang edit KH đã có → fetch lại từ server cho đúng
       await fetchDiaChiCustomers(currentPage.value)
     } else {
-      // Đang thêm KH mới → push trực tiếp vào addressList, không fetch (customerId chưa có)
       addressList.value = [...addressList.value, ...newAddresses]
       totalItems.value = addressList.value.length
     }
@@ -487,6 +488,7 @@ const rules: FormRules = {
         const birthDay = new Date(birthDate.getFullYear(), birthDate.getMonth(), birthDate.getDate()).getTime()
         if (birthDay > today) return new Error('Ngày sinh không được là ngày trong tương lai')
         if (birthDay === today) return new Error('Ngày sinh không được là ngày hôm nay')
+        if (!validateAge(value)) return new Error('Khách hàng phải từ đủ 15 tuổi trở lên')
         return true
       },
       trigger: ['blur', 'change'],
@@ -936,7 +938,7 @@ watch(activeTab, (tab) => {
             </template>
             <div class="address-box">
               <div v-if="addressList.length === 0" class="add-address-center">
-                <NButton dashed style="border:1px dashed #A88148;color:#A88148;" @click="openAddressForm">
+                <NButton dashed style="border:1px dashed #A88148;color:#A88148;" @click="openAddressForm2">
                   Thêm địa chỉ mới
                 </NButton>
               </div>

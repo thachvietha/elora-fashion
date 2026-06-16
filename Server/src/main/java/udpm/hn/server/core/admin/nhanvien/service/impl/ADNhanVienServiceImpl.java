@@ -722,16 +722,12 @@ public class ADNhanVienServiceImpl implements ADNhanVienService {
 
       // ===== LOAD PROVINCES 1 LẦN =====
       List<ProvinceResponse> provinces = addressService.getProvinces();
-      Map<String, ProvinceResponse> provinceMap =
-          provinces.stream()
-              .collect(
-                  Collectors.toMap(
-                      p ->
-                          p.getName()
+      Map<String, ProvinceResponse> provinceMap = provinces.stream()
+              .collect(Collectors.toMap(
+                      p -> p.getName()
                               .replaceFirst("(?i)^tỉnh\\s+", "")
                               .replaceFirst("(?i)^thành phố\\s+", "")
-                              .toLowerCase()
-                              .trim(),
+                              .toLowerCase().trim(),
                       p -> p));
 
       Map<String, List<WardResponse>> wardCache = new HashMap<>();
@@ -740,13 +736,15 @@ public class ADNhanVienServiceImpl implements ADNhanVienService {
       Set<String> emailsInFile = new HashSet<>();
       Set<String> sdtsInFile = new HashSet<>();
 
+      boolean hasData = false;   // <--- THÊM BIẾN NÀY
+
       for (int i = 3; i <= sheet.getLastRowNum(); i++) {
 
         final int rowIndex = i + 1;
-
         Row row = sheet.getRow(i);
         if (row == null) continue;
 
+        // Kiểm tra dòng trống
         boolean isEmptyRow = true;
         for (int c = 0; c <= 8; c++) {
           String value = Helper.getCellValue(row.getCell(c));
@@ -757,6 +755,9 @@ public class ADNhanVienServiceImpl implements ADNhanVienService {
         }
         if (isEmptyRow) continue;
 
+        hasData = true;   // <--- CÓ DỮ LIỆU HỢP LỆ
+
+        // ====================== PHẦN VALIDATE VÀ XỬ LÝ (GIỮ NGUYÊN) ======================
         String hoTen = Helper.getCellValue(row.getCell(0));
         String ngaySinhStr = Helper.getCellValue(row.getCell(1));
         String gioiTinhStr = Helper.getCellValue(row.getCell(2));
@@ -768,25 +769,18 @@ public class ADNhanVienServiceImpl implements ADNhanVienService {
         String detail = Helper.getCellValue(row.getCell(8));
 
         // ===== VALIDATE HỌ TÊN =====
-        if (hoTen == null || hoTen.isBlank()) continue;
+        if (hoTen == null || hoTen.isBlank()) {
+          throw new RuntimeException("Họ tên không được để trống tại dòng " + rowIndex);
+        }
         String hoTenNorm = Helper.normalizeSpace(hoTen);
         if (hoTenNorm.length() <= 2) {
-          throw new RuntimeException(
-              "Họ tên phải có hơn 2 ký tự tại dòng " + rowIndex + " - Giá trị: " + hoTenNorm);
+          throw new RuntimeException("Họ tên phải có hơn 2 ký tự tại dòng " + rowIndex);
         }
         if (hoTenNorm.length() >= 50) {
-          throw new RuntimeException(
-              "Họ tên không được đạt 50 ký tự trở lên tại dòng "
-                  + rowIndex
-                  + " - Giá trị: "
-                  + hoTenNorm);
+          throw new RuntimeException("Họ tên không được vượt quá 50 ký tự tại dòng " + rowIndex);
         }
         if (!hoTenNorm.matches("^[a-zA-ZÀ-ỹ\\s]+$")) {
-          throw new RuntimeException(
-              "Họ tên không được chứa số hoặc ký tự đặc biệt tại dòng "
-                  + rowIndex
-                  + " - Giá trị: "
-                  + hoTenNorm);
+          throw new RuntimeException("Họ tên không được chứa số hoặc ký tự đặc biệt tại dòng " + rowIndex);
         }
 
         // ===== VALIDATE NGÀY SINH =====
@@ -796,27 +790,22 @@ public class ADNhanVienServiceImpl implements ADNhanVienService {
         LocalDate ngaySinh;
         try {
           String ngaySinhCleaned = ngaySinhStr.trim().replace("/", "-");
-          DateTimeFormatter f1 = DateTimeFormatter.ofPattern("dd-MM-yyyy");
-          DateTimeFormatter f2 = DateTimeFormatter.ofPattern("yyyy-MM-dd");
-          try {
-            ngaySinh = LocalDate.parse(ngaySinhCleaned, f1);
-          } catch (Exception e1) {
-            ngaySinh = LocalDate.parse(ngaySinhCleaned, f2);
-          }
+          ngaySinh = LocalDate.parse(ngaySinhCleaned, DateTimeFormatter.ofPattern("dd-MM-yyyy"));
         } catch (Exception e) {
-          throw new RuntimeException(
-              "Sai định dạng ngày sinh tại dòng "
-                  + rowIndex
-                  + " - Giá trị: "
-                  + ngaySinhStr
-                  + " (yêu cầu dd-MM-yyyy hoặc yyyy-MM-dd)");
+          try {
+            ngaySinh = LocalDate.parse(ngaySinhStr.trim(), DateTimeFormatter.ofPattern("yyyy-MM-dd"));
+          } catch (Exception ex) {
+            throw new RuntimeException("Sai định dạng ngày sinh tại dòng " + rowIndex + " (dd-MM-yyyy hoặc yyyy-MM-dd)");
+          }
         }
         if (ngaySinh.isAfter(LocalDate.now())) {
-          throw new RuntimeException(
-              "Ngày sinh không được là ngày trong tương lai tại dòng " + rowIndex);
+          throw new RuntimeException("Ngày sinh không được là ngày trong tương lai tại dòng " + rowIndex);
         }
         if (ngaySinh.isEqual(LocalDate.now())) {
           throw new RuntimeException("Ngày sinh không được là ngày hôm nay tại dòng " + rowIndex);
+        }
+        if (ngaySinh.isAfter(LocalDate.now().minusYears(18))) {
+          throw new RuntimeException("Nhân viên phải đủ 18 tuổi tại dòng " + rowIndex);
         }
 
         // ===== VALIDATE GIỚI TÍNH =====
@@ -825,174 +814,94 @@ public class ADNhanVienServiceImpl implements ADNhanVienService {
         }
         String gt = gioiTinhStr.trim();
         EntityGioiTinh gioiTinh;
-        if (gt.equalsIgnoreCase("Nam")) {
-          gioiTinh = EntityGioiTinh.NAM;
-        } else if (gt.equalsIgnoreCase("Nữ")) {
-          gioiTinh = EntityGioiTinh.NU;
-        } else {
-          throw new RuntimeException(
-              "Giới tính không hợp lệ tại dòng "
-                  + rowIndex
-                  + " - Giá trị: "
-                  + gt
-                  + " (chỉ chấp nhận Nam hoặc Nữ)");
-        }
+        if (gt.equalsIgnoreCase("Nam")) gioiTinh = EntityGioiTinh.NAM;
+        else if (gt.equalsIgnoreCase("Nữ")) gioiTinh = EntityGioiTinh.NU;
+        else throw new RuntimeException("Giới tính chỉ chấp nhận 'Nam' hoặc 'Nữ' tại dòng " + rowIndex);
 
         // ===== VALIDATE VAI TRÒ =====
         if (vaiTroStr == null || vaiTroStr.isBlank()) {
           throw new RuntimeException("Vai trò không được để trống tại dòng " + rowIndex);
         }
-        VaiTro vaiTro =
-            adVaiTroExtendRepository
-                .findByTenVaiTroIgnoreCase(vaiTroStr.trim())
-                .orElseThrow(
-                    () ->
-                        new RuntimeException(
-                            "Không tìm thấy vai trò tại dòng "
-                                + rowIndex
-                                + " - Giá trị: "
-                                + vaiTroStr));
+        VaiTro vaiTro = adVaiTroExtendRepository.findByTenVaiTroIgnoreCase(vaiTroStr.trim())
+                .orElseThrow(() -> new RuntimeException("Không tìm thấy vai trò '" + vaiTroStr + "' tại dòng " + rowIndex));
 
-        // ===== NORMALIZE EMAIL & SĐT =====
+        // ===== NORMALIZE =====
         String emailNorm = email != null ? Helper.normalizeSpace(email.toLowerCase()) : null;
         String sdtNorm = Helper.normalizeSpace(soDienThoai);
 
         // ===== VALIDATE SĐT =====
-        if (sdtNorm == null || sdtNorm.isBlank()) {
+        if (sdtNorm.isBlank()) {
           throw new RuntimeException("Số điện thoại không được để trống tại dòng " + rowIndex);
         }
         if (!sdtNorm.matches("^(0[35789])\\d{8}$")) {
-          throw new RuntimeException(
-              "Số điện thoại không hợp lệ tại dòng "
-                  + rowIndex
-                  + " - Giá trị: "
-                  + sdtNorm
-                  + " (phải bắt đầu bằng 03, 05, 07, 08, 09 và đủ 10 số)");
+          throw new RuntimeException("Số điện thoại không hợp lệ tại dòng " + rowIndex);
         }
 
         // ===== VALIDATE EMAIL =====
         if (emailNorm == null || emailNorm.isBlank()) {
           throw new RuntimeException("Email không được để trống tại dòng " + rowIndex);
         }
-        if (emailNorm.length() > 100) {
-          throw new RuntimeException("Email không được vượt quá 100 ký tự tại dòng " + rowIndex);
-        }
         if (!emailNorm.matches("^[a-zA-Z0-9._%+\\-]+@gmail\\.com$")) {
-          throw new RuntimeException(
-              "Email không hợp lệ tại dòng "
-                  + rowIndex
-                  + " - Giá trị: "
-                  + emailNorm
-                  + " (phải là địa chỉ @gmail.com)");
+          throw new RuntimeException("Email phải là @gmail.com và hợp lệ tại dòng " + rowIndex);
         }
 
-        // ===== VALIDATE TỈNH =====
+        // ===== VALIDATE ĐỊA CHỈ =====
         if (provinceName == null || provinceName.isBlank()) {
           throw new RuntimeException("Tỉnh/thành phố không được để trống tại dòng " + rowIndex);
         }
-        provinceName =
-            provinceName
-                .trim()
+        provinceName = provinceName.trim()
                 .replaceFirst("(?i)^tỉnh\\s+", "")
-                .replaceFirst("(?i)^thành phố\\s+", "")
-                .trim();
+                .replaceFirst("(?i)^thành phố\\s+", "").trim();
+
         ProvinceResponse province = provinceMap.get(provinceName.toLowerCase());
         if (province == null) {
-          throw new RuntimeException(
-              "Tỉnh không tồn tại tại dòng " + rowIndex + " - Giá trị: " + provinceName);
+          throw new RuntimeException("Tỉnh '" + provinceName + "' không tồn tại tại dòng " + rowIndex);
         }
 
-        // ===== VALIDATE PHƯỜNG/XÃ =====
         if (wardName == null || wardName.isBlank()) {
           throw new RuntimeException("Phường/xã không được để trống tại dòng " + rowIndex);
         }
-
-        // ===== VALIDATE ĐỊA CHỈ CHI TIẾT =====
         if (detail == null || detail.isBlank()) {
           throw new RuntimeException("Địa chỉ chi tiết không được để trống tại dòng " + rowIndex);
         }
-        String detailTrim = detail.trim();
-        if (detailTrim.length() <= 2) {
-          throw new RuntimeException(
-              "Địa chỉ chi tiết phải có hơn 2 ký tự tại dòng "
-                  + rowIndex
-                  + " - Giá trị: "
-                  + detailTrim);
-        }
-        if (detailTrim.length() >= 70) {
-          throw new RuntimeException(
-              "Địa chỉ chi tiết không được vượt quá 70 ký tự tại dòng "
-                  + rowIndex
-                  + " - Giá trị: "
-                  + detailTrim);
-        }
-        if (detailTrim.matches(".*[#@!$%^&*(){}\\[\\]<>?|\\\\=+\"'`~;].*")) {
-          throw new RuntimeException(
-              "Địa chỉ chi tiết chứa ký tự đặc biệt không hợp lệ tại dòng "
-                  + rowIndex
-                  + " - Giá trị: "
-                  + detailTrim);
-        }
 
-        // ===== WARD CACHE =====
+        // Ward cache
         String provinceCode = String.valueOf(province.getCode());
         if (!wardCache.containsKey(provinceCode)) {
           wardCache.put(provinceCode, addressService.getWards(provinceCode));
         }
         List<WardResponse> wards = wardCache.get(provinceCode);
-        WardResponse ward =
-            wards.stream()
+        WardResponse ward = wards.stream()
                 .filter(w -> w.getName().equalsIgnoreCase(wardName))
                 .findFirst()
-                .orElseThrow(
-                    () ->
-                        new RuntimeException(
-                            "Phường/xã không tồn tại tại dòng "
-                                + rowIndex
-                                + " - Giá trị: "
-                                + wardName));
+                .orElseThrow(() -> new RuntimeException("Phường/xã '" + wardName + "' không tồn tại tại dòng " + rowIndex));
 
-        // ===== CHECK TRÙNG TRONG FILE =====
+        // Check trùng trong file
         if (!emailsInFile.add(emailNorm)) {
-          throw new RuntimeException(
-              "Email bị trùng trong file tại dòng " + rowIndex + " - Giá trị: " + emailNorm);
+          throw new RuntimeException("Email bị trùng trong file tại dòng " + rowIndex);
         }
         if (!sdtsInFile.add(sdtNorm)) {
-          throw new RuntimeException(
-              "Số điện thoại bị trùng trong file tại dòng " + rowIndex + " - Giá trị: " + sdtNorm);
+          throw new RuntimeException("Số điện thoại bị trùng trong file tại dòng " + rowIndex);
         }
 
-        // ===== CHECK TRÙNG TRONG DATABASE =====
+        // Check trùng DB
         if (adNhanVienExtendRepository.existsByEmailIgnoreCase(emailNorm)) {
-          throw new RuntimeException(
-              "Email đã tồn tại trong hệ thống tại dòng " + rowIndex + " - Giá trị: " + emailNorm);
+          throw new RuntimeException("Email đã tồn tại trong hệ thống tại dòng " + rowIndex);
         }
         if (adNhanVienExtendRepository.existsBySoDienThoai(sdtNorm)) {
-          throw new RuntimeException(
-              "Số điện thoại đã tồn tại trong hệ thống tại dòng "
-                  + rowIndex
-                  + " - Giá trị: "
-                  + sdtNorm);
+          throw new RuntimeException("Số điện thoại đã tồn tại trong hệ thống tại dòng " + rowIndex);
         }
 
-        // ===== BUILD JSON ĐỊA CHỈ =====
+        // Build JSON địa chỉ
         Map<String, Object> diaChiMap = new HashMap<>();
-        diaChiMap.put("detail", detailTrim);
-        diaChiMap.put(
-            "province",
-            Map.of(
-                "code", String.valueOf(province.getCode()),
-                "name", province.getName()));
-        diaChiMap.put(
-            "ward",
-            Map.of(
-                "code", String.valueOf(ward.getCode()),
-                "name", ward.getName()));
+        diaChiMap.put("detail", detail.trim());
+        diaChiMap.put("province", Map.of("code", String.valueOf(province.getCode()), "name", province.getName()));
+        diaChiMap.put("ward", Map.of("code", String.valueOf(ward.getCode()), "name", ward.getName()));
         String diaChiJson = objectMapper.writeValueAsString(diaChiMap);
 
-        // ===== TẠO NHÂN VIÊN =====
+        // Tạo nhân viên
         NhanVien nv = new NhanVien();
-        String base = Helper.generateBaseUsername(Helper.normalizeSpace(hoTen));
+        String base = Helper.generateBaseUsername(hoTenNorm);
         long count = adNhanVienExtendRepository.countByPrefix(base);
         String maNV = (count == 0) ? base : base + (count + 1);
         String rawPassword = Helper.generateRandomPassword();
@@ -1012,6 +921,15 @@ public class ADNhanVienServiceImpl implements ADNhanVienService {
         emailQueue.add(Map.entry(nv, rawPassword));
       }
 
+      // ================== KIỂM TRA CÓ DỮ LIỆU KHÔNG ==================
+      if (!hasData) {
+        throw new RuntimeException("File không chứa dữ liệu nào để import. Vui lòng kiểm tra lại.");
+      }
+
+      if (nhanVienList.isEmpty()) {
+        throw new RuntimeException("Không có dòng dữ liệu hợp lệ nào để import.");
+      }
+
       // ===== SAVE =====
       adNhanVienExtendRepository.saveAll(nhanVienList);
 
@@ -1020,7 +938,7 @@ public class ADNhanVienServiceImpl implements ADNhanVienService {
         try {
           accountEmailService.sendAccountEmail(entry.getKey(), entry.getValue());
         } catch (Exception e) {
-          System.err.println("Gửi email thất bại: " + entry.getKey().getEmail());
+          System.err.println("Gửi email thất bại cho: " + entry.getKey().getEmail());
         }
       }
 

@@ -283,7 +283,7 @@ async function handleExport() {
 
       align: 'center',
       titleAlign: 'center',
-      render: (row: any) => row.soDienThoaiKhachHang || 'Không rõ',
+      render: (row: any) => row.soDienThoaiKhachHang || 'Không xác định',
     },
     {
       title: 'Tổng tiền',

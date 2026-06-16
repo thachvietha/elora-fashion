@@ -19,6 +19,7 @@ import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import udpm.hn.server.core.admin.banhang.service.DotGiamGiaGioHangService;
 import udpm.hn.server.core.admin.sanpham.dto.request.AddSanPhamChiTietRequest;
 import udpm.hn.server.core.admin.sanpham.dto.request.AddSanPhamRequest;
 import udpm.hn.server.core.admin.sanpham.dto.request.SearchSanPhamChiTietRequest;
@@ -77,7 +78,8 @@ public class SanPhamServiceImpl implements SanPhamService {
   HoaTietRepository hoaTietRepository;
   MauSacRepository mauSacRepository;
   KichCoRepository kichCoRepository;
-
+  UpdateGiaSanPhamChiTietServiceImpl updateGiaSanPhamChiTietService;
+  DotGiamGiaGioHangService dotGiamGiaGioHangService;
   @Override
   public ResponseObject<?> getAllSanPham(SearchSanPhamRequest request) {
     if (request.getPage() <= 0) {
@@ -513,9 +515,14 @@ public class SanPhamServiceImpl implements SanPhamService {
           null, HttpStatus.BAD_REQUEST, "Biến thể màu sắc và kích cỡ đã tồn tại");
     }
     if (request.getGiaBan() != null
-        && (request.getGiaBan() <= 0 || request.getGiaBan() > 1_000_000_000L)) {
+            && (request.getGiaBan().compareTo(BigDecimal.ONE) < 0
+            || request.getGiaBan().compareTo(BigDecimal.valueOf(1_000_000_000L)) > 0)) {
+
       return new ResponseObject<>(
-          null, HttpStatus.BAD_REQUEST, "Giá bán phải từ 1 đến 1.000.000.000 VNĐ");
+              null,
+              HttpStatus.BAD_REQUEST,
+              "Giá bán phải từ 1 đến 1.000.000.000 VNĐ"
+      );
     }
     if (request.getSoLuong() != null
         && (request.getSoLuong() < 0 || request.getSoLuong() > 1_000_000)) {
@@ -579,8 +586,10 @@ public class SanPhamServiceImpl implements SanPhamService {
       kichCo.setId(request.getKichCoId());
       spct.setKichCo(kichCo);
     }
-    if (request.getGiaBan() != null && request.getGiaBan() > 0) {
-      spct.setGiaBan(BigDecimal.valueOf(request.getGiaBan()));
+    if (request.getGiaBan() != null
+            && request.getGiaBan().compareTo(BigDecimal.ZERO) > 0) {
+
+      spct.setGiaBan(request.getGiaBan());
     }
     if (request.getSoLuong() != null && request.getSoLuong() >= 0) {
       spct.setSoLuong(request.getSoLuong());
@@ -596,7 +605,8 @@ public class SanPhamServiceImpl implements SanPhamService {
         saveImages(sameColorVariant, requestedImageUrls);
       }
     }
-
+  updateGiaSanPhamChiTietService.updateGiaThuocDotGiamGia(request.getGiaBan(),spct);
+//    dotGiamGiaGioHangService.addDotUpdateGiaOSanPham(spct.getId());
     return new ResponseObject<>(null, HttpStatus.OK, "Cập nhật biến thể thành công");
   }
 

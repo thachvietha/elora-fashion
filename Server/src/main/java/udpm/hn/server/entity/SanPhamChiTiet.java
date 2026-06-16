@@ -11,6 +11,7 @@ import lombok.AllArgsConstructor;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
+import lombok.ToString;
 import lombok.experimental.FieldDefaults;
 import org.hibernate.annotations.DynamicUpdate;
 import udpm.hn.server.entity.base.PrimaryEntity;
@@ -26,13 +27,13 @@ import java.math.BigDecimal;
 @AllArgsConstructor
 @DynamicUpdate
 @Table(name = "san_pham_chi_tiet")
+@ToString
 @FieldDefaults(level = AccessLevel.PRIVATE)
 //@EntityListeners(CreateMaCaLamListener.class)
 public class SanPhamChiTiet extends PrimaryEntity implements Serializable {
 
     @Column(name = "ma_san_pham_chi_tiet")
     String maSanPhamChiTiet;
-
 
     @Column(name = "so_luong")
     Long soLuong;
@@ -41,8 +42,6 @@ public class SanPhamChiTiet extends PrimaryEntity implements Serializable {
     @Column(name = "gia_ban")
     BigDecimal giaBan;
 
-    @Column(name = "ghi_chu")
-    String ghiChu;
 
     @JoinColumn(name = "mau_sac_id")
     @ManyToOne

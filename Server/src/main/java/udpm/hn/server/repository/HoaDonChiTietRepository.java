@@ -20,6 +20,6 @@ public interface HoaDonChiTietRepository extends JpaRepository<HoaDonChiTiet,Str
     Optional<HoaDonChiTiet> findByHoaDonAndSanPhamChiTiet(HoaDon hoaDon, SanPhamChiTiet sanPhamChiTiet);
     Optional<HoaDonChiTiet> findByHoaDonAndSanPhamChiTietAndDonGia(HoaDon hoaDon, SanPhamChiTiet sanPhamChiTiet, BigDecimal donGia);
 
-
+List<HoaDonChiTiet>findAllByHoaDon_TrangThaiHoaDonAndHoaDon_TrangThaiAndSanPhamChiTiet(EntityTrangThaiHoaDon trangThaiHoaDon, EntityStatus status,SanPhamChiTiet sanPhamChiTiet);
     Optional<HoaDonChiTiet> findByHoaDon_TrangThaiHoaDonAndHoaDon_TrangThaiAndSanPhamChiTiet(EntityTrangThaiHoaDon trangThaiHoaDon, EntityStatus status,SanPhamChiTiet sanPhamChiTiet);
 }

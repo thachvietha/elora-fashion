@@ -18,5 +18,6 @@ import java.math.BigDecimal;
 public class AddSanPhamGioHangRequest {
     String sanPhamChiTietId;
 Long soLuong;
+Boolean themOrQuet;
 
 }
