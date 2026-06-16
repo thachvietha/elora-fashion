@@ -69,7 +69,7 @@ const handleRemoveAndContinue = () => {
     preset="card"
     :style="{ width: '500px', borderRadius: '12px' }"
     :closable="true"
-    title="Có phiếu giảm giá tốt hơn"
+    :title="errorMessage ? 'Phiếu giảm giá không hợp lệ' : 'Có phiếu giảm giá tốt hơn'"
   >
     <template #header>
       <div class="flex items-center gap-2">
@@ -91,7 +91,7 @@ const handleRemoveAndContinue = () => {
       </div>
 
       <!-- Compare Vouchers -->
-      <div class="grid grid-cols-2 gap-4">
+      <div :class="['grid gap-4', newVoucher ? 'grid-cols-2' : 'grid-cols-1']">
         <!-- Voucher Hiện tại -->
         <div class="flex flex-col gap-2">
           <span class="text-sm text-gray-500">
@@ -107,7 +107,7 @@ const handleRemoveAndContinue = () => {
         </div>
 
         <!-- Voucher Mới -->
-        <div class="flex flex-col gap-2">
+        <div v-if="newVoucher" class="flex flex-col gap-2">
           <span class="text-sm font-semibold" style="color: #A88148;">Phiếu giảm giá mới</span>
           <span class="px-3 py-1 rounded-full text-sm font-semibold w-max" style="background-color: #FDF9F1; color: #A88148; border: 1px solid #e8d5b0;">
             {{ newVoucher?.maPhieuGiamGia || 'Không có' }}

@@ -47,6 +47,7 @@ import udpm.hn.server.infrastructure.constant.EntityStatus;
 import udpm.hn.server.infrastructure.constant.EntityTrangThaiDotGiamGia;
 import udpm.hn.server.infrastructure.constant.EntityTrangThaiHoaDon;
 import udpm.hn.server.infrastructure.constant.EntityTrangThaiLoaiGiaoDich;
+import udpm.hn.server.infrastructure.constant.EntityTrangThaiPhieuGiamGia;
 import udpm.hn.server.infrastructure.constant.EntityTrangThaiThanhToan;
 import udpm.hn.server.infrastructure.pdf.PdfExportService;
 import udpm.hn.server.repository.ChiTietDotGiamGiaRepository;
@@ -189,13 +190,14 @@ public class BanHangServiceImpl implements BanHangService {
                 .findAllByDotGiamGia_TrangThaiDotGiamGiaAndSanPhamChiTiet(
                         EntityTrangThaiDotGiamGia.ONGOING, sanPhamChiTiet);
 
-        BigDecimal donGia = dsGiamGia.isEmpty()
+        BigDecimal donGia = (dsGiamGia.isEmpty()
                 ? sanPhamChiTiet.getGiaBan()
                 : dsGiamGia.stream()
                 .map(ChiTietDotGiamGia::getGiaSauGiam)
                 .filter(Objects::nonNull)
                 .reduce(BigDecimal.ZERO, BigDecimal::add)
-                .divide(BigDecimal.valueOf(dsGiamGia.size()), 0, RoundingMode.HALF_UP);
+                .divide(BigDecimal.valueOf(dsGiamGia.size()), 0, RoundingMode.HALF_UP)
+        ).setScale(2, RoundingMode.HALF_UP);
 
         Optional<HoaDonChiTiet> hoaDonChiTietOptional = hoaDonChiTietRepository
                 .findByHoaDonAndSanPhamChiTietAndDonGia(hoaDon, sanPhamChiTiet, donGia);
@@ -583,7 +585,6 @@ public class BanHangServiceImpl implements BanHangService {
             } else {
                 return new ResponseObject<>(null, HttpStatus.BAD_REQUEST, "Phiếu giảm giá đã hết hiệu lực ");
             }
-
         }
         if (hoaDon.getSoDienThoaiKhachHang() == null && hoaDon.getHoVaTenKhachHang() == null) {
             hoaDon.setSoDienThoaiKhachHang(null);
@@ -637,23 +638,19 @@ public class BanHangServiceImpl implements BanHangService {
             return new ResponseObject<>(null, HttpStatus.OK, "Phiếu giảm giá không tồn tại");
         }
         PhieuGiamGia phieuGiamGia = phieuGiamGiaOptional.get();
-        if (phieuGiamGia.getTrangThai().equals(EntityStatus.INACTIVE)) {
-            return new ResponseObject<>(banHangMapper.phieuGiamGiaToResponse(phieuGiamGia), HttpStatus.BAD_REQUEST, " Đã bị hủy");
-        }
-        LocalDateTime hienTai = LocalDateTime.now();
-        LocalDateTime batDau = phieuGiamGia.getThoiGianBatDau();
-        LocalDateTime ketThuc = phieuGiamGia.getThoiGianKetThuc();
-        if ((hienTai.isAfter(batDau) || hienTai.isEqual(batDau))
-                && (hienTai.isBefore(ketThuc) || hienTai.isEqual(ketThuc))) {
+        if (!phieuGiamGia.getTrangThaiPhieuGiamGia().equals(EntityTrangThaiPhieuGiamGia.HET_HAN)) {
             if (phieuGiamGia.getSoLuong() != null) {
                 if (phieuGiamGia.getSoLuong() <= 0) {
-                    return new ResponseObject<>(banHangMapper.phieuGiamGiaToResponse(phieuGiamGia), HttpStatus.BAD_REQUEST, " Số lượng mã " + phieuGiamGia.getMaPhieuGiamGia() + "phiếu giảm giá đã hết");
+                    return new ResponseObject<>(banHangMapper.phieuGiamGiaToResponse(phieuGiamGia), HttpStatus.BAD_REQUEST, " Số lượng phiếu giảm giá đã hết");
 
+                }
+                if (phieuGiamGia.getTrangThai().equals(EntityStatus.INACTIVE)) {
+                    return new ResponseObject<>(banHangMapper.phieuGiamGiaToResponse(phieuGiamGia), HttpStatus.BAD_REQUEST, " Đã bị hủy");
                 }
             }
             return new ResponseObject<>(banHangMapper.phieuGiamGiaToResponse(phieuGiamGia), HttpStatus.OK, "Phiểu giảm giá còn hiệu lực");
         } else {
-            return new ResponseObject<>(banHangMapper.phieuGiamGiaToResponse(phieuGiamGia), HttpStatus.BAD_REQUEST, "Phiếu giảm giá đã hết hiệu lực ");
+            return new ResponseObject<>(banHangMapper.phieuGiamGiaToResponse(phieuGiamGia), HttpStatus.BAD_REQUEST, "Đã hết hiệu lực ");
         }
 
     }

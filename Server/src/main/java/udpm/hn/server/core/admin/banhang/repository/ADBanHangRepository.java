@@ -29,7 +29,7 @@ public interface ADBanHangRepository extends HoaDonRepository {
 
     @Query(value = """
               SELECT
-                 ROW_NUMBER() OVER (ORDER BY spct.ngay_tao DESC) AS orderNumber,
+                 ROW_NUMBER() OVER ( ORDER BY MAX(ctdgg.ngay_tao) DESC ,spct.ngay_tao DESC) AS orderNumber,
                  spct.id,
                  spct.ma_san_pham_chi_tiet,
                  ha.duong_dan_anh,
@@ -117,7 +117,7 @@ public interface ADBanHangRepository extends HoaDonRepository {
                  sp.ten_san_pham,
                  ms.ten_mau_sac,
                  kc.ten_kich_co
-              ORDER BY spct.ngay_tao DESC
+                   ORDER BY MAX(ctdgg.ngay_tao) DESC, spct.ngay_tao DESC
             """, countQuery = """
               SELECT COUNT(DISTINCT spct.id)
               FROM san_pham_chi_tiet spct
@@ -182,6 +182,7 @@ public interface ADBanHangRepository extends HoaDonRepository {
                         AND dgg.trangThaiDotGiamGia = 'ONGOING'
                     ),
                     hdct.ngayTao
+                    
                 )
                 from HoaDonChiTiet hdct
                 join HoaDon hd on hd = hdct.hoaDon

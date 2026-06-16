@@ -691,7 +691,7 @@ const handleHoanTien = () => {
           <div class="space-y-6 text-[13px] mt-6" v-if="hoaDonDetail">
             <div class="flex justify-between items-start gap-4">
               <span class="text-gray-500 whitespace-nowrap">Tên khách hàng:</span>
-              <span class="font-semibold text-gray-800 text-right break-words">{{ hoaDonDetail.hoVaTenKhachHang || 'Khách vãng lẻ' }}</span>
+              <span class="font-semibold text-gray-800 text-right break-words">{{ hoaDonDetail.hoVaTenKhachHang || 'Khách vãng lai' }}</span>
             </div>
             <div class="flex justify-between items-start gap-4">
               <span class="text-gray-500 whitespace-nowrap">Số điện thoại:</span>
