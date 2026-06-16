@@ -162,7 +162,8 @@ function formatCurrency(value: number) {
 }
 
 function formatDiscountPercent(value?: number) {
-  return Math.round(Number(value) || 0)
+  const num = Number(value) || 0
+  return Number.isInteger(num) ? num : Number(num.toFixed(1))
 }
 
 function buildQueryParams(page?: number) {

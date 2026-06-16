@@ -27,122 +27,200 @@ public interface ADBanHangRepository extends HoaDonRepository {
 
     List<HoaDon> findByTrangThaiHoaDonAndTrangThai(EntityTrangThaiHoaDon trangThaiHoaDon, EntityStatus trangThai);
 
-    @Query(value = """
-              SELECT
-                 ROW_NUMBER() OVER ( ORDER BY MAX(ctdgg.ngay_tao) DESC ,spct.ngay_tao DESC) AS orderNumber,
-                 spct.id,
-                 spct.ma_san_pham_chi_tiet,
-                 ha.duong_dan_anh,
-                 sp.ten_san_pham,
-                 ms.ten_mau_sac,
-                 kc.ten_kich_co,
-                 spct.so_luong,
-                  CASE
-                         WHEN (
-                             SELECT COUNT(ctdgg2.id)
-                             FROM chi_tiet_dot_giam_gia ctdgg2
-                             JOIN dot_giam_gia dgg2 ON dgg2.id = ctdgg2.dot_giam_gia_id
-                             WHERE ctdgg2.san_pham_chi_tiet_id = spct.id
-                             AND dgg2.trang_thai_dot_giam_gia = 'ONGOING'
-                         ) > 0
-                         THEN (
-                            SELECT avg (ctdgg3.gia_ban_trc_giam)
-                             FROM chi_tiet_dot_giam_gia ctdgg3
-                                                                                 JOIN dot_giam_gia dgg3 ON dgg3.id = ctdgg3.dot_giam_gia_id
-                                                                                 WHERE ctdgg3.san_pham_chi_tiet_id = spct.id
-                                                                                 AND dgg3.trang_thai_dot_giam_gia = 'ONGOING'
-                        )
-                        ELSE spct.gia_ban
-                    END as gia_ban,
-                 AVG(dgg.gia_tri_giam_gia)                                    AS gia_tri_giam_gia,
-                 MAX(ctdgg.gia_ban_trc_giam)                                   AS gia_ban_trc_giam,
-              CASE
-                  WHEN AVG(dgg.gia_tri_giam_gia) IS NOT NULL
-                  THEN ROUND(
-                      (
-                          CASE
-                              WHEN (
-                                  SELECT COUNT(ctdgg2.id)
-                                  FROM chi_tiet_dot_giam_gia ctdgg2
-                                  JOIN dot_giam_gia dgg2 ON dgg2.id = ctdgg2.dot_giam_gia_id
-                                  WHERE ctdgg2.san_pham_chi_tiet_id = spct.id
-                                  AND dgg2.trang_thai_dot_giam_gia = 'ONGOING'
-                              ) > 0
-                              THEN (
-                                  SELECT AVG(ctdgg3.gia_ban_trc_giam)
-                                  FROM chi_tiet_dot_giam_gia ctdgg3
-                                  JOIN dot_giam_gia dgg3 ON dgg3.id = ctdgg3.dot_giam_gia_id
-                                  WHERE ctdgg3.san_pham_chi_tiet_id = spct.id
-                                  AND dgg3.trang_thai_dot_giam_gia = 'ONGOING'
-                              )
-                              ELSE spct.gia_ban
-                          END
-                      ) * (1 - AVG(dgg.gia_tri_giam_gia) / 100)
-                  , 0)
-                  ELSE NULL
-              END AS gia_ban_sau_giam,
-                 (
-                     SELECT MAX(spct1.gia_ban)
-                     FROM san_pham_chi_tiet spct1
-                     WHERE spct1.san_pham_id = spct.san_pham_id
-                 )                                                             AS max_gia_ban
-              FROM san_pham_chi_tiet spct
-              JOIN san_pham sp       ON sp.id  = spct.san_pham_id
-              JOIN mau_sac ms        ON ms.id  = spct.mau_sac_id
-              JOIN kich_co kc        ON kc.id  = spct.kich_co_id
-              JOIN hinh_anh ha       ON ha.san_pham_chi_tiet_id = spct.id
-              LEFT JOIN chi_tiet_dot_giam_gia ctdgg ON ctdgg.san_pham_chi_tiet_id = spct.id
-              LEFT JOIN dot_giam_gia dgg            ON dgg.id = ctdgg.dot_giam_gia_id
-                                                   AND dgg.trang_thai = 0
-                                                   AND dgg.trang_thai_dot_giam_gia = 'ONGOING'
-              WHERE ha.la_anh_chinh = true
-                AND spct.trang_thai = 0
-                AND (
-                    :#{#request.tenOrMa} IS NULL
-                    OR sp.ten_san_pham LIKE CONCAT('%', :#{#request.tenOrMa}, '%')
-                    OR sp.ma_san_pham  LIKE CONCAT('%', :#{#request.tenOrMa}, '%')
-                )
-                AND (:#{#request.mauSacId}   IS NULL OR ms.id        = :#{#request.mauSacId})
-                AND (:#{#request.kichCoId}   IS NULL OR kc.id        = :#{#request.kichCoId})
-                AND (:#{#request.donGiaFrom} IS NULL OR spct.gia_ban >= :#{#request.donGiaFrom})
-                AND (:#{#request.donGiaTo}   IS NULL OR spct.gia_ban <= :#{#request.donGiaTo})
-              GROUP BY
-                 spct.id,
-                 spct.ma_san_pham_chi_tiet,
-                 spct.ngay_tao,
-                 spct.so_luong,
-                 spct.gia_ban,
-                 spct.san_pham_id,
-                 ha.duong_dan_anh,
-                 sp.ten_san_pham,
-                 ms.ten_mau_sac,
-                 kc.ten_kich_co
-                   ORDER BY MAX(ctdgg.ngay_tao) DESC, spct.ngay_tao DESC
-            """, countQuery = """
-              SELECT COUNT(DISTINCT spct.id)
-              FROM san_pham_chi_tiet spct
-              JOIN san_pham sp       ON sp.id  = spct.san_pham_id
-              JOIN mau_sac ms        ON ms.id  = spct.mau_sac_id
-              JOIN kich_co kc        ON kc.id  = spct.kich_co_id
-              JOIN hinh_anh ha       ON ha.san_pham_chi_tiet_id = spct.id
-              LEFT JOIN chi_tiet_dot_giam_gia ctdgg ON ctdgg.san_pham_chi_tiet_id = spct.id
-              LEFT JOIN dot_giam_gia dgg            ON dgg.id = ctdgg.dot_giam_gia_id
-                                                   AND dgg.trang_thai = 0
-                                                   AND dgg.trang_thai_dot_giam_gia = 'ONGOING'
-              WHERE ha.la_anh_chinh = true
-                AND spct.trang_thai = 0
-                AND (
-                    :#{#request.tenOrMa} IS NULL
-                    OR sp.ten_san_pham LIKE CONCAT('%', :#{#request.tenOrMa}, '%')
-                    OR sp.ma_san_pham  LIKE CONCAT('%', :#{#request.tenOrMa}, '%')
-                )
-                AND (:#{#request.mauSacId}   IS NULL OR ms.id        = :#{#request.mauSacId})
-                AND (:#{#request.kichCoId}   IS NULL OR kc.id        = :#{#request.kichCoId})
-                AND (:#{#request.donGiaFrom} IS NULL OR spct.gia_ban >= :#{#request.donGiaFrom})
-                AND (:#{#request.donGiaTo}   IS NULL OR spct.gia_ban <= :#{#request.donGiaTo})
-            """, nativeQuery = true)
-    Page<ChonSanPhamResponse> getAllChonSanPhamChoGioHang(Pageable pageable, SearchSanPhamBanHangRequest request);
-
+//    @Query(value = """
+//              SELECT
+//                 ROW_NUMBER() OVER ( ORDER BY MAX(ctdgg.ngay_tao) DESC ,spct.ngay_tao DESC) AS orderNumber,
+//                 spct.id,
+//                 spct.ma_san_pham_chi_tiet,
+//                 ha.duong_dan_anh,
+//                 sp.ten_san_pham,
+//                 ms.ten_mau_sac,
+//                 kc.ten_kich_co,
+//                 spct.so_luong,
+//                  CASE
+//                         WHEN (
+//                             SELECT COUNT(ctdgg2.id)
+//                             FROM chi_tiet_dot_giam_gia ctdgg2
+//                             JOIN dot_giam_gia dgg2 ON dgg2.id = ctdgg2.dot_giam_gia_id
+//                             WHERE ctdgg2.san_pham_chi_tiet_id = spct.id
+//                             AND dgg2.trang_thai_dot_giam_gia = 'ONGOING'
+//                         ) > 0
+//                         THEN (
+//                            SELECT avg (ctdgg3.gia_ban_trc_giam)
+//                             FROM chi_tiet_dot_giam_gia ctdgg3
+//                                                                                 JOIN dot_giam_gia dgg3 ON dgg3.id = ctdgg3.dot_giam_gia_id
+//                                                                                 WHERE ctdgg3.san_pham_chi_tiet_id = spct.id
+//                                                                                 AND dgg3.trang_thai_dot_giam_gia = 'ONGOING'
+//                        )
+//                        ELSE spct.gia_ban
+//                    END as gia_ban,
+//                 AVG(dgg.gia_tri_giam_gia)                                    AS gia_tri_giam_gia,
+//                 MAX(ctdgg.gia_ban_trc_giam)                                   AS gia_ban_trc_giam,
+//              CASE
+//                  WHEN AVG(dgg.gia_tri_giam_gia) IS NOT NULL
+//                  THEN ROUND(
+//                      (
+//                          CASE
+//                              WHEN (
+//                                  SELECT COUNT(ctdgg2.id)
+//                                  FROM chi_tiet_dot_giam_gia ctdgg2
+//                                  JOIN dot_giam_gia dgg2 ON dgg2.id = ctdgg2.dot_giam_gia_id
+//                                  WHERE ctdgg2.san_pham_chi_tiet_id = spct.id
+//                                  AND dgg2.trang_thai_dot_giam_gia = 'ONGOING'
+//                              ) > 0
+//                              THEN (
+//                                  SELECT AVG(ctdgg3.gia_ban_trc_giam)
+//                                  FROM chi_tiet_dot_giam_gia ctdgg3
+//                                  JOIN dot_giam_gia dgg3 ON dgg3.id = ctdgg3.dot_giam_gia_id
+//                                  WHERE ctdgg3.san_pham_chi_tiet_id = spct.id
+//                                  AND dgg3.trang_thai_dot_giam_gia = 'ONGOING'
+//                              )
+//                              ELSE spct.gia_ban
+//                          END
+//                      ) * (1 - AVG(dgg.gia_tri_giam_gia) / 100)
+//                  , 0)
+//                  ELSE NULL
+//              END AS gia_ban_sau_giam,
+//                 (
+//                     SELECT MAX(spct1.gia_ban)
+//                     FROM san_pham_chi_tiet spct1
+//                     WHERE spct1.san_pham_id = spct.san_pham_id
+//                 )                                                             AS max_gia_ban
+//              FROM san_pham_chi_tiet spct
+//              JOIN san_pham sp       ON sp.id  = spct.san_pham_id
+//              JOIN mau_sac ms        ON ms.id  = spct.mau_sac_id
+//              JOIN kich_co kc        ON kc.id  = spct.kich_co_id
+//              JOIN hinh_anh ha       ON ha.san_pham_chi_tiet_id = spct.id
+//              LEFT JOIN chi_tiet_dot_giam_gia ctdgg ON ctdgg.san_pham_chi_tiet_id = spct.id
+//              LEFT JOIN dot_giam_gia dgg            ON dgg.id = ctdgg.dot_giam_gia_id
+//                                                   AND dgg.trang_thai = 0
+//                                                   AND dgg.trang_thai_dot_giam_gia = 'ONGOING'
+//              WHERE ha.la_anh_chinh = true
+//                AND spct.trang_thai = 0
+//                AND (
+//                    :#{#request.tenOrMa} IS NULL
+//                    OR sp.ten_san_pham LIKE CONCAT('%', :#{#request.tenOrMa}, '%')
+//                    OR sp.ma_san_pham  LIKE CONCAT('%', :#{#request.tenOrMa}, '%')
+//                )
+//                AND (:#{#request.mauSacId}   IS NULL OR ms.id        = :#{#request.mauSacId})
+//                AND (:#{#request.kichCoId}   IS NULL OR kc.id        = :#{#request.kichCoId})
+//                AND (:#{#request.donGiaFrom} IS NULL OR spct.gia_ban >= :#{#request.donGiaFrom})
+//                AND (:#{#request.donGiaTo}   IS NULL OR spct.gia_ban <= :#{#request.donGiaTo})
+//              GROUP BY
+//                 spct.id,
+//                 spct.ma_san_pham_chi_tiet,
+//                 spct.ngay_tao,
+//                 spct.so_luong,
+//                 spct.gia_ban,
+//                 spct.san_pham_id,
+//                 ha.duong_dan_anh,
+//                 sp.ten_san_pham,
+//                 ms.ten_mau_sac,
+//                 kc.ten_kich_co
+//                   ORDER BY MAX(ctdgg.ngay_tao) DESC, spct.ngay_tao DESC
+//            """, countQuery = """
+//              SELECT COUNT(DISTINCT spct.id)
+//              FROM san_pham_chi_tiet spct
+//              JOIN san_pham sp       ON sp.id  = spct.san_pham_id
+//              JOIN mau_sac ms        ON ms.id  = spct.mau_sac_id
+//              JOIN kich_co kc        ON kc.id  = spct.kich_co_id
+//              JOIN hinh_anh ha       ON ha.san_pham_chi_tiet_id = spct.id
+//              LEFT JOIN chi_tiet_dot_giam_gia ctdgg ON ctdgg.san_pham_chi_tiet_id = spct.id
+//              LEFT JOIN dot_giam_gia dgg            ON dgg.id = ctdgg.dot_giam_gia_id
+//                                                   AND dgg.trang_thai = 0
+//                                                   AND dgg.trang_thai_dot_giam_gia = 'ONGOING'
+//              WHERE ha.la_anh_chinh = true
+//                AND spct.trang_thai = 0
+//                AND (
+//                    :#{#request.tenOrMa} IS NULL
+//                    OR sp.ten_san_pham LIKE CONCAT('%', :#{#request.tenOrMa}, '%')
+//                    OR sp.ma_san_pham  LIKE CONCAT('%', :#{#request.tenOrMa}, '%')
+//                )
+//                AND (:#{#request.mauSacId}   IS NULL OR ms.id        = :#{#request.mauSacId})
+//                AND (:#{#request.kichCoId}   IS NULL OR kc.id        = :#{#request.kichCoId})
+//                AND (:#{#request.donGiaFrom} IS NULL OR spct.gia_ban >= :#{#request.donGiaFrom})
+//                AND (:#{#request.donGiaTo}   IS NULL OR spct.gia_ban <= :#{#request.donGiaTo})
+//            """, nativeQuery = true)
+//    Page<ChonSanPhamResponse> getAllChonSanPhamChoGioHang(Pageable pageable, SearchSanPhamBanHangRequest request);
+@Query(value = """
+          SELECT
+             ROW_NUMBER() OVER ( ORDER BY MAX(ctdgg.ngay_tao) DESC ,spct.ngay_tao DESC) AS orderNumber,
+             spct.id,
+             spct.ma_san_pham_chi_tiet,
+             ha.duong_dan_anh,
+             sp.ten_san_pham,
+             ms.ten_mau_sac,
+             kc.ten_kich_co,
+             spct.so_luong,
+             spct.gia_ban AS gia_ban,
+             AVG(dgg.gia_tri_giam_gia) AS gia_tri_giam_gia,
+             spct.gia_ban AS gia_ban_trc_giam,
+             CASE
+                 WHEN AVG(dgg.gia_tri_giam_gia) IS NOT NULL
+                 THEN ROUND(spct.gia_ban * (1 - AVG(dgg.gia_tri_giam_gia) / 100), 0)
+                 ELSE NULL
+             END AS gia_ban_sau_giam,
+             (
+                 SELECT MAX(spct1.gia_ban)
+                 FROM san_pham_chi_tiet spct1
+                 WHERE spct1.san_pham_id = spct.san_pham_id
+             ) AS max_gia_ban
+          FROM san_pham_chi_tiet spct
+          JOIN san_pham sp       ON sp.id  = spct.san_pham_id
+          JOIN mau_sac ms        ON ms.id  = spct.mau_sac_id
+          JOIN kich_co kc        ON kc.id  = spct.kich_co_id
+          JOIN hinh_anh ha       ON ha.san_pham_chi_tiet_id = spct.id
+          LEFT JOIN chi_tiet_dot_giam_gia ctdgg ON ctdgg.san_pham_chi_tiet_id = spct.id
+          LEFT JOIN dot_giam_gia dgg            ON dgg.id = ctdgg.dot_giam_gia_id
+                                               AND dgg.trang_thai = 0
+                                               AND dgg.trang_thai_dot_giam_gia = 'ONGOING'
+          WHERE ha.la_anh_chinh = true
+            AND spct.trang_thai = 0
+            AND (
+                :#{#request.tenOrMa} IS NULL
+                OR sp.ten_san_pham LIKE CONCAT('%', :#{#request.tenOrMa}, '%')
+                OR sp.ma_san_pham  LIKE CONCAT('%', :#{#request.tenOrMa}, '%')
+            )
+            AND (:#{#request.mauSacId}   IS NULL OR ms.id        = :#{#request.mauSacId})
+            AND (:#{#request.kichCoId}   IS NULL OR kc.id        = :#{#request.kichCoId})
+            AND (:#{#request.donGiaFrom} IS NULL OR spct.gia_ban >= :#{#request.donGiaFrom})
+            AND (:#{#request.donGiaTo}   IS NULL OR spct.gia_ban <= :#{#request.donGiaTo})
+          GROUP BY
+             spct.id,
+             spct.ma_san_pham_chi_tiet,
+             spct.ngay_tao,
+             spct.so_luong,
+             spct.gia_ban,
+             spct.san_pham_id,
+             ha.duong_dan_anh,
+             sp.ten_san_pham,
+             ms.ten_mau_sac,
+             kc.ten_kich_co
+          ORDER BY MAX(ctdgg.ngay_tao) DESC, spct.ngay_tao DESC
+        """, countQuery = """
+          SELECT COUNT(DISTINCT spct.id)
+          FROM san_pham_chi_tiet spct
+          JOIN san_pham sp       ON sp.id  = spct.san_pham_id
+          JOIN mau_sac ms        ON ms.id  = spct.mau_sac_id
+          JOIN kich_co kc        ON kc.id  = spct.kich_co_id
+          JOIN hinh_anh ha       ON ha.san_pham_chi_tiet_id = spct.id
+          LEFT JOIN chi_tiet_dot_giam_gia ctdgg ON ctdgg.san_pham_chi_tiet_id = spct.id
+          LEFT JOIN dot_giam_gia dgg            ON dgg.id = ctdgg.dot_giam_gia_id
+                                               AND dgg.trang_thai = 0
+                                               AND dgg.trang_thai_dot_giam_gia = 'ONGOING'
+          WHERE ha.la_anh_chinh = true
+            AND spct.trang_thai = 0
+            AND (
+                :#{#request.tenOrMa} IS NULL
+                OR sp.ten_san_pham LIKE CONCAT('%', :#{#request.tenOrMa}, '%')
+                OR sp.ma_san_pham  LIKE CONCAT('%', :#{#request.tenOrMa}, '%')
+            )
+            AND (:#{#request.mauSacId}   IS NULL OR ms.id        = :#{#request.mauSacId})
+            AND (:#{#request.kichCoId}   IS NULL OR kc.id        = :#{#request.kichCoId})
+            AND (:#{#request.donGiaFrom} IS NULL OR spct.gia_ban >= :#{#request.donGiaFrom})
+            AND (:#{#request.donGiaTo}   IS NULL OR spct.gia_ban <= :#{#request.donGiaTo})
+        """, nativeQuery = true)
+Page<ChonSanPhamResponse> getAllChonSanPhamChoGioHang(Pageable pageable, SearchSanPhamBanHangRequest request);
     @Query("""
                 select new udpm.hn.server.core.admin.banhang.dto.response.DanhSachSanPhamGioHangResponse(
                        ROW_NUMBER() OVER (ORDER BY hdct.ngayTao DESC),
@@ -156,24 +234,8 @@ public interface ADBanHangRepository extends HoaDonRepository {
                     hdct.soLuong,
                     hdct.thanhTien,
                     spct.soLuong,
-                    CASE
-                        WHEN (
-                            SELECT COUNT(ctdgg2)
-                            FROM ChiTietDotGiamGia ctdgg2
-                            JOIN ctdgg2.dotGiamGia dgg2
-
-                            WHERE ctdgg2.sanPhamChiTiet = spct
-                            AND dgg2.trangThaiDotGiamGia = 'ONGOING'
-                        ) > 0
-                        THEN (
-                            SELECT avg (ctdgg3.giaTrcGiamGia)
-                            FROM ChiTietDotGiamGia ctdgg3
-                            JOIN ctdgg3.dotGiamGia dgg3
-                            WHERE ctdgg3.sanPhamChiTiet = spct
-                            AND dgg3.trangThaiDotGiamGia = 'ONGOING'
-                        )
-                        ELSE spct.giaBan
-                    END ,
+                   spct.giaBan,
+                   hdct.giaBanTruocGiam ,
                     (
                         SELECT AVG(dgg.giaTriGiamGia)
                         FROM ChiTietDotGiamGia ctdgg

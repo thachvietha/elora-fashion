@@ -19,6 +19,7 @@ import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import udpm.hn.server.core.admin.banhang.service.DotGiamGiaGioHangService;
 import udpm.hn.server.core.admin.sanpham.dto.request.AddSanPhamChiTietRequest;
 import udpm.hn.server.core.admin.sanpham.dto.request.AddSanPhamRequest;
 import udpm.hn.server.core.admin.sanpham.dto.request.SearchSanPhamChiTietRequest;
@@ -78,6 +79,7 @@ public class SanPhamServiceImpl implements SanPhamService {
   MauSacRepository mauSacRepository;
   KichCoRepository kichCoRepository;
   UpdateGiaSanPhamChiTietServiceImpl updateGiaSanPhamChiTietService;
+  DotGiamGiaGioHangService dotGiamGiaGioHangService;
   @Override
   public ResponseObject<?> getAllSanPham(SearchSanPhamRequest request) {
     if (request.getPage() <= 0) {
@@ -604,6 +606,7 @@ public class SanPhamServiceImpl implements SanPhamService {
       }
     }
   updateGiaSanPhamChiTietService.updateGiaThuocDotGiamGia(request.getGiaBan(),spct);
+//    dotGiamGiaGioHangService.addDotUpdateGiaOSanPham(spct.getId());
     return new ResponseObject<>(null, HttpStatus.OK, "Cập nhật biến thể thành công");
   }
 

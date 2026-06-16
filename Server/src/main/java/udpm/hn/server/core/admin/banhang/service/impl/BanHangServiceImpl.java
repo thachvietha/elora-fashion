@@ -170,8 +170,22 @@ public class BanHangServiceImpl implements BanHangService {
         HoaDon hoaDon = aDBanHangRepository.findById(id)
                 .orElseThrow(() -> new AppException(HttpStatus.NOT_FOUND, "Không tìm thấy hóa đơn chờ"));
 
-        SanPhamChiTiet sanPhamChiTiet = sanPhamChiTietRepository.findById(request.getSanPhamChiTietId())
-                .orElseThrow(() -> new AppException(HttpStatus.NOT_FOUND, "Không tìm thấy sản phẩm chi tiết"));
+        Optional<SanPhamChiTiet> optionalSanPhamChiTiet;
+log.info("ma {}",request.getSanPhamChiTietId());
+        if (request.getThemOrQuet()) {
+            optionalSanPhamChiTiet =
+                    sanPhamChiTietRepository.findById(request.getSanPhamChiTietId());
+        } else {
+            optionalSanPhamChiTiet =
+                    sanPhamChiTietRepository.findByMaSanPhamChiTiet(request.getSanPhamChiTietId());
+        }
+        log.info("op {}",optionalSanPhamChiTiet.get());
+        if (!optionalSanPhamChiTiet.isPresent()) {
+            return new ResponseObject<>(null,
+                    HttpStatus.NOT_FOUND,
+                    "Không tìm thấy sản phẩm ");
+        }
+        SanPhamChiTiet sanPhamChiTiet = optionalSanPhamChiTiet.get();
 
         if (sanPhamChiTiet.getSoLuong() <= 0) {
             throw new AppException(HttpStatus.BAD_REQUEST, "Sản phẩm trong kho đã hết");
@@ -208,6 +222,7 @@ public class BanHangServiceImpl implements BanHangService {
             hoaDonChiTiet.setSanPhamChiTiet(sanPhamChiTiet);
             hoaDonChiTiet.setSoLuong(request.getSoLuong());
             hoaDonChiTiet.setDonGia(donGia);
+            hoaDonChiTiet.setGiaBanTruocGiam(sanPhamChiTiet.getGiaBan());
             hoaDonChiTiet.setThanhTien(donGia.multiply(BigDecimal.valueOf(request.getSoLuong())));
             hoaDonChiTietRepository.save(hoaDonChiTiet);
         } else {
@@ -219,6 +234,7 @@ public class BanHangServiceImpl implements BanHangService {
             }
 
             hoaDonChiTiet.setSoLuong(soLuongTong);
+            hoaDonChiTiet.setGiaBanTruocGiam(sanPhamChiTiet.getGiaBan());
             hoaDonChiTiet.setThanhTien(hoaDonChiTiet.getDonGia().multiply(BigDecimal.valueOf(soLuongTong)));
             hoaDonChiTietRepository.save(hoaDonChiTiet);
         }
@@ -268,6 +284,15 @@ public class BanHangServiceImpl implements BanHangService {
 
         }
         SanPhamChiTiet sanPhamChiTiet = sanPhamChiTietOptional.get();
+        if (hoaDonChiTiet.getGiaBanTruocGiam()
+                .compareTo(sanPhamChiTiet.getGiaBan()) != 0) {
+
+            return new ResponseObject<>(
+                    null,
+                    HttpStatus.CONFLICT,
+                    "Giá đã thay đổi không thể sửa số lượng"
+            );
+        }
         // 98
         if (request.getIsManualEdit()) {
             Long oldSoLuong = hoaDonChiTiet.getSoLuong(); // 1
@@ -575,8 +600,7 @@ public class BanHangServiceImpl implements BanHangService {
                     phieuGiamGia.setSoLuong(phieuGiamGia.getSoLuong() - 1);
                     phieuGiamGia.setSoLuongSuDung(phieuGiamGia.getSoLuongSuDung() + 1);
                     phieuGiamGiaRepository.save(phieuGiamGia);
-                }
-                else {
+                } else {
                     phieuGiamGia.setSoLuongSuDung(phieuGiamGia.getSoLuongSuDung() + 1);
                     phieuGiamGiaRepository.save(phieuGiamGia);
                 }

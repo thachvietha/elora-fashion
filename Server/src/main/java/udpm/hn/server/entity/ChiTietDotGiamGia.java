@@ -32,17 +32,10 @@ import java.math.BigDecimal;
 //@EntityListeners(CreateMaCaLamListener.class)
 public class ChiTietDotGiamGia extends PrimaryEntity implements Serializable {
 
-    @Column(name = "so_luong_ap_dung")
-    Long soLuongApDung;
-
-    @Column(name = "gia_ban_trc_giam")
-    BigDecimal giaTrcGiamGia;
 
     @Column(name = "gia_ban_sau_giam")
     BigDecimal giaSauGiam;
 
-    @Column(name = "ghi_chu")
-    String ghiChu;
 
     @JoinColumn(name = "dot_giam_gia_id")
     @ManyToOne

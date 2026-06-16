@@ -227,6 +227,7 @@ export async function getSanPhamChonGioHang(params: SearchSanPhamBanHangRequest)
 export interface ThemSanPhamGioHangRequest  {
   sanPhamChiTietId: string;
   soLuong: number;
+  themOrQuet:boolean;
 }
 export async function themSanPhamGioHang(data: ThemSanPhamGioHangRequest, id:string) {
   try {
@@ -267,6 +268,7 @@ export interface DanhSachSanPhamGioHangResponse {
   thanhTien: number;
   soLuongKho: number;
   giaBan:number;
+  giaBanTruocGiam: number;
   giaTriGiamGia: number;
   ngayTao: number;
 }

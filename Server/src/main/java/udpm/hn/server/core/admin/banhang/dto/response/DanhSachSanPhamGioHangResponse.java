@@ -29,6 +29,7 @@ public class DanhSachSanPhamGioHangResponse {
     BigDecimal thanhTien;
     Long soLuongKho;
     BigDecimal giaBan;
+    BigDecimal giaBanTruocGiam;
     Double giaTriGiamGia;
     Long ngayTao;
 

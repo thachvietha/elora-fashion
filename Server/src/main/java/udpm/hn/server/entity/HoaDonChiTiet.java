@@ -35,6 +35,9 @@ public class HoaDonChiTiet extends PrimaryEntity implements Serializable {
     @Column(name = "so_luong")
     Long soLuong;
 
+    @Column(name = "gia_ban_truoc_giam")
+    BigDecimal giaBanTruocGiam;
+
     @Column(name = "don_gia")
     BigDecimal donGia;
 

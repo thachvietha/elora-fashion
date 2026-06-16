@@ -7,13 +7,14 @@ import {
   tangGiamSoLuongSanPhamGioHang, xoaSanPhamGioHang,
   defaultKhachHangLai, chonKhachHang, getGoiYPgg, getAllPTTT, thanhToan, checkPgg
 } from '@/service/api/admin/banhang'
-import type { DanhSachHoaDonChoResponse, DanhSachSanPhamGioHangResponse, PhieuGiamGiaBanHangResponse, PhuongThucThanhToanResponse } from '@/service/api/admin/banhang'
+import type { DanhSachHoaDonChoResponse, DanhSachSanPhamGioHangResponse, PhieuGiamGiaBanHangResponse, PhuongThucThanhToanResponse, ThemSanPhamGioHangRequest } from '@/service/api/admin/banhang'
 import SelectCustomerModal from './modal/SelectCustomerModal.vue'
 import AddCustomerModal from './modal/AddCustomerModal.vue'
 import SelectProductModal from './modal/SelectProductModal.vue'
 import EditRecipientModal from './modal/EditRecipientModal.vue'
 import VNPayModal from './modal/VNPayModal.vue'
 import BetterVoucherModal from './modal/BetterVoucherModal.vue'
+import QrScannerModal from './modal/QrScannerModal.vue'
 import { tinhPhiVanChuyen, type ShippingFeeRequest } from '@/service/api/admin/phivanchuyen'
 import { DeleteOutlined, MinusOutlined, PlusOutlined } from '@vicons/antd'
 
@@ -30,6 +31,7 @@ const activeHoaDonId = ref<string | null>(null)
 const showAddCustomer = ref(false)
 const showSelectCustomer = ref(false)
 const showSelectProduct = ref(false)
+const qrScannerRef = ref<InstanceType<typeof QrScannerModal> | null>(null)
 
 const gioHangList = ref<DanhSachSanPhamGioHangResponse[]>([])
 
@@ -68,14 +70,14 @@ const columns = computed(() => [
     key: 'anh',
     align: 'center',
     render: (row: DanhSachSanPhamGioHangResponse) => {
-      const imgNode = h(NImage, { src: row.duongDanAnh, width: 36, height: 36, objectFit: 'cover', class: 'rounded' })
+      const imgNode = h(NImage, { src: row.duongDanAnh, width: 50, height: 50, objectFit: 'cover', class: 'rounded' })
       if (row.giaTriGiamGia != null) {
         const badgeNode = h('div', {
-          style: 'position:absolute; top:-6px; right:-6px; background:#ef4444; color:white; font-size:9px; font-weight:700; padding:1px 3px; border-radius:3px; line-height:1.3; z-index:1;'
+          style: 'position:absolute; top:-6px; right:-6px; background:#ef4444; color:white; font-size:10px; font-weight:700; padding:2px 4px; border-radius:4px; line-height:1.3; z-index:1;'
         }, `-${row.giaTriGiamGia}%`)
-        return h('div', { style: 'position:relative; display:inline-block; width:36px; height:36px;' }, [imgNode, badgeNode])
+        return h('div', { style: 'position:relative; display:inline-block; width:50px; height:50px;' }, [imgNode, badgeNode])
       }
-      return h('div', { style: 'display:inline-block; width:36px; height:36px;' }, [imgNode])
+      return h('div', { style: 'display:inline-block; width:50px; height:50px;' }, [imgNode])
     }
   },
   {
@@ -93,27 +95,42 @@ const columns = computed(() => [
     key: 'soLuong',
     align: 'center',
     render: (row: DanhSachSanPhamGioHangResponse) => {
+      const isPriceChanged = row.giaTriGiamGia != null ? row.giaBan !== row.giaBanTruocGiam : row.donGia !== row.giaBan;
       return h('div', { class: 'flex items-center justify-center gap-1 shift-guard-mutate' }, [
         h(NButton, {
           size: 'tiny',
           circle: true,
-          tertiary: true,
-          disabled: row.soLuong <= 1,
+          color: PRIMARY,
+          disabled: row.soLuong <= 1 || isPriceChanged,
           onClick: () => handleTangGiam(row, false)
         }, { icon: () => h(NIcon, null, { default: () => h(MinusOutlined) }) }),
         h(NInputNumber, {
           value: getEditVal(row),
           min: 1,
+          disabled: isPriceChanged,
           showButton: false,
           size: 'small',
           style: { width: '56px', textAlign: 'center' },
+          themeOverrides: {
+            peers: {
+              Input: {
+                borderRadius: '14px',
+                borderRadiusSmall: '14px',
+                border: `1px solid ${PRIMARY}`,
+                borderHover: `1px solid ${PRIMARY}`,
+                borderFocus: `1px solid ${PRIMARY}`,
+                boxShadowFocus: `0 0 0 2px ${PRIMARY}33`
+              }
+            }
+          },
           'onUpdate:value': (v: number | null) => onInputSoLuong(row, v),
           onBlur: () => handleEditSoLuong(row, getEditVal(row))
         }),
         h(NButton, {
           size: 'tiny',
           circle: true,
-          tertiary: true,
+          color: PRIMARY,
+          disabled: isPriceChanged,
           onClick: () => handleTangGiam(row, true)
         }, { icon: () => h(NIcon, null, { default: () => h(PlusOutlined) }) })
       ])
@@ -124,28 +141,61 @@ const columns = computed(() => [
     key: 'donGia',
     align: 'center',
     render: (row: DanhSachSanPhamGioHangResponse) => {
-      // Nếu có giảm giá từ CTKM → hiện giá gốc gạch ngang + giá sau giảm
+      // THUỘC ĐỢT GIẢM GIÁ
       if (row.giaTriGiamGia != null) {
-        return h('div', { style: 'display:flex; flex-direction:row; align-items:center; justify-content:center; gap:6px;' }, [
-          h('span', { style: 'font-size:11px; color:#9ca3af; text-decoration:line-through;' }, fmt(row.giaBan)),
-          h('span', { style: 'font-size:13px; color:#ef4444; font-weight:700;' }, fmt(row.donGia))
+        // Row 1: giaBanTruocGiam gạch ngang -> donGia
+        const row1 = h('div', { style: 'display: flex; align-items: center; justify-content: center; gap: 4px;' }, [
+          h('span', { style: 'font-size: 11px; color: #9ca3af; text-decoration: line-through;' }, fmt(row.giaBanTruocGiam)),
+          h('span', { style: 'font-size: 12px; color: #9ca3af;' }, '→'),
+          h('span', { style: 'font-size: 13px; color: #ef4444; font-weight: 700;' }, fmt(row.donGia))
         ])
+
+        // Row 2: Giá đã giảm/tăng từ giaBanTruocGiam đến giaBan
+        let row2 = null
+        if (row.giaBan !== row.giaBanTruocGiam) {
+          const isTang = row.giaBan > row.giaBanTruocGiam
+          const color = isTang ? '#16a34a' : '#dc2626'
+          const label = isTang ? '▲ Tăng' : '▼ Giảm'
+          
+          row2 = h('div', { style: 'text-align: center; margin-top: 4px;' }, [
+            h('span', { style: `font-size: 11px; font-weight: 600; color: ${color}; margin-right: 4px;` }, label),
+            h('span', { style: 'font-size: 11px; color: #000;' }, [
+              h('span', {}, fmt(row.giaBanTruocGiam)),
+              h('span', { style: `margin: 0 4px;` }, '→'),
+              h('span', { style: `font-weight: normal;` }, fmt(row.giaBan))
+            ])
+          ])
+        }
+
+        return h('div', { style: 'display: flex; flex-direction: column; align-items: center; justify-content: center; line-height: 1.4;' }, 
+          row2 ? [row1, row2] : [row1]
+        )
       }
-      // Nếu donGia (giá lúc thêm vào giỏ) khác giaBan (giá bán hiện tại) → giá đã thay đổi
+
+      // KHÔNG THUỘC ĐỢT GIẢM GIÁ
+      // Row 1: Giá hiện tại (donGia)
+      const row1 = h('div', { style: 'font-size: 14px;' }, fmt(row.donGia))
+      
+      // Row 2: Giá đã giảm/tăng từ donGia đến giaBan
+      let row2 = null
       if (row.donGia !== row.giaBan) {
         const isTang = row.giaBan > row.donGia
         const color = isTang ? '#16a34a' : '#dc2626'
         const label = isTang ? '▲ Tăng' : '▼ Giảm'
-        return h('div', { style: 'text-align: center; line-height: 1.6;' }, [
-          h('div', { style: `font-size: 11px; font-weight: 600; color: ${color};` }, label),
-          h('div', { style: 'font-size: 12px; color: #6b7280;' }, [
+        
+        row2 = h('div', { style: 'text-align: center; margin-top: 4px;' }, [
+          h('span', { style: `font-size: 11px; font-weight: 600; color: ${color}; margin-right: 4px;` }, label),
+          h('span', { style: 'font-size: 11px; color: #000;' }, [
             h('span', {}, fmt(row.donGia)),
-            h('span', { style: `color: ${color}; font-weight: 700; margin: 0 4px;` }, '→'),
-            h('span', { style: `color: ${color}; font-weight: 700;` }, fmt(row.giaBan))
+            h('span', { style: `margin: 0 4px;` }, '→'),
+            h('span', { style: `font-weight: normal;` }, fmt(row.giaBan))
           ])
         ])
       }
-      return fmt(row.donGia)
+
+      return h('div', { style: 'display: flex; flex-direction: column; align-items: center; justify-content: center; line-height: 1.4;' }, 
+        row2 ? [row1, row2] : [row1]
+      )
     }
   },
   {
@@ -370,11 +420,27 @@ async function handleProductSelected(product: any) {
     return
   }
   try {
-    await themSanPhamGioHang({ sanPhamChiTietId: product.id, soLuong: 1 }, activeHoaDonId.value)
+    const requestData: ThemSanPhamGioHangRequest = { sanPhamChiTietId: product.id, soLuong: 1, themOrQuet: true }
+    await themSanPhamGioHang(requestData, activeHoaDonId.value)
     message.success(`Đã thêm sản phẩm: ${product.tenSanPham}`)
     await fetchGioHang(activeHoaDonId.value)
   } catch (error: any) {
     message.error(error.message || 'Lỗi khi thêm sản phẩm vào giỏ hàng')
+  }
+}
+
+async function handleScanProduct(productId: string) {
+  if (!activeHoaDonId.value) {
+    message.warning('Vui lòng chọn hoặc tạo hóa đơn trước khi quét QR')
+    return
+  }
+  try {
+    const requestData: ThemSanPhamGioHangRequest = { sanPhamChiTietId: productId, soLuong: 1, themOrQuet: false }
+    await themSanPhamGioHang(requestData, activeHoaDonId.value)
+    message.success(`Quét mã QR và thêm sản phẩm thành công`)
+    await fetchGioHang(activeHoaDonId.value)
+  } catch (error: any) {
+    message.error(error.message || 'Sản phẩm không hợp lệ hoặc lỗi khi thêm')
   }
 }
 
@@ -936,6 +1002,7 @@ onUnmounted(() => {
                 <n-tooltip trigger="hover" style="--n-color: #A88148; background-color: #A88148; color: white;">
                   <template #trigger>
                     <n-button
+                      @click="qrScannerRef?.openModal()"
                       style="background-color: #fff; border: 1.5px solid #A88148; color: #A88148; border-radius: 6px; padding: 0 12px; height: 36px;"
                     >
                       <template #icon><icon-park-outline-scan-code /></template>
@@ -1257,6 +1324,7 @@ onUnmounted(() => {
     </div>
   </div>
   <EditRecipientModal v-model:show="showEditRecipientModal" :hoa-don-id="activeHoaDonId" @saved="handleSaveRecipient" />
+  <QrScannerModal ref="qrScannerRef" @scan="handleScanProduct" />
   </div>
 </template>
 

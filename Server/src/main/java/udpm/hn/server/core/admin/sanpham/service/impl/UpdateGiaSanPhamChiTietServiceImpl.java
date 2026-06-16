@@ -13,6 +13,7 @@ import udpm.hn.server.repository.ChiTietDotGiamGiaRepository;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;
+import java.util.List;
 import java.util.Optional;
 
 @RequiredArgsConstructor
@@ -26,16 +27,17 @@ public class UpdateGiaSanPhamChiTietServiceImpl implements UpdateGiaSanPhamChiTi
 
     @Override
     public void updateGiaThuocDotGiamGia(BigDecimal gia, SanPhamChiTiet chiTiet) {
+        List<ChiTietDotGiamGia> danhSachGiamGia = chiTietDotGiamGiaRepository
+                .findAllByDotGiamGia_TrangThaiDotGiamGiaAndSanPhamChiTiet(EntityTrangThaiDotGiamGia.ONGOING, chiTiet);
+        if (danhSachGiamGia != null && !danhSachGiamGia.isEmpty()) {
+            for (ChiTietDotGiamGia chiTietDotGiamGia : danhSachGiamGia) {
+                BigDecimal giaSauGiam = gia
+                        .multiply(BigDecimal.valueOf(100).subtract(chiTietDotGiamGia.getDotGiamGia().getGiaTriGiamGia()))
+                        .divide(BigDecimal.valueOf(100), 0, RoundingMode.HALF_UP);
+                chiTietDotGiamGia.setGiaSauGiam(giaSauGiam);
 
-        Optional<ChiTietDotGiamGia>chiTietDotGiamGiaOptional=chiTietDotGiamGiaRepository.findByDotGiamGia_TrangThaiDotGiamGiaAndSanPhamChiTiet(EntityTrangThaiDotGiamGia.ONGOING,chiTiet);
-        if(chiTietDotGiamGiaOptional.isPresent()){
-            ChiTietDotGiamGia chiTietDotGiamGia=chiTietDotGiamGiaOptional.get();
-            BigDecimal giaSauGiam = gia
-                    .multiply(BigDecimal.valueOf(100).subtract(chiTietDotGiamGia.getDotGiamGia().getGiaTriGiamGia()))
-                    .divide(BigDecimal.valueOf(100), 0, RoundingMode.HALF_UP);
-            chiTietDotGiamGia.setGiaTrcGiamGia(gia);
-            chiTietDotGiamGia.setGiaSauGiam(giaSauGiam);
-            chiTietDotGiamGiaRepository.save(chiTietDotGiamGia);
+            }
+            chiTietDotGiamGiaRepository.saveAll(danhSachGiamGia);
         }
 
 
