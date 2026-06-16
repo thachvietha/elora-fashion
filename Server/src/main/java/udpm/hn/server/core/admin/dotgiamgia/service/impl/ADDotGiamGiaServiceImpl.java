@@ -142,8 +142,7 @@ private  final DotGiamGiaGioHangService dotGiamGiaGioHangService;
                     ChiTietDotGiamGia ctdgg = new ChiTietDotGiamGia();
                     ctdgg.setDotGiamGia(saved);
                     ctdgg.setSanPhamChiTiet(spct);
-                    ctdgg.setSoLuongApDung(spct.getSoLuong() != null ? Long.valueOf(spct.getSoLuong()) : 0L);
-                    ganGiaTruocVaSauGiam(ctdgg, saved, spct, null);
+                  ganGiaTruocVaSauGiam(ctdgg, saved, spct, null);
                     ctdgg.setTrangThai(EntityStatus.ACTIVE);
                     chiTietRepository.save(ctdgg);
                     dotGiamGiaGioHangService.addDotUpdateGiaGioHang(spctId,ctdgg,true);
@@ -218,8 +217,7 @@ private  final DotGiamGiaGioHangService dotGiamGiaGioHangService;
                         ChiTietDotGiamGia ctdgg = new ChiTietDotGiamGia();
                         ctdgg.setDotGiamGia(dgg);
                         ctdgg.setSanPhamChiTiet(spct);
-                        ctdgg.setSoLuongApDung(spct.getSoLuong() != null ? Long.valueOf(spct.getSoLuong()) : 0L);
-                        ganGiaTruocVaSauGiam(ctdgg, dgg, spct, null);
+                       ganGiaTruocVaSauGiam(ctdgg, dgg, spct, null);
                         ctdgg.setTrangThai(EntityStatus.ACTIVE);
                         chiTietRepository.save(ctdgg);
                         dotGiamGiaGioHangService.addDotUpdateGiaGioHang(spctId,ctdgg,true);
@@ -311,9 +309,9 @@ private  final DotGiamGiaGioHangService dotGiamGiaGioHangService;
         ChiTietDotGiamGia ctdgg = new ChiTietDotGiamGia();
         ctdgg.setDotGiamGia(dgg);
         ctdgg.setSanPhamChiTiet(spct);
-        ctdgg.setSoLuongApDung(request.getSoLuongApDung());
+
         ganGiaTruocVaSauGiam(ctdgg, dgg, spct, request.getGiaTriGiamRieng());
-        ctdgg.setGhiChu(request.getGhiChu());
+
         ctdgg.setTrangThai(EntityStatus.ACTIVE);
 
         chiTietRepository.save(ctdgg);
@@ -354,9 +352,9 @@ private  final DotGiamGiaGioHangService dotGiamGiaGioHangService;
             return ResponseObject.errorForward(validationError, HttpStatus.BAD_REQUEST);
         }
 
-        ctdgg.setSoLuongApDung(request.getSoLuongApDung());
+
         ganGiaTruocVaSauGiam(ctdgg, ctdgg.getDotGiamGia(), spct, request.getGiaTriGiamRieng());
-        ctdgg.setGhiChu(request.getGhiChu());
+
 
         chiTietRepository.save(ctdgg);
         return ResponseObject.successForward(null, "Cập nhật chi tiết đợt giảm giá thành công");
@@ -383,11 +381,41 @@ private  final DotGiamGiaGioHangService dotGiamGiaGioHangService;
     @Override
     public void tuDongCapNhatTrangThai() {
         LocalDateTime now = LocalDateTime.now();
+
         List<DotGiamGia> startingDiscounts = dotGiamGiaRepository.findDiscountsToStart(now);
         for (DotGiamGia dgg : startingDiscounts) {
             dgg.setTrangThai(EntityStatus.ACTIVE);
             dgg.setTrangThaiDotGiamGia(EntityTrangThaiDotGiamGia.ONGOING);
             dotGiamGiaRepository.save(dgg);
+
+            List<ChiTietDotGiamGia> chiTiets = chiTietRepository.findByDotGiamGiaId(dgg.getId());
+            for (ChiTietDotGiamGia chiTiet : chiTiets) {
+                chiTiet.setTrangThai(EntityStatus.ACTIVE);
+                dotGiamGiaGioHangService.addDotUpdateGiaGioHang(
+                        chiTiet.getSanPhamChiTiet().getId(),
+                        chiTiet,
+                        true
+                );
+            }
+            chiTietRepository.saveAll(chiTiets);
+        }
+
+        List<DotGiamGia> expiredDiscounts = dotGiamGiaRepository.findDiscountsToExpire(now);
+        for (DotGiamGia dgg : expiredDiscounts) {
+            dgg.setTrangThai(EntityStatus.INACTIVE);
+            dgg.setTrangThaiDotGiamGia(EntityTrangThaiDotGiamGia.EXPIRED);
+            dotGiamGiaRepository.save(dgg);
+
+            List<ChiTietDotGiamGia> chiTiets = chiTietRepository.findByDotGiamGiaId(dgg.getId());
+            for (ChiTietDotGiamGia chiTiet : chiTiets) {
+                dotGiamGiaGioHangService.addDotUpdateGiaGioHang(
+                        chiTiet.getSanPhamChiTiet().getId(),
+                        chiTiet,
+                        false
+                );
+                chiTiet.setTrangThai(EntityStatus.INACTIVE);
+            }
+            chiTietRepository.saveAll(chiTiets);
         }
     }
 
@@ -448,6 +476,10 @@ private  final DotGiamGiaGioHangService dotGiamGiaGioHangService;
         if (!ngayKetThuc.isAfter(now)) {
             return "Ngày kết thúc mới phải lớn hơn hiện tại";
         }
+        
+        if (ngayKetThuc.isAfter(dgg.getNgayKetThuc())) {
+            return "Không được gia hạn thêm ngày kết thúc so với ban đầu";
+        }
 
         if (!dgg.getNgayBatDau().isAfter(now) && !ngayBatDau.isEqual(dgg.getNgayBatDau())) {
             return "Không được sửa ngày bắt đầu khi đợt giảm giá đang diễn ra";
@@ -493,11 +525,8 @@ private  final DotGiamGiaGioHangService dotGiamGiaGioHangService;
     }
 
     private String validateChuaKetThucVaChuaBiXoa(DotGiamGia dgg, LocalDateTime now) {
-        if (dgg.getTrangThai() == EntityStatus.INACTIVE) {
-            return "Không được cập nhật đợt giảm giá đã kết thúc hoặc đã bị xóa";
-        }
         if (!dgg.getNgayKetThuc().isAfter(now)) {
-            return "Không được cập nhật đợt giảm giá đã kết thúc";
+            return "Không được cập nhật đợt giảm giá đã kết thúc (quá thời hạn)";
         }
         return null;
     }
@@ -554,10 +583,7 @@ private  final DotGiamGiaGioHangService dotGiamGiaGioHangService;
         response.setId(ctdgg.getId());
         response.setSanPhamChiTietId(ctdgg.getSanPhamChiTiet().getId());
         response.setMaSanPhamChiTiet(ctdgg.getSanPhamChiTiet().getMaSanPhamChiTiet());
-        response.setSoLuongApDung(ctdgg.getSoLuongApDung());
-        response.setGiaTrcGiamGia(ctdgg.getGiaTrcGiamGia());
         response.setGiaSauGiam(ctdgg.getGiaSauGiam());
-        response.setGhiChu(ctdgg.getGhiChu());
         return response;
     }
 
@@ -580,7 +606,7 @@ private  final DotGiamGiaGioHangService dotGiamGiaGioHangService;
             giaSauGiam = BigDecimal.ZERO;
         }
 
-        ctdgg.setGiaTrcGiamGia(giaTruocGiam);
+
         ctdgg.setGiaSauGiam(giaSauGiam);
     }
 

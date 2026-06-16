@@ -139,7 +139,8 @@ const handleExport = () => {
         : `${row.giaTriGiam?.toLocaleString()} đ`,
     'Giảm tối đa': row.giamToiDa?.toLocaleString() + ' đ',
     'Đơn tối thiểu': row.giaTriGiamToiThieu?.toLocaleString() + ' đ',
-    'Số lượng': row.soLuong === 0 ? 'Vô hạn' : row.soLuong,
+    'Tổng số lượng': row.soLuong === null ? 'Vô hạn' : (row.soLuong + (row.soLuongSuDung || 0)),
+    'Còn lại': row.soLuong === null ? 'Vô hạn' : row.soLuong,
     'Đã dùng': row.soLuongSuDung,
     'Ngày bắt đầu': row.thoiGianBatDau
       ? dayjs(row.thoiGianBatDau, 'YYYY-MM-DD HH:mm:ss').format('DD/MM/YYYY HH:mm:ss')
@@ -250,10 +251,11 @@ const columns: DataTableColumns<PhieuGiamGia> = [
     title: 'Số lượng',
     key: 'soLuong',
     align: 'center',
-    width: 110,
+    width: 130,
     render: (row) => (
       <div style="text-align:center">
-        <div>{row.soLuong === 0 ? 'Vô hạn' : row.soLuong}</div>
+        <div>Tổng: {row.soLuong === null ? 'Vô hạn' : (row.soLuong + (row.soLuongSuDung || 0))}</div>
+        <div style="color:#888">Còn lại: {row.soLuong === null ? 'Vô hạn' : row.soLuong}</div>
         <div style="color:#888">Đã dùng: {row.soLuongSuDung}</div>
       </div>
     ),
@@ -291,9 +293,9 @@ const columns: DataTableColumns<PhieuGiamGia> = [
     render: (row) => {
       if (!row.thoiGianBatDau || !row.thoiGianKetThuc) return '---'
       return (
-        <div style="text-align:center">
-          <div>Từ: {formatDateTime(row.thoiGianBatDau)}</div>
-          <div>Đến: {formatDateTime(row.thoiGianKetThuc)}</div>
+        <div style="display:inline-block;text-align:left;">
+          <div><span style="display:inline-block;width:35px;color:#888">Từ:</span> {formatDateTime(row.thoiGianBatDau)}</div>
+          <div style="margin-top:4px"><span style="display:inline-block;width:35px;color:#888">Đến:</span> {formatDateTime(row.thoiGianKetThuc)}</div>
         </div>
       )
     },
@@ -338,11 +340,8 @@ const columns: DataTableColumns<PhieuGiamGia> = [
     align: 'center',
     width: 120,
     render: (row) => {
-      const isFullyLocked = row.trangThaiPhieuGiamGia === 'HET_LUOT'
-
       return (
         <NSpace justify="center">
-          {!isFullyLocked ? (
             <NTooltip trigger="hover" style="--n-color: #A88148; background-color: #A88148; color: white;">
               {{
                 trigger: () => (
@@ -350,21 +349,9 @@ const columns: DataTableColumns<PhieuGiamGia> = [
                     <icon-park-outline-edit style="color: #A88148; font-size: 18px;" />
                   </NButton>
                 ),
-                default: () => row.trangThaiPhieuGiamGia === 'HET_HAN' ? 'Gia hạn phiếu' : 'Chỉnh sửa',
+                default: () => row.trangThaiPhieuGiamGia === 'HET_HAN' ? 'Gia hạn phiếu' : row.trangThaiPhieuGiamGia === 'HET_LUOT' ? 'Thêm lượt sử dụng' : 'Chỉnh sửa',
               }}
             </NTooltip>
-          ) : (
-            <NTooltip trigger="hover" style="--n-color: #A88148; background-color: #A88148; color: white;">
-              {{
-                trigger: () => (
-                  <NButton size="medium" style="background:#f5ecd9;padding:6px 10px;border:none;border-radius:8px; opacity: 0.6;" disabled>
-                    <icon-park-outline-edit style="color: #A88148; font-size: 18px;" />
-                  </NButton>
-                ),
-                default: () => 'Phiếu đã hết lượt, không thể chỉnh sửa',
-              }}
-            </NTooltip>
-          )}
           <NTooltip trigger="hover" style="--n-color: #A88148; background-color: #A88148; color: white;">
             {{
               trigger: () => (

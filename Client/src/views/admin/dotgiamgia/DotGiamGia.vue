@@ -46,12 +46,12 @@ const route = useRoute()
 const router = useRouter()
 
 // Filtering
-const initialFilter = {
+const filterModel = ref({
   searchText: '',
+  ngayBatDau: null as number | null,
+  ngayKetThuc: null as number | null,
   trangThai: null as string | null,
-  thoiGian: null as [number, number] | null,
-}
-const filterModel = ref({ ...initialFilter })
+})
 
 // Main pagination
 const pagination = reactive({
@@ -129,8 +129,8 @@ async function fetchList() {
   try {
     const payload = {
       keyword: filterModel.value.searchText || null,
-      ngayBatDau: filterModel.value.thoiGian ? formatDateForApi(filterModel.value.thoiGian[0]) : null,
-      ngayKetThuc: filterModel.value.thoiGian ? formatDateForApi(filterModel.value.thoiGian[1]) : null,
+      ngayBatDau: filterModel.value.ngayBatDau ? formatDateForApi(filterModel.value.ngayBatDau) : null,
+      ngayKetThuc: filterModel.value.ngayKetThuc ? dayjs(filterModel.value.ngayKetThuc).endOf('day').format('YYYY-MM-DD HH:mm:ss') : null,
       trangThai: filterModel.value.trangThai || null,
       page: pagination.page,
       size: pagination.pageSize,
@@ -265,7 +265,12 @@ async function loadDetail(id: string) {
 
 // ================== HANDLERS ==================
 function handleResetFilter() {
-  filterModel.value = { ...initialFilter }
+  filterModel.value = {
+    searchText: '',
+    ngayBatDau: null,
+    ngayKetThuc: null,
+    trangThai: null,
+  }
 }
 
 function resetFormState() {
@@ -437,6 +442,19 @@ const isStartDateDisabled = computed(() => {
   return false
 })
 
+const tenDotGiamGiaError = computed(() => {
+  const ten = formModel.value.tenDotGiamGia
+  if (ten && ten.length > 0) {
+    if (ten.trim().length === 0) {
+      return 'Tên đợt giảm giá không được chỉ chứa khoảng trắng'
+    }
+    if (ten.trim().length < 3) {
+      return 'Tên đợt giảm giá phải có ít nhất 3 ký tự'
+    }
+  }
+  return ''
+})
+
 const ngayBatDauError = computed(() => {
   const start = formModel.value.ngayBatDau
   const end = formModel.value.ngayKetThuc
@@ -484,8 +502,12 @@ const ngayKetThucError = computed(() => {
 })
 
 async function handleSaveCampaign() {
+  formModel.value.tenDotGiamGia = formModel.value.tenDotGiamGia.trim()
   if (!formModel.value.tenDotGiamGia) {
     window.$message?.error('Vui lòng nhập tên đợt giảm giá'); return
+  }
+  if (formModel.value.tenDotGiamGia.length < 3) {
+    window.$message?.error('Tên đợt giảm giá phải có ít nhất 3 ký tự'); return
   }
   // Validate trùng tên đợt giảm giá
   try {
@@ -706,7 +728,7 @@ const columns: DataTableColumns<DotGiamGia> = [
   {
     title: 'Thời gian áp dụng', key: 'thoiGian', align: 'center', width: 320,
     render: row => (
-      <div style="text-align:left;padding-left:10px">
+      <div style="display:inline-block;text-align:left;">
         <div><span style="display:inline-block;width:35px;color:#888">Từ:</span> {formatDateTime(row.ngayBatDau)}</div>
         <div style="margin-top:4px"><span style="display:inline-block;width:35px;color:#888">Đến:</span> {formatDateTime(row.ngayKetThuc)}</div>
       </div>
@@ -725,18 +747,16 @@ const columns: DataTableColumns<DotGiamGia> = [
       const isEnded = row.trangThaiDotGiamGia === 'EXPIRED' || row.trangThaiDotGiamGia === 'CANCELLED'
       return (
         <NSpace justify="center">
-          {!isEnded && (
-            <NTooltip trigger="hover" style="--n-color: #A88148; background-color: #A88148; color: white;">
-              {{
-                trigger: () => (
-                  <NButton class="shift-guard-mutate" size="medium" style="background:#f5ecd9;padding:6px 10px;border:none;border-radius:8px;" onClick={() => handleEdit(row)}>
-                    <icon-park-outline-edit style="color: #A88148; font-size: 18px;" />
-                  </NButton>
-                ),
-                default: () => 'Chỉnh sửa đợt giảm giá',
-              }}
-            </NTooltip>
-          )}
+          <NTooltip trigger="hover" style="--n-color: #A88148; background-color: #A88148; color: white;">
+            {{
+              trigger: () => (
+                <NButton class="shift-guard-mutate" size="medium" style="background:#f5ecd9;padding:6px 10px;border:none;border-radius:8px;" onClick={() => handleEdit(row)}>
+                  <icon-park-outline-edit style="color: #A88148; font-size: 18px;" />
+                </NButton>
+              ),
+              default: () => isEnded ? 'Xem thông tin đợt giảm giá' : 'Chỉnh sửa đợt giảm giá',
+            }}
+          </NTooltip>
           <NTooltip trigger="hover" style="--n-color: #A88148; background-color: #A88148; color: white;">
             {{
               trigger: () => (
@@ -824,15 +844,23 @@ onMounted(() => {
                 />
               </NFormItemGi>
 
-              <NFormItemGi :span="12" label="Thời gian áp dụng">
+              <NFormItemGi :span="6" label="Ngày bắt đầu">
                 <NDatePicker
-                  v-model:value="filterModel.thoiGian"
-                  type="datetimerange"
-                  format="dd-MM-yyyy HH:mm:ss"
+                  v-model:value="filterModel.ngayBatDau"
+                  type="date"
+                  format="dd-MM-yyyy"
                   clearable
                   style="width: 100%"
-                  start-placeholder="Ngày bắt đầu"
-                  end-placeholder="Ngày kết thúc"
+                />
+              </NFormItemGi>
+
+              <NFormItemGi :span="6" label="Ngày kết thúc">
+                <NDatePicker
+                  v-model:value="filterModel.ngayKetThuc"
+                  type="date"
+                  format="dd-MM-yyyy"
+                  clearable
+                  style="width: 100%"
                 />
               </NFormItemGi>
 
@@ -963,12 +991,18 @@ onMounted(() => {
             <NForm :model="formModel" label-placement="top" class="mt-2">
               <div class="discount-form-grid discount-form-grid--name">
                 <div>
-                  <NFormItem label="Tên đợt giảm giá" required>
+                  <NFormItem 
+                    label="Tên đợt giảm giá" 
+                    required
+                    :validation-status="tenDotGiamGiaError ? 'error' : undefined"
+                    :feedback="tenDotGiamGiaError || undefined"
+                  >
                     <NInput
                       v-model:value="formModel.tenDotGiamGia"
                       placeholder="Đợt giảm giá hay"
                       show-count
                       :maxlength="100"
+                      @blur="formModel.tenDotGiamGia = formModel.tenDotGiamGia.trim()"
                     />
                   </NFormItem>
                 </div>

@@ -3,6 +3,7 @@ package udpm.hn.server.core.admin.sanpham.dto.request;
 import lombok.Getter;
 import lombok.Setter;
 
+import java.math.BigDecimal;
 import java.util.List;
 
 @Getter
@@ -23,7 +24,7 @@ public class UpdateSanPhamChiTietRequest {
 
   private String kichCoId;
 
-  private Long giaBan;
+  private BigDecimal giaBan;
 
   private Long soLuong;
 

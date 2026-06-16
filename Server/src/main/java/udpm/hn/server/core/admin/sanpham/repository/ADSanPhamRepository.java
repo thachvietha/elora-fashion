@@ -34,8 +34,8 @@ public interface ADSanPhamRepository extends SanPhamRepository {
                   SELECT MAX(
                       COALESCE(
                           ROUND(
-                              (ctdgg.gia_ban_trc_giam - ctdgg.gia_ban_sau_giam)
-                              * 100 / NULLIF(ctdgg.gia_ban_trc_giam, 0),
+                              (discount_spct.gia_ban - ctdgg.gia_ban_sau_giam)
+                              * 100 / NULLIF(discount_spct.gia_ban, 0),
                               0
                           ),
                           dgg.gia_tri_giam_gia
@@ -147,8 +147,8 @@ public interface ADSanPhamRepository extends SanPhamRepository {
                   SELECT MAX(
                       COALESCE(
                           ROUND(
-                              (ctdgg.gia_ban_trc_giam - ctdgg.gia_ban_sau_giam)
-                              * 100 / NULLIF(ctdgg.gia_ban_trc_giam, 0),
+                              (discount_spct.gia_ban - ctdgg.gia_ban_sau_giam)
+                              * 100 / NULLIF(discount_spct.gia_ban, 0),
                               0
                           ),
                           dgg.gia_tri_giam_gia

@@ -8,8 +8,10 @@ import lombok.Setter;
 import lombok.experimental.FieldDefaults;
 import udpm.hn.server.infrastructure.constant.EntityDoiTuongApDung;
 import udpm.hn.server.infrastructure.constant.EntityLoaiGiamGia;
+import udpm.hn.server.infrastructure.constant.EntityStatus;
 import udpm.hn.server.infrastructure.constant.EntityTrangThaiPhieuGiamGia;
 
+import javax.swing.text.html.parser.Entity;
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
 
@@ -31,10 +33,12 @@ public class PhieuGiamGiaGoiYResponse extends PhieuGiamGiaThichHopResponse {
             BigDecimal giaTriGiamToiThieu,
             Integer soLuong,
             LocalDateTime thoiGianKetThuc,
-            EntityTrangThaiPhieuGiamGia trangThaiPhieuGiamGia) {
+            EntityTrangThaiPhieuGiamGia trangThaiPhieuGiamGia,
+    EntityStatus trangThai
+    ) {
         super(id, maPhieuGiamGia, tenPhieuGiamGia, loaiGiamGia, doiTuongApDung,
                 giaTriGiam, giamToiDa, giaTriGiamToiThieu, soLuong,
-                thoiGianKetThuc, trangThaiPhieuGiamGia);
+                thoiGianKetThuc, trangThaiPhieuGiamGia,trangThai);
 
     }
 }

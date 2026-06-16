@@ -38,23 +38,10 @@ const getExpiryKey = () => `vnpay_timer_${props.orderCode}`
 watch(() => props.show, async (v) => {
   if (v) {
     const expiryKey = getExpiryKey()
-    const storedExpiry = localStorage.getItem(expiryKey)
     const now = Date.now()
 
-    if (storedExpiry) {
-      const remaining = Math.floor((Number(storedExpiry) - now) / 1000)
-      if (remaining > 0) {
-        timeLeft.value = remaining
-      } else {
-        timeLeft.value = 0
-        message.warning('Mã thanh toán đã hết hạn')
-        handleClose()
-        return
-      }
-    } else {
-      timeLeft.value = 300
-      localStorage.setItem(expiryKey, String(now + 300 * 1000))
-    }
+    timeLeft.value = 300
+    localStorage.setItem(expiryKey, String(now + 300 * 1000))
 
     loading.value = true
     qrDataUrl.value = ''

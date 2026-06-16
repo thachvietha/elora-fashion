@@ -8,6 +8,7 @@ import lombok.Setter;
 import lombok.experimental.FieldDefaults;
 import udpm.hn.server.infrastructure.constant.EntityDoiTuongApDung;
 import udpm.hn.server.infrastructure.constant.EntityLoaiGiamGia;
+import udpm.hn.server.infrastructure.constant.EntityStatus;
 import udpm.hn.server.infrastructure.constant.EntityTrangThaiPhieuGiamGia;
 
 import java.math.BigDecimal;
@@ -30,4 +31,6 @@ public class PhieuGiamGiaThichHopResponse {
     Integer soLuong;
     LocalDateTime thoiGianKetThuc;
     EntityTrangThaiPhieuGiamGia trangThaiPhieuGiamGia;
+     EntityStatus trangThai;
+
 }
