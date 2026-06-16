@@ -218,6 +218,10 @@ public class ADPhieuGiamGiaServiceImpl implements ADPhieuGiamGiaService {
     boolean phieuCoThayDoi = isPhieuThayDoi(p, request);
 
     mapRequestToEntity(request, p);
+
+    // Tính lại trạng thái sau khi cập nhật (ví dụ tăng soLuong → không còn HET_LUOT)
+    p.setTrangThaiPhieuGiamGia(tinhTrangThai(p));
+
     PhieuGiamGia saved = repository.save(p);
 
     if (request.getDoiTuongApDung() != EntityDoiTuongApDung.CA_NHAN
@@ -358,9 +362,8 @@ public class ADPhieuGiamGiaServiceImpl implements ADPhieuGiamGiaService {
   }
 
   private EntityTrangThaiPhieuGiamGia tinhTrangThai(PhieuGiamGia p) {
-    // Nếu DB đã đánh dấu hết hạn/hết lượt (do scheduler), tin vào DB
-    if (p.getTrangThaiPhieuGiamGia() == EntityTrangThaiPhieuGiamGia.HET_HAN
-        || p.getTrangThaiPhieuGiamGia() == EntityTrangThaiPhieuGiamGia.HET_LUOT) {
+    // Nếu DB đã đánh dấu hết hạn (do scheduler), tin vào DB
+    if (p.getTrangThaiPhieuGiamGia() == EntityTrangThaiPhieuGiamGia.HET_HAN) {
       return p.getTrangThaiPhieuGiamGia();
     }
 
@@ -368,10 +371,8 @@ public class ADPhieuGiamGiaServiceImpl implements ADPhieuGiamGiaService {
     LocalDateTime batDau = p.getThoiGianBatDau();
     LocalDateTime ketThuc = p.getThoiGianKetThuc();
 
-    if (p.getSoLuongSuDung() != null
-        && p.getSoLuong() != null
-        && p.getSoLuong() > 0
-        && p.getSoLuongSuDung() >= p.getSoLuong()) {
+    // Kiểm tra hết lượt: soLuong != null và soLuong <= 0
+    if (p.getSoLuong() != null && p.getSoLuong() <= 0) {
       return EntityTrangThaiPhieuGiamGia.HET_LUOT;
     }
 

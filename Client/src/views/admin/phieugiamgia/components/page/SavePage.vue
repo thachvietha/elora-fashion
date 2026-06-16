@@ -577,6 +577,8 @@ const handleCancel = () => {
                 "
                 :disabled="formValue.doiTuongApDung === 'CA_NHAN'"
                 :min="1"
+                :clearable="false"
+                @update:value="(val: number | null) => { if (val === null && formValue.doiTuongApDung !== 'CA_NHAN') formValue.soLuong = 1 }"
                 style="width: 100%"
               />
             </n-form-item>

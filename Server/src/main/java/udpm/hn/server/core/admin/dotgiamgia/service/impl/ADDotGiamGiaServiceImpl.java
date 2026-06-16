@@ -383,11 +383,41 @@ private  final DotGiamGiaGioHangService dotGiamGiaGioHangService;
     @Override
     public void tuDongCapNhatTrangThai() {
         LocalDateTime now = LocalDateTime.now();
+
         List<DotGiamGia> startingDiscounts = dotGiamGiaRepository.findDiscountsToStart(now);
         for (DotGiamGia dgg : startingDiscounts) {
             dgg.setTrangThai(EntityStatus.ACTIVE);
             dgg.setTrangThaiDotGiamGia(EntityTrangThaiDotGiamGia.ONGOING);
             dotGiamGiaRepository.save(dgg);
+
+            List<ChiTietDotGiamGia> chiTiets = chiTietRepository.findByDotGiamGiaId(dgg.getId());
+            for (ChiTietDotGiamGia chiTiet : chiTiets) {
+                chiTiet.setTrangThai(EntityStatus.ACTIVE);
+                dotGiamGiaGioHangService.addDotUpdateGiaGioHang(
+                        chiTiet.getSanPhamChiTiet().getId(),
+                        chiTiet,
+                        true
+                );
+            }
+            chiTietRepository.saveAll(chiTiets);
+        }
+
+        List<DotGiamGia> expiredDiscounts = dotGiamGiaRepository.findDiscountsToExpire(now);
+        for (DotGiamGia dgg : expiredDiscounts) {
+            dgg.setTrangThai(EntityStatus.INACTIVE);
+            dgg.setTrangThaiDotGiamGia(EntityTrangThaiDotGiamGia.EXPIRED);
+            dotGiamGiaRepository.save(dgg);
+
+            List<ChiTietDotGiamGia> chiTiets = chiTietRepository.findByDotGiamGiaId(dgg.getId());
+            for (ChiTietDotGiamGia chiTiet : chiTiets) {
+                dotGiamGiaGioHangService.addDotUpdateGiaGioHang(
+                        chiTiet.getSanPhamChiTiet().getId(),
+                        chiTiet,
+                        false
+                );
+                chiTiet.setTrangThai(EntityStatus.INACTIVE);
+            }
+            chiTietRepository.saveAll(chiTiets);
         }
     }
 

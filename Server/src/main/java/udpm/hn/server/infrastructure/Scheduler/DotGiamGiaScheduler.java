@@ -15,16 +15,16 @@ public class DotGiamGiaScheduler {
 
     private final ADDotGiamGiaService dotGiamGiaService;
 
-    @Scheduled(cron = "0 59 23 * * *")
+    @Scheduled(cron = "0 * * * * *")
     @Transactional
     public void tuDongCapNhatTrangThaiDotGiamGia() {
         LocalDateTime now = LocalDateTime.now();
-        log.info("[SCHEDULER DotGiamGia] Cập nhật trạng thái đợt giảm giá lúc: {}", now);
+        log.info("[SCHEDULER DotGiamGia] Quét trạng thái đợt giảm giá lúc: {}", now);
         try {
             dotGiamGiaService.tuDongCapNhatTrangThai();
-            log.info("[SCHEDULER DotGiamGia] Cập nhật trạng thái thành công");
+            log.info("[SCHEDULER DotGiamGia] Quét trạng thái thành công");
         } catch (Exception e) {
-            log.error("[SCHEDULER DotGiamGia] Lỗi cập nhật trạng thái: {}", e.getMessage(), e);
+            log.error("[SCHEDULER DotGiamGia] Lỗi quét trạng thái: {}", e.getMessage(), e);
         }
     }
 }
