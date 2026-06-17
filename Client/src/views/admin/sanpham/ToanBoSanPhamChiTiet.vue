@@ -60,7 +60,8 @@ const xuatXuOptions = ref<Array<{ label: string; value: string }>>([])
 const khoaOptions = ref<Array<{ label: string; value: string }>>([])
 
 function formatMoneyInput(value: number | null) {
-  return value === null ? '' : new Intl.NumberFormat('vi-VN').format(value)
+  if (value === null) return ''
+  return value.toString().replace(/\B(?=(\d{3})+(?!\d))/g, '.')
 }
 
 function parseMoneyInput(value: string) {
@@ -737,7 +738,7 @@ onMounted(() => {
                 <NSelect v-model:value="updateForm.kichCoId" :options="kichCoOptions" placeholder="Chọn kích thước" />
               </NFormItem>
               <NFormItem label="Giá bán" required>
-                <NInputNumber v-model:value="updateForm.giaBan" :min="0" :max="1000000000" :precision="0" style="width: 100%" placeholder="0" :format-value="formatMoneyInput" :parse-value="parseMoneyInput" />
+                <NInputNumber v-model:value="updateForm.giaBan" :min="0" :max="1000000000" :precision="0" style="width: 100%" placeholder="0" :format="formatMoneyInput" :parse="parseMoneyInput" />
               </NFormItem>
               <NFormItem label="Số lượng tồn" required>
                 <NInputNumber v-model:value="updateForm.soLuong" :min="0" :max="1000000" :precision="0" style="width: 100%" placeholder="0" />

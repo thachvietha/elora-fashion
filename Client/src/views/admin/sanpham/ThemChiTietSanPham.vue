@@ -36,7 +36,8 @@ const formRef = ref<FormInst | null>(null)
 const loading = ref(false)
 
 function formatMoneyInput(value: number | null) {
-  return value === null ? '' : new Intl.NumberFormat('vi-VN').format(value)
+  if (value === null) return ''
+  return value.toString().replace(/\B(?=(\d{3})+(?!\d))/g, '.')
 }
 
 function parseMoneyInput(value: string) {
@@ -1054,8 +1055,8 @@ onMounted(() => {
                     :min="0"
                     :max="1000000000"
                     :precision="0"
-                    :format-value="formatMoneyInput"
-                    :parse-value="parseMoneyInput"
+                    :format="formatMoneyInput"
+                    :parse="parseMoneyInput"
                     size="small"
                     style="width: 100%"
                   />
@@ -1219,8 +1220,8 @@ onMounted(() => {
             :min="0"
             :max="1000000000"
             :precision="0"
-            :format-value="formatMoneyInput"
-            :parse-value="parseMoneyInput"
+            :format="formatMoneyInput"
+            :parse="parseMoneyInput"
             style="width: 100%"
           />
         </NFormItem>

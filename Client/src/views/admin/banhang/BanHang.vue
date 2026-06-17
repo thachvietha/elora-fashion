@@ -86,7 +86,7 @@ const columns = computed(() => [
     render: (row: DanhSachSanPhamGioHangResponse) => {
       return h('div', { class: 'text-left' }, [
         h('div', { class: 'font-bold text-gray-700' }, row.tenSanPham),
-        h('div', { class: 'text-xs text-gray-400' },  `${row.maSanPhamChiTiet} - ${row.tenMauSac} - ${row.tenKichCo}`)
+        h('div', { class: 'text-xs text-400' },  `${row.maSanPhamChiTiet} - ${row.tenMauSac} - ${row.tenKichCo}`)
       ])
     }
   },
@@ -96,7 +96,10 @@ const columns = computed(() => [
     align: 'center',
     render: (row: DanhSachSanPhamGioHangResponse) => {
       const isPriceChanged = row.giaTriGiamGia != null ? row.giaBan !== row.giaBanTruocGiam : row.donGia !== row.giaBan;
-      return h('div', { class: 'flex items-center justify-center gap-1 shift-guard-mutate' }, [
+      const content = h('div', { 
+        class: 'flex items-center justify-center gap-1 shift-guard-mutate',
+        style: isPriceChanged ? 'pointer-events: none;' : '' 
+      }, [
         h(NButton, {
           size: 'tiny',
           circle: true,
@@ -134,6 +137,14 @@ const columns = computed(() => [
           onClick: () => handleTangGiam(row, true)
         }, { icon: () => h(NIcon, null, { default: () => h(PlusOutlined) }) })
       ])
+
+      if (isPriceChanged) {
+        return h(NTooltip, { trigger: 'hover', style: `--n-color: ${PRIMARY}; background-color: ${PRIMARY}; color: white;` }, {
+          trigger: () => h('div', { style: 'display: inline-flex; align-items: center; justify-content: center; cursor: not-allowed; width: 100%;' }, [content]),
+          default: () => 'Giá đã thay đổi không thể sửa số lượng'
+        })
+      }
+      return content
     }
   },
   {
@@ -155,11 +166,11 @@ const columns = computed(() => [
         if (row.giaBan !== row.giaBanTruocGiam) {
           const isTang = row.giaBan > row.giaBanTruocGiam
           const color = isTang ? '#16a34a' : '#dc2626'
-          const label = isTang ? '▲ Tăng' : '▼ Giảm'
+          const label = isTang ? '▲ Giá đã tăng' : '▼ Giá đã giảm'
           
           row2 = h('div', { style: 'text-align: center; margin-top: 4px;' }, [
-            h('span', { style: `font-size: 11px; font-weight: 600; color: ${color}; margin-right: 4px;` }, label),
-            h('span', { style: 'font-size: 11px; color: #000;' }, [
+            h('span', { style: `font-size: 13px; font-weight: 600; color: ${color}; margin-right: 6px;` }, label),
+            h('span', { style: 'font-size: 13px; color: #000;' }, [
               h('span', {}, fmt(row.giaBanTruocGiam)),
               h('span', { style: `margin: 0 4px;` }, '→'),
               h('span', { style: `font-weight: normal;` }, fmt(row.giaBan))
@@ -181,11 +192,11 @@ const columns = computed(() => [
       if (row.donGia !== row.giaBan) {
         const isTang = row.giaBan > row.donGia
         const color = isTang ? '#16a34a' : '#dc2626'
-        const label = isTang ? '▲ Tăng' : '▼ Giảm'
+        const label = isTang ? '▲ Giá đã tăng' : '▼ Giá đã giảm'
         
         row2 = h('div', { style: 'text-align: center; margin-top: 4px;' }, [
-          h('span', { style: `font-size: 11px; font-weight: 600; color: ${color}; margin-right: 4px;` }, label),
-          h('span', { style: 'font-size: 11px; color: #000;' }, [
+          h('span', { style: `font-size: 13px; font-weight: 600; color: ${color}; margin-right: 6px;` }, label),
+          h('span', { style: 'font-size: 13px; color: #000;' }, [
             h('span', {}, fmt(row.donGia)),
             h('span', { style: `margin: 0 4px;` }, '→'),
             h('span', { style: `font-weight: normal;` }, fmt(row.giaBan))
@@ -1240,8 +1251,16 @@ onUnmounted(() => {
                 <span class="text-gray-500">Tổng tiền hàng:</span>
                 <span class="font-bold">{{ fmt(tongTienHang) }}</span>
               </div>
-              <div class="flex justify-between items-center">
-                <span class="text-gray-500">Giảm giá:</span>
+              <div v-if="tienGiam > 0" class="flex justify-between items-center mt-2">
+                <span class="text-gray-500 flex items-center gap-2">
+                  Giảm giá <span v-if="phieuGiamGiaData?.phieuGiamGiaThichHopResponse">{{ phieuGiamGiaData.phieuGiamGiaThichHopResponse.loaiGiamGia === 'PHAN_TRAM' ? phieuGiamGiaData.phieuGiamGiaThichHopResponse.giaTriGiam + '%' : fmt(phieuGiamGiaData.phieuGiamGiaThichHopResponse.giaTriGiam) }}</span>
+                  <span v-if="phieuGiamGiaData?.phieuGiamGiaThichHopResponse"
+                    class="text-xs font-semibold px-2 py-0.5 rounded-full border"
+                    style="background:#fff7ed; color:#A88148; border-color:#A88148;"
+                  >
+                    {{ phieuGiamGiaData.phieuGiamGiaThichHopResponse.maPhieuGiamGia }}
+                  </span>
+                </span>
                 <span class="font-bold text-green-600">- {{ fmt(tienGiam) }}</span>
               </div>
               <div v-if="isDelivery" class="flex justify-between items-center mt-2">
