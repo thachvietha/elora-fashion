@@ -391,11 +391,6 @@ private  final DotGiamGiaGioHangService dotGiamGiaGioHangService;
             List<ChiTietDotGiamGia> chiTiets = chiTietRepository.findByDotGiamGiaId(dgg.getId());
             for (ChiTietDotGiamGia chiTiet : chiTiets) {
                 chiTiet.setTrangThai(EntityStatus.ACTIVE);
-                dotGiamGiaGioHangService.addDotUpdateGiaGioHang(
-                        chiTiet.getSanPhamChiTiet().getId(),
-                        chiTiet,
-                        true
-                );
             }
             chiTietRepository.saveAll(chiTiets);
         }
@@ -408,11 +403,6 @@ private  final DotGiamGiaGioHangService dotGiamGiaGioHangService;
 
             List<ChiTietDotGiamGia> chiTiets = chiTietRepository.findByDotGiamGiaId(dgg.getId());
             for (ChiTietDotGiamGia chiTiet : chiTiets) {
-                dotGiamGiaGioHangService.addDotUpdateGiaGioHang(
-                        chiTiet.getSanPhamChiTiet().getId(),
-                        chiTiet,
-                        false
-                );
                 chiTiet.setTrangThai(EntityStatus.INACTIVE);
             }
             chiTietRepository.saveAll(chiTiets);

@@ -170,7 +170,7 @@ public interface ADBanHangRepository extends HoaDonRepository {
           JOIN mau_sac ms        ON ms.id  = spct.mau_sac_id
           JOIN kich_co kc        ON kc.id  = spct.kich_co_id
           JOIN hinh_anh ha       ON ha.san_pham_chi_tiet_id = spct.id
-          LEFT JOIN chi_tiet_dot_giam_gia ctdgg ON ctdgg.san_pham_chi_tiet_id = spct.id
+          LEFT JOIN chi_tiet_dot_giam_gia ctdgg ON ctdgg.san_pham_chi_tiet_id = spct.id AND ctdgg.trang_thai = 0
           LEFT JOIN dot_giam_gia dgg            ON dgg.id = ctdgg.dot_giam_gia_id
                                                AND dgg.trang_thai = 0
                                                AND dgg.trang_thai_dot_giam_gia = 'ONGOING'
@@ -204,7 +204,7 @@ public interface ADBanHangRepository extends HoaDonRepository {
           JOIN mau_sac ms        ON ms.id  = spct.mau_sac_id
           JOIN kich_co kc        ON kc.id  = spct.kich_co_id
           JOIN hinh_anh ha       ON ha.san_pham_chi_tiet_id = spct.id
-          LEFT JOIN chi_tiet_dot_giam_gia ctdgg ON ctdgg.san_pham_chi_tiet_id = spct.id
+          LEFT JOIN chi_tiet_dot_giam_gia ctdgg ON ctdgg.san_pham_chi_tiet_id = spct.id AND ctdgg.trang_thai = 0
           LEFT JOIN dot_giam_gia dgg            ON dgg.id = ctdgg.dot_giam_gia_id
                                                AND dgg.trang_thai = 0
                                                AND dgg.trang_thai_dot_giam_gia = 'ONGOING'

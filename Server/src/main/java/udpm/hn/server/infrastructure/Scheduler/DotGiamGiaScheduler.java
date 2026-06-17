@@ -15,7 +15,7 @@ public class DotGiamGiaScheduler {
 
     private final ADDotGiamGiaService dotGiamGiaService;
 
-    @Scheduled(cron = "0 * * * * *")
+    @Scheduled(cron = "*/5 * * * * *")
     @Transactional
     public void tuDongCapNhatTrangThaiDotGiamGia() {
         LocalDateTime now = LocalDateTime.now();
