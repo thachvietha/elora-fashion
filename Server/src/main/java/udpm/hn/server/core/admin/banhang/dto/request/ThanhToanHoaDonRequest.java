@@ -9,6 +9,7 @@ import lombok.experimental.FieldDefaults;
 import udpm.hn.server.infrastructure.constant.EntityLoaiHoaDon;
 
 import java.math.BigDecimal;
+import java.util.List;
 
 @NoArgsConstructor
 @AllArgsConstructor
@@ -21,4 +22,5 @@ public class ThanhToanHoaDonRequest {
     String phieuGiamGiaId;
     BigDecimal soTienGiamGia;
     EntityLoaiHoaDon loaiHoaDon;
+    List<String>dggId;
 }

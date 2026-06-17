@@ -31,6 +31,7 @@ import udpm.hn.server.core.common.base.PageableObject;
 import udpm.hn.server.core.common.base.ResponseObject;
 import udpm.hn.server.entity.ChiTietDotGiamGia;
 import udpm.hn.server.entity.DiaChi;
+import udpm.hn.server.entity.DotGiamGia;
 import udpm.hn.server.entity.HinhThucThanhToan;
 import udpm.hn.server.entity.HoaDon;
 import udpm.hn.server.entity.HoaDonChiTiet;
@@ -52,6 +53,7 @@ import udpm.hn.server.infrastructure.constant.EntityTrangThaiThanhToan;
 import udpm.hn.server.infrastructure.pdf.PdfExportService;
 import udpm.hn.server.repository.ChiTietDotGiamGiaRepository;
 import udpm.hn.server.repository.DiaChiRepository;
+import udpm.hn.server.repository.DotGiamGiaRepository;
 import udpm.hn.server.repository.HinhThucThanhToanRepository;
 import udpm.hn.server.repository.HoaDonChiTietRepository;
 import udpm.hn.server.repository.LichSuHoaDonRepository;
@@ -90,6 +92,7 @@ public class BanHangServiceImpl implements BanHangService {
     NhanVienRepository nhanVienRepository;
     LichSuHoaDonService lichSuHoaDonService;
     ChiTietDotGiamGiaRepository chiTietDotGiamGiaRepository;
+    private final DotGiamGiaRepository dotGiamGiaRepository;
 
     @Override
     public ResponseObject<?> taoHoaDonCho() {
@@ -171,7 +174,7 @@ public class BanHangServiceImpl implements BanHangService {
                 .orElseThrow(() -> new AppException(HttpStatus.NOT_FOUND, "Không tìm thấy hóa đơn chờ"));
 
         Optional<SanPhamChiTiet> optionalSanPhamChiTiet;
-log.info("ma {}",request.getSanPhamChiTietId());
+        log.info("ma {}", request.getSanPhamChiTietId());
         if (request.getThemOrQuet()) {
             optionalSanPhamChiTiet =
                     sanPhamChiTietRepository.findById(request.getSanPhamChiTietId());
@@ -179,7 +182,7 @@ log.info("ma {}",request.getSanPhamChiTietId());
             optionalSanPhamChiTiet =
                     sanPhamChiTietRepository.findByMaSanPhamChiTiet(request.getSanPhamChiTietId());
         }
-        log.info("op {}",optionalSanPhamChiTiet.get());
+        log.info("op {}", optionalSanPhamChiTiet.get());
         if (!optionalSanPhamChiTiet.isPresent()) {
             return new ResponseObject<>(null,
                     HttpStatus.NOT_FOUND,
@@ -578,6 +581,17 @@ log.info("ma {}",request.getSanPhamChiTietId());
             return new ResponseObject<>(null, HttpStatus.OK, "PTTT không tồn tại");
         }
         PhuongThucThanhToan phuongThucThanhToan = phuongThucThanhToanOptional.get();
+        if (request.getDggId() != null && !request.getDggId().isEmpty()) {
+            List<DotGiamGia> dotGiamGiaList = dotGiamGiaRepository.findAllById(request.getDggId());
+
+            for (DotGiamGia dgg : dotGiamGiaList) {
+                if (dgg.getTrangThaiDotGiamGia() == EntityTrangThaiDotGiamGia.EXPIRED ||
+                        dgg.getTrangThaiDotGiamGia() == EntityTrangThaiDotGiamGia.CANCELLED) {
+
+                    return new ResponseObject<>(null, HttpStatus.CONFLICT, "Đợt giảm giá đã bị hủy hoặc kết thúc");
+                }
+            }
+        }
         if (request.getPhieuGiamGiaId() != null) {
             Optional<PhieuGiamGia> phieuGiamGiaOptional = phieuGiamGiaRepository.findById(request.getPhieuGiamGiaId());
             if (!phieuGiamGiaOptional.isPresent()) {

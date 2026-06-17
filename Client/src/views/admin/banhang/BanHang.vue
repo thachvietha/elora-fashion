@@ -7,7 +7,7 @@ import {
   tangGiamSoLuongSanPhamGioHang, xoaSanPhamGioHang,
   defaultKhachHangLai, chonKhachHang, getGoiYPgg, getAllPTTT, thanhToan, checkPgg
 } from '@/service/api/admin/banhang'
-import type { DanhSachHoaDonChoResponse, DanhSachSanPhamGioHangResponse, PhieuGiamGiaBanHangResponse, PhuongThucThanhToanResponse, ThemSanPhamGioHangRequest } from '@/service/api/admin/banhang'
+import type { DanhSachHoaDonChoResponse, DanhSachSanPhamGioHangResponse, PhieuGiamGiaBanHangResponse, PhuongThucThanhToanResponse, ThemSanPhamGioHangRequest, ThanhToanHoaDonRequest } from '@/service/api/admin/banhang'
 import SelectCustomerModal from './modal/SelectCustomerModal.vue'
 import AddCustomerModal from './modal/AddCustomerModal.vue'
 import SelectProductModal from './modal/SelectProductModal.vue'
@@ -696,13 +696,23 @@ const handleVNPayConfirm = async () => {
 
   try {
     loading.value = true
-    await thanhToan(activeHoaDonId.value, {
+    const dggIds = gioHangList.value
+      .flatMap(item => {
+        if (Array.isArray(item.dggId)) return item.dggId;
+        if (typeof item.dggId === 'string') return [item.dggId];
+        return [];
+      })
+      .filter(Boolean) as string[];
+      
+    const requestData: ThanhToanHoaDonRequest = {
       phuongThucThanhToanId: selectedPtttId.value!,
       phiVanChuyen: phiVanChuyen.value || 0,
       phieuGiamGiaId: phieuGiamGiaData.value?.phieuGiamGiaThichHopResponse?.id || null,
       soTienGiamGia: tienGiam.value,
-      loaiHoaDon: isDelivery.value ? 'GIAO_HANG' : 'TAI_QUAY'
-    })
+      loaiHoaDon: isDelivery.value ? 'GIAO_HANG' : 'TAI_QUAY',
+      dggId: [...new Set(dggIds)]
+    }
+    await thanhToan(activeHoaDonId.value, requestData)
 
     message.success('Thanh toán thành công')
     await resetSauThanhToan()
@@ -841,13 +851,23 @@ async function processThanhToan(finalPggId: string | null, finalTienGiam: number
 
   try {
     loading.value = true
-    await thanhToan(activeHoaDonId.value, {
+    const dggIds = gioHangList.value
+      .flatMap(item => {
+        if (Array.isArray(item.dggId)) return item.dggId;
+        if (typeof item.dggId === 'string') return [item.dggId];
+        return [];
+      })
+      .filter(Boolean) as string[];
+
+    const requestData: ThanhToanHoaDonRequest = {
       phuongThucThanhToanId: selectedPtttId.value!,
       phiVanChuyen: phiVanChuyen.value || 0,
       phieuGiamGiaId: finalPggId,
       soTienGiamGia: finalTienGiam,
-      loaiHoaDon: isDelivery.value ? 'GIAO_HANG' : 'TAI_QUAY'
-    })
+      loaiHoaDon: isDelivery.value ? 'GIAO_HANG' : 'TAI_QUAY',
+      dggId: [...new Set(dggIds)]
+    }
+    await thanhToan(activeHoaDonId.value, requestData)
 
     message.success('Thanh toán thành công')
     await resetSauThanhToan()

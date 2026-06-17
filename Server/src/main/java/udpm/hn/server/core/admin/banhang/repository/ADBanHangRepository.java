@@ -243,7 +243,14 @@ Page<ChonSanPhamResponse> getAllChonSanPhamChoGioHang(Pageable pageable, SearchS
                         WHERE ctdgg.sanPhamChiTiet = spct
                         AND dgg.trangThaiDotGiamGia = 'ONGOING'
                     ),
-                    hdct.ngayTao
+                    hdct.ngayTao,
+                    (
+                                        SELECT listagg(dgg.id, ',')
+                                        FROM ChiTietDotGiamGia ctdgg2
+                                        JOIN ctdgg2.dotGiamGia dgg
+                                        WHERE ctdgg2.sanPhamChiTiet = spct
+                                        AND dgg.trangThaiDotGiamGia = 'ONGOING'
+                                    )
                     
                 )
                 from HoaDonChiTiet hdct

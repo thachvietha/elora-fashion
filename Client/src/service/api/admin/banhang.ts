@@ -271,6 +271,7 @@ export interface DanhSachSanPhamGioHangResponse {
   giaBanTruocGiam: number;
   giaTriGiamGia: number;
   ngayTao: number;
+ dggId: string | null;
 }
 export async function getSanPhamGioHang( id:string,params: SearchSanPhamGioHangRequest) {
   try {
@@ -552,6 +553,7 @@ phiVanChuyen:number;
     phieuGiamGiaId: string | null;
     soTienGiamGia: number;
     loaiHoaDon: 'TAI_QUAY' | 'GIAO_HANG';
+    dggId: string[] | null;
 }
   
 

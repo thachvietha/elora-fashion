@@ -69,16 +69,16 @@ const handleRemoveAndContinue = () => {
     preset="card"
     :style="{ width: '500px', borderRadius: '12px' }"
     :closable="true"
-    :title="errorMessage ? 'Phiếu giảm giá không hợp lệ' : 'Có phiếu giảm giá tốt hơn'"
+    :title="(errorMessage && !newVoucher) ? 'Phiếu giảm giá không hợp lệ' : 'Có phiếu giảm giá tốt hơn'"
   >
     <template #header>
       <div class="flex items-center gap-2">
-        <n-icon size="24" :color="errorMessage ? '#EF4444' : '#A88148'">
-          <InfoCircleFilled v-if="!errorMessage" />
+        <n-icon size="24" :color="(errorMessage && !newVoucher) ? '#EF4444' : '#A88148'">
+          <InfoCircleFilled v-if="!(errorMessage && !newVoucher)" />
           <CloseOutlined v-else />
         </n-icon>
         <span class="text-lg font-bold text-gray-800">
-          {{ errorMessage ? 'Phiếu giảm giá không hợp lệ' : 'Có phiếu giảm giá tốt hơn' }}
+          {{ (errorMessage && !newVoucher) ? 'Phiếu giảm giá không hợp lệ' : 'Có phiếu giảm giá tốt hơn' }}
         </span>
       </div>
     </template>
@@ -93,7 +93,7 @@ const handleRemoveAndContinue = () => {
       <!-- Compare Vouchers -->
       <div :class="['grid gap-4', newVoucher ? 'grid-cols-2' : 'grid-cols-1']">
         <!-- Voucher Hiện tại -->
-        <div class="flex flex-col gap-2">
+        <div :class="['flex flex-col gap-2', !newVoucher ? 'items-center text-center' : '']">
           <span class="text-sm text-gray-500">
             Phiếu giảm giá hiện tại 
             <span v-if="errorMessage" style="color: #ef4444; font-weight: 500;"> - {{ errorMessage }}</span>
@@ -101,7 +101,7 @@ const handleRemoveAndContinue = () => {
           <span class="px-3 py-1 rounded-full text-sm font-semibold w-max" :style="errorMessage ? 'background-color: #fef2f2; color: #ef4444; border: 1px solid #fca5a5;' : 'background-color: #f3f4f6; color: #6b7280; border: 1px solid #d1d5db;'">
             {{ currentVoucher?.maPhieuGiamGia || 'Không có' }}
           </span>
-          <span class="text-gray-600 text-sm">
+          <span v-if="giamGiaCu > 0" class="text-gray-600 text-sm">
             Giảm: <span class="line-through text-gray-400">{{ fmt(giamGiaCu) }}</span>
           </span>
         </div>
@@ -132,7 +132,7 @@ const handleRemoveAndContinue = () => {
           <span>Tổng tiền hàng:</span>
           <span class="font-bold text-gray-800">{{ fmt(tongTienHang) }}</span>
         </div>
-        <div class="flex justify-between text-gray-500">
+        <div v-if="giamGiaMoi > 0" class="flex justify-between text-gray-500">
           <span>Giảm giá:</span>
           <span class="font-bold" style="color: #A88148;">-{{ fmt(giamGiaMoi) }}</span>
         </div>
