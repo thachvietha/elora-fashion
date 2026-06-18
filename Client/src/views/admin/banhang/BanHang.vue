@@ -5,15 +5,16 @@ import {
   getAllHoaDonCho, taoHoaDonCho, xoaHoaDonCho,
   getSanPhamGioHang, themSanPhamGioHang,
   tangGiamSoLuongSanPhamGioHang, xoaSanPhamGioHang,
-  defaultKhachHangLai, chonKhachHang, getGoiYPgg, getAllPTTT, thanhToan, checkPgg
+  defaultKhachHangLai, chonKhachHang, getGoiYPgg, getAllPTTT, thanhToan, checkPgg, checkDgg
 } from '@/service/api/admin/banhang'
-import type { DanhSachHoaDonChoResponse, DanhSachSanPhamGioHangResponse, PhieuGiamGiaBanHangResponse, PhuongThucThanhToanResponse, ThemSanPhamGioHangRequest, ThanhToanHoaDonRequest } from '@/service/api/admin/banhang'
+import type { DanhSachHoaDonChoResponse, DanhSachSanPhamGioHangResponse, PhieuGiamGiaBanHangResponse, PhuongThucThanhToanResponse, ThemSanPhamGioHangRequest, ThanhToanHoaDonRequest, CheckPggAndDggRequest } from '@/service/api/admin/banhang'
 import SelectCustomerModal from './modal/SelectCustomerModal.vue'
 import AddCustomerModal from './modal/AddCustomerModal.vue'
 import SelectProductModal from './modal/SelectProductModal.vue'
 import EditRecipientModal from './modal/EditRecipientModal.vue'
 import VNPayModal from './modal/VNPayModal.vue'
 import BetterVoucherModal from './modal/BetterVoucherModal.vue'
+import InvalidDggModal from './modal/InvalidDggModal.vue'
 import QrScannerModal from './modal/QrScannerModal.vue'
 import { tinhPhiVanChuyen, type ShippingFeeRequest } from '@/service/api/admin/phivanchuyen'
 import { DeleteOutlined, MinusOutlined, PlusOutlined } from '@vicons/antd'
@@ -807,17 +808,51 @@ function handleXacNhanThanhToan() {
         const currentPgg = phieuGiamGiaData.value?.phieuGiamGiaThichHopResponse
 
         let voucherError = ''
+        let dggErrorData = null
+
+        const dggIds = gioHangList.value
+          .flatMap(item => {
+            if (Array.isArray(item.dggId)) return item.dggId;
+            if (typeof item.dggId === 'string') return [item.dggId];
+            return [];
+          })
+          .filter(Boolean) as string[];
+
+        const requestData: CheckPggAndDggRequest = {
+          dggId: [...new Set(dggIds)]
+        };
 
         if (currentPggId) {
           try {
             await checkPgg(currentPggId)
           } catch (err: any) {
-            voucherError = err.message
+            voucherError = err.message || err.toString()
+          }
+        }
+
+        if (requestData.dggId && requestData.dggId.length > 0) {
+          try {
+            await checkDgg(requestData)
+          } catch (err: any) {
+            if (err.data && err.data.maDotGiamGia) {
+               dggErrorData = err.data;
+               voucherError = err.message || 'Đợt giảm giá không hợp lệ';
+            } else {
+               voucherError = err.message || err.toString()
+            }
           }
         }
 
         const res = await getGoiYPgg(activeHoaDonId.value)
         const latestBestPgg = res.data?.phieuGiamGiaThichHopResponse
+
+        if (dggErrorData) {
+          dggErrorDataRef.value = dggErrorData
+          voucherErrorMessage.value = voucherError
+          showInvalidDggModal.value = true
+          loading.value = false
+          return
+        }
 
         if (voucherError || (latestBestPgg && currentPgg && latestBestPgg.id !== currentPgg.id)) {
           // Có voucher lỗi hoặc có voucher tốt hơn -> Hiển thị modal
@@ -905,6 +940,14 @@ function onRemoveAndContinue() {
   }, 50)
 }
 
+function onDggContinue() {
+  showInvalidDggModal.value = false
+  // Lấy lại giỏ hàng để cập nhật lại giá nếu BE đã xoá dgg của sản phẩm (nếu có)
+  if (activeHoaDonId.value) {
+    fetchGioHang(activeHoaDonId.value)
+  }
+}
+
 onMounted(() => {
   document.body.classList.add('hide-back-top')
   fetchHoaDonCho()
@@ -914,6 +957,8 @@ onMounted(() => {
 onUnmounted(() => {
   document.body.classList.remove('hide-back-top')
 })
+const dggErrorDataRef = ref<any>(null)
+const showInvalidDggModal = ref(false)
 </script>
 
 <template>
@@ -926,6 +971,12 @@ onUnmounted(() => {
       :amount="tongThanhToan"
       :order-code="activeHoaDon?.maHoaDon || ''"
       @confirm-payment="handleVNPayConfirm"
+    />
+    <InvalidDggModal
+      v-model:show="showInvalidDggModal"
+      :dgg-error-data="dggErrorDataRef"
+      :error-message="voucherErrorMessage"
+      @continue="onDggContinue"
     />
     <BetterVoucherModal
       v-if="currentVoucherBeforeCheck"

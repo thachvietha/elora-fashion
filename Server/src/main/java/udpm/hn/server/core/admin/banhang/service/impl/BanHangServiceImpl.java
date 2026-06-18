@@ -9,6 +9,7 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import udpm.hn.server.core.admin.banhang.dto.request.AddSanPhamGioHangRequest;
+import udpm.hn.server.core.admin.banhang.dto.request.CheckPggAndDggRequest;
 import udpm.hn.server.core.admin.banhang.dto.request.ChonKhachHangRequest;
 import udpm.hn.server.core.admin.banhang.dto.request.SearchChinhSuaThongTinRequest;
 import udpm.hn.server.core.admin.banhang.dto.request.SearchSanPhamBanHangRequest;
@@ -502,7 +503,7 @@ public class BanHangServiceImpl implements BanHangService {
     public ResponseObject<?> getAllTTChinhSuaNguoiNhan(String honDonId, SearchChinhSuaThongTinRequest request) {
         Optional<HoaDon> hoaDonOptional = aDBanHangRepository.findById(honDonId);
         if (!hoaDonOptional.isPresent()) {
-            return new ResponseObject<>(null, HttpStatus.OK, "Hóa đơn- không tồn tại");
+            return new ResponseObject<>(null, HttpStatus.NOT_FOUND, "Hóa đơn- không tồn tại");
         }
         HoaDon hoaDon = hoaDonOptional.get();
         KhachHangInfoDTO dto = banHangMapper.hoaDonToKhachHangInfo(hoaDon);
@@ -531,7 +532,7 @@ public class BanHangServiceImpl implements BanHangService {
     public ResponseObject<?> updateThongTinNguoiNhan(String honDonId, UpdateThongTinNguoiNhanRequest request) {
         Optional<HoaDon> hoaDonOptional = aDBanHangRepository.findById(honDonId);
         if (!hoaDonOptional.isPresent()) {
-            return new ResponseObject<>(null, HttpStatus.OK, "Hóa đơn- không tồn tại");
+            return new ResponseObject<>(null, HttpStatus.NOT_FOUND, "Hóa đơn- không tồn tại");
         }
         HoaDon hoaDon = hoaDonOptional.get();
         if (request.getDiaChiId() != null) {
@@ -567,31 +568,26 @@ public class BanHangServiceImpl implements BanHangService {
     public ResponseObject<?> thanhToan(String hoaDonId, ThanhToanHoaDonRequest request) {
         Optional<HoaDon> hoaDonOptional = aDBanHangRepository.findById(hoaDonId);
         if (!hoaDonOptional.isPresent()) {
-            return new ResponseObject<>(null, HttpStatus.OK, "Hóa đơn không tồn tại");
+            return new ResponseObject<>(null, HttpStatus.NOT_FOUND, "Hóa đơn không tồn tại");
         }
         HoaDon hoaDon = hoaDonOptional.get();
-        Optional<NhanVien> nhanVienOptional = nhanVienRepository.findByEmail(hoaDon.getNguoiCapNhat());
-        if (!nhanVienOptional.isPresent()) {
-            return new ResponseObject<>(null, HttpStatus.OK, "Nhân viên không tồn tại");
+        NhanVien nhanVien = null;
+        String idUser = Helper.getIdUser();
+        log.info("idUser: " + idUser);
+        if (idUser != null) {
+            Optional<NhanVien> nhanVienOptional = nhanVienRepository.findById(idUser);
+            if (!nhanVienOptional.isPresent()) {
+                return new ResponseObject<>(null, HttpStatus.NOT_FOUND, "Nhân viên không tồn tại");
+            }
+            nhanVien = nhanVienOptional.get();
         }
-        NhanVien nhanVien = nhanVienOptional.get();
         Optional<PhuongThucThanhToan> phuongThucThanhToanOptional = phuongThucThanhToanRepository
                 .findById(request.getPhuongThucThanhToanId());
         if (!phuongThucThanhToanOptional.isPresent()) {
-            return new ResponseObject<>(null, HttpStatus.OK, "PTTT không tồn tại");
+            return new ResponseObject<>(null, HttpStatus.NOT_FOUND, "PTTT không tồn tại");
         }
         PhuongThucThanhToan phuongThucThanhToan = phuongThucThanhToanOptional.get();
-        if (request.getDggId() != null && !request.getDggId().isEmpty()) {
-            List<DotGiamGia> dotGiamGiaList = dotGiamGiaRepository.findAllById(request.getDggId());
 
-            for (DotGiamGia dgg : dotGiamGiaList) {
-                if (dgg.getTrangThaiDotGiamGia() == EntityTrangThaiDotGiamGia.EXPIRED ||
-                        dgg.getTrangThaiDotGiamGia() == EntityTrangThaiDotGiamGia.CANCELLED) {
-
-                    return new ResponseObject<>(null, HttpStatus.CONFLICT, "Đợt giảm giá đã bị hủy hoặc kết thúc");
-                }
-            }
-        }
         if (request.getPhieuGiamGiaId() != null) {
             Optional<PhieuGiamGia> phieuGiamGiaOptional = phieuGiamGiaRepository.findById(request.getPhieuGiamGiaId());
             if (!phieuGiamGiaOptional.isPresent()) {
@@ -691,6 +687,21 @@ public class BanHangServiceImpl implements BanHangService {
             return new ResponseObject<>(banHangMapper.phieuGiamGiaToResponse(phieuGiamGia), HttpStatus.BAD_REQUEST, "Đã hết hiệu lực ");
         }
 
+    }
+
+    @Override
+    public ResponseObject<?> checkDgg(CheckPggAndDggRequest request) {
+        if (request.getDggId() != null && !request.getDggId().isEmpty()) {
+            List<DotGiamGia> dotGiamGiaList = dotGiamGiaRepository.findAllById(request.getDggId());
+
+            for (DotGiamGia dgg : dotGiamGiaList) {
+                if (dgg.getTrangThaiDotGiamGia() == EntityTrangThaiDotGiamGia.EXPIRED ||
+                        dgg.getTrangThaiDotGiamGia() == EntityTrangThaiDotGiamGia.CANCELLED) {
+                    return new ResponseObject<>(banHangMapper.dotGiamGiaToCheckDotGiamGiaResponse(dgg), HttpStatus.CONFLICT, "Đợt giảm giá đã bị hủy hoặc kết thúc");
+                }
+            }
+        }
+        return new ResponseObject<>(null,HttpStatus.OK,"Đợt giảm giá còn hiệu lực");
     }
 
 

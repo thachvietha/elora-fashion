@@ -42,5 +42,9 @@
   "Slider": {
     "indicatorColor": "#A88148",
     "indicatorTextColor": "#ffffff"
+  },
+  "Tooltip": {
+    "color": "#A88148",
+    "textColor": "#ffffff"
   }
 }

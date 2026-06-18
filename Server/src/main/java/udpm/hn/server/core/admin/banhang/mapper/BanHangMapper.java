@@ -5,11 +5,13 @@ import org.mapstruct.Mapper;
 import org.mapstruct.Mapping;
 import org.springframework.data.domain.Page;
 import udpm.hn.server.core.admin.banhang.dto.response.ADDiaChiKhachHangBanHangResponse;
+import udpm.hn.server.core.admin.banhang.dto.response.CheckDotGiamGiaResponse;
 import udpm.hn.server.core.admin.banhang.dto.response.ChonKhachHangResponse;
 import udpm.hn.server.core.admin.banhang.dto.response.DanhSachHoaDonChoResponse;
 import udpm.hn.server.core.admin.banhang.dto.response.KhachHangInfoDTO;
 import udpm.hn.server.core.admin.banhang.dto.response.PhieuGiamGiaThichHopResponse;
 import udpm.hn.server.core.common.base.PageableObject;
+import udpm.hn.server.entity.DotGiamGia;
 import udpm.hn.server.entity.HoaDon;
 import udpm.hn.server.entity.PhieuGiamGia;
 
@@ -28,6 +30,8 @@ ChonKhachHangResponse hoaDonToChonKhachHangResponse(HoaDon hoaDon);
     @Mapping(target = "diaChiList", ignore = true)
     @Mapping(target = "idKhachHang", source = "hoaDon.khachHang.id")
     KhachHangInfoDTO hoaDonToKhachHangInfo(HoaDon hoaDon);
+
+    CheckDotGiamGiaResponse dotGiamGiaToCheckDotGiamGiaResponse(DotGiamGia dotGiamGia);
 }
 
 

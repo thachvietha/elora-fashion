@@ -1,6 +1,7 @@
 package udpm.hn.server.core.admin.banhang.service;
 
 import udpm.hn.server.core.admin.banhang.dto.request.AddSanPhamGioHangRequest;
+import udpm.hn.server.core.admin.banhang.dto.request.CheckPggAndDggRequest;
 import udpm.hn.server.core.admin.banhang.dto.request.ChonKhachHangRequest;
 import udpm.hn.server.core.admin.banhang.dto.request.SearchChinhSuaThongTinRequest;
 import udpm.hn.server.core.admin.banhang.dto.request.SearchSanPhamBanHangRequest;
@@ -29,4 +30,5 @@ public interface BanHangService {
     ResponseObject<?>updateThongTinNguoiNhan(String honDonId, UpdateThongTinNguoiNhanRequest request);
     ResponseObject<?>thanhToan(String hoaDonId, ThanhToanHoaDonRequest request);
     ResponseObject<?>checkPgg(String pggId);
+    ResponseObject<?>checkDgg(CheckPggAndDggRequest request);
 }

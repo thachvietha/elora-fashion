@@ -34,7 +34,7 @@ public interface ADHoaDonRepository extends HoaDonRepository {
                 hd.ngay_tao
             FROM hoa_don hd
 
-            JOIN nhan_vien nv ON nv.id = hd.nhan_vien_id
+           LEFT JOIN nhan_vien nv ON nv.id = hd.nhan_vien_id
             WHERE hd.trang_thai=0 and hd.trang_thai_hoa_don != 'TAO_MOI' and  (:#{#request.maHoaDon} IS NULL OR hd.ma_hoa_don LIKE CONCAT('%', :#{#request.maHoaDon}, '%'))
                 AND (:#{#request.ngayBatDau} IS NULL OR hd.ngay_tao >= :#{#request.ngayBatDau})
                 AND (:#{#request.ngayKetThuc} IS NULL OR hd.ngay_tao <= :#{#request.ngayKetThuc})
@@ -46,7 +46,7 @@ public interface ADHoaDonRepository extends HoaDonRepository {
                     SELECT
                count(*)
                     FROM hoa_don hd
-                   JOIN nhan_vien nv ON nv.id = hd.nhan_vien_id
+                   LEFT JOIN nhan_vien nv ON nv.id = hd.nhan_vien_id
                     WHERE  hd.trang_thai=0 and hd.trang_thai_hoa_don != 'TAO_MOI' and  (:#{#request.maHoaDon} IS NULL OR hd.ma_hoa_don LIKE CONCAT('%', :#{#request.maHoaDon}, '%'))
 
 

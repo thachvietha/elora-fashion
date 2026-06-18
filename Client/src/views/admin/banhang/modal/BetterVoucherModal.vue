@@ -6,7 +6,7 @@ import type { PhieuGiamGiaThichHopResponse } from '@/service/api/admin/banhang'
 
 const props = defineProps<{
   show: boolean
-  currentVoucher: PhieuGiamGiaThichHopResponse
+  currentVoucher: PhieuGiamGiaThichHopResponse | null
   newVoucher: PhieuGiamGiaThichHopResponse | null
   tongTienHang: number
   errorMessage?: string

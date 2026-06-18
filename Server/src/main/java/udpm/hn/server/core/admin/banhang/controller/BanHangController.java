@@ -3,6 +3,7 @@ package udpm.hn.server.core.admin.banhang.controller;
 import lombok.AccessLevel;
 import lombok.RequiredArgsConstructor;
 import lombok.experimental.FieldDefaults;
+import org.hibernate.annotations.Check;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PatchMapping;
@@ -13,6 +14,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 import udpm.hn.server.core.admin.banhang.dto.request.AddDiaChiKhachHangBanHangRequest;
 import udpm.hn.server.core.admin.banhang.dto.request.AddSanPhamGioHangRequest;
+import udpm.hn.server.core.admin.banhang.dto.request.CheckPggAndDggRequest;
 import udpm.hn.server.core.admin.banhang.dto.request.ChonKhachHangRequest;
 import udpm.hn.server.core.admin.banhang.dto.request.SearchChinhSuaThongTinRequest;
 import udpm.hn.server.core.admin.banhang.dto.request.SearchKhachHangBanHangRequest;
@@ -124,5 +126,9 @@ public class BanHangController {
     @GetMapping("/{id}/check-pgg")
     public ResponseEntity<?> checkPgg(@PathVariable String id) {
         return Helper.createResponseEntity(banHangService.checkPgg(id));
+    }
+    @PostMapping("/check-dgg")
+    public ResponseEntity<?> checkDgg(@RequestBody CheckPggAndDggRequest request) {
+        return Helper.createResponseEntity(banHangService.checkDgg(request));
     }
 }
