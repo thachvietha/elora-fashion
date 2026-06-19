@@ -14,19 +14,28 @@ const showKetCaModal = ref(false)
 const promptedReceiveShiftId = ref<string | null>(null)
 const promptedCloseShiftId = ref<string | null>(null)
 
+// Khi user bấm "Chưa nhận ca vội" — hiện nút ở header để mở lại
+const userDismissedNhanCa = ref(false)
+
 const handleGiaoCaClick = () => {
   const trangThai = giaoCaStore.currentShift?.trangThaiGiaoCa
   if (trangThai === 'DANG_LAM') {
     showKetCaModal.value = true
   } else if (giaoCaStore.canReceiveShift) {
+    userDismissedNhanCa.value = false
     showNhanCaModal.value = true
   }
-  // Nếu chưa đến giờ (isBeforeShiftTime) thì nút bị disabled, không làm gì
+}
+
+// Khi user bấm "Chưa nhận ca vội" trong modal
+const handleNhanCaDismiss = () => {
+  userDismissedNhanCa.value = true
 }
 
 const handleSuccess = () => {
   showNhanCaModal.value = false
   showKetCaModal.value = false
+  userDismissedNhanCa.value = false
   giaoCaStore.fetchShift()
   window.location.reload()
 }
@@ -46,6 +55,7 @@ watch(
     if (state.status === 'CHUA_NHAN' && state.canReceive && state.scheduleId) {
       if (promptedReceiveShiftId.value !== state.scheduleId) {
         promptedReceiveShiftId.value = state.scheduleId
+        userDismissedNhanCa.value = false
         showNhanCaModal.value = true
       }
       return
@@ -67,19 +77,15 @@ watch(
 
 // 1. DANG_LAM + hết giờ -> "Quá giờ! Kết ca" - đỏ
 // 2. DANG_LAM + còn giờ -> "Kết ca" - xanh
-// 3. CHUA_NHAN + đến giờ -> "Nhận ca" - vàng/cam
+// 3. CHUA_NHAN + đến giờ -> "Nhận ca" - vàng/cam  (hiện khi user đã dismiss modal)
 // 4. CHUA_NHAN + chưa đến giờ -> "Chưa đến ca" - xám disabled
-
-// Quyết định CÓ hiện nút không:
-// - Đang làm ca (DANG_LAM) -> luôn hiện (để Kết ca)
-// - Chưa nhận ca nhưng CÓ lịch hôm nay -> hiện (Nhận ca hoặc Chưa đến ca)
-// - Không có lịch hôm nay -> ẨN hoàn toàn
 const shouldShowButton = computed(() => {
   if (authStore.userRole !== 'STAFF') return false
   const shift = giaoCaStore.currentShift
   if (!shift) return false
   if (shift.trangThaiGiaoCa === 'DANG_LAM') return true
-  // Không hiển thị nút "Nhận ca" trên header nữa, modal sẽ tự động bật khi đến giờ
+  // Hiện nút "Nhận ca" khi user đã dismiss modal (để họ mở lại)
+  if (shift.trangThaiGiaoCa === 'CHUA_NHAN' && userDismissedNhanCa.value) return true
   return false
 })
 
@@ -94,27 +100,29 @@ const buttonConfig = computed(() => {
     return { text: 'Kết ca', color: '#18a058', disabled: false }
   }
 
-  // CHUA_NHAN + có lịch hôm nay
-  if (giaoCaStore.isBeforeShiftTime) {
-    const startTime = shift.thoiGianBatDauCaLichPhan
-      ? dayjs(shift.thoiGianBatDauCaLichPhan).format('HH:mm')
-      : ''
-    return {
-      text: `Chưa đến ca (${startTime})`,
-      color: '#999',
-      disabled: true
+  // CHUA_NHAN + user đã dismiss -> hiện nút Nhận ca
+  if (shift.trangThaiGiaoCa === 'CHUA_NHAN') {
+    if (giaoCaStore.isBeforeShiftTime) {
+      const startTime = shift.thoiGianBatDauCaLichPhan
+        ? dayjs(shift.thoiGianBatDauCaLichPhan).format('HH:mm')
+        : ''
+      return {
+        text: `Chưa đến ca (${startTime})`,
+        color: '#999',
+        disabled: true
+      }
     }
-  }
-
-  if (giaoCaStore.isAfterShiftTime) {
-    const endTime = shift.thoiGianKetThucCaLichPhan
-      ? dayjs(shift.thoiGianKetThucCaLichPhan).format('HH:mm')
-      : ''
-    return {
-      text: endTime ? `Đã hết ca (${endTime})` : 'Đã hết ca',
-      color: '#d03050',
-      disabled: true
+    if (giaoCaStore.isAfterShiftTime) {
+      const endTime = shift.thoiGianKetThucCaLichPhan
+        ? dayjs(shift.thoiGianKetThucCaLichPhan).format('HH:mm')
+        : ''
+      return {
+        text: endTime ? `Đã hết ca (${endTime})` : 'Đã hết ca',
+        color: '#d03050',
+        disabled: true
+      }
     }
+    return { text: 'Nhận ca', color: '#A88148', disabled: false }
   }
 
   return { text: 'Nhận ca', color: '#A88148', disabled: false }
@@ -171,7 +179,9 @@ const tooltipText = computed(() => {
     <NhanCaModal
       v-model:show="showNhanCaModal"
       :expected-amount="giaoCaStore.currentShift?.tienMatBanGiaoCaTruoc || 0"
+      :expected-amount-chuyen-khoan="giaoCaStore.currentShift?.tienChuyenKhoanBanGiaoCaTruoc || 0"
       @success="handleSuccess"
+      @dismiss="handleNhanCaDismiss"
     />
     <KetCaModal v-model:show="showKetCaModal" :forced="giaoCaStore.isShiftExpired" @success="handleSuccess" />
   </div>

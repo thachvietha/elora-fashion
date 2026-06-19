@@ -8,6 +8,7 @@ import java.math.BigDecimal;
 @Setter
 public class KetCaRequest {
     private BigDecimal tienMatThucTe;
-    private String ghiChuChenhLech;
+    private BigDecimal tienChuyenKhoanThucTe;
+
     private String ghiChu;
 }

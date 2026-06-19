@@ -342,7 +342,7 @@ function updateSelectedSpctList(items: any[], isAdd: boolean) {
 const selectedProductKeys = computed(() => {
   return spctList.value.filter(p => {
     const vars = variantsMap.value[p.id] || []
-    return vars.length > 0 && vars.some(v => selectedVariantIds.value.includes(v.id))
+    return vars.length > 0 && vars.every(v => selectedVariantIds.value.includes(v.id))
   }).map(p => p.id)
 })
 

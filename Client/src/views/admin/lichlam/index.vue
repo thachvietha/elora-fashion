@@ -222,7 +222,9 @@ async function fetchData() {
   try {
     // 1. Fetch active shifts (trangThai = 0)
     const shiftsRes = await getAllCaLam({ page: 1, size: 100, trangThai: 0 } as any)
-    activeShifts.value = (shiftsRes.items || []).slice().reverse()
+    activeShifts.value = (shiftsRes.items || []).slice().sort((a, b) =>
+      (a.thoiGianBatDau || '').localeCompare(b.thoiGianBatDau || '')
+    )
 
     // 2. Fetch schedules for the current scope range
     const startStr = weekDays.value[0].dateStr

@@ -1,12 +1,13 @@
 <script setup lang="ts">
-import { Login, Register, ResetPwd } from './components'
+import { Login, Register, ResetPwd, FirstLoginChangePwd } from './components'
 
-type IformType = 'login' | 'register' | 'resetPwd'
+type IformType = 'login' | 'register' | 'resetPwd' | 'forceChangePwd'
 const formType: Ref<IformType> = ref('login')
 const formComponets = {
   login: Login,
   register: Register,
   resetPwd: ResetPwd,
+  forceChangePwd: FirstLoginChangePwd,
 }
 
 const appName = import.meta.env.VITE_APP_NAME

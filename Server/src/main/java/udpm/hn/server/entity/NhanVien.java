@@ -62,6 +62,9 @@ public class NhanVien extends PrimaryEntity implements Serializable {
   @Column(name = "provider_id")
   String providerId;
 
+  @Column(name = "first_login")
+  Boolean firstLogin = true;
+
   @JoinColumn(name = "vai_tro_id")
   @ManyToOne
   VaiTro vaiTro;

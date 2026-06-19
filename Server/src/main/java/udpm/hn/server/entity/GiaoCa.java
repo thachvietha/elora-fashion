@@ -63,11 +63,7 @@ public class GiaoCa extends PrimaryEntity implements Serializable {
     @Column(name = "tien_mat_he_thong")
     BigDecimal tienMatHeThong;
 
-    @Column(name = "tien_chenh_lech")
-    BigDecimal tienChenhLech;
 
-    @Column(name = "ghi_chu_chenh_lech")
-    String ghiChuChenhLech;
 
     @Column(name = "ghi_chu")
     String ghiChu;
