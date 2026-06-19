@@ -8,6 +8,8 @@ import {
   NDataTable,
   NForm,
   NFormItem,
+  NFormItemGi,
+  NGrid,
   NIcon,
   NImage,
   NInput,
@@ -50,7 +52,7 @@ const downloadingAllQR = ref(false)
 const tableData = ref<SanPhamChiTietResponse[]>([])
 const totalItems = ref(0)
 const currentPage = ref(1)
-const pageSize = ref(10)
+const pageSize = ref(5)
 
 const mauSacOptions = ref<Array<{ label: string; value: string }>>([])
 const kichCoOptions = ref<Array<{ label: string; value: string }>>([])
@@ -304,7 +306,7 @@ function handleScanQR() {
 
 async function startQRScanner() {
   await nextTick()
-  
+
   if (!videoRef.value) {
     console.error('Video element not found')
     return
@@ -315,14 +317,14 @@ async function startQRScanner() {
   try {
     qrCodeReader = new BrowserQRCodeReader()
     console.log('Starting QR scanner...')
-    
+
     qrCodeReader.decodeFromVideoDevice(null, videoRef.value, (result, error) => {
       if (result) {
         const qrText = result.getText()
         console.log('QR Code detected:', qrText)
         qrScanResult.value = qrText
         window.$message.success('Đã quét thành công mã QR: ' + qrText)
-        
+
         // Tự động tìm và mở modal chi tiết
         searchByQRCode()
       }
@@ -349,18 +351,18 @@ async function searchByQRCode() {
     window.$message.warning('Vui lòng nhập mã sản phẩm')
     return
   }
-  
+
   stopQRScanner()
   showQRScanModal.value = false
-  
+
   try {
     // Tìm sản phẩm theo mã
-    const res = await getToanBoSanPhamChiTiet({ 
+    const res = await getToanBoSanPhamChiTiet({
       keyword: qrScanResult.value.trim(),
       page: 1,
-      size: pageSize.value 
+      size: pageSize.value
     })
-    
+
     if (res.items && res.items.length > 0) {
       // Nếu tìm thấy, mở modal chi tiết của sản phẩm đầu tiên
       await handleViewVariantDetail(res.items[0])
@@ -404,9 +406,9 @@ async function handleViewVariantDetail(row: SanPhamChiTietResponse) {
     updateForm.moTa = detail.moTa
     updateForm.danhSachAnh = [...(detail.danhSachAnh || [])]
     updateForm.anhSanPham = undefined
-    
+
     detailFileList.value = buildDetailImageFileList(detail)
-    
+
     showDetailModal.value = true
   } catch (error: any) {
     window.$message.error(error.message || 'Không thể tải chi tiết biến thể')
@@ -465,10 +467,10 @@ async function handleSubmitUpdate() {
 }
 
 const columns: DataTableColumns<SanPhamChiTietResponse> = [
-  { 
-    title: 'STT', 
-    key: 'orderNumber', 
-    align: 'center', 
+  {
+    title: 'STT',
+    key: 'orderNumber',
+    align: 'center',
     width: 70,
     render: (row: SanPhamChiTietResponse) => row.orderNumber,
   },
@@ -480,10 +482,10 @@ const columns: DataTableColumns<SanPhamChiTietResponse> = [
     render: (row: SanPhamChiTietResponse) => (
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', height: '60px', position: 'relative' }}>
         {!row.anhSanPham || row.anhSanPham.trim() === '' ? (
-          <div style={{ 
-            display: 'flex', 
-            alignItems: 'center', 
-            justifyContent: 'center', 
+          <div style={{
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
             width: '50px',
             height: '50px',
             background: '#f1f5f9',
@@ -524,41 +526,41 @@ const columns: DataTableColumns<SanPhamChiTietResponse> = [
       </div>
     ),
   },
-  { 
-    title: 'Tên sản phẩm', 
-    key: 'tenSanPham', 
-    align: 'center', 
-    width: 200, 
+  {
+    title: 'Tên sản phẩm',
+    key: 'tenSanPham',
+    align: 'center',
+    width: 200,
     ellipsis: { tooltip: true },
     render: (row: SanPhamChiTietResponse) => row.tenSanPham,
   },
-  { 
-    title: 'Mã SKU', 
-    key: 'maSanPhamChiTiet', 
-    align: 'center', 
-    width: 120, 
+  {
+    title: 'Mã SKU',
+    key: 'maSanPhamChiTiet',
+    align: 'center',
+    width: 120,
     render: (row: SanPhamChiTietResponse) => (
-      <span class="font-semibold text-blue-600">{row.maSanPhamChiTiet}</span>
+      <span class="font-semibold text-slate-700">{row.maSanPhamChiTiet}</span>
     ),
   },
-  { 
-    title: 'Màu sắc', 
-    key: 'tenMauSac', 
-    align: 'center', 
-    width: 100, 
+  {
+    title: 'Màu sắc',
+    key: 'tenMauSac',
+    align: 'center',
+    width: 100,
     render: (row: SanPhamChiTietResponse) => row.tenMauSac || '-',
   },
-  { 
-    title: 'Kích thước', 
-    key: 'tenKichCo', 
-    align: 'center', 
-    width: 100, 
+  {
+    title: 'Kích thước',
+    key: 'tenKichCo',
+    align: 'center',
+    width: 100,
     render: (row: SanPhamChiTietResponse) => row.tenKichCo || '-',
   },
-  { 
-    title: 'Giá bán', 
-    key: 'giaBan', 
-    align: 'center', 
+  {
+    title: 'Giá bán',
+    key: 'giaBan',
+    align: 'center',
     width: 160,
     render: (row: SanPhamChiTietResponse) => (
       <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '2px' }}>
@@ -568,18 +570,18 @@ const columns: DataTableColumns<SanPhamChiTietResponse> = [
             <span class="font-semibold" style={{ color: '#ef4444' }}>{formatCurrency(row.giaSauGiam || 0)}</span>
           </>
         ) : (
-          <span class="font-semibold text-green-600">{formatCurrency(row.giaBan)}</span>
+          <span class="font-semibold text-slate-700">{formatCurrency(row.giaBan)}</span>
         )}
       </div>
     ),
   },
-  { 
-    title: 'Tồn kho', 
-    key: 'soLuong', 
-    align: 'center', 
-    width: 90, 
+  {
+    title: 'Tồn kho',
+    key: 'soLuong',
+    align: 'center',
+    width: 90,
     render: (row: SanPhamChiTietResponse) => (
-      <span class="font-semibold text-blue-600">{row.soLuong}</span>
+      <span class="font-semibold text-slate-700">{row.soLuong}</span>
     ),
   },
   {
@@ -588,9 +590,9 @@ const columns: DataTableColumns<SanPhamChiTietResponse> = [
     align: 'center',
     width: 140,
     render: (row: SanPhamChiTietResponse) => (
-      <NTag 
-        type={row.trangThai === 0 ? 'success' : 'default'} 
-        round 
+      <NTag
+        type={row.trangThai === 0 ? 'success' : 'default'}
+        round
         bordered={false}
       >
         {statusLabel(row.trangThai)}
@@ -644,104 +646,116 @@ onMounted(() => {
 </script>
 
 <template>
-  <div class="toan-bo-san-pham-chi-tiet-page">
-    <div class="page-header">
-      <div class="breadcrumb">
-        <span class="breadcrumb-item">Quản lý sản phẩm</span>
-        <span class="breadcrumb-separator">/</span>
-        <span class="breadcrumb-item active">Toàn bộ biến thể</span>
+  <div class="h-full flex flex-col p-4 bg-gray-50 min-h-screen gap-4">
+    <!-- Header -->
+    <div class="flex justify-between items-stretch mb-4">
+      <div class="flex flex-col gap-1">
+        <div class="flex items-center gap-3">
+          <div
+            class="w-8 h-8 rounded-full bg-gray-200 flex items-center justify-center text-gray-700 cursor-pointer hover:bg-gray-300 transition-colors"
+            @click="handleBack"
+          >
+            <NIcon size="18"><ArrowLeft /></NIcon>
+          </div>
+          <h1 class="text-2xl font-bold text-gray-800 tracking-tight m-0">
+            Toàn bộ biến thể
+          </h1>
+        </div>
       </div>
-      <NTooltip trigger="hover" style="--n-color: #A88148; background-color: #A88148; color: white;">
-        <template #trigger>
-          <NButton
-            color="#A88148"
-            ghost
-            style="border-radius: 6px; font-weight: 600; padding: 0 18px; font-size: 15px; height: 34px;"
-            @click="handleBack">
-            <template #icon>
-              <NIcon><ArrowLeft /></NIcon>
-            </template>
-          </NButton>
-        </template>
-        <span>Quay lại danh sách</span>
-      </NTooltip>
     </div>
 
-    <NCard class="filter-card" :bordered="false">
-      <div class="filter-title">Bộ lọc tìm kiếm</div>
-      <div class="filter-grid">
-        <NInput v-model:value="filters.keyword" clearable placeholder="Tìm theo tên SP / mã SKU..." />
-        <NSelect v-model:value="filters.mauSacId" :options="mauSacOptions" clearable placeholder="Tất cả màu sắc" />
-        <NSelect v-model:value="filters.kichCoId" :options="kichCoOptions" clearable placeholder="Tất cả kích cỡ" />
-        <NSelect v-model:value="filters.thuongHieuId" :options="thuongHieuOptions" clearable placeholder="Tất cả thương hiệu" />
-        <NSelect v-model:value="filters.chatLieuId" :options="chatLieuOptions" clearable placeholder="Tất cả chất liệu" />
-      </div>
-      <div class="filter-row-2">
-        <div class="price-filter-box">
-          <div class="price-label">Giá: {{ formatCurrency(filters.giaRange[0]) }} - {{ formatCurrency(filters.giaRange[1]) }}</div>
-          <NSlider
-            v-model:value="filters.giaRange"
-            :min="0"
-            :max="500000"
-            :step="10000"
-            range
-            :format-tooltip="(value: number) => formatCurrency(value)"
-          />
-        </div>
-        <div class="filter-actions">
-          <NTooltip trigger="hover" style="--n-color: #A88148; background-color: #A88148; color: white;">
-            <template #trigger>
-              <NButton
-                color="#A88148"
-                ghost
-                style="border-radius: 6px; font-weight: 600; padding: 0 18px; font-size: 15px; height: 34px;"
-                @click="resetFilters">
-                <template #icon>
-                  <NIcon><Reset /></NIcon>
+    <!-- Filter Card -->
+    <NCard title="Bộ lọc tìm kiếm" class="shadow-sm border-none rounded-xl mb-4">
+      <NForm :model="filters" label-placement="top" :show-feedback="false">
+        <NGrid :cols="20" :x-gap="12" :y-gap="12">
+          <NFormItemGi :span="4" label="Từ khóa">
+            <NInput v-model:value="filters.keyword" clearable placeholder="Tìm theo tên SP / mã SKU..." />
+          </NFormItemGi>
+
+          <NFormItemGi :span="4" label="Màu sắc">
+            <NSelect v-model:value="filters.mauSacId" :options="mauSacOptions" clearable placeholder="Tất cả màu sắc" />
+          </NFormItemGi>
+
+          <NFormItemGi :span="4" label="Kích cỡ">
+            <NSelect v-model:value="filters.kichCoId" :options="kichCoOptions" clearable placeholder="Tất cả kích cỡ" />
+          </NFormItemGi>
+
+          <NFormItemGi :span="4" label="Thương hiệu">
+            <NSelect v-model:value="filters.thuongHieuId" :options="thuongHieuOptions" clearable placeholder="Tất cả thương hiệu" />
+          </NFormItemGi>
+
+          <NFormItemGi :span="4" label="Chất liệu">
+            <NSelect v-model:value="filters.chatLieuId" :options="chatLieuOptions" clearable placeholder="Tất cả chất liệu" />
+          </NFormItemGi>
+
+          <NFormItemGi :span="19" label="Khoảng giá">
+            <div style="display: flex; align-items: center; width: 100%; height: 100%; padding: 0 4px;">
+              <div style="width: 100%; display: flex; align-items: center; gap: 12px;">
+                <span style="font-size: 13px; font-weight: 500; color: #4b5563; white-space: nowrap;">0 ₫</span>
+                <NSlider
+                  v-model:value="filters.giaRange"
+                  :min="0"
+                  :max="500000"
+                  :step="10000"
+                  range
+                  :format-tooltip="(value: number) => formatCurrency(value)"
+                  style="flex: 1;"
+                />
+                <span style="font-size: 13px; font-weight: 500; color: #4b5563; white-space: nowrap;">{{ formatCurrency(500000) }}</span>
+              </div>
+            </div>
+          </NFormItemGi>
+
+          <NFormItemGi :span="1" label=" ">
+            <div style="display: flex; justify-content: flex-end; width: 100%;">
+              <NTooltip trigger="hover" style="--n-color: #A88148; background-color: #A88148; color: white;">
+                <template #trigger>
+                  <NButton
+                    color="#A88148"
+                    style="padding: 0 14px; border-radius: 4px; width: 100%; height: 34px;"
+                    @click="resetFilters">
+                    <template #icon>
+                      <NIcon><Reset /></NIcon>
+                    </template>
+                  </NButton>
                 </template>
-              </NButton>
-            </template>
-            <span>Đặt lại bộ lọc</span>
-          </NTooltip>
-        </div>
-      </div>
+                <span>Làm mới bộ lọc</span>
+              </NTooltip>
+            </div>
+          </NFormItemGi>
+        </NGrid>
+      </NForm>
     </NCard>
 
-    <NCard class="table-card" :bordered="false" content-style="padding: 0">
-      <div class="table-toolbar">
-        <div>
-          <h2>Danh sách toàn bộ biến thể</h2>
-          <p>Quản lý các biến thể sản phẩm</p>
+    <NCard class="table-card shadow-sm border-none rounded-xl" :bordered="false" content-style="padding: 24px">
+      <div class="mb-6 flex items-start gap-3 flex-col">
+        <div class="flex items-center justify-between w-full">
+          <div class="flex items-center gap-3">
+            <div class="w-10 h-10 rounded-lg bg-orange-50 flex items-center justify-center text-[#A88148]">
+              <NIcon size="20"><View /></NIcon>
+            </div>
+            <div>
+              <h2 class="text-lg font-bold text-gray-800 m-0">
+                Danh sách toàn bộ biến thể
+              </h2>
+            </div>
+          </div>
+          <NSpace class="table-actions" align="center">
+            <NTooltip trigger="hover" style="--n-color: #A88148; background-color: #A88148; color: white;">
+              <template #trigger>
+                <NButton
+                  color="#A88148"
+                  style="border-radius: 6px; font-weight: 600; padding: 0 20px; font-size: 15px; height: 34px;"
+                  @click="handleScanQR">
+                  <template #icon>
+                    <NIcon><QrCode /></NIcon>
+                  </template>
+                </NButton>
+              </template>
+              <span>Quét mã QR</span>
+            </NTooltip>
+          </NSpace>
         </div>
-        <NSpace class="table-actions" align="center">
-          <NTooltip trigger="hover" style="--n-color: #A88148; background-color: #A88148; color: white;">
-            <template #trigger>
-              <NButton
-                color="#A88148"
-                :loading="downloadingAllQR"
-                style="border-radius: 6px; font-weight: 600; padding: 0 20px; font-size: 15px; height: 34px;"
-                @click="handleDownloadAllQR">
-                <template #icon>
-                  <NIcon><Download /></NIcon>
-                </template>
-              </NButton>
-            </template>
-            <span>Tải tất cả QR</span>
-          </NTooltip>
-          <NTooltip trigger="hover" style="--n-color: #A88148; background-color: #A88148; color: white;">
-            <template #trigger>
-              <NButton
-                color="#A88148"
-                style="border-radius: 6px; font-weight: 600; padding: 0 20px; font-size: 15px; height: 34px;"
-                @click="handleScanQR">
-                <template #icon>
-                  <NIcon><QrCode /></NIcon>
-                </template>
-              </NButton>
-            </template>
-            <span>Quét mã QR</span>
-          </NTooltip>
-        </NSpace>
       </div>
       <NDataTable :columns="columns" :data="tableData" :loading="loading" bordered striped size="small" />
       <div class="flex items-center justify-between w-full" style="padding: 14px 18px; border-top: 1px solid #eef2f7">
@@ -876,7 +890,7 @@ onMounted(() => {
       <template #footer>
         <NSpace justify="end">
           <NButton @click="showDetailModal = false">Đóng</NButton>
-          <NButton 
+          <NButton
             style="background-color: #A88148; border-color: #A88148; color: white;"
             @click="handleSubmitUpdate">
             Lưu thay đổi
@@ -937,9 +951,9 @@ onMounted(() => {
 .breadcrumb-item.active { color: #111827; font-weight: 600; }
 .breadcrumb-separator { color: #cbd5e1; }
 
-.filter-card, .table-card { 
-  border-radius: 8px; 
-  box-shadow: 0 8px 24px rgba(15, 23, 42, 0.06); 
+.filter-card, .table-card {
+  border-radius: 8px;
+  box-shadow: 0 8px 24px rgba(15, 23, 42, 0.06);
 }
 
 .filter-card { margin-bottom: 16px; }
