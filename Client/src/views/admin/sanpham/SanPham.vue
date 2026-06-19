@@ -111,10 +111,11 @@ async function fetchStatusCounts() {
 }
 
 const getStatusCount = (value: number | null) => {
-  if (!statusCounts.value) return null
+  if (!statusCounts.value) return 0
+  if (value === null) return (statusCounts.value.soLuongKinhDoanh || 0) + (statusCounts.value.soLuongNgungKinhDoanh || 0)
   if (value === 0) return statusCounts.value.soLuongKinhDoanh || 0
   if (value === 1) return statusCounts.value.soLuongNgungKinhDoanh || 0
-  return null
+  return 0
 }
 
 async function loadDropdownData() {
@@ -440,7 +441,7 @@ onMounted(() => {
               :class="activeTab === tab.value ? 'bg-[#A88148] text-white border-[#A88148] shadow-md' : 'bg-white text-gray-500 border-gray-200 hover:border-gray-300'"
               @click="activeTab = tab.value">
               {{ tab.label }}
-              <span v-if="getStatusCount(tab.value) !== null && getStatusCount(tab.value)! > 0"
+              <span v-if="getStatusCount(tab.value) > 0"
                 class="absolute -top-1.5 -right-1.5 flex items-center justify-center min-w-[18px] h-[18px] px-1 text-[10px] font-bold text-white bg-[#A88148] rounded-full shadow-sm z-10">
                 {{ getStatusCount(tab.value) }}
               </span>

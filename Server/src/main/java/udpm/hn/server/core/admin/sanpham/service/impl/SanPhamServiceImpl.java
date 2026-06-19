@@ -622,6 +622,42 @@ public class SanPhamServiceImpl implements SanPhamService {
         "Lấy danh sách toàn bộ biến thể thành công");
   }
 
+  @Override
+  public ResponseObject<?> getSoLuongTrangThaiBienThe(SearchSanPhamChiTietRequest request) {
+    Map<String, Long> counts = new LinkedHashMap<>();
+    counts.put(
+        "soLuongKinhDoanh",
+        Optional.ofNullable(
+                sanPhamChiTietRepository.countBienTheByFiltersAndTrangThai(
+                    request, EntityStatus.ACTIVE.ordinal()))
+            .orElse(0L));
+    counts.put(
+        "soLuongNgungKinhDoanh",
+        Optional.ofNullable(
+                sanPhamChiTietRepository.countBienTheByFiltersAndTrangThai(
+                    request, EntityStatus.INACTIVE.ordinal()))
+            .orElse(0L));
+    return new ResponseObject<>(counts, HttpStatus.OK, "Lấy số lượng trạng thái biến thể thành công");
+  }
+
+  @Override
+  public ResponseObject<?> getSoLuongTrangThaiToanBoBienThe(SearchSanPhamChiTietRequest request) {
+    Map<String, Long> counts = new LinkedHashMap<>();
+    counts.put(
+        "soLuongKinhDoanh",
+        Optional.ofNullable(
+                sanPhamChiTietRepository.countToanBoBienTheByFiltersAndTrangThai(
+                    request, EntityStatus.ACTIVE.ordinal()))
+            .orElse(0L));
+    counts.put(
+        "soLuongNgungKinhDoanh",
+        Optional.ofNullable(
+                sanPhamChiTietRepository.countToanBoBienTheByFiltersAndTrangThai(
+                    request, EntityStatus.INACTIVE.ordinal()))
+            .orElse(0L));
+    return new ResponseObject<>(counts, HttpStatus.OK, "Lấy số lượng trạng thái toàn bộ biến thể thành công");
+  }
+
   private void saveImages(SanPhamChiTiet sanPhamChiTiet, List<String> imageUrls) {
     if (imageUrls == null || imageUrls.isEmpty()) {
       return;

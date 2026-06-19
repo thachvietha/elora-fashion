@@ -33,6 +33,7 @@ import {
   type SanPhamChiTietDetailResponse,
   type AddSanPhamChiTietRequest,
   type UpdateSanPhamChiTietRequest,
+  hienThiSoLuongTrangThaiBienThe,
 } from '@/service/api/admin/sanpham'
 import { addMauSac, getAllMauSac } from '@/service/api/admin/mausac'
 import { addKichCo, getAllKichCo } from '@/service/api/admin/kichco'
@@ -111,13 +112,7 @@ const filters = reactive({
   giaRange: [0, 500000] as [number, number],
 })
 
-// Tabs for status filtering
-const activeTab = ref<number | ''>('')
-const tabs = [
-  { label: 'Tất cả', value: '' as const },
-  { label: 'Kinh doanh', value: 0 },
-  { label: 'Ngừng kinh doanh', value: 1 },
-]
+
 
 // Modal thêm biến thể
 const showAddModal = ref(false)
@@ -209,7 +204,6 @@ function buildQueryParams(page?: number) {
   if (filters.keyword.trim()) params.keyword = filters.keyword.trim()
   if (filters.mauSacId) params.mauSacId = filters.mauSacId
   if (filters.kichCoId) params.kichCoId = filters.kichCoId
-  if (activeTab.value !== '') params.trangThai = activeTab.value
   params.giaMin = filters.giaRange[0]
   params.giaMax = filters.giaRange[1]
   return params
@@ -280,7 +274,7 @@ async function loadDropdownData() {
 }
 
 watch(
-  () => [filters.keyword, filters.mauSacId, filters.kichCoId, filters.giaRange, activeTab.value],
+  () => [filters.keyword, filters.mauSacId, filters.kichCoId, filters.giaRange],
   () => {
     fetchData(1)
   },
@@ -292,7 +286,6 @@ function resetFilters() {
   filters.mauSacId = null
   filters.kichCoId = null
   filters.giaRange = [0, 500000]
-  activeTab.value = ''
   fetchData(1)
 }
 
@@ -801,12 +794,24 @@ onMounted(() => {
         <span class="breadcrumb-separator">/</span>
         <span class="breadcrumb-item active">Chi tiết sản phẩm</span>
       </div>
-      <NButton strong secondary @click="handleBack">
-        <template #icon>
-          <NIcon><ArrowLeft /></NIcon>
-        </template>
-        Quay lại danh sách
-      </NButton>
+      <NSpace align="center" :size="12">
+        <NTooltip trigger="hover" style="--n-color: #A88148; background-color: #A88148; color: white;">
+          <template #trigger>
+            <NButton color="#A88148" ghost circle style="height: 34px; width: 34px;" @click="handleViewAllVariants">
+              <template #icon>
+                <NIcon><View /></NIcon>
+              </template>
+            </NButton>
+          </template>
+          Toàn bộ biến thể
+        </NTooltip>
+        <NButton strong secondary @click="handleBack">
+          <template #icon>
+            <NIcon><ArrowLeft /></NIcon>
+          </template>
+          Quay lại danh sách
+        </NButton>
+      </NSpace>
     </div>
 
     <NCard class="filter-card" :bordered="false">
@@ -861,7 +866,6 @@ onMounted(() => {
       <div class="table-toolbar">
         <div>
           <h2>Danh sách biến thể sản phẩm</h2>
-          <p>Lọc nhanh theo trạng thái</p>
         </div>
         <NSpace class="table-actions" align="center">
           <NTooltip trigger="hover" style="--n-color: #A88148; background-color: #A88148; color: white;">
@@ -905,16 +909,6 @@ onMounted(() => {
             Quét QR
           </NTooltip>
         </NSpace>
-      </div>
-      <div class="flex flex-wrap items-center w-full gap-3 px-6 pb-4">
-        <button
-          v-for="tab in tabs"
-          :key="String(tab.value)"
-          class="px-5 py-1.5 rounded-full text-[13px] font-medium transition-all duration-200 border cursor-pointer relative"
-          :class="activeTab === tab.value ? 'bg-[#A88148] text-white border-[#A88148] shadow-md' : 'bg-white text-gray-500 border-gray-200 hover:border-gray-300'"
-          @click="activeTab = tab.value">
-          {{ tab.label }}
-        </button>
       </div>
       <NDataTable
         :columns="columns"
@@ -1084,7 +1078,7 @@ onMounted(() => {
               <div style="font-weight: 600; font-size: 14px; color: #1f2937; margin-bottom: 12px; padding-bottom: 8px; border-bottom: 2px solid #e5e7eb">
                 Thông tin cơ bản
               </div>
-              <NFormItem label="Mã SPCT">
+              <NFormItem label="Mã biến thể">
                 <NInput :value="detailForm.maSanPhamChiTiet" disabled />
               </NFormItem>
               <NFormItem label="Tên sản phẩm">
@@ -1129,38 +1123,39 @@ onMounted(() => {
               </NFormItem>
             </div>
 
-          </div>
-
-          <div class="detail-media-grid">
-            <NCard size="small" class="modal-section-card" title="Ảnh biến thể">
-              <NUpload
-                v-model:file-list="detailFileList"
-                list-type="image-card"
-                :max="5"
-                multiple
-                :default-upload="false"
-                accept="image/*"
-                :image-group-props="{ showToolbar: true }"
-                style="--n-item-size: 120px"
-              >
-                <NButton size="small">
-                  <template #icon>
-                    <NIcon><CloudUpload /></NIcon>
-                  </template>
-                  Tải ảnh
-                </NButton>
-              </NUpload>
-            </NCard>
-            <NCard v-if="detailForm.qrCode" size="small" class="modal-section-card" title="Mã QR">
-              <div class="qr-preview">
+            <!-- CỘT 3: QR & Ảnh biến thể -->
+            <div>
+              <div style="font-weight: 600; font-size: 14px; color: #1f2937; margin-bottom: 12px; padding-bottom: 8px; border-bottom: 2px solid #e5e7eb">
+                Ảnh & Mã QR
+              </div>
+              <NFormItem label="Ảnh biến thể">
+                <NUpload
+                  v-model:file-list="detailFileList"
+                  list-type="image-card"
+                  :max="5"
+                  multiple
+                  :default-upload="false"
+                  accept="image/*"
+                  :image-group-props="{ showToolbar: true }"
+                  style="--n-item-size: 80px; width: 100%"
+                >
+                  <div style="display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; font-size: 11px; color: #64748b">
+                    <NIcon size="16"><CloudUpload /></NIcon>
+                    <span>Tải ảnh</span>
+                  </div>
+                </NUpload>
+              </NFormItem>
+              <div v-if="detailForm.qrCode" style="display: flex; flex-direction: column; align-items: center; justify-content: center; margin-top: 16px; border: 1px solid #e2e8f0; border-radius: 8px; padding: 16px; background-color: #f8fafc">
+                <div style="font-size: 11px; color: #64748b; margin-bottom: 8px; font-weight: 600">MÃ QR BIẾN THỂ</div>
                 <NImage
                   :src="detailForm.qrCode"
-                  width="150"
-                  height="150"
+                  width="160"
+                  height="160"
                   object-fit="contain"
+                  style="border-radius: 4px;"
                 />
               </div>
-            </NCard>
+            </div>
           </div>
 
           <!-- Mô tả - full width ở dưới -->
@@ -1324,15 +1319,15 @@ onMounted(() => {
 
 .detail-information-grid {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 16px;
 }
 
 .detail-media-grid {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 220px;
+  grid-template-columns: 1.5fr 1fr;
   gap: 16px;
-  margin-top: 16px;
+  margin-top: 20px;
 }
 
 .modal-section-card {
