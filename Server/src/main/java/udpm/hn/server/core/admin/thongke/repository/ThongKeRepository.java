@@ -87,4 +87,14 @@ public interface ThongKeRepository extends JpaRepository<HoaDon, String> {
           AND trang_thai_hoa_don != 'DA_HUY'
     """, nativeQuery = true)
     List<Object[]> getDoanhThuVaSoDonTheoKhoang(@Param("tuMs") Long tuMs, @Param("denMs") Long denMs);
+
+    // ========== 7. Tổng doanh số (tổng giá trị trước giảm giá) ==========
+    @Query(value = """
+    SELECT COALESCE(SUM(hd.tong_tien_truoc_giam), 0) AS tong_doanh_so
+    FROM hoa_don hd
+    WHERE hd.ngay_tao BETWEEN :tuMs AND :denMs
+      AND hd.trang_thai_hoa_don != 'DA_HUY'
+""", nativeQuery = true)
+    Long getTongDoanhSo(@Param("tuMs") Long tuMs, @Param("denMs") Long denMs);
+
 }

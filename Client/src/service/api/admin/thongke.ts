@@ -48,13 +48,13 @@ interface ResponseObject<T> {
 }
 
 export const TRANG_THAI_MAP: Record<string, { label: string; color: string }> = {
-  TAO_MOI:        { label: 'Tạo mới',        color: '#9ca3af' },   // xám
+ 
   CHO_XAC_NHAN:   { label: 'Chờ xác nhận',   color: '#3b82f6' },   // xanh dương
   DA_XAC_NHAN:    { label: 'Đã xác nhận',    color: '#8b5cf6' },   // tím
   CHO_GIAO_HANG:  { label: 'Chờ giao hàng',  color: '#f97316' },   // cam đậm
   DANG_GIAO_HANG: { label: 'Đang giao hàng', color: '#0ea5e9' },   // xanh da trời
-  DA_GIAO_HANG:   { label: 'Đã giao hàng',   color: '#207f5f' },   // xanh lục
-  DA_HOAN_THANH:  { label: 'Hoàn thành',     color: '#31d76d' },   // xanh lá tươi
+  DA_GIAO_HANG:   { label: 'Đã giao hàng',   color: '#046847' },   // xanh lục
+  DA_HOAN_THANH:  { label: 'Hoàn thành',     color: '#2ac061' },   // xanh lá tươi
   DA_HUY:         { label: 'Đã hủy',         color: '#ef4444' },   // đỏ
 };
 
@@ -91,7 +91,12 @@ export const thongKeService = {
     });
     return res.data.data;
   },
-
+async getDoanhSo(tuNgay: string, denNgay: string): Promise<number> {
+  const res = await request.get<ResponseObject<number>>(`${API_PREFIX}/doanh-so`, {
+    params: { tuNgay, denNgay },
+  });
+  return res.data.data;
+},
   async getTopSanPham(tuNgay: string, denNgay: string): Promise<TopSanPhamDTO[]> {
     const res = await request.get<ResponseObject<TopSanPhamDTO[]>>(`${API_PREFIX}/top-san-pham`, {
       params: { tuNgay, denNgay },
@@ -105,4 +110,5 @@ export const thongKeService = {
     });
     return res.data.data;
   },
+  
 };

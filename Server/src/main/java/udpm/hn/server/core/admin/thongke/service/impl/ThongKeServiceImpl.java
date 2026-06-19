@@ -145,4 +145,12 @@ public class ThongKeServiceImpl implements ThongKeService {
         }
         return new ResponseObject<>(list, HttpStatus.OK, "Lấy thống kê kích cỡ thành công");
     }
+    @Override
+    public ResponseObject<Long> getTongDoanhSo(LocalDate tuNgay, LocalDate denNgay) {
+        long tuMs = tuNgay.atStartOfDay(ZONE).toInstant().toEpochMilli();
+        long denMs = denNgay.atTime(23, 59, 59).atZone(ZONE).toInstant().toEpochMilli();
+
+        Long result = thongKeRepository.getTongDoanhSo(tuMs, denMs);
+        return new ResponseObject<>(result, HttpStatus.OK, "Lấy tổng doanh số thành công");
+    }
 }
