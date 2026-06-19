@@ -682,7 +682,7 @@ const columns = [
     align: 'center',
     titleAlign: 'center',
     width: 140,
-    render: (row: SanPhamChiTietResponse) => <span class="font-semibold text-blue-600">{row.maSanPhamChiTiet}</span>,
+    render: (row: SanPhamChiTietResponse) => <span class="font-semibold text-slate-700">{row.maSanPhamChiTiet}</span>,
   },
   {
     title: 'Màu sắc',
@@ -714,7 +714,7 @@ const columns = [
             <span class="font-semibold" style="color: #ef4444">{formatCurrency(row.giaSauGiam || 0)}</span>
           </>
         ) : (
-          <span class="font-semibold text-green-600">{formatCurrency(row.giaBan)}</span>
+          <span class="font-semibold text-slate-700">{formatCurrency(row.giaBan)}</span>
         )}
       </div>
     ),
@@ -725,7 +725,7 @@ const columns = [
     align: 'center',
     titleAlign: 'center',
     width: 100,
-    render: (row: SanPhamChiTietResponse) => <span class="font-semibold text-blue-600">{row.soLuong}</span>,
+    render: (row: SanPhamChiTietResponse) => <span class="font-semibold text-slate-700">{row.soLuong}</span>,
   },
   {
     title: 'Trạng thái',
@@ -787,128 +787,145 @@ onMounted(() => {
 </script>
 
 <template>
-  <div class="chi-tiet-san-pham-page">
-    <div class="page-header">
-      <div class="breadcrumb">
-        <span class="breadcrumb-item">Quản lý sản phẩm</span>
-        <span class="breadcrumb-separator">/</span>
-        <span class="breadcrumb-item active">Chi tiết sản phẩm</span>
+  <div class="h-full flex flex-col p-4 bg-gray-50 min-h-screen gap-4">
+    <!-- Header -->
+    <div class="flex justify-between items-stretch mb-4">
+      <div class="flex flex-col gap-1">
+        <div class="flex items-center gap-3">
+          <div
+            class="w-8 h-8 rounded-full bg-gray-200 flex items-center justify-center text-gray-700 cursor-pointer hover:bg-gray-300 transition-colors"
+            @click="handleBack"
+          >
+            <NIcon size="18"><ArrowLeft /></NIcon>
+          </div>
+          <h1 class="text-2xl font-bold text-gray-800 tracking-tight m-0">
+            Biến thể sản phẩm
+          </h1>
+        </div>
       </div>
-      <NSpace align="center" :size="12">
-        <NTooltip trigger="hover" style="--n-color: #A88148; background-color: #A88148; color: white;">
-          <template #trigger>
-            <NButton color="#A88148" ghost circle style="height: 34px; width: 34px;" @click="handleViewAllVariants">
-              <template #icon>
-                <NIcon><View /></NIcon>
-              </template>
-            </NButton>
-          </template>
-          Toàn bộ biến thể
-        </NTooltip>
-        <NButton strong secondary @click="handleBack">
-          <template #icon>
-            <NIcon><ArrowLeft /></NIcon>
-          </template>
-          Quay lại danh sách
-        </NButton>
-      </NSpace>
     </div>
 
-    <NCard class="filter-card" :bordered="false">
-      <div class="filter-title">Bộ lọc tìm kiếm</div>
+    <!-- Filter Card -->
+    <NCard title="Bộ lọc tìm kiếm" class="shadow-sm border-none rounded-xl mb-4">
+      <NForm :model="filters" label-placement="top" :show-feedback="false">
+        <NGrid :cols="24" :x-gap="12" :y-gap="12">
+          <NFormItemGi :span="8" label="Từ khóa">
+            <NInput v-model:value="filters.keyword" clearable placeholder="Tìm theo mã SKU..." />
+          </NFormItemGi>
 
-      <div class="filter-grid">
-        <NInput v-model:value="filters.keyword" clearable placeholder="Tìm theo mã SKU..." />
-        <NSelect
-          v-model:value="filters.mauSacId"
-          :options="mauSacOptions"
-          clearable
-          placeholder="Tất cả màu sắc"
-        />
-        <NSelect
-          v-model:value="filters.kichCoId"
-          :options="kichCoOptions"
-          clearable
-          placeholder="Tất cả kích cỡ"
-        />
-      </div>
-      <div class="filter-row-2">
-        <div class="price-filter-box">
-          <div class="price-label">Giá: {{ formatCurrency(filters.giaRange[0]) }} - {{ formatCurrency(filters.giaRange[1]) }}</div>
-          <NSlider
-            v-model:value="filters.giaRange"
-            :min="0"
-            :max="500000"
-            :step="10000"
-            range
-            :format-tooltip="(value: number) => formatCurrency(value)"
-          />
-        </div>
-        <div class="filter-actions">
-          <NTooltip trigger="hover" style="--n-color: #A88148; background-color: #A88148; color: white;">
-            <template #trigger>
-              <NButton
-                color="#A88148"
-                style="padding: 0 14px; border-radius: 4px; height: 34px;"
-                @click="resetFilters">
-                <template #icon>
-                  <NIcon><Reset /></NIcon>
+          <NFormItemGi :span="8" label="Màu sắc">
+            <NSelect
+              v-model:value="filters.mauSacId"
+              :options="mauSacOptions"
+              clearable
+              placeholder="Tất cả màu sắc"
+            />
+          </NFormItemGi>
+
+          <NFormItemGi :span="8" label="Kích cỡ">
+            <NSelect
+              v-model:value="filters.kichCoId"
+              :options="kichCoOptions"
+              clearable
+              placeholder="Tất cả kích cỡ"
+            />
+          </NFormItemGi>
+
+          <NFormItemGi :span="23" label="Khoảng giá">
+            <div style="display: flex; align-items: center; width: 100%; height: 100%; padding: 0 4px;">
+              <div style="width: 100%; display: flex; align-items: center; gap: 12px;">
+                <span style="font-size: 13px; font-weight: 500; color: #4b5563; white-space: nowrap;">0 ₫</span>
+                <NSlider
+                  v-model:value="filters.giaRange"
+                  :min="0"
+                  :max="500000"
+                  :step="10000"
+                  range
+                  :format-tooltip="(value: number) => formatCurrency(value)"
+                  style="flex: 1;"
+                />
+                <span style="font-size: 13px; font-weight: 500; color: #4b5563; white-space: nowrap;">{{ formatCurrency(500000) }}</span>
+              </div>
+            </div>
+          </NFormItemGi>
+
+          <NFormItemGi :span="1" label=" ">
+            <div style="display: flex; justify-content: flex-end; width: 100%;">
+              <NTooltip trigger="hover" style="--n-color: #A88148; background-color: #A88148; color: white;">
+                <template #trigger>
+                  <NButton
+                    color="#A88148"
+                    style="padding: 0 14px; border-radius: 4px; width: 100%; height: 34px;"
+                    @click="resetFilters">
+                    <template #icon>
+                      <NIcon><Reset /></NIcon>
+                    </template>
+                  </NButton>
                 </template>
-              </NButton>
-            </template>
-            Đặt lại bộ lọc
-          </NTooltip>
-        </div>
-      </div>
+                <span>Làm mới bộ lọc</span>
+              </NTooltip>
+            </div>
+          </NFormItemGi>
+        </NGrid>
+      </NForm>
     </NCard>
 
-    <NCard class="table-card" :bordered="false" content-style="padding: 0">
-      <div class="table-toolbar">
-        <div>
-          <h2>Danh sách biến thể sản phẩm</h2>
+    <NCard class="table-card shadow-sm border-none rounded-xl" :bordered="false" content-style="padding: 24px">
+      <div class="mb-6 flex items-start gap-3 flex-col">
+        <div class="flex items-center justify-between w-full">
+          <div class="flex items-center gap-3">
+            <div class="w-10 h-10 rounded-lg bg-orange-50 flex items-center justify-center text-[#A88148]">
+              <NIcon size="20"><View /></NIcon>
+            </div>
+            <div>
+              <h2 class="text-lg font-bold text-gray-800 m-0">
+                Danh sách biến thể sản phẩm
+              </h2>
+            </div>
+          </div>
+          <NSpace class="table-actions" align="center">
+            <NTooltip trigger="hover" style="--n-color: #A88148; background-color: #A88148; color: white;">
+              <template #trigger>
+                <NButton
+                  color="#A88148"
+                  ghost
+                  style="border-radius: 6px; font-weight: 600; padding: 0 18px; height: 34px;"
+                  @click="handleViewAllVariants">
+                  <template #icon>
+                    <NIcon><View /></NIcon>
+                  </template>
+                </NButton>
+              </template>
+              Xem toàn bộ biến thể
+            </NTooltip>
+            <NTooltip trigger="hover" style="--n-color: #A88148; background-color: #A88148; color: white;">
+              <template #trigger>
+                <NButton
+                  color="#A88148"
+                  style="border-radius: 6px; font-weight: 600; padding: 0 18px; height: 34px;"
+                  @click="handleAddVariant">
+                  <template #icon>
+                    <NIcon><Add /></NIcon>
+                  </template>
+                </NButton>
+              </template>
+              Thêm biến thể
+            </NTooltip>
+            <NTooltip trigger="hover" style="--n-color: #A88148; background-color: #A88148; color: white;">
+              <template #trigger>
+                <NButton
+                  color="#A88148"
+                  style="border-radius: 6px; font-weight: 600; padding: 0 18px; height: 34px;"
+                  @click="handleScanQR">
+                  <template #icon>
+                    <NIcon><QrCode /></NIcon>
+                  </template>
+                </NButton>
+              </template>
+              Quét QR
+            </NTooltip>
+          </NSpace>
         </div>
-        <NSpace class="table-actions" align="center">
-          <NTooltip trigger="hover" style="--n-color: #A88148; background-color: #A88148; color: white;">
-            <template #trigger>
-              <NButton
-                color="#A88148"
-                ghost
-                style="border-radius: 6px; font-weight: 600; padding: 0 18px; height: 34px;"
-                @click="handleViewAllVariants">
-                <template #icon>
-                  <NIcon><View /></NIcon>
-                </template>
-              </NButton>
-            </template>
-            Xem toàn bộ biến thể
-          </NTooltip>
-          <NTooltip trigger="hover" style="--n-color: #A88148; background-color: #A88148; color: white;">
-            <template #trigger>
-              <NButton
-                color="#A88148"
-                style="border-radius: 6px; font-weight: 600; padding: 0 18px; height: 34px;"
-                @click="handleAddVariant">
-                <template #icon>
-                  <NIcon><Add /></NIcon>
-                </template>
-              </NButton>
-            </template>
-            Thêm biến thể
-          </NTooltip>
-          <NTooltip trigger="hover" style="--n-color: #A88148; background-color: #A88148; color: white;">
-            <template #trigger>
-              <NButton
-                color="#A88148"
-                style="border-radius: 6px; font-weight: 600; padding: 0 18px; height: 34px;"
-                @click="handleScanQR">
-                <template #icon>
-                  <NIcon><QrCode /></NIcon>
-                </template>
-              </NButton>
-            </template>
-            Quét QR
-          </NTooltip>
-        </NSpace>
       </div>
       <NDataTable
         :columns="columns"

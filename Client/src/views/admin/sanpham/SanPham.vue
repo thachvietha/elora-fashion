@@ -253,7 +253,7 @@ const columns: DataTableColumns<SanPhamResponse> = [
     align: 'center',
     width: 140,
     render: (row: SanPhamResponse) => (
-      <span class="font-semibold text-blue-600">{row.soLuongTon || 0}</span>
+      <span class="font-semibold text">{row.soLuongTon || 0}</span>
     ),
   },
   {
@@ -315,49 +315,64 @@ onMounted(() => {
       <!-- Top Actions -->
       <div class="mb-2">
         <h1 class="text-2xl font-bold text-gray-800 tracking-tight m-0">
-          Quản lý sản phẩm / Danh sách sản phẩm
+          Quản lý sản phẩm 
         </h1>
       </div>
 
       <!-- Filter Card -->
       <NCard title="Bộ lọc tìm kiếm" class="shadow-sm border-none rounded-xl mb-4">
-        <div class="filter-grid">
-          <NInput v-model:value="filters.keyword" clearable placeholder="Tìm theo mã / tên sản phẩm..." />
-          <NSelect
-            v-model:value="filters.chatLieuId"
-            :options="chatLieuOptions"
-            clearable
-            placeholder="Tất cả chất liệu"
-          />
-          <NSelect
-            v-model:value="filters.thuongHieuId"
-            :options="thuongHieuOptions"
-            clearable
-            placeholder="Tất cả thương hiệu"
-          />
-          <NSelect
-            v-model:value="filters.xuatXuId"
-            :options="xuatXuOptions"
-            clearable
-            placeholder="Tất cả xuất xứ"
-          />
-        </div>
-        <div style="display: flex; justify-content: flex-end; gap: 8px; margin-top: 14px">
-          <NTooltip trigger="hover" style="--n-color: #A88148; background-color: #A88148; color: white;">
-            <template #trigger>
-              <NButton
-                color="#A88148"
-                ghost
-                style="border-radius: 6px; font-weight: 600; padding: 0 18px; font-size: 15px; height: 34px;"
-                @click="resetFilters">
-                <template #icon>
-                  <NIcon><Reset /></NIcon>
-                </template>
-              </NButton>
-            </template>
-            <span>Đặt lại bộ lọc</span>
-          </NTooltip>
-        </div>
+        <NForm :model="filters" label-placement="top" :show-feedback="false">
+          <NGrid :cols="24" :x-gap="12" :y-gap="12">
+            <NFormItemGi :span="6" label="Từ khóa">
+              <NInput v-model:value="filters.keyword" clearable placeholder="Tìm theo mã / tên sản phẩm..." />
+            </NFormItemGi>
+
+            <NFormItemGi :span="6" label="Chất liệu">
+              <NSelect
+                v-model:value="filters.chatLieuId"
+                :options="chatLieuOptions"
+                clearable
+                placeholder="Tất cả chất liệu"
+              />
+            </NFormItemGi>
+
+            <NFormItemGi :span="5" label="Thương hiệu">
+              <NSelect
+                v-model:value="filters.thuongHieuId"
+                :options="thuongHieuOptions"
+                clearable
+                placeholder="Tất cả thương hiệu"
+              />
+            </NFormItemGi>
+
+            <NFormItemGi :span="6" label="Xuất xứ">
+              <NSelect
+                v-model:value="filters.xuatXuId"
+                :options="xuatXuOptions"
+                clearable
+                placeholder="Tất cả xuất xứ"
+              />
+            </NFormItemGi>
+
+            <NFormItemGi :span="1" label=" ">
+              <div style="display: flex; justify-content: flex-end; width: 100%;">
+                <NTooltip trigger="hover" style="--n-color: #A88148; background-color: #A88148; color: white;">
+                  <template #trigger>
+                    <NButton
+                      color="#A88148"
+                      style="padding: 0 14px; border-radius: 4px; width: 100%; height: 34px;"
+                      @click="resetFilters">
+                      <template #icon>
+                        <NIcon><Reset /></NIcon>
+                      </template>
+                    </NButton>
+                  </template>
+                  <span>Làm mới bộ lọc</span>
+                </NTooltip>
+              </div>
+            </NFormItemGi>
+          </NGrid>
+        </NForm>
       </NCard>
 
       <!-- Table Card -->

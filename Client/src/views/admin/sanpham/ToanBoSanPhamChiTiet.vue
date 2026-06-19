@@ -8,6 +8,8 @@ import {
   NDataTable,
   NForm,
   NFormItem,
+  NFormItemGi,
+  NGrid,
   NIcon,
   NImage,
   NInput,
@@ -49,7 +51,7 @@ const loading = ref(false)
 const tableData = ref<SanPhamChiTietResponse[]>([])
 const totalItems = ref(0)
 const currentPage = ref(1)
-const pageSize = ref(10)
+const pageSize = ref(5)
 
 const mauSacOptions = ref<Array<{ label: string; value: string }>>([])
 const kichCoOptions = ref<Array<{ label: string; value: string }>>([])
@@ -493,7 +495,7 @@ const columns: DataTableColumns<SanPhamChiTietResponse> = [
     align: 'center', 
     width: 120, 
     render: (row: SanPhamChiTietResponse) => (
-      <span class="font-semibold text-blue-600">{row.maSanPhamChiTiet}</span>
+      <span class="font-semibold text-slate-700">{row.maSanPhamChiTiet}</span>
     ),
   },
   { 
@@ -523,7 +525,7 @@ const columns: DataTableColumns<SanPhamChiTietResponse> = [
             <span class="font-semibold" style={{ color: '#ef4444' }}>{formatCurrency(row.giaSauGiam || 0)}</span>
           </>
         ) : (
-          <span class="font-semibold text-green-600">{formatCurrency(row.giaBan)}</span>
+          <span class="font-semibold text-slate-700">{formatCurrency(row.giaBan)}</span>
         )}
       </div>
     ),
@@ -534,7 +536,7 @@ const columns: DataTableColumns<SanPhamChiTietResponse> = [
     align: 'center', 
     width: 90, 
     render: (row: SanPhamChiTietResponse) => (
-      <span class="font-semibold text-blue-600">{row.soLuong}</span>
+      <span class="font-semibold text-slate-700">{row.soLuong}</span>
     ),
   },
   {
@@ -599,90 +601,116 @@ onMounted(() => {
 </script>
 
 <template>
-  <div class="toan-bo-san-pham-chi-tiet-page">
-    <div class="page-header">
-      <div class="breadcrumb">
-        <span class="breadcrumb-item">Quản lý sản phẩm</span>
-        <span class="breadcrumb-separator">/</span>
-        <span class="breadcrumb-item active">Toàn bộ biến thể</span>
+  <div class="h-full flex flex-col p-4 bg-gray-50 min-h-screen gap-4">
+    <!-- Header -->
+    <div class="flex justify-between items-stretch mb-4">
+      <div class="flex flex-col gap-1">
+        <div class="flex items-center gap-3">
+          <div
+            class="w-8 h-8 rounded-full bg-gray-200 flex items-center justify-center text-gray-700 cursor-pointer hover:bg-gray-300 transition-colors"
+            @click="handleBack"
+          >
+            <NIcon size="18"><ArrowLeft /></NIcon>
+          </div>
+          <h1 class="text-2xl font-bold text-gray-800 tracking-tight m-0">
+            Toàn bộ biến thể
+          </h1>
+        </div>
       </div>
-      <NTooltip trigger="hover" style="--n-color: #A88148; background-color: #A88148; color: white;">
-        <template #trigger>
-          <NButton
-            color="#A88148"
-            ghost
-            style="border-radius: 6px; font-weight: 600; padding: 0 18px; font-size: 15px; height: 34px;"
-            @click="handleBack">
-            <template #icon>
-              <NIcon><ArrowLeft /></NIcon>
-            </template>
-          </NButton>
-        </template>
-        <span>Quay lại danh sách</span>
-      </NTooltip>
     </div>
 
-    <NCard class="filter-card" :bordered="false">
-      <div class="filter-title">Bộ lọc tìm kiếm</div>
-      <div class="filter-grid">
-        <NInput v-model:value="filters.keyword" clearable placeholder="Tìm theo tên SP / mã SKU..." />
-        <NSelect v-model:value="filters.mauSacId" :options="mauSacOptions" clearable placeholder="Tất cả màu sắc" />
-        <NSelect v-model:value="filters.kichCoId" :options="kichCoOptions" clearable placeholder="Tất cả kích cỡ" />
-        <NSelect v-model:value="filters.thuongHieuId" :options="thuongHieuOptions" clearable placeholder="Tất cả thương hiệu" />
-        <NSelect v-model:value="filters.chatLieuId" :options="chatLieuOptions" clearable placeholder="Tất cả chất liệu" />
-      </div>
-      <div class="filter-row-2">
-        <div class="price-filter-box">
-          <div class="price-label">Giá: {{ formatCurrency(filters.giaRange[0]) }} - {{ formatCurrency(filters.giaRange[1]) }}</div>
-          <NSlider
-            v-model:value="filters.giaRange"
-            :min="0"
-            :max="500000"
-            :step="10000"
-            range
-            :format-tooltip="(value: number) => formatCurrency(value)"
-          />
-        </div>
-        <div class="filter-actions">
-          <NTooltip trigger="hover" style="--n-color: #A88148; background-color: #A88148; color: white;">
-            <template #trigger>
-              <NButton
-                color="#A88148"
-                ghost
-                style="border-radius: 6px; font-weight: 600; padding: 0 18px; font-size: 15px; height: 34px;"
-                @click="resetFilters">
-                <template #icon>
-                  <NIcon><Reset /></NIcon>
+    <!-- Filter Card -->
+    <NCard title="Bộ lọc tìm kiếm" class="shadow-sm border-none rounded-xl mb-4">
+      <NForm :model="filters" label-placement="top" :show-feedback="false">
+        <NGrid :cols="20" :x-gap="12" :y-gap="12">
+          <NFormItemGi :span="4" label="Từ khóa">
+            <NInput v-model:value="filters.keyword" clearable placeholder="Tìm theo tên SP / mã SKU..." />
+          </NFormItemGi>
+
+          <NFormItemGi :span="4" label="Màu sắc">
+            <NSelect v-model:value="filters.mauSacId" :options="mauSacOptions" clearable placeholder="Tất cả màu sắc" />
+          </NFormItemGi>
+
+          <NFormItemGi :span="4" label="Kích cỡ">
+            <NSelect v-model:value="filters.kichCoId" :options="kichCoOptions" clearable placeholder="Tất cả kích cỡ" />
+          </NFormItemGi>
+
+          <NFormItemGi :span="4" label="Thương hiệu">
+            <NSelect v-model:value="filters.thuongHieuId" :options="thuongHieuOptions" clearable placeholder="Tất cả thương hiệu" />
+          </NFormItemGi>
+
+          <NFormItemGi :span="4" label="Chất liệu">
+            <NSelect v-model:value="filters.chatLieuId" :options="chatLieuOptions" clearable placeholder="Tất cả chất liệu" />
+          </NFormItemGi>
+
+          <NFormItemGi :span="19" label="Khoảng giá">
+            <div style="display: flex; align-items: center; width: 100%; height: 100%; padding: 0 4px;">
+              <div style="width: 100%; display: flex; align-items: center; gap: 12px;">
+                <span style="font-size: 13px; font-weight: 500; color: #4b5563; white-space: nowrap;">0 ₫</span>
+                <NSlider
+                  v-model:value="filters.giaRange"
+                  :min="0"
+                  :max="500000"
+                  :step="10000"
+                  range
+                  :format-tooltip="(value: number) => formatCurrency(value)"
+                  style="flex: 1;"
+                />
+                <span style="font-size: 13px; font-weight: 500; color: #4b5563; white-space: nowrap;">{{ formatCurrency(500000) }}</span>
+              </div>
+            </div>
+          </NFormItemGi>
+
+          <NFormItemGi :span="1" label=" ">
+            <div style="display: flex; justify-content: flex-end; width: 100%;">
+              <NTooltip trigger="hover" style="--n-color: #A88148; background-color: #A88148; color: white;">
+                <template #trigger>
+                  <NButton
+                    color="#A88148"
+                    style="padding: 0 14px; border-radius: 4px; width: 100%; height: 34px;"
+                    @click="resetFilters">
+                    <template #icon>
+                      <NIcon><Reset /></NIcon>
+                    </template>
+                  </NButton>
                 </template>
-              </NButton>
-            </template>
-            <span>Đặt lại bộ lọc</span>
-          </NTooltip>
-        </div>
-      </div>
+                <span>Làm mới bộ lọc</span>
+              </NTooltip>
+            </div>
+          </NFormItemGi>
+        </NGrid>
+      </NForm>
     </NCard>
 
-    <NCard class="table-card" :bordered="false" content-style="padding: 0">
-      <div class="table-toolbar">
-        <div>
-          <h2>Danh sách toàn bộ biến thể</h2>
-          <p>Quản lý các biến thể sản phẩm</p>
+    <NCard class="table-card shadow-sm border-none rounded-xl" :bordered="false" content-style="padding: 24px">
+      <div class="mb-6 flex items-start gap-3 flex-col">
+        <div class="flex items-center justify-between w-full">
+          <div class="flex items-center gap-3">
+            <div class="w-10 h-10 rounded-lg bg-orange-50 flex items-center justify-center text-[#A88148]">
+              <NIcon size="20"><View /></NIcon>
+            </div>
+            <div>
+              <h2 class="text-lg font-bold text-gray-800 m-0">
+                Danh sách toàn bộ biến thể
+              </h2>
+            </div>
+          </div>
+          <NSpace class="table-actions" align="center">
+            <NTooltip trigger="hover" style="--n-color: #A88148; background-color: #A88148; color: white;">
+              <template #trigger>
+                <NButton
+                  color="#A88148"
+                  style="border-radius: 6px; font-weight: 600; padding: 0 20px; font-size: 15px; height: 34px;"
+                  @click="handleScanQR">
+                  <template #icon>
+                    <NIcon><QrCode /></NIcon>
+                  </template>
+                </NButton>
+              </template>
+              <span>Quét mã QR</span>
+            </NTooltip>
+          </NSpace>
         </div>
-        <NSpace class="table-actions" align="center">
-          <NTooltip trigger="hover" style="--n-color: #A88148; background-color: #A88148; color: white;">
-            <template #trigger>
-              <NButton
-                color="#A88148"
-                style="border-radius: 6px; font-weight: 600; padding: 0 20px; font-size: 15px; height: 34px;"
-                @click="handleScanQR">
-                <template #icon>
-                  <NIcon><QrCode /></NIcon>
-                </template>
-              </NButton>
-            </template>
-            <span>Quét mã QR</span>
-          </NTooltip>
-        </NSpace>
       </div>
       <NDataTable :columns="columns" :data="tableData" :loading="loading" bordered striped size="small" />
       <div class="flex items-center justify-between w-full" style="padding: 14px 18px; border-top: 1px solid #eef2f7">

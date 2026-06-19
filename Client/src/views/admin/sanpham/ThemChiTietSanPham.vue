@@ -17,7 +17,7 @@ import {
   NSpace,
   NTag,
 } from 'naive-ui'
-import { Add, TrashCan } from '@vicons/carbon'
+import { Add, TrashCan, ArrowLeft } from '@vicons/carbon'
 import { addSanPham, getSanPhamByTen, updateSanPhamVaBienThe, type AddSanPhamRequest, type ChiTietSanPhamRequest } from '@/service/api/admin/sanpham'
 import { getAllChatLieu, addChatLieu } from '@/service/api/admin/chatlieu'
 import { getAllThuongHieu, addThuongHieu } from '@/service/api/admin/thuonghieu'
@@ -34,6 +34,10 @@ import { createProductNameRules, normalizeProductName } from '@/utils/product-va
 const router = useRouter()
 const formRef = ref<FormInst | null>(null)
 const loading = ref(false)
+
+function handleBack() {
+  router.push('/admin/san-pham')
+}
 
 function formatMoneyInput(value: number | null) {
   if (value === null) return ''
@@ -851,12 +855,25 @@ onMounted(() => {
 </script>
 
 <template>
-  <div class="them-san-pham-page">
-    <div class="page-header">
-      <h1>Quản lý sản phẩm / Danh sách sản phẩm</h1>
+  <div class="h-full flex flex-col p-4 bg-gray-50 min-h-screen gap-4">
+    <!-- Header -->
+    <div class="flex justify-between items-stretch mb-4">
+      <div class="flex flex-col gap-1">
+        <div class="flex items-center gap-3">
+          <div
+            class="w-8 h-8 rounded-full bg-gray-200 flex items-center justify-center text-gray-700 cursor-pointer hover:bg-gray-300 transition-colors"
+            @click="handleBack"
+          >
+            <NIcon size="18"><ArrowLeft /></NIcon>
+          </div>
+          <h1 class="text-2xl font-bold text-gray-800 tracking-tight m-0">
+            Thêm biến thể sản phẩm
+          </h1>
+        </div>
+      </div>
     </div>
 
-    <NCard class="form-card" :bordered="false" title="THÔNG TIN CHUNG">
+    <NCard class="form-card shadow-sm border-none rounded-xl" :bordered="false" title="THÔNG TIN CHUNG">
       <NForm ref="formRef" :model="form" :rules="rules" label-placement="top">
         <NFormItem label="Tên sản phẩm" path="tenSanPham">
           <NInput
@@ -971,7 +988,10 @@ onMounted(() => {
               closable
               @close="removeSelectedColor(id)"
             >
-              {{ mauSacList.find((m) => m.id === id)?.tenMauSac }}
+              <div style="display: flex; align-items: center; gap: 6px;">
+                <div :style="{ backgroundColor: mauSacList.find((m) => m.id === id)?.maMauHex || '#ccc', width: '12px', height: '12px', borderRadius: '50%', border: '1px solid #e5e7eb' }"></div>
+                <span>{{ mauSacList.find((m) => m.id === id)?.tenMauSac }}</span>
+              </div>
             </NTag>
             <NButton size="small" @click="openMauSacModal">
               <template #icon>
@@ -1121,8 +1141,10 @@ onMounted(() => {
               ? (selectedMauSac = selectedMauSac.filter((i) => i !== mauSac.id))
               : selectedMauSac.push(mauSac.id)
           "
+          style="display: flex; align-items: center; justify-content: center; gap: 8px;"
         >
-          {{ mauSac.tenMauSac }}
+          <div :style="{ backgroundColor: mauSac.maMauHex || '#ccc', width: '16px', height: '16px', borderRadius: '50%', border: '1px solid #e5e7eb' }"></div>
+          <span>{{ mauSac.tenMauSac }}</span>
         </div>
       </div>
       <template #footer>
@@ -1421,7 +1443,7 @@ onMounted(() => {
 
 .color-image-placeholder,
 .color-image-preview {
-  width: 100%;
+  width: 150px;
   height: 150px;
   flex: none;
   border-radius: 6px;
