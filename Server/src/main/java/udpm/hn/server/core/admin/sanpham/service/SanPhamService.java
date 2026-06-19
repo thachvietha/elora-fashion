@@ -25,6 +25,8 @@ public interface SanPhamService {
 
   ResponseObject<?> getSanPhamByTen(String tenSanPham);
 
+  ResponseObject<?> getSanPhamCungThuocTinh(AddSanPhamRequest request);
+
   ResponseObject<?> getAllSanPhamChiTiet(SearchSanPhamChiTietRequest request);
 
   ResponseObject<?> addSanPhamChiTiet(AddSanPhamChiTietRequest request);

@@ -360,6 +360,62 @@ public class SanPhamServiceImpl implements SanPhamService {
   }
 
   @Override
+  public ResponseObject<?> getSanPhamCungThuocTinh(AddSanPhamRequest request) {
+    List<Optional<String>> attributeErrors =
+        List.of(
+            validateActiveReference(
+                request.getThuongHieuId(), "Thương hiệu", thuongHieuRepository),
+            validateActiveReference(request.getXuatXuId(), "Xuất xứ", xuatXuRepository),
+            validateActiveReference(request.getChatLieuId(), "Chất liệu", chatLieuRepository),
+            validateActiveReference(request.getCoAoId(), "Cổ áo", coAoRepository),
+            validateActiveReference(request.getTayAoId(), "Tay áo", ongTayAoRepository),
+            validateActiveReference(request.getKhoaId(), "Khóa áo", khoaRepository),
+            validateActiveReference(request.getHoaTietId(), "Họa tiết", hoaTietRepository));
+    for (Optional<String> error : attributeErrors) {
+      if (error.isPresent()) {
+        return new ResponseObject<>(null, HttpStatus.BAD_REQUEST, error.get());
+      }
+    }
+
+    Map<String, Object> result = new LinkedHashMap<>();
+    sanPhamRepository
+        .findFirstByProductAttributes(
+            request.getThuongHieuId(),
+            request.getXuatXuId(),
+            request.getChatLieuId(),
+            request.getCoAoId(),
+            request.getTayAoId(),
+            request.getKhoaId(),
+            request.getHoaTietId())
+        .ifPresentOrElse(
+            sanPham -> {
+              long existingVariantCount = 0;
+              long newVariantCount = 0;
+              if (request.getChiTietList() != null) {
+                for (AddSanPhamRequest.ChiTietSanPhamRequest detail : request.getChiTietList()) {
+                  boolean variantExists =
+                      sanPhamChiTietRepository.existsBySanPhamIdAndMauSacIdAndKichCoId(
+                          sanPham.getId(), detail.getMauSacId(), detail.getKichCoId());
+                  if (variantExists) {
+                    existingVariantCount++;
+                  } else {
+                    newVariantCount++;
+                  }
+                }
+              }
+              result.put("exists", true);
+              result.put("id", sanPham.getId());
+              result.put("maSanPham", sanPham.getMaSanPham());
+              result.put("tenSanPham", sanPham.getTenSanPham());
+              result.put("soBienTheDaTonTai", existingVariantCount);
+              result.put("soBienTheMoi", newVariantCount);
+            },
+            () -> result.put("exists", false));
+    return new ResponseObject<>(
+        result, HttpStatus.OK, "Kiểm tra sản phẩm cùng thuộc tính thành công");
+  }
+
+  @Override
   public ResponseObject<?> getAllSanPhamChiTiet(SearchSanPhamChiTietRequest request) {
     if (request.getPage() <= 0) {
       request.setPage(1);

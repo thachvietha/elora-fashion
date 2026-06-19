@@ -45,6 +45,7 @@ import request from '@/service/request'
 
 const router = useRouter()
 const loading = ref(false)
+const downloadingAllQR = ref(false)
 
 const tableData = ref<SanPhamChiTietResponse[]>([])
 const totalItems = ref(0)
@@ -85,19 +86,63 @@ function confirmAction(title: string, content: string): Promise<boolean> {
 
 async function handleDownloadQR(row: SanPhamChiTietResponse) {
   try {
-    const detail = await getSanPhamChiTietDetail(row.id)
-    if (!detail.qrCode) {
+    const downloaded = await downloadVariantQR(row)
+    if (!downloaded) {
       window.$message.warning('Biến thể chưa có mã QR')
-      return
     }
-    const link = document.createElement('a')
-    link.href = detail.qrCode
-    link.download = `QR-${row.maSanPhamChiTiet}.png`
-    document.body.appendChild(link)
-    link.click()
-    link.remove()
   } catch (error: any) {
     window.$message.error(error.message || 'Không thể tải mã QR')
+  }
+}
+
+async function downloadVariantQR(row: SanPhamChiTietResponse) {
+  const detail = await getSanPhamChiTietDetail(row.id)
+  if (!detail.qrCode) {
+    return false
+  }
+  const link = document.createElement('a')
+  link.href = detail.qrCode
+  link.download = `QR-${row.maSanPhamChiTiet}.png`
+  document.body.appendChild(link)
+  link.click()
+  link.remove()
+  return true
+}
+
+async function handleDownloadAllQR() {
+  if (downloadingAllQR.value) return
+  const confirmed = await confirmAction(
+    'Tải tất cả QR',
+    'Tải mã QR của toàn bộ biến thể theo bộ lọc hiện tại?',
+  )
+  if (!confirmed) return
+
+  downloadingAllQR.value = true
+  try {
+    const params = buildQueryParams()
+    params.page = 1
+    params.size = Math.max(totalItems.value || 0, 1000)
+    const res = await getToanBoSanPhamChiTiet(params)
+    if (!res.items.length) {
+      window.$message.warning('Không có biến thể để tải QR')
+      return
+    }
+    let downloadedCount = 0
+    for (const item of res.items) {
+      const downloaded = await downloadVariantQR(item)
+      if (downloaded) {
+        downloadedCount++
+      }
+    }
+    if (downloadedCount === 0) {
+      window.$message.warning('Không có biến thể nào có mã QR')
+      return
+    }
+    window.$message.success(`Đã tải ${downloadedCount} mã QR`)
+  } catch (error: any) {
+    window.$message.error(error.message || 'Không thể tải tất cả mã QR')
+  } finally {
+    downloadingAllQR.value = false
   }
 }
 
@@ -669,6 +714,20 @@ onMounted(() => {
           <p>Quản lý các biến thể sản phẩm</p>
         </div>
         <NSpace class="table-actions" align="center">
+          <NTooltip trigger="hover" style="--n-color: #A88148; background-color: #A88148; color: white;">
+            <template #trigger>
+              <NButton
+                color="#A88148"
+                :loading="downloadingAllQR"
+                style="border-radius: 6px; font-weight: 600; padding: 0 20px; font-size: 15px; height: 34px;"
+                @click="handleDownloadAllQR">
+                <template #icon>
+                  <NIcon><Download /></NIcon>
+                </template>
+              </NButton>
+            </template>
+            <span>Tải tất cả QR</span>
+          </NTooltip>
           <NTooltip trigger="hover" style="--n-color: #A88148; background-color: #A88148; color: white;">
             <template #trigger>
               <NButton

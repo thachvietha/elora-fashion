@@ -215,6 +215,32 @@ public interface ADSanPhamRepository extends SanPhamRepository {
   @Query(
       value =
           """
+          SELECT sp.*
+          FROM san_pham sp
+          WHERE sp.trang_thai = 0
+            AND sp.thuong_hieu_id = :thuongHieuId
+            AND sp.xuat_xu_id = :xuatXuId
+            AND sp.chat_lieu_id = :chatLieuId
+            AND sp.co_ao_id = :coAoId
+            AND sp.ong_tay_ao_id = :tayAoId
+            AND sp.khoa_id = :khoaId
+            AND sp.hoa_tiet_id = :hoaTietId
+          ORDER BY sp.ngay_tao DESC
+          LIMIT 1
+          """,
+      nativeQuery = true)
+  Optional<udpm.hn.server.entity.SanPham> findFirstByProductAttributes(
+      @Param("thuongHieuId") String thuongHieuId,
+      @Param("xuatXuId") String xuatXuId,
+      @Param("chatLieuId") String chatLieuId,
+      @Param("coAoId") String coAoId,
+      @Param("tayAoId") String tayAoId,
+      @Param("khoaId") String khoaId,
+      @Param("hoaTietId") String hoaTietId);
+
+  @Query(
+      value =
+          """
           SELECT
               sp.id AS id,
               sp.ma_san_pham AS maSanPham,

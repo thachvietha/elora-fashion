@@ -18,7 +18,7 @@ import {
   NTag,
 } from 'naive-ui'
 import { Add, TrashCan } from '@vicons/carbon'
-import { addSanPham, getSanPhamByTen, updateSanPhamVaBienThe, type AddSanPhamRequest, type ChiTietSanPhamRequest } from '@/service/api/admin/sanpham'
+import { addSanPham, getSanPhamByTen, getSanPhamCungThuocTinh, updateSanPhamVaBienThe, type AddSanPhamRequest, type ChiTietSanPhamRequest, type SanPhamTuongTuResponse } from '@/service/api/admin/sanpham'
 import { getAllChatLieu, addChatLieu } from '@/service/api/admin/chatlieu'
 import { getAllThuongHieu, addThuongHieu } from '@/service/api/admin/thuonghieu'
 import { getAllXuatXu, addXuatXu } from '@/service/api/admin/xuatxu'
@@ -83,6 +83,10 @@ async function findExistingProductByName(productName: string) {
   return getSanPhamByTen(normalizeProductName(productName))
 }
 
+async function findProductByAttributes(request: AddSanPhamRequest) {
+  return getSanPhamCungThuocTinh(request)
+}
+
 async function confirmUpdateExistingProduct(
   request: AddSanPhamRequest,
   existingProduct?: { id: string; tenSanPham: string } | null,
@@ -105,6 +109,33 @@ async function confirmUpdateExistingProduct(
   } catch (error: any) {
     window.$message.error(error.message || 'Không thể mở sản phẩm đã tồn tại')
   }
+}
+
+async function confirmMergeProductByAttributes(
+  request: AddSanPhamRequest,
+  product: SanPhamTuongTuResponse,
+) {
+  const productLabel = product.maSanPham
+    ? `${product.maSanPham} - ${product.tenSanPham}`
+    : product.tenSanPham
+  const variantAction = product.soBienTheMoi > 0
+    ? `thêm ${product.soBienTheMoi} biến thể mới`
+    : `cập nhật ${request.chiTietList.length} biến thể đang nhập`
+  const confirmed = await confirmAction(
+    'Sản phẩm có thuộc tính tương tự',
+    `${productLabel} có cùng bộ thuộc tính với sản phẩm đang nhập. Bạn có muốn ${variantAction} vào sản phẩm này không?`,
+  )
+  if (!confirmed) {
+    return false
+  }
+  const mergeRequest = {
+    ...request,
+    tenSanPham: product.tenSanPham,
+  }
+  const res = await updateSanPhamVaBienThe(product.id, mergeRequest)
+  window.$message.success(res.message || 'Cập nhật biến thể vào sản phẩm hiện có thành công')
+  router.push(`/san-pham/${product.id}/chi-tiet`)
+  return true
 }
 
 const thuongHieuOptions = ref<Array<{ label: string; value: string }>>([])
@@ -793,12 +824,6 @@ async function handleSubmit() {
       return
     }
   }
-  const confirmed = await confirmAction(
-    'Xác nhận tạo sản phẩm',
-    `Tạo sản phẩm "${form.tenSanPham}" với ${variants.value.length} biến thể?`,
-  )
-  if (!confirmed) return
-
   const chiTietList: ChiTietSanPhamRequest[] = variants.value.map((variant) => ({
     mauSacId: variant.mauSacId,
     kichCoId: variant.kichCoId,
@@ -826,6 +851,18 @@ async function handleSubmit() {
       await confirmUpdateExistingProduct(productRequest, existingProduct)
       return
     }
+
+    const productByAttributes = await findProductByAttributes(productRequest)
+    if (productByAttributes) {
+      const merged = await confirmMergeProductByAttributes(productRequest, productByAttributes)
+      if (merged) return
+    }
+
+    const confirmed = await confirmAction(
+      'Xác nhận tạo sản phẩm',
+      `Tạo sản phẩm "${form.tenSanPham}" với ${variants.value.length} biến thể?`,
+    )
+    if (!confirmed) return
 
     const res = await addSanPham(productRequest)
     window.$message.success(res.message || 'Tạo sản phẩm thành công')
@@ -1079,7 +1116,19 @@ onMounted(() => {
                   title="Bấm để quản lý ảnh"
                   @click="openImageModal(items[0].mauSacId, String(colorName))"
                 >
-                  <img :src="getColorImages(items[0].mauSacId)[0]" :alt="`Ảnh màu ${colorName}`" />
+                  <div
+                    v-for="slotIndex in 5"
+                    :key="slotIndex"
+                    class="color-image-tile"
+                    :class="{ empty: !getColorImages(items[0].mauSacId)[slotIndex - 1] }"
+                  >
+                    <img
+                      v-if="getColorImages(items[0].mauSacId)[slotIndex - 1]"
+                      :src="getColorImages(items[0].mauSacId)[slotIndex - 1]"
+                      :alt="`Ảnh ${slotIndex} màu ${colorName}`"
+                    />
+                    <span v-else>+</span>
+                  </div>
                   <span class="color-image-count">{{ getColorImages(items[0].mauSacId).length }} ảnh</span>
                 </div>
                 <div
@@ -1422,13 +1471,13 @@ onMounted(() => {
 .color-image-placeholder,
 .color-image-preview {
   width: 100%;
-  height: 150px;
   flex: none;
   border-radius: 6px;
   cursor: pointer;
 }
 
 .color-image-placeholder {
+  height: 150px;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -1443,16 +1492,39 @@ onMounted(() => {
 }
 
 .color-image-preview {
-  overflow: hidden;
+  min-height: 150px;
+  padding: 10px;
   border: 2px solid #e5e7eb;
   background: #fff;
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 10px;
   position: relative;
 }
 
-.color-image-preview img {
+.color-image-tile {
+  min-width: 0;
+  aspect-ratio: 1 / 1;
+  overflow: hidden;
+  border: 1px solid #e5e7eb;
+  border-radius: 6px;
+  background: #f8fafc;
+}
+
+.color-image-tile img {
   width: 100%;
   height: 100%;
   object-fit: cover;
+}
+
+.color-image-tile.empty {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-style: dashed;
+  color: #a98248;
+  font-size: 24px;
+  font-weight: 500;
 }
 
 .color-image-count {

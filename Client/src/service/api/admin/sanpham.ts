@@ -192,6 +192,45 @@ export async function getSanPhamByTen(tenSanPham: string) {
   }
 }
 
+export interface SanPhamTuongTuResponse {
+  id: string
+  maSanPham?: string
+  tenSanPham: string
+  soBienTheDaTonTai: number
+  soBienTheMoi: number
+}
+
+export async function getSanPhamCungThuocTinh(data: AddSanPhamRequest) {
+  try {
+    const res = (await request({
+      url: `${API_ADMIN_SAN_PHAM}/kiem-tra-thuoc-tinh`,
+      method: 'POST',
+      data,
+    })) as AxiosResponse<DefaultResponse<{
+      exists: boolean
+      id?: string
+      maSanPham?: string
+      tenSanPham?: string
+      soBienTheDaTonTai?: number
+      soBienTheMoi?: number
+    }>>
+
+    const result = res.data.data
+    if (!result.exists || !result.id || !result.tenSanPham)
+      return null
+
+    return {
+      id: result.id,
+      maSanPham: result.maSanPham,
+      tenSanPham: result.tenSanPham,
+      soBienTheDaTonTai: result.soBienTheDaTonTai || 0,
+      soBienTheMoi: result.soBienTheMoi || 0,
+    } as SanPhamTuongTuResponse
+  } catch (error: any) {
+    throw new Error(error.response?.data?.message || 'Không thể kiểm tra sản phẩm cùng thuộc tính')
+  }
+}
+
 export interface SanPhamChiTietParams {
   page?: number
   size?: number

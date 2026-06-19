@@ -48,6 +48,11 @@ public class SanPhamController {
     return Helper.createResponseEntity(sanPhamService.getSanPhamByTen(tenSanPham));
   }
 
+  @PostMapping("/kiem-tra-thuoc-tinh")
+  public ResponseEntity<?> getSanPhamCungThuocTinh(@RequestBody AddSanPhamRequest request) {
+    return Helper.createResponseEntity(sanPhamService.getSanPhamCungThuocTinh(request));
+  }
+
   @PostMapping
   public ResponseEntity<?> addSanPham(@RequestBody AddSanPhamRequest request) {
     return Helper.createResponseEntity(sanPhamService.addSanPham(request));
