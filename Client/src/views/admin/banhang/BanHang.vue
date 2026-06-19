@@ -5,15 +5,16 @@ import {
   getAllHoaDonCho, taoHoaDonCho, xoaHoaDonCho,
   getSanPhamGioHang, themSanPhamGioHang,
   tangGiamSoLuongSanPhamGioHang, xoaSanPhamGioHang,
-  defaultKhachHangLai, chonKhachHang, getGoiYPgg, getAllPTTT, thanhToan, checkPgg
+  defaultKhachHangLai, chonKhachHang, getGoiYPgg, getAllPTTT, thanhToan, checkPgg, checkDgg
 } from '@/service/api/admin/banhang'
-import type { DanhSachHoaDonChoResponse, DanhSachSanPhamGioHangResponse, PhieuGiamGiaBanHangResponse, PhuongThucThanhToanResponse, ThemSanPhamGioHangRequest } from '@/service/api/admin/banhang'
+import type { DanhSachHoaDonChoResponse, DanhSachSanPhamGioHangResponse, PhieuGiamGiaBanHangResponse, PhuongThucThanhToanResponse, ThemSanPhamGioHangRequest, ThanhToanHoaDonRequest, CheckPggAndDggRequest } from '@/service/api/admin/banhang'
 import SelectCustomerModal from './modal/SelectCustomerModal.vue'
 import AddCustomerModal from './modal/AddCustomerModal.vue'
 import SelectProductModal from './modal/SelectProductModal.vue'
 import EditRecipientModal from './modal/EditRecipientModal.vue'
 import VNPayModal from './modal/VNPayModal.vue'
 import BetterVoucherModal from './modal/BetterVoucherModal.vue'
+import InvalidDggModal from './modal/InvalidDggModal.vue'
 import QrScannerModal from './modal/QrScannerModal.vue'
 import { tinhPhiVanChuyen, type ShippingFeeRequest } from '@/service/api/admin/phivanchuyen'
 import { DeleteOutlined, MinusOutlined, PlusOutlined } from '@vicons/antd'
@@ -86,7 +87,7 @@ const columns = computed(() => [
     render: (row: DanhSachSanPhamGioHangResponse) => {
       return h('div', { class: 'text-left' }, [
         h('div', { class: 'font-bold text-gray-700' }, row.tenSanPham),
-        h('div', { class: 'text-xs text-gray-400' },  `${row.maSanPhamChiTiet} - ${row.tenMauSac} - ${row.tenKichCo}`)
+        h('div', { class: 'text-xs text-400' },  `${row.maSanPhamChiTiet} - ${row.tenMauSac} - ${row.tenKichCo}`)
       ])
     }
   },
@@ -96,7 +97,10 @@ const columns = computed(() => [
     align: 'center',
     render: (row: DanhSachSanPhamGioHangResponse) => {
       const isPriceChanged = row.giaTriGiamGia != null ? row.giaBan !== row.giaBanTruocGiam : row.donGia !== row.giaBan;
-      return h('div', { class: 'flex items-center justify-center gap-1 shift-guard-mutate' }, [
+      const content = h('div', { 
+        class: 'flex items-center justify-center gap-1 shift-guard-mutate',
+        style: isPriceChanged ? 'pointer-events: none;' : '' 
+      }, [
         h(NButton, {
           size: 'tiny',
           circle: true,
@@ -134,6 +138,14 @@ const columns = computed(() => [
           onClick: () => handleTangGiam(row, true)
         }, { icon: () => h(NIcon, null, { default: () => h(PlusOutlined) }) })
       ])
+
+      if (isPriceChanged) {
+        return h(NTooltip, { trigger: 'hover', style: `--n-color: ${PRIMARY}; background-color: ${PRIMARY}; color: white;` }, {
+          trigger: () => h('div', { style: 'display: inline-flex; align-items: center; justify-content: center; cursor: not-allowed; width: 100%;' }, [content]),
+          default: () => 'Giá đã thay đổi không thể sửa số lượng'
+        })
+      }
+      return content
     }
   },
   {
@@ -155,11 +167,11 @@ const columns = computed(() => [
         if (row.giaBan !== row.giaBanTruocGiam) {
           const isTang = row.giaBan > row.giaBanTruocGiam
           const color = isTang ? '#16a34a' : '#dc2626'
-          const label = isTang ? '▲ Tăng' : '▼ Giảm'
+          const label = isTang ? '▲ Giá đã tăng' : '▼ Giá đã giảm'
           
           row2 = h('div', { style: 'text-align: center; margin-top: 4px;' }, [
-            h('span', { style: `font-size: 11px; font-weight: 600; color: ${color}; margin-right: 4px;` }, label),
-            h('span', { style: 'font-size: 11px; color: #000;' }, [
+            h('span', { style: `font-size: 13px; font-weight: 600; color: ${color}; margin-right: 6px;` }, label),
+            h('span', { style: 'font-size: 13px; color: #000;' }, [
               h('span', {}, fmt(row.giaBanTruocGiam)),
               h('span', { style: `margin: 0 4px;` }, '→'),
               h('span', { style: `font-weight: normal;` }, fmt(row.giaBan))
@@ -181,11 +193,11 @@ const columns = computed(() => [
       if (row.donGia !== row.giaBan) {
         const isTang = row.giaBan > row.donGia
         const color = isTang ? '#16a34a' : '#dc2626'
-        const label = isTang ? '▲ Tăng' : '▼ Giảm'
+        const label = isTang ? '▲ Giá đã tăng' : '▼ Giá đã giảm'
         
         row2 = h('div', { style: 'text-align: center; margin-top: 4px;' }, [
-          h('span', { style: `font-size: 11px; font-weight: 600; color: ${color}; margin-right: 4px;` }, label),
-          h('span', { style: 'font-size: 11px; color: #000;' }, [
+          h('span', { style: `font-size: 13px; font-weight: 600; color: ${color}; margin-right: 6px;` }, label),
+          h('span', { style: 'font-size: 13px; color: #000;' }, [
             h('span', {}, fmt(row.donGia)),
             h('span', { style: `margin: 0 4px;` }, '→'),
             h('span', { style: `font-weight: normal;` }, fmt(row.giaBan))
@@ -685,13 +697,23 @@ const handleVNPayConfirm = async () => {
 
   try {
     loading.value = true
-    await thanhToan(activeHoaDonId.value, {
+    const dggIds = gioHangList.value
+      .flatMap(item => {
+        if (Array.isArray(item.dggId)) return item.dggId;
+        if (typeof item.dggId === 'string') return [item.dggId];
+        return [];
+      })
+      .filter(Boolean) as string[];
+      
+    const requestData: ThanhToanHoaDonRequest = {
       phuongThucThanhToanId: selectedPtttId.value!,
       phiVanChuyen: phiVanChuyen.value || 0,
       phieuGiamGiaId: phieuGiamGiaData.value?.phieuGiamGiaThichHopResponse?.id || null,
       soTienGiamGia: tienGiam.value,
-      loaiHoaDon: isDelivery.value ? 'GIAO_HANG' : 'TAI_QUAY'
-    })
+      loaiHoaDon: isDelivery.value ? 'GIAO_HANG' : 'TAI_QUAY',
+      dggId: [...new Set(dggIds)]
+    }
+    await thanhToan(activeHoaDonId.value, requestData)
 
     message.success('Thanh toán thành công')
     await resetSauThanhToan()
@@ -786,17 +808,51 @@ function handleXacNhanThanhToan() {
         const currentPgg = phieuGiamGiaData.value?.phieuGiamGiaThichHopResponse
 
         let voucherError = ''
+        let dggErrorData = null
+
+        const dggIds = gioHangList.value
+          .flatMap(item => {
+            if (Array.isArray(item.dggId)) return item.dggId;
+            if (typeof item.dggId === 'string') return [item.dggId];
+            return [];
+          })
+          .filter(Boolean) as string[];
+
+        const requestData: CheckPggAndDggRequest = {
+          dggId: [...new Set(dggIds)]
+        };
 
         if (currentPggId) {
           try {
             await checkPgg(currentPggId)
           } catch (err: any) {
-            voucherError = err.message
+            voucherError = err.message || err.toString()
+          }
+        }
+
+        if (requestData.dggId && requestData.dggId.length > 0) {
+          try {
+            await checkDgg(requestData)
+          } catch (err: any) {
+            if (err.data && err.data.maDotGiamGia) {
+               dggErrorData = err.data;
+               voucherError = err.message || 'Đợt giảm giá không hợp lệ';
+            } else {
+               voucherError = err.message || err.toString()
+            }
           }
         }
 
         const res = await getGoiYPgg(activeHoaDonId.value)
         const latestBestPgg = res.data?.phieuGiamGiaThichHopResponse
+
+        if (dggErrorData) {
+          dggErrorDataRef.value = dggErrorData
+          voucherErrorMessage.value = voucherError
+          showInvalidDggModal.value = true
+          loading.value = false
+          return
+        }
 
         if (voucherError || (latestBestPgg && currentPgg && latestBestPgg.id !== currentPgg.id)) {
           // Có voucher lỗi hoặc có voucher tốt hơn -> Hiển thị modal
@@ -830,13 +886,23 @@ async function processThanhToan(finalPggId: string | null, finalTienGiam: number
 
   try {
     loading.value = true
-    await thanhToan(activeHoaDonId.value, {
+    const dggIds = gioHangList.value
+      .flatMap(item => {
+        if (Array.isArray(item.dggId)) return item.dggId;
+        if (typeof item.dggId === 'string') return [item.dggId];
+        return [];
+      })
+      .filter(Boolean) as string[];
+
+    const requestData: ThanhToanHoaDonRequest = {
       phuongThucThanhToanId: selectedPtttId.value!,
       phiVanChuyen: phiVanChuyen.value || 0,
       phieuGiamGiaId: finalPggId,
       soTienGiamGia: finalTienGiam,
-      loaiHoaDon: isDelivery.value ? 'GIAO_HANG' : 'TAI_QUAY'
-    })
+      loaiHoaDon: isDelivery.value ? 'GIAO_HANG' : 'TAI_QUAY',
+      dggId: [...new Set(dggIds)]
+    }
+    await thanhToan(activeHoaDonId.value, requestData)
 
     message.success('Thanh toán thành công')
     await resetSauThanhToan()
@@ -874,6 +940,14 @@ function onRemoveAndContinue() {
   }, 50)
 }
 
+function onDggContinue() {
+  showInvalidDggModal.value = false
+  // Lấy lại giỏ hàng để cập nhật lại giá nếu BE đã xoá dgg của sản phẩm (nếu có)
+  if (activeHoaDonId.value) {
+    fetchGioHang(activeHoaDonId.value)
+  }
+}
+
 onMounted(() => {
   document.body.classList.add('hide-back-top')
   fetchHoaDonCho()
@@ -883,6 +957,8 @@ onMounted(() => {
 onUnmounted(() => {
   document.body.classList.remove('hide-back-top')
 })
+const dggErrorDataRef = ref<any>(null)
+const showInvalidDggModal = ref(false)
 </script>
 
 <template>
@@ -895,6 +971,12 @@ onUnmounted(() => {
       :amount="tongThanhToan"
       :order-code="activeHoaDon?.maHoaDon || ''"
       @confirm-payment="handleVNPayConfirm"
+    />
+    <InvalidDggModal
+      v-model:show="showInvalidDggModal"
+      :dgg-error-data="dggErrorDataRef"
+      :error-message="voucherErrorMessage"
+      @continue="onDggContinue"
     />
     <BetterVoucherModal
       v-if="currentVoucherBeforeCheck"
@@ -1240,8 +1322,16 @@ onUnmounted(() => {
                 <span class="text-gray-500">Tổng tiền hàng:</span>
                 <span class="font-bold">{{ fmt(tongTienHang) }}</span>
               </div>
-              <div class="flex justify-between items-center">
-                <span class="text-gray-500">Giảm giá:</span>
+              <div v-if="tienGiam > 0" class="flex justify-between items-center mt-2">
+                <span class="text-gray-500 flex items-center gap-2">
+                  Giảm giá <span v-if="phieuGiamGiaData?.phieuGiamGiaThichHopResponse">{{ phieuGiamGiaData.phieuGiamGiaThichHopResponse.loaiGiamGia === 'PHAN_TRAM' ? phieuGiamGiaData.phieuGiamGiaThichHopResponse.giaTriGiam + '%' : fmt(phieuGiamGiaData.phieuGiamGiaThichHopResponse.giaTriGiam) }}</span>
+                  <span v-if="phieuGiamGiaData?.phieuGiamGiaThichHopResponse"
+                    class="text-xs font-semibold px-2 py-0.5 rounded-full border"
+                    style="background:#fff7ed; color:#A88148; border-color:#A88148;"
+                  >
+                    {{ phieuGiamGiaData.phieuGiamGiaThichHopResponse.maPhieuGiamGia }}
+                  </span>
+                </span>
                 <span class="font-bold text-green-600">- {{ fmt(tienGiam) }}</span>
               </div>
               <div v-if="isDelivery" class="flex justify-between items-center mt-2">

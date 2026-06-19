@@ -1,4 +1,4 @@
-import { API_ADMIN_BAN_HANG} from '@/constants/url'
+import { API_ADMIN_BAN_HANG } from '@/constants/url'
 import type { AxiosResponse } from 'axios'
 import type {
   ResponseList,
@@ -12,40 +12,40 @@ import request from '@/service/request'
 export interface DanhSachHoaDonChoResponse {
   id: string;
   maHoaDon: string;
- 
-  soLuongSanPham: number;
-   trangThaiHoaDon: 
-    | 'TAO_MOI' 
-    | 'CHO_XAC_NHAN' 
-    | 'DA_XAC_NHAN' 
-    | 'DANG_GIAO_HANG' 
-    | 'DA_GIAO_HANG' 
-    | 'DA_HOAN_THANH' 
-    | 'DA_HUY' 
 
-    | string; 
-    tongTienTruocGiam: number;
-    hoVaTenKhachHang?: string;
-    soDienThoaiKhachHang?: string;
-    diaChiKhachHang?: string;
-    emailKhachHang?: string;
-    idKhachHang?: string;
+  soLuongSanPham: number;
+  trangThaiHoaDon:
+  | 'TAO_MOI'
+  | 'CHO_XAC_NHAN'
+  | 'DA_XAC_NHAN'
+  | 'DANG_GIAO_HANG'
+  | 'DA_GIAO_HANG'
+  | 'DA_HOAN_THANH'
+  | 'DA_HUY'
+
+  | string;
+  tongTienTruocGiam: number;
+  hoVaTenKhachHang?: string;
+  soDienThoaiKhachHang?: string;
+  diaChiKhachHang?: string;
+  emailKhachHang?: string;
+  idKhachHang?: string;
 }
 export async function getAllHoaDonCho() {
   try {
     const res = (await request({
       url: API_ADMIN_BAN_HANG,
       method: 'GET',
-     
+
     })) as AxiosResponse<
       DefaultResponse<
-       DanhSachHoaDonChoResponse[]
-      
+        DanhSachHoaDonChoResponse[]
+
       >
     >
 
-    return  res.data.data|| []
-     
+    return res.data.data || []
+
   } catch (error: any) {
     throw new Error(error.response?.data?.message || 'Không thể tải danh sách hóa đơn chờ')
   }
@@ -60,20 +60,20 @@ export async function taoHoaDonCho() {
 
     })) as AxiosResponse<
       DefaultResponse<
-      any
-      
+        any
+
       >
     >
 
-    return  res.data.data || []
-     
+    return res.data.data || []
+
   } catch (error: any) {
     throw new Error(error.response?.data?.message || 'Không thể tải tạo hóa đơn')
   }
 }
 
 
-export async function xoaHoaDonCho(id:string) {
+export async function xoaHoaDonCho(id: string) {
   try {
     const res = (await request({
       url: `${API_ADMIN_BAN_HANG}/${id}`,
@@ -81,13 +81,13 @@ export async function xoaHoaDonCho(id:string) {
 
     })) as AxiosResponse<
       DefaultResponse<
-      any
-      
+        any
+
       >
     >
 
-    return  res.data.data || []
-     
+    return res.data.data || []
+
   } catch (error: any) {
     throw new Error(error.response?.data?.message || 'Không thể xóa hóa đơn')
   }
@@ -120,7 +120,7 @@ export interface KhachHangBanHangResponse {
 
   diaChiMacDinh: boolean;
 }
-export async function getAllKhachHangBanHang(params:  ParamsGetKhachHangBanHang) {
+export async function getAllKhachHangBanHang(params: ParamsGetKhachHangBanHang) {
   try {
     const res = (await request({
       url: `${API_ADMIN_BAN_HANG}/khach-hang`,
@@ -182,7 +182,7 @@ export interface SearchSanPhamBanHangRequest extends PaginationParams {
 }
 
 export interface SanPhamChonGioHangResponse {
-  orderNumber: number; 
+  orderNumber: number;
   maSanPhamChiTiet: string;
   tenSanPham: string;
   duongDanAnh: string;
@@ -192,9 +192,9 @@ export interface SanPhamChonGioHangResponse {
   giaBan: number;
   maxGiaBan: number;
   id: string;
-      giaTriGiamGia: number;
-      giaBanTrcGiam: number;
-      giaBanSauGiam: number;
+  giaTriGiamGia: number;
+  giaBanTrcGiam: number;
+  giaBanSauGiam: number;
 }
 export async function getSanPhamChonGioHang(params: SearchSanPhamBanHangRequest) {
   try {
@@ -216,7 +216,7 @@ export async function getSanPhamChonGioHang(params: SearchSanPhamBanHangRequest)
       totalItems: res.data.data.totalElements || 0,
       totalPages: res.data.data.totalPages || 0,
       currentPage: params.page || 1,
-    
+
     }
   } catch (error: any) {
     throw new Error(error.response?.data?.message || 'Không thể tải danh sách sản phẩm ')
@@ -224,12 +224,12 @@ export async function getSanPhamChonGioHang(params: SearchSanPhamBanHangRequest)
 }
 
 
-export interface ThemSanPhamGioHangRequest  {
+export interface ThemSanPhamGioHangRequest {
   sanPhamChiTietId: string;
   soLuong: number;
-  themOrQuet:boolean;
+  themOrQuet: boolean;
 }
-export async function themSanPhamGioHang(data: ThemSanPhamGioHangRequest, id:string) {
+export async function themSanPhamGioHang(data: ThemSanPhamGioHangRequest, id: string) {
   try {
     const res = (await request({
       url: `${API_ADMIN_BAN_HANG}/${id}/add-gio-hang`,
@@ -238,13 +238,13 @@ export async function themSanPhamGioHang(data: ThemSanPhamGioHangRequest, id:str
 
     })) as AxiosResponse<
       DefaultResponse<
-      any
-      
+        any
+
       >
     >
 
-    return  res.data.data || []
-     
+    return res.data.data || []
+
   } catch (error: any) {
     throw new Error(error.response?.data?.message || 'Không thể thêm sản phẩm vào giỏ hàng')
   }
@@ -252,7 +252,7 @@ export async function themSanPhamGioHang(data: ThemSanPhamGioHangRequest, id:str
 
 
 export interface SearchSanPhamGioHangRequest extends PaginationParams {
- 
+
 
 }
 export interface DanhSachSanPhamGioHangResponse {
@@ -267,12 +267,13 @@ export interface DanhSachSanPhamGioHangResponse {
   soLuong: number;
   thanhTien: number;
   soLuongKho: number;
-  giaBan:number;
+  giaBan: number;
   giaBanTruocGiam: number;
   giaTriGiamGia: number;
   ngayTao: number;
+  dggId: string | null;
 }
-export async function getSanPhamGioHang( id:string,params: SearchSanPhamGioHangRequest) {
+export async function getSanPhamGioHang(id: string, params: SearchSanPhamGioHangRequest) {
   try {
     const res = (await request({
       url: `${API_ADMIN_BAN_HANG}/${id}/gio-hang`,
@@ -292,7 +293,7 @@ export async function getSanPhamGioHang( id:string,params: SearchSanPhamGioHangR
       totalItems: res.data.data.totalElements || 0,
       totalPages: res.data.data.totalPages || 0,
       currentPage: params.page || 1,
-    
+
     }
   } catch (error: any) {
     throw new Error(error.response?.data?.message || 'Không thể tải danh sách sản phẩm gio hàng ')
@@ -339,7 +340,7 @@ export async function defaultKhachHangLai(id: string) {
     const res = (await request({
       url: `${API_ADMIN_BAN_HANG}/${id}/mac-dich-khach-hang`,
       method: 'PATCH',
- 
+
     })) as AxiosResponse<DefaultResponse<null>>
 
     return res.data
@@ -350,18 +351,18 @@ export async function defaultKhachHangLai(id: string) {
 
 export interface ChonKhachHangRequest {
   khachHangId: string
-  loaiHoaDon: 'TAI_QUAY' | 'GIAO_HANG'| null
+  loaiHoaDon: 'TAI_QUAY' | 'GIAO_HANG' | null
 }
 
 export interface ChonKhachHangResponse {
 
-     hoVaTenKhachHang: string;
+  hoVaTenKhachHang: string;
 
-     soDienThoaiKhachHang: string;
+  soDienThoaiKhachHang: string;
 
-     diaChiKhachHang: string;
+  diaChiKhachHang: string;
 
-     emailKhachHang: string;
+  emailKhachHang: string;
 
 }
 
@@ -370,7 +371,7 @@ export async function chonKhachHang(id: string, data: ChonKhachHangRequest) {
     const res = (await request({
       url: `${API_ADMIN_BAN_HANG}/${id}/chon-khach-hang`,
       method: 'PATCH',
-       data
+      data
 
     })) as AxiosResponse<DefaultResponse<ChonKhachHangResponse>>
 
@@ -383,28 +384,28 @@ export async function chonKhachHang(id: string, data: ChonKhachHangRequest) {
 
 
 export interface PhieuGiamGiaThichHopResponse {
-    id: string;
-    maPhieuGiamGia: string;
-    tenPhieuGiamGia: string;
-    loaiGiamGia:   'TIEM' | 'PHAN_TRAM',
-    doiTuongApDung:   'TAT_CA' | 'CA_NHAN';
-    giaTriGiam: number;
-    giamToiDa: number | null;
-    giaTriGiamToiThieu: number;
-    soLuong: number | null;       
-    thoiGianKetThuc: string;     
-    trangThaiPhieuGiamGia:  'CHUA_KICH_HOAT' | 'DANG_AP_DUNG' | 'HET_HAN' | 'HET_LUOT';
-    trangThai:number;
+  id: string;
+  maPhieuGiamGia: string;
+  tenPhieuGiamGia: string;
+  loaiGiamGia: 'TIEM' | 'PHAN_TRAM',
+  doiTuongApDung: 'TAT_CA' | 'CA_NHAN';
+  giaTriGiam: number;
+  giamToiDa: number | null;
+  giaTriGiamToiThieu: number;
+  soLuong: number | null;
+  thoiGianKetThuc: string;
+  trangThaiPhieuGiamGia: 'CHUA_KICH_HOAT' | 'DANG_AP_DUNG' | 'HET_HAN' | 'HET_LUOT';
+  trangThai: number;
 }
 
 
 export interface PhieuGiamGiaGoiYResponse extends PhieuGiamGiaThichHopResponse {
-    goiYMuaThem: number;          
+  goiYMuaThem: number;
 }
 
 export interface PhieuGiamGiaBanHangResponse {
-    phieuGiamGiaThichHopResponse: PhieuGiamGiaThichHopResponse | null;   
-    phieuGiamGiaGoiYResponseList: PhieuGiamGiaGoiYResponse[];
+  phieuGiamGiaThichHopResponse: PhieuGiamGiaThichHopResponse | null;
+  phieuGiamGiaGoiYResponseList: PhieuGiamGiaGoiYResponse[];
 }
 
 export async function getGoiYPgg(id: string) {
@@ -412,7 +413,7 @@ export async function getGoiYPgg(id: string) {
     const res = (await request({
       url: `${API_ADMIN_BAN_HANG}/${id}/goi-y-pgg`,
       method: 'GET'
-       
+
 
     })) as AxiosResponse<DefaultResponse<PhieuGiamGiaBanHangResponse>>
 
@@ -423,16 +424,16 @@ export async function getGoiYPgg(id: string) {
 }
 
 export interface PhuongThucThanhToanResponse {
-    id:string
-    tenPhuongThuc:string
-    anhDaiDien:string
+  id: string
+  tenPhuongThuc: string
+  anhDaiDien: string
 }
 export async function getAllPTTT() {
   try {
     const res = (await request({
       url: `${API_ADMIN_BAN_HANG}/pttt`,
       method: 'GET'
-       
+
 
     })) as AxiosResponse<DefaultResponse<PhuongThucThanhToanResponse[]>>
 
@@ -444,10 +445,10 @@ export async function getAllPTTT() {
 
 
 export interface DiaChiKhachHangBanHangResponse {
-    id:string
-diaChiChiTiet: string;
+  id: string
+  diaChiChiTiet: string;
 
-  diaChiMacDinh:boolean;
+  diaChiMacDinh: boolean;
 
   maTinhThanh: string;
 
@@ -461,12 +462,12 @@ diaChiChiTiet: string;
 }
 
 export interface KhachHangInfoResponse {
-   id:string
+  id: string
   hoVaTenKhachHang: string;
   soDienThoaiKhachHang: string;
   emailKhachHang: string;
   idKhachHang?: string;
-     ghiChu: string;
+  ghiChu: string;
   diaChiList: {
     data: DiaChiKhachHangBanHangResponse[];
     totalPages: number;
@@ -476,7 +477,7 @@ export interface KhachHangInfoResponse {
 }
 export interface SearchChinhSuaThongTinRequest extends PaginationParams {
 }
-export async function getAllTTChinhSuaKhachHang(id: string,params: SearchChinhSuaThongTinRequest) {
+export async function getAllTTChinhSuaKhachHang(id: string, params: SearchChinhSuaThongTinRequest) {
   try {
     const res = (await request({
       url: `${API_ADMIN_BAN_HANG}/${id}/thong-tin-chinh-sua`,
@@ -518,17 +519,17 @@ export async function addDiaChiBanHang(id: string, data: AddDiaChiKhachHangBanHa
 
 
 export interface UpdateThongTinNguoiNhanRequest {
-   hoVaTenKhachHang: string;
+  hoVaTenKhachHang: string;
 
-   soDienThoaiKhachHang: string;
+  soDienThoaiKhachHang: string;
 
-   emailKhachHang: string;
+  emailKhachHang: string;
 
-   diaChiId?: string | null;
-   diaChiKhachHang?: string | null;
-   ghiChu: string;
+  diaChiId?: string | null;
+  diaChiKhachHang?: string | null;
+  ghiChu: string;
 }
-  
+
 
 export async function updateThongTinNguoiNhan(id: string, data: UpdateThongTinNguoiNhanRequest) {
   try {
@@ -547,19 +548,20 @@ export async function updateThongTinNguoiNhan(id: string, data: UpdateThongTinNg
 
 
 export interface ThanhToanHoaDonRequest {
-phuongThucThanhToanId: string;
-phiVanChuyen:number;
-    phieuGiamGiaId: string | null;
-    soTienGiamGia: number;
-    loaiHoaDon: 'TAI_QUAY' | 'GIAO_HANG';
+  phuongThucThanhToanId: string;
+  phiVanChuyen: number;
+  phieuGiamGiaId: string | null;
+  soTienGiamGia: number;
+  loaiHoaDon: 'TAI_QUAY' | 'GIAO_HANG';
+
 }
-  
+
 
 export async function thanhToan(id: string, data: ThanhToanHoaDonRequest) {
   try {
     const res = (await request({
-        url: `${API_ADMIN_BAN_HANG}/${id}/thanh-toan`,
-        method: 'PATCH',
+      url: `${API_ADMIN_BAN_HANG}/${id}/thanh-toan`,
+      method: 'PATCH',
       data
 
     })) as AxiosResponse<DefaultResponse<null>>
@@ -570,17 +572,57 @@ export async function thanhToan(id: string, data: ThanhToanHoaDonRequest) {
   }
 }
 
+
+export interface CheckPggAndDggRequest {
+  dggId: string[] | null;
+}
 export async function checkPgg(id: string) {
   try {
     const res = (await request({
       url: `${API_ADMIN_BAN_HANG}/${id}/check-pgg`,
-      method: 'GET'
+      method: 'GET',
       
+
+
 
     })) as AxiosResponse<DefaultResponse<PhieuGiamGiaThichHopResponse | null>>
 
     return res.data.data
   } catch (error: any) {
-    throw new Error(error.response?.data?.message || 'Không thể hiện thị thông tin phiếu giảm giá')
+  
+    throw new Error(error.response?.data?.message || 'Không thể hiện thị thông tin phiếu giảm giá ')
+  }
+}
+
+
+
+export interface CheckPggAndDggRequest {
+  dggId: string[] | null;
+}
+export interface CheckDotGiamGiaResponse {
+    maDotGiamGia: string;
+    tenDotGiamGia: string;
+    giaTriGiamGia: number;
+    ngayKetThuc: string; 
+    trangThaiDotGiamGia: string; 
+    trangThai: string; 
+}
+export async function checkDgg(data: CheckPggAndDggRequest) {
+  try {
+    const res = (await request({
+      url: `${API_ADMIN_BAN_HANG}/check-dgg`,
+      method: 'POST',
+      data
+
+
+
+    })) as AxiosResponse<DefaultResponse<CheckDotGiamGiaResponse | null>>
+
+    return res.data.data
+  } catch (error: any) {
+    if (error.response?.data) {
+      throw error.response.data;
+    }
+    throw new Error(error.response?.data?.message || 'Không thể hiện thị thông tin dgg')
   }
 }

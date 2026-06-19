@@ -49,7 +49,7 @@ export const PREFIX_API_STAFF = `${API_URL}${ROLE_PREFIX_STAFF}` as string
 
 // CUSTOMER API
 export const PREFIX_API_CUSTOMER = `${API_URL}${ROLE_PREFIX_CUSTOMER}` as string
-
+export const API_CUSTOMER_TRANG_CHU = `${PREFIX_API_CUSTOMER}/trang-chu` as string
 // COMMON API
 export const PREFIX_API_COMMON = `${API_URL}/common` as string
 

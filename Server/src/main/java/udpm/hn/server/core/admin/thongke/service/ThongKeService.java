@@ -6,9 +6,10 @@ import java.time.LocalDate;
 import java.util.List;
 
 public interface ThongKeService {
-    ResponseObject<List<SummaryCardDTO>> getSummary();
-    ResponseObject<RevenueChartDTO> getRevenueChart(LocalDate tuNgay, LocalDate denNgay, String ky);
-    ResponseObject<OrderStatusDTO> getOrderStatus(LocalDate tuNgay, LocalDate denNgay, String ky);
-    ResponseObject<List<TopProductDTO>> getTopProducts(LocalDate tuNgay, LocalDate denNgay, String ky, int limit);
-    ResponseObject<SizeDistributionDTO> getSizeDistribution(LocalDate tuNgay, LocalDate denNgay, String ky);
+    ResponseObject<?> getTongQuan(LocalDate tuNgay, LocalDate denNgay);
+    ResponseObject<?> getDoanhThuTheoNgay(LocalDate tuNgay, LocalDate denNgay);
+    ResponseObject<?> getTrangThaiDon(LocalDate tuNgay, LocalDate denNgay);
+    ResponseObject<?> getTopSanPham(LocalDate tuNgay, LocalDate denNgay);
+    ResponseObject<?> getKichCo(LocalDate tuNgay, LocalDate denNgay);
+    ResponseObject<Long> getTongDoanhSo(LocalDate tuNgay, LocalDate denNgay);
 }

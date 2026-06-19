@@ -1,11 +1,13 @@
 <script setup lang="ts">
-import { ref, onMounted, onUnmounted } from 'vue'
-import { useRouter } from 'vue-router'
+import { ref, onMounted, onUnmounted, watch } from 'vue'
+import { useRouter, useRoute } from 'vue-router'
 import { NButton, NModal, NIcon } from 'naive-ui'
 import { CloseOutline } from '@vicons/ionicons5'
 import CustomerLayout from '@/components/customer/CustomerLayout.vue'
+import { getAllSanPhamTrangChu } from '@/service/api/customer/trangchu'
 
 const router = useRouter()
+const route = useRoute()
 
 // Mouse parallax effect
 const mouseX = ref(0)
@@ -82,97 +84,43 @@ function prevHero() {
 const bannerMen = new URL('@/assets/5113037804_M1-scaled.jpg', import.meta.url).href
 const bannerWomen = new URL('@/assets/39049638_2102566740006926_5862880974676688896_n_1024x1024.jpg', import.meta.url).href
 
-// Products with 2 images for hover effect
-const products = ref([
-  {
-    id: 1,
-    name: 'Áo Sơ Mi Oxford Trắng',
-    price: 450000,
-    originalPrice: 600000,
-    images: [
-      new URL('@/assets/ao-so-mi-trang-co-y.webp', import.meta.url).href,
-      new URL('@/assets/ao_so_mi_peplum_d5820d1195ac47eabb17aa42e52eba5a.jpg', import.meta.url).href,
-    ],
-    description: 'Áo sơ mi Oxford cao cấp, chất liệu cotton 100%, phù hợp cho công sở và dạo phố.',
-  },
-  {
-    id: 2,
-    name: 'Áo Sơ Mi Kẻ Caro Xanh',
-    price: 380000,
-    originalPrice: 500000,
-    images: [
-      new URL('@/assets/_1_lynn_-1740553576-280-width780height1040.jpg', import.meta.url).href,
-      new URL('@/assets/_2__-1740553503-834-width780height1040.jpg', import.meta.url).href,
-    ],
-    description: 'Họa tiết caro trẻ trung, năng động, chất vải thoáng mát.',
-  },
-  {
-    id: 3,
-    name: 'Áo Sơ Mi Lụa Premium',
-    price: 850000,
-    originalPrice: 1200000,
-    images: [
-      new URL('@/assets/17e084f37b9ba011ac3706c2d4e470eb.jpg', import.meta.url).href,
-      new URL('@/assets/20150924_f4bf355f6db0f8bde07c8229e0242ce6_1443065041.jpg', import.meta.url).href,
-    ],
-    description: 'Lụa cao cấp, mềm mại, sang trọng, phù hợp cho các dịp quan trọng.',
-  },
-  {
-    id: 4,
-    name: 'Áo Sơ Mi Cotton Cao Cấp',
-    price: 520000,
-    originalPrice: 700000,
-    images: [
-      new URL('@/assets/39049638_2102566740006926_5862880974676688896_n_1024x1024.jpg', import.meta.url).href,
-      new URL('@/assets/5113037804_M1-scaled.jpg', import.meta.url).href,
-    ],
-    description: 'Cotton cao cấp, thấm hút tốt, thoải mái cả ngày dài.',
-  },
-  {
-    id: 5,
-    name: 'Áo Sơ Mi Họa Tiết',
-    price: 420000,
-    originalPrice: 550000,
-    images: [
-      new URL('@/assets/6b7fd7dad53d620823a5741b272fdfc6.jpg', import.meta.url).href,
-      new URL('@/assets/ace2_iypetiu8758463.webp', import.meta.url).href,
-    ],
-    description: 'Họa tiết độc đáo, nổi bật, thể hiện cá tính riêng.',
-  },
-  {
-    id: 6,
-    name: 'Áo Sơ Mi Denim',
-    price: 480000,
-    originalPrice: 650000,
-    images: [
-      new URL('@/assets/new_denim_19_l_n_43ed4c51a66b4501988a42124c639dff_grande.jpeg', import.meta.url).href,
-      new URL('@/assets/e5a8016b486ed60402df8cc05090830b-400x600.jpg', import.meta.url).href,
-    ],
-    description: 'Denim bền đẹp, phong cách casual, dễ phối đồ.',
-  },
-  {
-    id: 7,
-    name: 'Áo Sơ Mi Linen',
-    price: 390000,
-    originalPrice: 520000,
-    images: [
-      new URL('@/assets/web.arc4080-1_b16f0e09430d4c75b8b354c720bf1a28_master.jpg', import.meta.url).href,
-      new URL('@/assets/images.jpg', import.meta.url).href,
-    ],
-    description: 'Linen thoáng mát, phù hợp cho mùa hè, thân thiện môi trường.',
-  },
-  {
-    id: 8,
-    name: 'Áo Sơ Mi Oversize',
-    price: 460000,
-    originalPrice: 600000,
-    images: [
-      new URL('@/assets/Cac-mau-ao-so-mi-nam-dep-ke-soc.jpeg', import.meta.url).href,
-      new URL('@/assets/ao-so-mi-trang-co-y.webp', import.meta.url).href,
-    ],
-    description: 'Form oversize thời thượng, thoải mái, phong cách streetwear.',
-  },
-])
+const products = ref<any[]>([])
+
+async function fetchProducts() {
+  try {
+    const res = await getAllSanPhamTrangChu({
+      page: 1,
+      size: 8,
+      tenOrMa: (route.query.search as string) || ''
+    })
+    products.value = res.items.map(item => ({
+      id: item.id,
+      name: `${item.tenSanPham} - ${item.maSanPham}`,
+      minPrice: item.minGiaBan,
+      maxPrice: item.maxGiaBan,
+      minDiscountPrice: item.minGiaBanSauGiam,
+      maxDiscountPrice: item.maxGiaBanSauGiam,
+      inStock: item.soLuong > 0,
+      price: item.minGiaBanSauGiam !== null && item.minGiaBanSauGiam !== undefined ? item.minGiaBanSauGiam : item.minGiaBan,
+      originalPrice: item.minGiaBan,
+      images: [
+        item.duongDanAnh || new URL('@/assets/5113037804_M1-scaled.jpg', import.meta.url).href,
+        item.duongDanAnh || new URL('@/assets/39049638_2102566740006926_5862880974676688896_n_1024x1024.jpg', import.meta.url).href
+      ],
+      description: 'Sản phẩm cao cấp từ Elora Fashion.'
+    }))
+  } catch (error) {
+    console.error('Failed to fetch products:', error)
+  }
+}
+
+watch(() => route.query.search, () => {
+  fetchProducts()
+})
+
+onMounted(() => {
+  fetchProducts()
+})
 
 // Quick View Modal
 const showQuickView = ref(false)
@@ -235,7 +183,16 @@ function addToCart(product: any, event: MouseEvent) {
 }
 
 function formatPrice(price: number) {
+  if (price === null || price === undefined) return ''
   return new Intl.NumberFormat('vi-VN').format(price) + 'đ'
+}
+
+function formatPriceRange(min: number, max: number) {
+  if (min === null || min === undefined) return ''
+  if (min === max) {
+    return formatPrice(min)
+  }
+  return `${formatPrice(min)} - ${formatPrice(max)}`
 }
 </script>
 
@@ -323,7 +280,7 @@ function formatPrice(price: number) {
           <div
             v-for="(product, index) in products"
             :key="product.id"
-            class="product-item animate-on-scroll"
+            class="product-item"
             :style="{ animationDelay: `${index * 0.1}s` }"
           >
             <div class="product-images" @click="router.push(`/customer/products/${product.id}`)">
@@ -337,8 +294,23 @@ function formatPrice(price: number) {
             <div class="product-info">
               <h3 class="product-name">{{ product.name }}</h3>
               <div class="product-price">
-                <span class="price-current">{{ formatPrice(product.price) }}</span>
-                <span class="price-old">{{ formatPrice(product.originalPrice) }}</span>
+                <template v-if="product.minDiscountPrice === null || product.minDiscountPrice === undefined">
+                  <span class="price-current">
+                    {{ formatPriceRange(product.minPrice, product.maxPrice) }}
+                  </span>
+                </template>
+                <template v-else>
+                  <span class="price-current">
+                    {{ formatPriceRange(product.minDiscountPrice, product.maxDiscountPrice) }}
+                  </span>
+                  <span class="price-old" style="margin-left: 8px;">
+                    {{ formatPriceRange(product.minPrice, product.maxPrice) }}
+                  </span>
+                </template>
+              </div>
+              <div class="product-stock" style="margin-bottom: 12px; font-size: 13px;">
+                <span v-if="product.inStock" style="color: #10b981; font-weight: 500;">Còn hàng</span>
+                <span v-else style="color: #ef4444; font-weight: 500;">Hết hàng</span>
               </div>
               <button class="add-to-cart-btn" @click="addToCart(product, $event)">
                 Thêm vào giỏ

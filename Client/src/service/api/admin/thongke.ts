@@ -1,89 +1,114 @@
-import axios from 'axios'
+import request from '@/service/request'
+import type { AxiosResponse } from 'axios'
 
-export interface SummaryCardDTO {
-  tieuDe: string
-  doanhThu: string
-  tongSanPham: number
-  tongDonHang: number
-  donHoanThanh: number
-  donHuy: number
-  donDangXuLy: number
+// ==================== DTO Interfaces ====================
+export interface TongQuanDTO {
+  tongDon: number;
+  tongDoanhThu: number;
+  doanhThuThucTe: number;
+  doanhThuDuKien: number;
+  homNayDoanhThu: number;
+  homNayDon: number;
+  tuanNayDoanhThu: number;
+  tuanNayDon: number;
+  thangNayDoanhThu: number;
+  thangNayDon: number;
+  namNayDoanhThu: number;
+  namNayDon: number;
 }
 
-export interface RevenueChartDTO {
-  nhan: string[]
-  duLieu: number[]
+export interface DoanhThuDTO {
+  labels: string[];
+  values: number[];
 }
 
-export interface OrderStatusDTO {
-  trangThai: Record<string, number>
+export interface TrangThaiDonDTO {
+  trangThai: string;
+  count: number;
+  pct: number;
 }
 
-export interface TopProductDTO {
-  tenSanPham: string
-  daBan: number
-  tongDoanhThu: string
+export interface TopSanPhamDTO {
+  ten: string;
+  sku: string;
+  soLuong: number;
+  doanhThu: number;
 }
 
-export interface SizeDistributionDTO {
-  kichCo: string[]
-  soLuong: number[]
+export interface KichCoDTO {
+  size: string;
+  soLuong: number;
+  pct: number;
 }
 
-const API_BASE = '/api/admin/thong-ke'
+interface ResponseObject<T> {
+  data: T;
+  status: string | number;
+  message?: string;
+}
 
-export const thongKeApi = {
-  getSummary: async (): Promise<SummaryCardDTO[]> => {
-    const res = await axios.get(`${API_BASE}/summary`)
-    return res.data.data
+export const TRANG_THAI_MAP: Record<string, { label: string; color: string }> = {
+ 
+  CHO_XAC_NHAN:   { label: 'Chờ xác nhận',   color: '#3b82f6' },   // xanh dương
+  DA_XAC_NHAN:    { label: 'Đã xác nhận',    color: '#8b5cf6' },   // tím
+  CHO_GIAO_HANG:  { label: 'Chờ giao hàng',  color: '#f97316' },   // cam đậm
+  DANG_GIAO_HANG: { label: 'Đang giao hàng', color: '#0ea5e9' },   // xanh da trời
+  DA_GIAO_HANG:   { label: 'Đã giao hàng',   color: '#046847' },   // xanh lục
+  DA_HOAN_THANH:  { label: 'Hoàn thành',     color: '#2ac061' },   // xanh lá tươi
+  DA_HUY:         { label: 'Đã hủy',         color: '#ef4444' },   // đỏ
+};
+
+// ==================== Helper: timestamp → yyyy-MM-dd ====================
+export function toISODate(timestamp: number): string {
+  const d = new Date(timestamp);
+  const yyyy = d.getFullYear();
+  const mm = String(d.getMonth() + 1).padStart(2, '0');
+  const dd = String(d.getDate()).padStart(2, '0');
+  return `${yyyy}-${mm}-${dd}`;
+}
+
+// ==================== Service ====================
+const API_PREFIX = '/api/admin/thong-ke';
+
+export const thongKeService = {
+  async getTongQuan(tuNgay: string, denNgay: string): Promise<TongQuanDTO> {
+    const res = await request.get<ResponseObject<TongQuanDTO>>(`${API_PREFIX}/tong-quan`, {
+      params: { tuNgay, denNgay },
+    });
+    return res.data.data;
   },
 
-  getRevenueChart: async (
-    tuNgay?: string,
-    denNgay?: string,
-    ky: string = 'month'
-  ): Promise<RevenueChartDTO> => {
-    const params: any = { ky }
-    if (tuNgay) params.tuNgay = tuNgay
-    if (denNgay) params.denNgay = denNgay
-    const res = await axios.get(`${API_BASE}/revenue-chart`, { params })
-    return res.data.data
+  async getDoanhThuTheoNgay(tuNgay: string, denNgay: string): Promise<DoanhThuDTO> {
+    const res = await request.get<ResponseObject<DoanhThuDTO>>(`${API_PREFIX}/doanh-thu`, {
+      params: { tuNgay, denNgay },
+    });
+    return res.data.data;
   },
 
-  getOrderStatus: async (
-    tuNgay?: string,
-    denNgay?: string,
-    ky: string = 'month'
-  ): Promise<OrderStatusDTO> => {
-    const params: any = { ky }
-    if (tuNgay) params.tuNgay = tuNgay
-    if (denNgay) params.denNgay = denNgay
-    const res = await axios.get(`${API_BASE}/order-status`, { params })
-    return res.data.data
+  async getTrangThaiDon(tuNgay: string, denNgay: string): Promise<TrangThaiDonDTO[]> {
+    const res = await request.get<ResponseObject<TrangThaiDonDTO[]>>(`${API_PREFIX}/trang-thai-don`, {
+      params: { tuNgay, denNgay },
+    });
+    return res.data.data;
+  },
+async getDoanhSo(tuNgay: string, denNgay: string): Promise<number> {
+  const res = await request.get<ResponseObject<number>>(`${API_PREFIX}/doanh-so`, {
+    params: { tuNgay, denNgay },
+  });
+  return res.data.data;
+},
+  async getTopSanPham(tuNgay: string, denNgay: string): Promise<TopSanPhamDTO[]> {
+    const res = await request.get<ResponseObject<TopSanPhamDTO[]>>(`${API_PREFIX}/top-san-pham`, {
+      params: { tuNgay, denNgay },
+    });
+    return res.data.data;
   },
 
-  getTopProducts: async (
-    tuNgay?: string,
-    denNgay?: string,
-    ky: string = 'month',
-    limit: number = 5
-  ): Promise<TopProductDTO[]> => {
-    const params: any = { ky, limit }
-    if (tuNgay) params.tuNgay = tuNgay
-    if (denNgay) params.denNgay = denNgay
-    const res = await axios.get(`${API_BASE}/top-products`, { params })
-    return res.data.data
+  async getKichCo(tuNgay: string, denNgay: string): Promise<KichCoDTO[]> {
+    const res = await request.get<ResponseObject<KichCoDTO[]>>(`${API_PREFIX}/kich-co`, {
+      params: { tuNgay, denNgay },
+    });
+    return res.data.data;
   },
-
-  getSizeDistribution: async (
-    tuNgay?: string,
-    denNgay?: string,
-    ky: string = 'month'
-  ): Promise<SizeDistributionDTO> => {
-    const params: any = { ky }
-    if (tuNgay) params.tuNgay = tuNgay
-    if (denNgay) params.denNgay = denNgay
-    const res = await axios.get(`${API_BASE}/size-distribution`, { params })
-    return res.data.data
-  }
-}
+  
+};

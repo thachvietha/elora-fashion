@@ -29,7 +29,7 @@ import java.util.Set;
 
 @Service
 @RequiredArgsConstructor
-@FieldDefaults(level = AccessLevel.PRIVATE,makeFinal = true)
+@FieldDefaults(level = AccessLevel.PRIVATE, makeFinal = true)
 public class DotGiamGiaServiceImpl implements DotGiamGiaGioHangService {
     ADBanHangRepository aDBanHangRepository;
     HoaDonChiTietRepository hoaDonChiTietRepository;
@@ -39,24 +39,26 @@ public class DotGiamGiaServiceImpl implements DotGiamGiaGioHangService {
     ChiTietDotGiamGiaRepository chiTietDotGiamGiaRepository;
 
     @Override
-    public void addDotUpdateGiaGioHang(String spctId, ChiTietDotGiamGia chiTietDotGiamGia,Boolean trangThai) {
-        Optional<SanPhamChiTiet>sanPhamChiTietOptional=sanPhamChiTietRepository.findById(spctId);
-        if(sanPhamChiTietOptional.isPresent()){
-            SanPhamChiTiet sanPhamChiTiet=sanPhamChiTietOptional.get();
-            Optional<HoaDonChiTiet>hoaDonChiTietOptional=hoaDonChiTietRepository
-                    .findByHoaDon_TrangThaiHoaDonAndHoaDon_TrangThaiAndSanPhamChiTiet(EntityTrangThaiHoaDon.TAO_MOI, EntityStatus.ACTIVE,sanPhamChiTiet);
-            if(hoaDonChiTietOptional.isPresent()){
+    public void addDotUpdateGiaGioHang(String spctId, ChiTietDotGiamGia chiTietDotGiamGia, Boolean trangThai) {
+        Optional<SanPhamChiTiet> sanPhamChiTietOptional = sanPhamChiTietRepository.findById(spctId);
+        if (sanPhamChiTietOptional.isPresent()) {
+            SanPhamChiTiet sanPhamChiTiet = sanPhamChiTietOptional.get();
+            List<HoaDonChiTiet> hoaDonChiTietOptional = hoaDonChiTietRepository
+                    .findAllByHoaDon_TrangThaiHoaDonAndHoaDon_TrangThaiAndSanPhamChiTiet(EntityTrangThaiHoaDon.TAO_MOI, EntityStatus.ACTIVE, sanPhamChiTiet);
+            if (hoaDonChiTietOptional.size() > 0) {
 
                 if (chiTietDotGiamGia.getDotGiamGia().getTrangThaiDotGiamGia().equals(EntityTrangThaiDotGiamGia.ONGOING)) {
-                    HoaDonChiTiet hoaDonChiTiet=hoaDonChiTietOptional.get();
-                    BigDecimal gia=trangThai
-                            ?chiTietDotGiamGia.getGiaSauGiam()
-                            :hoaDonChiTiet.getGiaBanTruocGiam();
-                    hoaDonChiTiet.setDonGia(gia);
+                    for (HoaDonChiTiet hoaDonChiTiet : hoaDonChiTietOptional) {
+//                        Boolean ktr=sanPhamChiTiet.getGiaBan() == hoaDonChiTiet.getGiaBanTruocGiam();
+                        BigDecimal gia = trangThai
+                                ? chiTietDotGiamGia.getGiaSauGiam()
+                                : hoaDonChiTiet.getGiaBanTruocGiam();
 
-                    hoaDonChiTiet.setThanhTien(gia.multiply(BigDecimal.valueOf(hoaDonChiTiet.getSoLuong())));
-                    hoaDonChiTietRepository.save(hoaDonChiTiet);
-                    aDBanHangRepository.sumAllTotalAmount(hoaDonChiTiet.getHoaDon());
+                        hoaDonChiTiet.setDonGia(gia);
+                        hoaDonChiTiet.setThanhTien(gia.multiply(BigDecimal.valueOf(hoaDonChiTiet.getSoLuong())));
+                        hoaDonChiTietRepository.save(hoaDonChiTiet);
+                        aDBanHangRepository.sumAllTotalAmount(hoaDonChiTiet.getHoaDon());
+                    }
                 }
 
             }

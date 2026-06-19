@@ -1,296 +1,524 @@
 <template>
-  <div class="thong-ke">
-
-    <!-- Bộ lọc -->
-    <div class="topbar">
-      <div class="topbar-left">
-        <span class="topbar-label">Khoảng thời gian thống kê (tiêu đô &amp; tổng quan)</span>
-        <input type="date" class="filter-input" v-model="filterFrom" />
-        <span class="sep">-</span>
-        <input type="date" class="filter-input" v-model="filterTo" />
-        <span class="topbar-label" style="margin-left: 10px;">Loại biểu đồ</span>
-        <div class="chart-toggle">
-          <button
-            class="toggle-btn"
-            :class="{ active: chartType === 'line' }"
-            @click="switchChart('line')"
-          >
-            <i class="ti ti-chart-line"></i> Đường
-          </button>
-          <button
-            class="toggle-btn"
-            :class="{ active: chartType === 'bar' }"
-            @click="switchChart('bar')"
-          >
-            <i class="ti ti-chart-bar"></i> Cột
-          </button>
-        </div>
-      </div>
-      <div class="topbar-right">
-        <button class="btn-reset" @click="resetFilter">Đặt lại bộ lọc</button>
-        <button class="btn-export"><i class="ti ti-download"></i> Xuất báo cáo</button>
-      </div>
-    </div>
-
-    <!-- Row 1: 4 card tổng quan -->
-    <div class="row1">
-      <div class="card-top">
-        <div class="card-top-label">Tổng số đơn hàng</div>
-        <div class="card-top-val val-white">{{ summary.tongDon }}</div>
-      </div>
-      <div class="card-top">
-        <div class="card-top-label">Tổng doanh thu</div>
-        <div class="card-top-val val-teal">{{ formatCurrency(summary.tongDoanhThu) }}</div>
-      </div>
-      <div class="card-top">
-        <div class="card-top-label">Doanh thu thực tế</div>
-        <div class="card-top-val val-blue">{{ formatCurrency(summary.doanhThuThucTe) }}</div>
-      </div>
-      <div class="card-top">
-        <div class="card-top-label">Doanh thu dự kiến</div>
-        <div class="card-top-val val-amber">{{ formatCurrency(summary.doanhThuDuKien) }}</div>
-      </div>
-    </div>
-
-    <!-- Row 2: 4 card kỳ -->
-    <div class="row2">
-      <div class="card-period">
-        <div class="period-top">
-          <div class="period-icon icon-blue"><i class="ti ti-calendar"></i></div>
-          <div class="period-val">{{ formatCurrency(period.homNay.doanhThu) }}</div>
-        </div>
-        <div class="period-label">Hôm nay</div>
-        <div class="period-sub">Đơn hàng: {{ period.homNay.donHang }}</div>
-      </div>
-      <div class="card-period">
-        <div class="period-top">
-          <div class="period-icon icon-purple"><i class="ti ti-calendar-week"></i></div>
-          <div class="period-val">{{ formatCurrency(period.tuanNay.doanhThu) }}</div>
-        </div>
-        <div class="period-label">Tuần này</div>
-        <div class="period-sub">Đơn hàng: {{ period.tuanNay.donHang }}</div>
-      </div>
-      <div class="card-period">
-        <div class="period-top">
-          <div class="period-icon icon-teal"><i class="ti ti-calendar-stats"></i></div>
-          <div class="period-val">{{ formatCurrency(period.thangNay.doanhThu) }}</div>
-        </div>
-        <div class="period-label">Tháng này</div>
-        <div class="period-sub">Đơn hàng: {{ period.thangNay.donHang }}</div>
-      </div>
-      <div class="card-period">
-        <div class="period-top">
-          <div class="period-icon icon-amber"><i class="ti ti-calendar-time"></i></div>
-          <div class="period-val">{{ formatCurrency(period.namNay.doanhThu) }}</div>
-        </div>
-        <div class="period-label">Năm nay</div>
-        <div class="period-sub">Đơn hàng: {{ period.namNay.donHang }}</div>
-      </div>
-    </div>
-
-    <!-- Charts row -->
-    <div class="charts-row">
-      <!-- Biểu đồ doanh thu -->
-      <div class="chart-card">
-        <div class="chart-title">
-          <span class="chart-title-bar"></span>Biểu đồ doanh thu
-        </div>
-        <div class="chart-wrap" style="height: 240px;">
-          <canvas ref="revenueCanvas"></canvas>
-        </div>
+  <div class="page-root">
+    <NSpace vertical size="large">
+      <div class="mb-2">
+        <h1 class="page-title">Thống kê</h1>
       </div>
 
-      <!-- Biểu đồ tròn trạng thái -->
-      <div class="chart-card">
-        <div class="chart-title">
-          <span class="chart-title-bar"></span>Phân bố trạng thái đơn hàng
-        </div>
-        <div class="chart-wrap" style="height: 180px;">
-          <canvas ref="statusCanvas"></canvas>
-        </div>
-        <div class="donut-legend">
-          <div class="dl-item" v-for="item in orderStatus" :key="item.label">
-            <span class="dl-dot" :style="{ background: item.color }"></span>
-            {{ item.label }}
-            <span class="dl-val">{{ item.pct }}% · {{ item.count }}</span>
-          </div>
-        </div>
-      </div>
-    </div>
-
-    <!-- Bottom row -->
-    <div class="bottom-row">
-      <!-- Top sản phẩm -->
-      <div class="chart-card">
-        <div class="chart-title">
-          <span class="chart-title-bar"></span>Top sản phẩm bán chạy
-        </div>
-        <table class="tbl">
-          <thead>
-            <tr>
-              <th style="width: 28px;">#</th>
-              <th>Sản phẩm</th>
-              <th style="width: 80px; text-align: right;">Số lượng</th>
-              <th style="width: 80px; text-align: right;">Doanh thu</th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr v-for="(item, idx) in topProducts" :key="item.sku">
-              <td>
-                <span class="rank-badge" :class="rankClass(idx)">{{ idx + 1 }}</span>
-              </td>
-              <td>
-                <div class="product-name">{{ item.ten }}</div>
-                <div class="product-sku">{{ item.sku }}</div>
-              </td>
-              <td style="text-align: right;">
-                {{ item.soLuong }}
-                <span class="bar-wrap">
-                  <span class="bar-fill" :style="{ width: barWidth(item.soLuong) + '%' }"></span>
-                </span>
-              </td>
-              <td style="text-align: right; font-weight: 500; color: #633806;">
-                {{ item.doanhThu }}
-              </td>
-            </tr>
-          </tbody>
-        </table>
-      </div>
-
-      <!-- Tỉ lệ kích cỡ -->
-      <div class="chart-card">
-        <div class="chart-title">
-          <span class="chart-title-bar"></span>Tỉ lệ bán theo kích cỡ
-        </div>
-        <div class="chart-wrap" style="height: 170px;">
-          <canvas ref="sizeCanvas"></canvas>
-        </div>
-        <div class="size-bars">
-          <div class="size-row" v-for="item in sizeData" :key="item.size">
-            <span class="size-name">{{ item.size }}</span>
-            <div class="size-track">
-              <div class="size-bar" :style="{ width: (item.pct / maxSizePct * 100) + '%', background: item.color }"></div>
+      <!-- Bộ lọc tìm kiếm -->
+      <NCard title="Bộ lọc tìm kiếm" class="card-base">
+        <div class="filter-row-1">
+          <div class="shortcut-group">
+            <span class="filter-label">Khoảng thời gian</span>
+            <div class="shortcut-pills">
+              <button
+                v-for="s in shortcuts"
+                :key="s.value"
+                class="shortcut-pill"
+                :class="{ active: activeShortcut === s.value }"
+                @click="applyShortcut(s.value)"
+              >
+                {{ s.label }}
+              </button>
             </div>
-            <span class="size-pct">{{ item.pct }}%</span>
           </div>
         </div>
-      </div>
-    </div>
 
+        <div class="filter-row-2">
+          <div class="filter-field">
+            <label class="field-label">Từ ngày</label>
+            <NDatePicker
+              v-model:value="filterFrom"
+              type="date"
+              format="dd-MM-yyyy"
+              placeholder="dd-MM-yyyy"
+              clearable
+              @update:value="onDateChange"
+              class="date-picker-custom"
+            />
+          </div>
+
+          <div class="filter-field">
+            <label class="field-label">Đến ngày</label>
+            <NDatePicker
+              v-model:value="filterTo"
+              type="date"
+              format="dd-MM-yyyy"
+              placeholder="dd-MM-yyyy"
+              clearable
+              @update:value="onDateChange"
+              class="date-picker-custom"
+            />
+          </div>
+
+          <div class="filter-field">
+            <label class="field-label">Loại biểu đồ</label>
+            <div class="chart-type-group">
+              <button
+                class="chart-type-btn"
+                :class="{ active: chartType === 'line' }"
+                @click="switchChart('line')"
+              >
+                Đường
+              </button>
+              <button
+                class="chart-type-btn"
+                :class="{ active: chartType === 'bar' }"
+                @click="switchChart('bar')"
+              >
+                Cột
+              </button>
+            </div>
+          </div>
+
+          <div class="filter-actions">
+            <NTooltip trigger="hover">
+              <template #trigger>
+                <NButton class="action-btn" :loading="loading" @click="resetFilter">
+                  <template #icon>
+                    <icon-park-outline-refresh style="color: white;" />
+                  </template>
+                </NButton>
+              </template>
+              <span>Làm mới bộ lọc</span>
+            </NTooltip>
+
+            <NTooltip trigger="hover">
+              <template #trigger>
+                <NButton class="action-btn export-btn" @click="handleExport">
+                  <template #icon>
+                    <icon-park-outline-excel style="color: white; font-size: 18px;" />
+                  </template>
+                </NButton>
+              </template>
+              <span>Xuất báo cáo Excel</span>
+            </NTooltip>
+          </div>
+        </div>
+      </NCard>
+
+      <NSpin :show="loading">
+        <NCard class="card-base">
+          <div class="mb-5">
+            <h2 class="section-title">Tổng quan doanh thu</h2>
+            <p class="section-sub">Số liệu theo khoảng thời gian đã chọn</p>
+          </div>
+
+          <div class="grid-5 mb-2">
+            <div class="card-top">
+              <div class="card-top-label">Tổng đơn hàng</div>
+              <div class="card-top-val val-default">{{ summary.tongDon }}</div>
+            </div>
+            <div class="card-top">
+              <div class="card-top-label">Tổng doanh thu</div>
+              <div class="card-top-val val-teal">{{ formatCurrency(summary.tongDoanhThu) }}</div>
+            </div>
+            <div class="card-top">
+              <div class="card-top-label">Doanh thu thực tế</div>
+              <div class="card-top-val val-blue">{{ formatCurrency(summary.doanhThuThucTe) }}</div>
+            </div>
+            <div class="card-top">
+              <div class="card-top-label">Doanh thu dự kiến</div>
+              <div class="card-top-val val-amber">{{ formatCurrency(summary.doanhThuDuKien) }}</div>
+            </div>
+            <div class="card-top">
+              <div class="card-top-label"> Tổng doanh số</div>
+              <div class="card-top-val val-teal">{{ formatCurrency(totalDoanhSo) }}</div>
+            </div>
+          </div>
+
+          <div class="grid-4 mb-4">
+            <div v-for="item in periodItems" :key="item.label" class="card-period">
+              <div class="period-top">
+                <div :class="['period-icon', item.cls]"></div>
+                <div class="period-val">{{ formatCurrency(item.doanhThu) }}</div>
+              </div>
+              <div class="period-label">{{ item.label }}</div>
+              <div class="period-sub">Đơn hàng: {{ item.donHang }}</div>
+            </div>
+          </div>
+
+          <div class="grid-2 mb-3">
+            <div class="inner-card">
+              <div class="chart-title">
+                <span>Biểu đồ doanh thu</span>
+               
+              </div>
+              <div class="chart-box" :style="{ height: isLongRange ? '320px' : '280px' }">
+                <canvas ref="revenueCanvas"></canvas>
+              </div>
+            </div>
+
+            <div class="inner-card status-card">
+              <div class="chart-title">
+                <span>Phân bố trạng thái đơn hàng</span>
+              </div>
+              <div class="donut-wrapper">
+                <canvas ref="statusCanvas" class="status-canvas"></canvas>
+              </div>
+              <div class="legend-grid">
+                <div v-for="item in orderStatus" :key="item.label" class="legend-item">
+                  <span class="legend-dot" :style="{ backgroundColor: item.color }"></span>
+                  <span class="legend-text">{{ item.label }}</span>
+                  <span class="legend-percent" :style="{ color: item.color }">{{ item.pct }}%</span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="grid-2">
+            <div class="inner-card">
+              <div class="chart-title">
+                <span>Top sản phẩm bán chạy</span>
+              </div>
+              <div class="tbl-wrap">
+                <table class="tbl">
+                  <thead>
+                    <tr>
+                      <th class="col-rank">#</th>
+                      <th class="col-product">Sản phẩm</th>
+                      <th class="col-qty">Số lượng</th>
+                      <th class="col-rev">Doanh thu</th>
+                      <th class="col-pct">Tỷ trọng</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <tr v-if="topProducts.length === 0">
+                      <td colspan="5" style="text-align:center; color:#9ca3af; padding: 24px 0;">
+                        Không có dữ liệu
+                      </td>
+                    </tr>
+                    <tr v-for="(item, idx) in topProducts" :key="item.sku" class="tbl-row">
+                      <td class="td-center"><span class="rank-badge" :class="rankClass(idx)">{{ idx + 1 }}</span></td>
+                      <td class="col-product">
+                        <div class="product-name">{{ item.ten }}</div>
+                        <div v-if="item.sku" class="product-sku">{{ item.sku }}</div>
+                      </td>
+                      <td class="td-right">{{ item.soLuong }}</td>
+                      <td class="td-right td-rev">{{ item.doanhThuFormatted }}</td>
+                      <td class="td-right td-pct">{{ item.tyTrong }}%</td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+            </div>
+
+            <div class="inner-card">
+              <div class="chart-title">
+                <span>Tỉ lệ bán theo kích cỡ</span>
+              </div>
+              <div class="chart-box" style="height:240px">
+                <canvas ref="sizeCanvas"></canvas>
+              </div>
+            </div>
+          </div>
+        </NCard>
+      </NSpin>
+    </NSpace>
   </div>
 </template>
 
 <script setup>
-import { ref, reactive, computed, onMounted, nextTick, watch } from 'vue'
+// ========== Import ==========
+import dayjs from 'dayjs'
+import isSameOrBefore from 'dayjs/plugin/isSameOrBefore'
+import isoWeek from 'dayjs/plugin/isoWeek'
+dayjs.extend(isSameOrBefore)
+dayjs.extend(isoWeek)
+
+import { ref, reactive, computed, onMounted, onUnmounted, nextTick, watch } from 'vue'
+import {
+  NCard,
+  NSpace,
+  NButton,
+  NTooltip,
+  NDatePicker,
+  NSpin,
+  useMessage
+} from 'naive-ui'
 import {
   Chart,
-  LineController, BarController, DoughnutController,
-  CategoryScale, LinearScale, PointElement, LineElement, BarElement, ArcElement,
-  Tooltip, Filler
+  LineController,
+  BarController,
+  DoughnutController,
+  CategoryScale,
+  LinearScale,
+  PointElement,
+  LineElement,
+  BarElement,
+  ArcElement,
+  Tooltip as ChartTooltip,
+  Filler
 } from 'chart.js'
+import { thongKeService, toISODate, TRANG_THAI_MAP } from '@/service/api/admin/thongke'
 
 Chart.register(
-  LineController, BarController, DoughnutController,
-  CategoryScale, LinearScale, PointElement, LineElement, BarElement, ArcElement,
-  Tooltip, Filler
+  LineController,
+  BarController,
+  DoughnutController,
+  CategoryScale,
+  LinearScale,
+  PointElement,
+  LineElement,
+  BarElement,
+  ArcElement,
+  ChartTooltip,
+  Filler
 )
 
-// ─── Refs ────────────────────────────────────────────────
+const message = useMessage()
+
+// ==================== DOM refs ====================
 const revenueCanvas = ref(null)
-const statusCanvas  = ref(null)
-const sizeCanvas    = ref(null)
+const statusCanvas   = ref(null)
+const sizeCanvas     = ref(null)
 let revenueChart = null
 let statusChart  = null
 let sizeChart    = null
 
-const chartType  = ref('line')
-const filterFrom = ref('2026-04-01')
-const filterTo   = ref('2026-04-29')
+// ==================== Loading state ====================
+const loading = ref(false)
 
-// ─── Dữ liệu mock (thay bằng API call thực) ─────────────
+// ==================== Màu size chart ====================
+const SIZE_COLORS = ['#D3B48A', '#A88148', '#BF9560', '#8f6d3c', '#5c4425']
+
+// ==================== Bộ lọc ====================
+const chartType      = ref('line')
+const filterFrom     = ref(null)
+const filterTo       = ref(null)
+const activeShortcut = ref('month')
+
+const shortcuts = [
+  { label: 'Hôm nay',  value: 'today' },
+  { label: 'Tuần này', value: 'week'  },
+  { label: 'Tháng này',value: 'month' },
+  { label: 'Năm nay',  value: 'year'  }
+]
+
+function getRangeFromShortcut(val) {
+  const now = dayjs()
+  switch (val) {
+    case 'today': return { from: now.startOf('day'),   to: now.endOf('day')   }
+    case 'week':  return { from: now.startOf('isoWeek'),  to: now.endOf('isoWeek')  }
+    case 'month': return { from: now.startOf('month'), to: now.endOf('month') }
+    case 'year':  return { from: now.startOf('year'),  to: now.endOf('year')  }
+    default:      return { from: now.startOf('month'), to: now.endOf('month') }
+  }
+}
+
+const applyShortcut = (val) => {
+  activeShortcut.value = val
+  const { from, to } = getRangeFromShortcut(val)
+  filterFrom.value = from.valueOf()
+  filterTo.value   = to.valueOf()
+}
+
+const onDateChange = () => {
+  activeShortcut.value = null
+}
+
+const resetFilter = () => {
+  applyShortcut('month')
+}
+
+const handleExport = () => {
+  message.info('Đang xuất báo cáo Excel (chức năng demo)')
+}
+
+// ==================== Hàm tạo danh sách ngày ====================
+const generateDateRange = (from, to) => {
+  const dates = []
+  let current = dayjs(from)
+  const end = dayjs(to)
+  while (current.isSameOrBefore(end, 'day')) {
+    dates.push(current.format('DD/MM/YYYY'))
+    current = current.add(1, 'day')
+  }
+  return dates
+}
+
+// ==================== Dữ liệu tổng quan ====================
 const summary = reactive({
-  tongDon:       20,
-  tongDoanhThu:  2347000,
-  doanhThuThucTe: 1087500,
-  doanhThuDuKien: 1259500,
+  tongDon:         0,
+  tongDoanhThu:    0,
+  doanhThuThucTe:  0,
+  doanhThuDuKien:  0
 })
 
 const period = reactive({
-  homNay: { doanhThu: 704500, donHang: 6 },
-  tuanNay: { doanhThu: 704500, donHang: 6 },
-  thangNay: { doanhThu: 2347000, donHang: 20 },
-  namNay: { doanhThu: 2347000, donHang: 20 },
+  homNay:  { doanhThu: 0, donHang: 0 },
+  tuanNay: { doanhThu: 0, donHang: 0 },
+  thangNay:{ doanhThu: 0, donHang: 0 },
+  namNay:  { doanhThu: 0, donHang: 0 }
 })
 
-const revenueLabels = ['T1','T2','T3','T4','T5','T6']
-const revenueValues = [78, 95, 88, 105, 98, 112]
-
-const orderStatus = ref([
-  { label: 'Chờ xác nhận', pct: 12, count: 221,  color: '#378ADD' },
-  { label: 'Đang giao',    pct: 18, count: 333,  color: '#1D9E75' },
-  { label: 'Hoàn thành',  pct: 62, count: 1145, color: '#EF9F27' },
-  { label: 'Đã hủy',      pct: 8,  count: 148,  color: '#E24B4A' },
+const periodItems = computed(() => [
+  { label: 'Hôm nay',   cls: 'icon-blue',   ...period.homNay   },
+  { label: 'Tuần này',  cls: 'icon-purple',  ...period.tuanNay  },
+  { label: 'Tháng này', cls: 'icon-teal',    ...period.thangNay },
+  { label: 'Năm nay',   cls: 'icon-amber',   ...period.namNay   }
 ])
 
-const topProducts = ref([
-  { ten: 'Sơ mi Oxford trắng', sku: 'SKU-001', soLuong: 248, doanhThu: '31.5tr' },
-  { ten: 'Sơ mi flannel xanh', sku: 'SKU-014', soLuong: 196, doanhThu: '27.2tr' },
-  { ten: 'Sơ mi kẻ slim fit',  sku: 'SKU-022', soLuong: 172, doanhThu: '21.8tr' },
-  { ten: 'Sơ mi linen kem',    sku: 'SKU-007', soLuong: 145, doanhThu: '18.4tr' },
-  { ten: 'Sơ mi đen regular',  sku: 'SKU-033', soLuong: 128, doanhThu: '15.9tr' },
-])
+// Dữ liệu cho biểu đồ (sẽ được xử lý trong refreshData)
+const revenueLabels = ref([])
+const revenueValues = ref([])
+const isLongRange = ref(false)  // true khi khoảng thời gian > 60 ngày
 
-const sizeData = ref([
-  { size: 'S',   pct: 14, color: '#D3B48A' },
-  { size: 'M',   pct: 31, color: '#A88148' },
-  { size: 'L',   pct: 28, color: '#BF9560' },
-  { size: 'XL',  pct: 18, color: '#8f6d3c' },
-  { size: 'XXL', pct: 9,  color: '#5c4425' },
-])
+const orderStatus = ref([])
+const topProducts = ref([])
+const sizeData    = ref([])
 
-// ─── Computed ─────────────────────────────────────────────
-const maxSizePct = computed(() => Math.max(...sizeData.value.map(s => s.pct)))
-const maxSoLuong = computed(() => Math.max(...topProducts.value.map(p => p.soLuong)))
+// Doanh số
+const totalDoanhSo = ref(0)
 
-// ─── Helpers ──────────────────────────────────────────────
-const formatCurrency = (val) =>
-  val.toLocaleString('vi-VN') + ' đ'
-
-const barWidth = (val) =>
-  Math.round((val / maxSoLuong.value) * 100)
-
-const rankClass = (idx) => {
+// ==================== Helper ====================
+const formatCurrency = (val) => (val || 0).toLocaleString('vi-VN') + ' đ'
+const rankClass    = (idx) => {
   if (idx === 0) return 'rank-1'
   if (idx === 1) return 'rank-2'
   if (idx === 2) return 'rank-3'
   return 'rank-n'
 }
 
-const resetFilter = () => {
-  filterFrom.value = '2026-04-01'
-  filterTo.value   = '2026-04-29'
+// ==================== Gọi API ====================
+async function refreshData() {
+  if (!filterFrom.value || !filterTo.value) return
+
+  const tuNgay  = toISODate(filterFrom.value)
+  const denNgay = toISODate(filterTo.value)
+
+  loading.value = true
+  try {
+    const [tongQuan, doanhThu, trangThai, topSP, kichCo, tongDoanhSo] = await Promise.all([
+      thongKeService.getTongQuan(tuNgay, denNgay),
+      thongKeService.getDoanhThuTheoNgay(tuNgay, denNgay),
+      thongKeService.getTrangThaiDon(tuNgay, denNgay),
+      thongKeService.getTopSanPham(tuNgay, denNgay),
+      thongKeService.getKichCo(tuNgay, denNgay),
+      thongKeService.getDoanhSo(tuNgay, denNgay),
+    ])
+
+    summary.tongDon        = tongQuan.tongDon
+    summary.tongDoanhThu   = tongQuan.tongDoanhThu
+    summary.doanhThuThucTe = tongQuan.doanhThuThucTe
+    summary.doanhThuDuKien = tongQuan.doanhThuDuKien
+
+    period.homNay   = { doanhThu: tongQuan.homNayDoanhThu,   donHang: tongQuan.homNayDon   }
+    period.tuanNay  = { doanhThu: tongQuan.tuanNayDoanhThu,  donHang: tongQuan.tuanNayDon  }
+    period.thangNay = { doanhThu: tongQuan.thangNayDoanhThu, donHang: tongQuan.thangNayDon }
+    period.namNay   = { doanhThu: tongQuan.namNayDoanhThu,   donHang: tongQuan.namNayDon   }
+
+    // ========== XỬ LÝ DỮ LIỆU BIỂU ĐỒ ==========
+    // Kiểm tra khoảng thời gian > 60 ngày?
+    const from = dayjs(filterFrom.value)
+    const to = dayjs(filterTo.value)
+    const diffDays = to.diff(from, 'day')
+    isLongRange.value = diffDays > 60
+
+    if (isLongRange.value) {
+      // Gộp theo tháng
+      const monthMap = {}
+      doanhThu.labels.forEach((label, index) => {
+        // label định dạng DD/MM/YYYY
+        const parts = label.split('/')
+        const month = parseInt(parts[1]) // lấy MM
+        const value = doanhThu.values[index] || 0
+        if (!monthMap[month]) monthMap[month] = 0
+        monthMap[month] += value
+      })
+
+      // Tạo labels 12 tháng (Jan - Dec)
+      const monthLabels = ['T1','T2','T3','T4','T5','T6','T7','T8','T9','T10','T11','T12']
+      revenueLabels.value = monthLabels
+      revenueValues.value = monthLabels.map((_, idx) => monthMap[idx+1] || 0)
+    } else {
+      // Giữ nguyên theo ngày
+      const revenueMap = {}
+      doanhThu.labels.forEach((label, index) => {
+        revenueMap[label] = doanhThu.values[index]
+      })
+      const allDates = generateDateRange(filterFrom.value, filterTo.value)
+      revenueLabels.value = allDates
+      revenueValues.value = allDates.map(date => revenueMap[date] || 0)
+    }
+
+    orderStatus.value = trangThai
+      .filter(item => TRANG_THAI_MAP[item.trangThai])
+      .map(item => ({
+        label: TRANG_THAI_MAP[item.trangThai].label,
+        color: TRANG_THAI_MAP[item.trangThai].color,
+        count: item.count,
+        pct:   item.pct,
+      }))
+
+    const tongDoanhThu = summary.tongDoanhThu || 0
+    topProducts.value = topSP.map(p => {
+      const doanhThu = p.doanhThu || 0
+      const tyTrong = tongDoanhThu > 0 ? (doanhThu / tongDoanhThu) * 100 : 0
+      return {
+        ten: p.ten,
+        sku: p.sku,
+        soLuong: p.soLuong,
+        doanhThu: doanhThu,
+        doanhThuFormatted: doanhThu.toLocaleString('vi-VN') + ' đ',
+        tyTrong: tyTrong.toFixed(1)
+      }
+    })
+
+    sizeData.value = kichCo.map((k, i) => ({
+      size:  k.size,
+      pct:   k.pct,
+      color: SIZE_COLORS[i % SIZE_COLORS.length],
+    }))
+
+    totalDoanhSo.value = tongDoanhSo
+
+  } catch (err) {
+    message.error('Không thể tải dữ liệu thống kê. Vui lòng thử lại!')
+    console.error('[ThongKe] refreshData error:', err)
+  } finally {
+    loading.value = false
+  }
+
+  await nextTick()
+  buildRevenueChart()
+  buildStatusChart()
+  buildSizeChart()
 }
 
-// ─── Charts ───────────────────────────────────────────────
+// ==================== Chart functions ====================
 const buildRevenueChart = () => {
   if (revenueChart) revenueChart.destroy()
+  if (!revenueCanvas.value || !revenueLabels.value.length) return
+
+  // GIỮ MÀU NÂU - KHÔNG ĐỔI
+  const mainColor = '#A88148'
+  const bgColor = 'rgba(168, 129, 72, 0.08)'
+
+  // Nếu là khoảng dài, hiển thị label tháng với font cỡ 13
+  const tickFontSize = isLongRange.value ? 13 : 10
+  const tickColor = '#333'
+
   revenueChart = new Chart(revenueCanvas.value, {
     type: chartType.value,
     data: {
-      labels: revenueLabels,
+      labels: revenueLabels.value,
       datasets: [{
-        label: 'Doanh thu (triệu ₫)',
-        data: revenueValues,
-        borderColor: '#A88148',
-        backgroundColor: chartType.value === 'line'
-          ? 'rgba(168,129,72,0.12)'
-          : 'rgba(168,129,72,0.75)',
-        fill: chartType.value === 'line',
-        tension: 0.4,
-        pointBackgroundColor: '#A88148',
-        pointRadius: 4,
-        borderWidth: 2,
-        borderRadius: chartType.value === 'bar' ? 4 : 0,
+        label: 'Doanh thu',
+        data: revenueValues.value,
+        borderColor: mainColor,
+        backgroundColor: chartType.value === 'line' ? bgColor : 'rgba(168, 129, 72, 0.7)',
+        borderWidth: chartType.value === 'line' ? 3 : 2,
+        tension: chartType.value === 'line' ? 0.3 : 0,
+        fill: chartType.value === 'line' ? true : false,
+        pointRadius: chartType.value === 'line' ? 4 : 0,
+        pointHoverRadius: 7,
+        pointBackgroundColor: mainColor,
+        pointBorderColor: mainColor, // Màu nâu thay vì trắng
+        pointBorderWidth: 0, // Không có viền
+        borderRadius: chartType.value === 'line' ? 0 : 4,
+        barPercentage: 0.7,
+        categoryPercentage: 0.8
       }]
     },
     options: {
@@ -298,14 +526,60 @@ const buildRevenueChart = () => {
       maintainAspectRatio: false,
       plugins: {
         legend: { display: false },
-        tooltip: { callbacks: { label: ctx => ' ' + ctx.parsed.y + ' triệu ₫' } }
+        tooltip: {
+          mode: 'index',
+          intersect: false,
+          callbacks: {
+            label: (ctx) => {
+              const val = ctx.parsed.y
+              return val.toLocaleString('vi-VN') + ' đ'
+            }
+          }
+        }
       },
       scales: {
-        x: { grid: { color: 'rgba(0,0,0,0.04)' }, ticks: { color: '#888', font: { size: 12 } } },
+        x: {
+          grid: { 
+            display: true,
+            color: 'rgba(0,0,0,0.04)'
+          },
+          ticks: {
+            color: tickColor,
+            font: { size: tickFontSize, weight: '500' },
+            maxRotation: 0,
+            minRotation: 0,
+            autoSkip: true,
+            autoSkipPadding: isLongRange.value ? 40 : 25,
+            maxTicksLimit: isLongRange.value ? 15 : 30,
+            padding: 8,
+            callback: function(value, index, ticks) {
+              const label = this.getLabelForValue(value)
+              if (isLongRange.value) {
+                return label
+              } else {
+                return label.slice(0, 5)
+              }
+            }
+          }
+        },
         y: {
-          grid: { color: 'rgba(0,0,0,0.04)' },
-          ticks: { color: '#888', font: { size: 12 }, callback: v => v + 'tr' },
-          min: 60
+          beginAtZero: true,
+          grid: { 
+            display: true,
+            color: 'rgba(0,0,0,0.04)'
+          },
+          ticks: {
+            color: '#888',
+            font: { size: 12 },
+            callback: function(value) {
+              if (value >= 1000000) {
+                return (value / 1000000).toFixed(1) + 'M'
+              } else if (value >= 1000) {
+                return (value / 1000).toFixed(0) + 'K'
+              }
+              return value.toString()
+            }
+          }
         }
       }
     }
@@ -314,6 +588,7 @@ const buildRevenueChart = () => {
 
 const buildStatusChart = () => {
   if (statusChart) statusChart.destroy()
+  if (!statusCanvas.value || !orderStatus.value.length) return
   statusChart = new Chart(statusCanvas.value, {
     type: 'doughnut',
     data: {
@@ -322,15 +597,26 @@ const buildStatusChart = () => {
         data: orderStatus.value.map(s => s.pct),
         backgroundColor: orderStatus.value.map(s => s.color),
         borderWidth: 0,
+        hoverOffset: 8
       }]
     },
     options: {
       responsive: true,
-      maintainAspectRatio: false,
+      maintainAspectRatio: true,
       cutout: '65%',
       plugins: {
         legend: { display: false },
-        tooltip: { callbacks: { label: ctx => ' ' + ctx.label + ': ' + ctx.parsed + '%' } }
+        tooltip: {
+          backgroundColor: 'rgba(17,24,39,0.92)',
+          titleColor: '#fff',
+          bodyColor: '#d1d5db',
+          padding: 10,
+          cornerRadius: 8,
+          callbacks: {
+            title: ctx => ctx[0].label,
+            label: ctx => `${ctx.label}: ${ctx.parsed}%`
+          }
+        }
       }
     }
   })
@@ -338,6 +624,7 @@ const buildStatusChart = () => {
 
 const buildSizeChart = () => {
   if (sizeChart) sizeChart.destroy()
+  if (!sizeCanvas.value || !sizeData.value.length) return
   sizeChart = new Chart(sizeCanvas.value, {
     type: 'bar',
     data: {
@@ -346,7 +633,7 @@ const buildSizeChart = () => {
         data: sizeData.value.map(s => s.pct),
         backgroundColor: sizeData.value.map(s => s.color),
         borderRadius: 4,
-        borderSkipped: false,
+        borderSkipped: false
       }]
     },
     options: {
@@ -357,11 +644,18 @@ const buildSizeChart = () => {
         tooltip: { callbacks: { label: ctx => ' ' + ctx.parsed.y + '%' } }
       },
       scales: {
-        x: { grid: { display: false }, ticks: { color: '#888', font: { size: 12 } } },
+        x: {
+          grid: { display: false },
+          ticks: { color: '#888', font: { size: 12 } }
+        },
         y: {
           grid: { color: 'rgba(0,0,0,0.04)' },
-          ticks: { color: '#888', font: { size: 12 }, callback: v => v + '%' },
-          max: 40
+          ticks: {
+            color: '#888',
+            font: { size: 12 },
+            callback: v => v + '%'
+          },
+          max: 70
         }
       }
     }
@@ -373,269 +667,484 @@ const switchChart = (type) => {
   buildRevenueChart()
 }
 
+// ==================== Ẩn scroll-to-top ====================
+let originalDisplay = null
+
+const hideScrollToTopButton = () => {
+  const buttons = document.querySelectorAll('button, a, div[role="button"]')
+  for (const btn of buttons) {
+    if (
+      btn.textContent?.includes('Quay lại đầu trang') ||
+      btn.textContent?.includes('↑') ||
+      btn.classList?.contains('back-to-top') ||
+      btn.classList?.contains('scroll-top') ||
+      btn.id === 'backToTop' ||
+      btn.className?.includes('go-top')
+    ) {
+      originalDisplay = btn.style.display
+      btn.style.display = 'none'
+      break
+    }
+  }
+}
+
+const showScrollToTopButton = () => {
+  if (originalDisplay !== null) {
+    const buttons = document.querySelectorAll('button, a, div[role="button"]')
+    for (const btn of buttons) {
+      if (
+        btn.textContent?.includes('Quay lại đầu trang') ||
+        btn.textContent?.includes('↑') ||
+        btn.classList?.contains('back-to-top') ||
+        btn.classList?.contains('scroll-top') ||
+        btn.id === 'backToTop' ||
+        btn.className?.includes('go-top')
+      ) {
+        btn.style.display = originalDisplay
+        break
+      }
+    }
+    originalDisplay = null
+  }
+}
+
+// ==================== Watch & Mount ====================
+watch([filterFrom, filterTo], async () => {
+  if (filterFrom.value && filterTo.value) {
+    await refreshData()
+  }
+}, { immediate: false })
+
 onMounted(async () => {
+  applyShortcut('month')
   await nextTick()
-  buildRevenueChart()
-  buildStatusChart()
-  buildSizeChart()
+  await refreshData()
+  hideScrollToTopButton()
+})
+
+onUnmounted(() => {
+  revenueChart?.destroy()
+  statusChart?.destroy()
+  sizeChart?.destroy()
+  showScrollToTopButton()
 })
 </script>
 
 <style scoped>
-@import url('https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@latest/dist/tabler-icons.min.css');
-
-.thong-ke {
-  padding: 1.25rem 1.5rem;
-  font-family: 'Inter', sans-serif;
-  background: #f5f5f5;
+/* ============================================================
+   CSS – giữ nguyên như cũ, thêm một vài style nhỏ
+   ============================================================ */
+.page-root {
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 100%;
+  overflow-x: hidden;
+  padding: 16px;
+  background: #f9fafb;
   min-height: 100vh;
 }
 
-/* ── Topbar ── */
-.topbar {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 10px;
-  margin-bottom: 1rem;
+.page-title {
+  font-size: 1.5rem;
+  font-weight: 700;
+  color: #111827;
+  margin: 0 0 4px;
 }
-.topbar-left {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  flex-wrap: wrap;
-  flex: 1;
-}
-.topbar-label {
-  font-size: 12px;
-  color: #888;
-  white-space: nowrap;
-}
-.filter-input {
-  font-size: 13px;
-  padding: 5px 10px;
-  border: 1px solid #ddd;
-  border-radius: 8px;
-  background: #fff;
-  color: #333;
-  outline: none;
-}
-.sep { color: #888; font-size: 13px; }
-.chart-toggle {
-  display: flex;
-  border: 1px solid #ddd;
-  border-radius: 8px;
-  overflow: hidden;
-}
-.toggle-btn {
-  font-size: 13px;
-  padding: 5px 12px;
-  background: #fff;
-  color: #888;
-  cursor: pointer;
-  border: none;
-  display: flex;
-  align-items: center;
-  gap: 5px;
-  transition: background 0.2s, color 0.2s;
-}
-.toggle-btn.active {
-  background: #A88148;
-  color: #fff;
-}
-.topbar-right { display: flex; gap: 8px; }
-.btn-reset {
-  font-size: 13px;
-  padding: 6px 14px;
-  border: 1px solid #ddd;
-  border-radius: 8px;
-  background: #fff;
-  color: #666;
-  cursor: pointer;
-}
-.btn-reset:hover { background: #f0f0f0; }
-.btn-export {
-  font-size: 13px;
-  padding: 6px 14px;
-  border: 1px solid #A88148;
-  border-radius: 8px;
-  background: #A88148;
-  color: #fff;
-  cursor: pointer;
-  font-weight: 500;
-  display: flex;
-  align-items: center;
-  gap: 5px;
-}
-.btn-export:hover { background: #8f6d3c; }
 
-/* ── Row 1 – card tổng quan ── */
-.row1 {
-  display: grid;
-  grid-template-columns: repeat(4, 1fr);
-  gap: 10px;
-  margin-bottom: 10px;
+.section-title {
+  font-size: 1rem;
+  font-weight: 700;
+  color: #111827;
+  margin: 0;
 }
-.card-top {
+
+.section-sub {
+  font-size: 0.75rem;
+  color: #6b7280;
+  margin: 2px 0 0;
+}
+
+.card-base {
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
+  border: none !important;
+  border-radius: 16px !important;
+}
+
+/* ---- Filter rows (giữ nguyên) ---- */
+.filter-row-1 {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px 24px;
+  margin-bottom: 16px;
+}
+.shortcut-group {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.filter-label {
+  font-size: 14px;
+  font-weight: 500;
+  color: #374151;
+  font-style: normal !important;
+}
+.shortcut-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.shortcut-pill {
+  padding: 6px 18px;
+  font-size: 13px;
+  font-weight: 500;
+  border-radius: 30px;
+  border: 1px solid #d1d5db;
   background: #fff;
-  border: 1px solid #eee;
-  border-radius: 12px;
-  padding: 16px 18px;
+  color: #4b5563;
+  cursor: pointer;
+  transition: all 0.2s;
+  line-height: 1.4;
+  font-style: normal !important;
+}
+.shortcut-pill:hover {
+  border-color: #a88148;
+  color: #a88148;
+  background: #fff;
+}
+.shortcut-pill.active {
+  background: #a88148;
+  border-color: #a88148;
+  color: #fff;
+}
+
+.filter-row-2 {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 20px 30px;
+  margin-top: 4px;
+}
+.filter-field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 160px;
+  flex: 0 1 auto;
+}
+.field-label {
+  font-size: 13px;
+  font-weight: 500;
+  color: #4b5563;
+  font-style: normal !important;
+}
+.date-picker-custom :deep(.n-input),
+.date-picker-custom :deep(.n-input__input),
+.date-picker-custom :deep(input) {
+  font-style: normal !important;
+  font-family: inherit !important;
+}
+.filter-field :deep(.n-date-picker) {
+  width: 100%;
+  min-width: 180px;
+}
+
+.chart-type-group {
+  display: flex;
+  background: #f3f4f6;
+  padding: 4px;
+  border-radius: 40px;
+  gap: 4px;
+}
+.chart-type-btn {
+  padding: 6px 20px;
+  font-size: 13px;
+  font-weight: 500;
+  border-radius: 30px;
+  border: none;
+  background: transparent;
+  color: #4b5563;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  font-style: normal !important;
+}
+.chart-type-btn:hover {
+  background: #e5e7eb;
+  color: #1f2937;
+}
+.chart-type-btn.active {
+  background: #a88148;
+  color: white;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
+}
+
+.filter-actions {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  margin-left: auto;
+  flex-wrap: wrap;
+}
+.action-btn,
+.export-btn {
+  background-color: #a88148 !important;
+  color: white !important;
+  border: none !important;
+  border-radius: 8px;
+  height: 34px;
+  padding: 0 14px;
+  font-weight: 600;
+  transition: background-color 0.2s ease;
+  outline: none !important;
+  box-shadow: none !important;
+}
+.action-btn:hover,
+.export-btn:hover {
+  background-color: #8f6d3c !important;
+  color: white !important;
+}
+.action-btn:focus,
+.export-btn:focus,
+.action-btn:active,
+.export-btn:active {
+  outline: none !important;
+  box-shadow: none !important;
+  background-color: #a88148 !important;
+}
+.export-btn {
+  padding: 0 20px;
+}
+
+/* ---- Grid & Card ---- */
+.grid-4 {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+}
+.grid-5 {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 12px;
+}
+.grid-2 {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+.mb-2 { margin-bottom: 8px; }
+.mb-3 { margin-bottom: 12px; }
+.mb-4 { margin-bottom: 16px; }
+.mb-5 { margin-bottom: 20px; }
+
+.card-top, .card-period {
+  background: #f9fafb;
+  border: 1px solid #f0f2f5;
+  border-radius: 16px;
+  padding: 14px 16px;
 }
 .card-top-label {
   font-size: 12px;
-  color: #888;
-  margin-bottom: 8px;
+  color: #6b7280;
+  margin-bottom: 6px;
+  font-style: normal !important;
 }
-.card-top-val { font-size: 20px; font-weight: 500; }
-.val-white { color: #222; }
-.val-teal  { color: #1D9E75; }
-.val-blue  { color: #378ADD; }
-.val-amber { color: #BA7517; }
+.card-top-val {
+  font-size: 20px;
+  font-weight: 600;
+  font-style: normal !important;
+}
+.val-default { color: #111827; }
+.val-teal    { color: #1d9e75; }
+.val-blue    { color: #378add; }
+.val-amber   { color: #ba7517; }
 
-/* ── Row 2 – card kỳ ── */
-.row2 {
-  display: grid;
-  grid-template-columns: repeat(4, 1fr);
-  gap: 10px;
-  margin-bottom: 12px;
-}
 .card-period {
-  background: #fff;
-  border: 1px solid #eee;
-  border-radius: 12px;
-  padding: 16px;
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: 6px;
 }
-.period-top { display: flex; align-items: center; gap: 10px; }
-.period-icon {
-  width: 38px;
-  height: 38px;
-  border-radius: 10px;
+.period-top {
   display: flex;
   align-items: center;
-  justify-content: center;
-  font-size: 18px;
-  flex-shrink: 0;
+  gap: 8px;
 }
-.icon-blue   { background: #E6F1FB; color: #378ADD; }
-.icon-purple { background: #EEEDFE; color: #534AB7; }
-.icon-teal   { background: #E1F5EE; color: #1D9E75; }
-.icon-amber  { background: #FAEEDA; color: #BA7517; }
-.period-val  { font-size: 17px; font-weight: 500; color: #222; }
-.period-label { font-size: 13px; font-weight: 500; color: #333; }
-.period-sub  { font-size: 11px; color: #999; }
+.period-icon {
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
+}
+.icon-blue   { background: #e6f1fb; }
+.icon-purple { background: #eeedfe; }
+.icon-teal   { background: #e1f5ee; }
+.icon-amber  { background: #fef3da; }
+.period-val {
+  font-size: 16px;
+  font-weight: 600;
+  color: #111827;
+  font-style: normal !important;
+}
+.period-label {
+  font-size: 13px;
+  font-weight: 500;
+  color: #374151;
+  font-style: normal !important;
+}
+.period-sub {
+  font-size: 12px;
+  color: #6b7280;
+  font-style: normal !important;
+}
 
-/* ── Charts row ── */
-.charts-row {
-  display: grid;
-  grid-template-columns: 1fr 300px;
-  gap: 12px;
-  margin-bottom: 12px;
-}
-.chart-card {
-  background: #fff;
-  border: 1px solid #eee;
-  border-radius: 12px;
-  padding: 16px 18px;
+.inner-card {
+  background: #f9fafb;
+  border: 1px solid #f0f2f5;
+  border-radius: 16px;
+  padding: 16px;
 }
 .chart-title {
-  font-size: 14px;
-  font-weight: 500;
-  color: #222;
-  margin-bottom: 12px;
+  font-size: 15px;
+  font-weight: 600;
+  color: #1f2937;
+  margin-bottom: 16px;
+  font-style: normal !important;
+}
+.chart-sub {
+  font-size: 13px;
+  font-weight: 400;
+  color: #6b7280;
+  margin-left: 6px;
+}
+.chart-box {
+  position: relative;
+  width: 100%;
+}
+.chart-box canvas { display: block; width: 100% !important; }
+
+.status-card    { display: flex; flex-direction: column; }
+.donut-wrapper  { width: 200px; height: 200px; margin: 0 auto 12px auto; }
+.status-canvas  { width: 100% !important; height: 100% !important; }
+.legend-grid {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 12px 20px;
+  margin-top: 8px;
+}
+.legend-item {
   display: flex;
   align-items: center;
   gap: 8px;
+  font-size: 13px;
 }
-.chart-title-bar {
-  width: 3px;
-  height: 16px;
-  background: #A88148;
-  border-radius: 2px;
-  flex-shrink: 0;
+.legend-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
 }
-.chart-wrap { position: relative; width: 100%; }
-.chart-wrap canvas { display: block; }
+.legend-text    { color: #374151; font-style: normal !important; }
+.legend-percent { font-weight: 700; font-style: normal !important; }
 
-/* ── Donut legend ── */
-.donut-legend { display: flex; flex-direction: column; gap: 8px; margin-top: 12px; }
-.dl-item { display: flex; align-items: center; gap: 8px; font-size: 12px; color: #555; }
-.dl-dot { width: 10px; height: 10px; border-radius: 50%; flex-shrink: 0; }
-.dl-val { margin-left: auto; font-weight: 500; color: #222; }
-
-/* ── Bottom row ── */
-.bottom-row {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 12px;
+/* ---- Bảng top sản phẩm ---- */
+.tbl-wrap { overflow-x: auto; }
+.tbl {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+  table-layout: auto;
 }
-
-/* ── Table ── */
-.tbl { width: 100%; border-collapse: collapse; font-size: 13px; table-layout: fixed; }
-.tbl th {
-  text-align: left;
-  font-size: 11px;
-  font-weight: 500;
-  color: #999;
-  padding: 0 6px 8px;
-  border-bottom: 1px solid #f0f0f0;
-}
+.tbl th,
 .tbl td {
-  padding: 8px 6px;
-  border-bottom: 1px solid #f0f0f0;
-  color: #333;
+  padding: 10px 8px;
+  border-bottom: 1px solid #f0f2f5;
   vertical-align: middle;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  text-align: left;
+}
+.tbl th {
+  font-size: 12px;
+  font-weight: 600;
+  color: #6b7280;
+  padding-bottom: 12px;
+  border-bottom: 2px solid #e5e7eb;
+  font-style: normal !important;
 }
 .tbl tr:last-child td { border-bottom: none; }
-.product-name { font-size: 13px; font-weight: 500; color: #222; }
-.product-sku  { font-size: 11px; color: #aaa; margin-top: 2px; }
+.tbl-row:hover td { background: #f9fafb; }
+.col-rank { text-align: center; width: 50px; min-width: 50px; }
+.col-product { word-break: break-word; white-space: normal; min-width: 150px; }
+.col-qty, .col-rev, .col-pct { text-align: right; }
+.col-qty { width: 80px; min-width: 80px; }
+.col-rev { width: 120px; min-width: 120px; }
+.col-pct { width: 80px; min-width: 80px; }
+.product-name {
+  font-size: 13px;
+  font-weight: 500;
+  color: #111827;
+  line-height: 1.4;
+  font-style: normal !important;
+}
+.product-sku {
+  font-size: 11px;
+  color: #9ca3af;
+  margin-top: 2px;
+  line-height: 1.3;
+  font-style: normal !important;
+}
 .rank-badge {
-  width: 22px;
-  height: 22px;
+  width: 26px;
+  height: 26px;
   border-radius: 50%;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  font-size: 10px;
-  font-weight: 500;
+  font-size: 12px;
+  font-weight: 700;
 }
-.rank-1 { background: #FAC775; color: #633806; }
-.rank-2 { background: #D3D1C7; color: #2C2C2A; }
-.rank-3 { background: #F0997B; color: #712B13; }
-.rank-n { background: #f0f0f0; color: #888; }
-.bar-wrap {
-  display: inline-block;
-  width: 50px;
-  height: 5px;
-  background: #f0f0f0;
-  border-radius: 3px;
-  overflow: hidden;
-  vertical-align: middle;
-  margin-left: 6px;
-}
-.bar-fill { height: 100%; background: #A88148; border-radius: 3px; }
+.rank-1 { background: #fac775; color: #633806; }
+.rank-2 { background: #d3d1c7; color: #2c2c2a; }
+.rank-3 { background: #f0997b; color: #712b13; }
+.rank-n { background: #f3f4f6; color: #6b7280; }
+.td-rev { font-weight: 500; color: #633806; }
+.td-pct { font-weight: 600; color: #1d9e75; }
 
-/* ── Size bars ── */
-.size-bars { display: flex; flex-direction: column; gap: 10px; margin-top: 10px; }
-.size-row  { display: flex; align-items: center; gap: 10px; font-size: 13px; }
-.size-name { width: 32px; font-weight: 500; color: #333; }
-.size-track { flex: 1; background: #f0f0f0; border-radius: 4px; height: 12px; overflow: hidden; }
-.size-bar   { height: 100%; border-radius: 4px; transition: width 0.5s; }
-.size-pct   { font-size: 12px; color: #888; min-width: 34px; text-align: right; }
-
-/* ── Responsive ── */
-@media (max-width: 900px) {
-  .row1, .row2 { grid-template-columns: repeat(2, 1fr); }
-  .charts-row  { grid-template-columns: 1fr; }
-  .bottom-row  { grid-template-columns: 1fr; }
+/* ---- Responsive ---- */
+@media (max-width: 960px) {
+  .grid-4 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .grid-5 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 }
-@media (max-width: 520px) {
-  .row1, .row2 { grid-template-columns: 1fr; }
+@media (max-width: 720px) {
+  .grid-2 { grid-template-columns: minmax(0, 1fr); }
+  .grid-5 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .filter-row-2 { flex-direction: column; align-items: stretch; }
+  .filter-actions { margin-left: 0; justify-content: flex-start; }
+  .filter-field { min-width: 100%; }
+}
+@media (max-width: 540px) {
+  .grid-4, .grid-5 { grid-template-columns: minmax(0, 1fr); }
+  .page-root { padding: 12px; }
+}
+@media (max-width: 640px) {
+  .tbl-wrap {
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+  .tbl { min-width: 600px; }
+}
+
+/* ---- Override Naive UI ---- */
+:deep(.n-card-header__main) {
+  font-size: 16px;
+  font-weight: 600;
+  font-style: normal !important;
+}
+:deep(.n-form-item-label) {
+  font-size: 14px;
+  font-style: normal !important;
+}
+:deep(.n-input) {
+  font-style: normal !important;
+}
+:deep(.n-date-picker .n-input) {
+  font-style: normal !important;
 }
 </style>
