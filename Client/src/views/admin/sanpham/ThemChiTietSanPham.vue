@@ -35,10 +35,6 @@ const router = useRouter()
 const formRef = ref<FormInst | null>(null)
 const loading = ref(false)
 
-function handleBack() {
-  router.push('/admin/san-pham')
-}
-
 function formatMoneyInput(value: number | null) {
   if (value === null) return ''
   return value.toString().replace(/\B(?=(\d{3})+(?!\d))/g, '.')
@@ -87,10 +83,6 @@ async function findExistingProductByName(productName: string) {
   return getSanPhamByTen(normalizeProductName(productName))
 }
 
-async function findProductByAttributes(request: AddSanPhamRequest) {
-  return getSanPhamCungThuocTinh(request)
-}
-
 async function confirmUpdateExistingProduct(
   request: AddSanPhamRequest,
   existingProduct?: { id: string; tenSanPham: string } | null,
@@ -113,33 +105,6 @@ async function confirmUpdateExistingProduct(
   } catch (error: any) {
     window.$message.error(error.message || 'Không thể mở sản phẩm đã tồn tại')
   }
-}
-
-async function confirmMergeProductByAttributes(
-  request: AddSanPhamRequest,
-  product: SanPhamTuongTuResponse,
-) {
-  const productLabel = product.maSanPham
-    ? `${product.maSanPham} - ${product.tenSanPham}`
-    : product.tenSanPham
-  const variantAction = product.soBienTheMoi > 0
-    ? `thêm ${product.soBienTheMoi} biến thể mới`
-    : `cập nhật ${request.chiTietList.length} biến thể đang nhập`
-  const confirmed = await confirmAction(
-    'Sản phẩm có thuộc tính tương tự',
-    `${productLabel} có cùng bộ thuộc tính với sản phẩm đang nhập. Bạn có muốn ${variantAction} vào sản phẩm này không?`,
-  )
-  if (!confirmed) {
-    return false
-  }
-  const mergeRequest = {
-    ...request,
-    tenSanPham: product.tenSanPham,
-  }
-  const res = await updateSanPhamVaBienThe(product.id, mergeRequest)
-  window.$message.success(res.message || 'Cập nhật biến thể vào sản phẩm hiện có thành công')
-  router.push(`/san-pham/${product.id}/chi-tiet`)
-  return true
 }
 
 const thuongHieuOptions = ref<Array<{ label: string; value: string }>>([])
@@ -886,25 +851,17 @@ onMounted(() => {
 </script>
 
 <template>
-  <div class="h-full flex flex-col p-4 bg-gray-50 min-h-screen gap-4">
-    <!-- Header -->
-    <div class="flex justify-between items-stretch mb-4">
-      <div class="flex flex-col gap-1">
-        <div class="flex items-center gap-3">
-          <div
-            class="w-8 h-8 rounded-full bg-gray-200 flex items-center justify-center text-gray-700 cursor-pointer hover:bg-gray-300 transition-colors"
-            @click="handleBack"
-          >
-            <NIcon size="18"><ArrowLeft /></NIcon>
-          </div>
-          <h1 class="text-2xl font-bold text-gray-800 tracking-tight m-0">
-            Thêm biến thể sản phẩm
-          </h1>
-        </div>
-      </div>
+  <div class="flex flex-col p-4 bg-gray-50 min-h-screen">
+    <div class="mb-4 flex items-center gap-3">
+      <NButton circle @click="router.back()">
+        <template #icon>
+          <NIcon><ArrowLeft /></NIcon>
+        </template>
+      </NButton>
+      <h1 class="text-2xl font-bold text-gray-800 tracking-tight m-0">Quản lý sản phẩm / Thêm chi tiết sản phẩm</h1>
     </div>
 
-    <NCard class="form-card shadow-sm border-none rounded-xl" :bordered="false" title="THÔNG TIN CHUNG">
+    <NCard class="form-card" :bordered="false" title="THÔNG TIN CHUNG">
       <NForm ref="formRef" :model="form" :rules="rules" label-placement="top">
         <NFormItem label="Tên sản phẩm" path="tenSanPham">
           <NInput
@@ -1020,8 +977,8 @@ onMounted(() => {
               @close="removeSelectedColor(id)"
             >
               <div style="display: flex; align-items: center; gap: 6px;">
-                <div :style="{ backgroundColor: mauSacList.find((m) => m.id === id)?.maMauHex || '#ccc', width: '12px', height: '12px', borderRadius: '50%', border: '1px solid #e5e7eb' }"></div>
-                <span>{{ mauSacList.find((m) => m.id === id)?.tenMauSac }}</span>
+                <div :style="{ backgroundColor: mauSacList.find((m) => m.id === id)?.maMauHex || '#ccc', width: '14px', height: '14px', borderRadius: '50%', border: '1px solid #e5e7eb' }"></div>
+                {{ mauSacList.find((m) => m.id === id)?.tenMauSac }}
               </div>
             </NTag>
             <NButton size="small" @click="openMauSacModal">
@@ -1072,7 +1029,10 @@ onMounted(() => {
         <NCard :bordered="false" class="color-group-card">
           <template #header>
             <div class="color-group-header">
-              <span class="color-group-title">Danh sách sản phẩm màu {{ colorName }}</span>
+              <span class="color-group-title" style="display: flex; align-items: center; gap: 8px;">
+                Danh sách sản phẩm màu {{ colorName }}
+                <div :style="{ backgroundColor: mauSacList.find((m) => m.id === items[0].mauSacId)?.maMauHex || '#ccc', width: '16px', height: '16px', borderRadius: '50%', border: '1px solid #e5e7eb' }"></div>
+              </span>
               <NSpace>
                 <NButton size="small" @click="openBulkEdit(items[0].mauSacId)">Khởi phục</NButton>
                 <NButton size="small" type="error" @click="openBulkEdit(items[0].mauSacId)">
@@ -1130,19 +1090,7 @@ onMounted(() => {
                   title="Bấm để quản lý ảnh"
                   @click="openImageModal(items[0].mauSacId, String(colorName))"
                 >
-                  <div
-                    v-for="slotIndex in 5"
-                    :key="slotIndex"
-                    class="color-image-tile"
-                    :class="{ empty: !getColorImages(items[0].mauSacId)[slotIndex - 1] }"
-                  >
-                    <img
-                      v-if="getColorImages(items[0].mauSacId)[slotIndex - 1]"
-                      :src="getColorImages(items[0].mauSacId)[slotIndex - 1]"
-                      :alt="`Ảnh ${slotIndex} màu ${colorName}`"
-                    />
-                    <span v-else>+</span>
-                  </div>
+                  <img :src="getColorImages(items[0].mauSacId)[0]" :alt="`Ảnh màu ${colorName}`" style="object-fit: contain; width: 100%; height: 100%;" />
                   <span class="color-image-count">{{ getColorImages(items[0].mauSacId).length }} ảnh</span>
                 </div>
                 <div
@@ -1177,16 +1125,15 @@ onMounted(() => {
         <div
           v-for="mauSac in mauSacList"
           :key="mauSac.id"
-          class="color-item"
+          class="color-item flex flex-col items-center justify-center gap-2"
           :class="{ selected: selectedMauSac.includes(mauSac.id) }"
           @click="
             selectedMauSac.includes(mauSac.id)
               ? (selectedMauSac = selectedMauSac.filter((i) => i !== mauSac.id))
               : selectedMauSac.push(mauSac.id)
           "
-          style="display: flex; align-items: center; justify-content: center; gap: 8px;"
         >
-          <div :style="{ backgroundColor: mauSac.maMauHex || '#ccc', width: '16px', height: '16px', borderRadius: '50%', border: '1px solid #e5e7eb' }"></div>
+          <div :style="{ backgroundColor: mauSac.maMauHex || '#ccc', width: '20px', height: '20px', borderRadius: '50%', border: '1px solid #e5e7eb' }"></div>
           <span>{{ mauSac.tenMauSac }}</span>
         </div>
       </div>
@@ -1508,39 +1455,16 @@ onMounted(() => {
 }
 
 .color-image-preview {
-  min-height: 150px;
-  padding: 10px;
+  overflow: hidden;
   border: 2px solid #e5e7eb;
   background: #fff;
-  display: grid;
-  grid-template-columns: repeat(5, minmax(0, 1fr));
-  gap: 10px;
   position: relative;
 }
 
-.color-image-tile {
-  min-width: 0;
-  aspect-ratio: 1 / 1;
-  overflow: hidden;
-  border: 1px solid #e5e7eb;
-  border-radius: 6px;
-  background: #f8fafc;
-}
-
-.color-image-tile img {
+.color-image-preview img {
   width: 100%;
   height: 100%;
   object-fit: cover;
-}
-
-.color-image-tile.empty {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  border-style: dashed;
-  color: #a98248;
-  font-size: 24px;
-  font-weight: 500;
 }
 
 .color-image-count {
