@@ -28,8 +28,19 @@ const userMenuOptions = [
 ]
 
 function handleSearch() {
-  if (searchKeyword.value.trim()) {
-    router.push(`/customer/products?search=${searchKeyword.value}`)
+  const keyword = searchKeyword.value.trim()
+  if (keyword) {
+    if (router.currentRoute.value.path === '/customer/home') {
+      router.push(`/customer/home?search=${encodeURIComponent(keyword)}`)
+    } else {
+      router.push(`/customer/products?search=${encodeURIComponent(keyword)}`)
+    }
+  } else {
+    if (router.currentRoute.value.path === '/customer/home') {
+      router.push('/customer/home')
+    } else if (router.currentRoute.value.path === '/customer/products') {
+      router.push('/customer/products')
+    }
   }
 }
 

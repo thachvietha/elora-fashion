@@ -43,7 +43,7 @@ export const routes: RouteRecordRaw[] = [
       {
         path: 'home',
         name: 'customerHome',
-        component: () => import('@/views/customer/HomePage.vue'),
+        component: () => import('@/views/customer/trangchu/HomePage.vue'),
         meta: {
           title: 'Trang chủ - Elora Fashion',
           requiresAuth: false,

@@ -46,4 +46,6 @@ public final class MappingConstants {
 
   /* API FOR ROLE CUSTOMER */
   public static final String API_CUSTOMER_PREFIX = API_VERSION_PREFIX + CUSTOMER;
+  public static final String API_CUSTOMER_TRANG_CHU = API_CUSTOMER_PREFIX + "/trang-chu";
+
 }
