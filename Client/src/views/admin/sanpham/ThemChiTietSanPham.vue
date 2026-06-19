@@ -631,14 +631,18 @@ async function removeVariant(index: number) {
 
 async function handleThuongHieuChange(value: string | null) {
   if (value?.startsWith('__CREATE__')) {
-    const name = value.replace('__CREATE__', '')
+    const name = value.replace('__CREATE__', '').trim()
     try {
       await addThuongHieu({ tenThuongHieu: name })
       window.$message.success('Thêm thương hiệu thành công')
       await loadDropdownData()
-      const newItem = thuongHieuOptions.value.find((item) => item.label === name)
+      thuongHieuSearch.value = ''
+      const searchName = name.normalize('NFC').replace(/\s+/g, ' ').toLowerCase()
+      const newItem = thuongHieuOptions.value.find((item) => item.label.normalize('NFC').replace(/\s+/g, ' ').toLowerCase() === searchName) || thuongHieuOptions.value[0]
       if (newItem) {
         form.thuongHieuId = newItem.value
+      } else {
+        form.thuongHieuId = null
       }
     } catch (error: any) {
       window.$message.error(error.message || 'Không thể thêm thương hiệu')
@@ -649,14 +653,18 @@ async function handleThuongHieuChange(value: string | null) {
 
 async function handleChatLieuChange(value: string | null) {
   if (value?.startsWith('__CREATE__')) {
-    const name = value.replace('__CREATE__', '')
+    const name = value.replace('__CREATE__', '').trim()
     try {
       await addChatLieu({ tenChatLieu: name })
       window.$message.success('Thêm chất liệu thành công')
       await loadDropdownData()
-      const newItem = chatLieuOptions.value.find((item) => item.label === name)
+      chatLieuSearch.value = ''
+      const searchName = name.normalize('NFC').replace(/\s+/g, ' ').toLowerCase()
+      const newItem = chatLieuOptions.value.find((item) => item.label.normalize('NFC').replace(/\s+/g, ' ').toLowerCase() === searchName) || chatLieuOptions.value[0]
       if (newItem) {
         form.chatLieuId = newItem.value
+      } else {
+        form.chatLieuId = null
       }
     } catch (error: any) {
       window.$message.error(error.message || 'Không thể thêm chất liệu')
@@ -667,14 +675,18 @@ async function handleChatLieuChange(value: string | null) {
 
 async function handleXuatXuChange(value: string | null) {
   if (value?.startsWith('__CREATE__')) {
-    const name = value.replace('__CREATE__', '')
+    const name = value.replace('__CREATE__', '').trim()
     try {
       await addXuatXu({ tenXuatXu: name })
       window.$message.success('Thêm xuất xứ thành công')
       await loadDropdownData()
-      const newItem = xuatXuOptions.value.find((item) => item.label === name)
+      xuatXuSearch.value = ''
+      const searchName = name.normalize('NFC').replace(/\s+/g, ' ').toLowerCase()
+      const newItem = xuatXuOptions.value.find((item) => item.label.normalize('NFC').replace(/\s+/g, ' ').toLowerCase() === searchName) || xuatXuOptions.value[0]
       if (newItem) {
         form.xuatXuId = newItem.value
+      } else {
+        form.xuatXuId = null
       }
     } catch (error: any) {
       window.$message.error(error.message || 'Không thể thêm xuất xứ')
@@ -685,14 +697,18 @@ async function handleXuatXuChange(value: string | null) {
 
 async function handleCoAoChange(value: string | null) {
   if (value?.startsWith('__CREATE__')) {
-    const name = value.replace('__CREATE__', '')
+    const name = value.replace('__CREATE__', '').trim()
     try {
       await addCoAo({ tenCoAo: name })
       window.$message.success('Thêm cổ áo thành công')
       await loadDropdownData()
-      const newItem = coAoOptions.value.find((item) => item.label === name)
+      coAoSearch.value = ''
+      const searchName = name.normalize('NFC').replace(/\s+/g, ' ').toLowerCase()
+      const newItem = coAoOptions.value.find((item) => item.label.normalize('NFC').replace(/\s+/g, ' ').toLowerCase() === searchName) || coAoOptions.value[0]
       if (newItem) {
         form.coAoId = newItem.value
+      } else {
+        form.coAoId = null
       }
     } catch (error: any) {
       window.$message.error(error.message || 'Không thể thêm cổ áo')
@@ -703,14 +719,18 @@ async function handleCoAoChange(value: string | null) {
 
 async function handleTayAoChange(value: string | null) {
   if (value?.startsWith('__CREATE__')) {
-    const name = value.replace('__CREATE__', '')
+    const name = value.replace('__CREATE__', '').trim()
     try {
       await addTayAo({ tenTayAo: name })
       window.$message.success('Thêm tay áo thành công')
       await loadDropdownData()
-      const newItem = tayAoOptions.value.find((item) => item.label === name)
+      tayAoSearch.value = ''
+      const searchName = name.normalize('NFC').replace(/\s+/g, ' ').toLowerCase()
+      const newItem = tayAoOptions.value.find((item) => item.label.normalize('NFC').replace(/\s+/g, ' ').toLowerCase() === searchName) || tayAoOptions.value[0]
       if (newItem) {
         form.tayAoId = newItem.value
+      } else {
+        form.tayAoId = null
       }
     } catch (error: any) {
       window.$message.error(error.message || 'Không thể thêm tay áo')
@@ -721,14 +741,18 @@ async function handleTayAoChange(value: string | null) {
 
 async function handleKhoaChange(value: string | null) {
   if (value?.startsWith('__CREATE__')) {
-    const name = value.replace('__CREATE__', '')
+    const name = value.replace('__CREATE__', '').trim()
     try {
       await addKhoa({ tenKhoa: name })
       window.$message.success('Thêm khoá thành công')
       await loadDropdownData()
-      const newItem = khoaOptions.value.find((item) => item.label === name)
+      khoaSearch.value = ''
+      const searchName = name.normalize('NFC').replace(/\s+/g, ' ').toLowerCase()
+      const newItem = khoaOptions.value.find((item) => item.label.normalize('NFC').replace(/\s+/g, ' ').toLowerCase() === searchName) || khoaOptions.value[0]
       if (newItem) {
         form.khoaId = newItem.value
+      } else {
+        form.khoaId = null
       }
     } catch (error: any) {
       window.$message.error(error.message || 'Không thể thêm khoá')
@@ -739,14 +763,18 @@ async function handleKhoaChange(value: string | null) {
 
 async function handleHoaTietChange(value: string | null) {
   if (value?.startsWith('__CREATE__')) {
-    const name = value.replace('__CREATE__', '')
+    const name = value.replace('__CREATE__', '').trim()
     try {
       await addHoaTiet({ tenHoaTiet: name })
       window.$message.success('Thêm hoạ tiết thành công')
       await loadDropdownData()
-      const newItem = hoaTietOptions.value.find((item) => item.label === name)
+      hoaTietSearch.value = ''
+      const searchName = name.normalize('NFC').replace(/\s+/g, ' ').toLowerCase()
+      const newItem = hoaTietOptions.value.find((item) => item.label.normalize('NFC').replace(/\s+/g, ' ').toLowerCase() === searchName) || hoaTietOptions.value[0]
       if (newItem) {
         form.hoaTietId = newItem.value
+      } else {
+        form.hoaTietId = null
       }
     } catch (error: any) {
       window.$message.error(error.message || 'Không thể thêm hoạ tiết')
@@ -858,7 +886,7 @@ onMounted(() => {
           <NIcon><ArrowLeft /></NIcon>
         </template>
       </NButton>
-      <h1 class="text-2xl font-bold text-gray-800 tracking-tight m-0">Quản lý sản phẩm / Thêm chi tiết sản phẩm</h1>
+      <h1 class="text-2xl font-bold text-gray-800 tracking-tight m-0">Thêm chi tiết sản phẩm</h1>
     </div>
 
     <NCard class="form-card" :bordered="false" title="THÔNG TIN CHUNG">
