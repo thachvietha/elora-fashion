@@ -1090,7 +1090,19 @@ onMounted(() => {
                   title="Bấm để quản lý ảnh"
                   @click="openImageModal(items[0].mauSacId, String(colorName))"
                 >
-                  <img :src="getColorImages(items[0].mauSacId)[0]" :alt="`Ảnh màu ${colorName}`" style="object-fit: contain; width: 100%; height: 100%;" />
+                  <div
+                    v-for="slotIndex in 5"
+                    :key="slotIndex"
+                    class="color-image-tile"
+                    :class="{ empty: !getColorImages(items[0].mauSacId)[slotIndex - 1] }"
+                  >
+                    <img
+                      v-if="getColorImages(items[0].mauSacId)[slotIndex - 1]"
+                      :src="getColorImages(items[0].mauSacId)[slotIndex - 1]"
+                      :alt="`Ảnh ${slotIndex} màu ${colorName}`"
+                    />
+                    <span v-else>+</span>
+                  </div>
                   <span class="color-image-count">{{ getColorImages(items[0].mauSacId).length }} ảnh</span>
                 </div>
                 <div
@@ -1434,13 +1446,13 @@ onMounted(() => {
 .color-image-placeholder,
 .color-image-preview {
   width: 100%;
-  height: 150px;
   flex: none;
   border-radius: 6px;
   cursor: pointer;
 }
 
 .color-image-placeholder {
+  height: 150px;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -1455,16 +1467,39 @@ onMounted(() => {
 }
 
 .color-image-preview {
-  overflow: hidden;
+  min-height: 150px;
+  padding: 10px;
   border: 2px solid #e5e7eb;
   background: #fff;
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 10px;
   position: relative;
 }
 
-.color-image-preview img {
+.color-image-tile {
+  min-width: 0;
+  aspect-ratio: 1 / 1;
+  overflow: hidden;
+  border: 1px solid #e5e7eb;
+  border-radius: 6px;
+  background: #f8fafc;
+}
+
+.color-image-tile img {
   width: 100%;
   height: 100%;
   object-fit: cover;
+}
+
+.color-image-tile.empty {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-style: dashed;
+  color: #a98248;
+  font-size: 24px;
+  font-weight: 500;
 }
 
 .color-image-count {
