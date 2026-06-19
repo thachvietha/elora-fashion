@@ -3,6 +3,7 @@ package udpm.hn.server.core.admin.sanpham.repository;
 import java.util.Optional;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
+import org.springframework.data.repository.query.Param;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.stereotype.Repository;
 import udpm.hn.server.core.admin.sanpham.dto.request.SearchSanPhamChiTietRequest;
@@ -344,4 +345,53 @@ public interface ADSanPhamChiTietRepository extends SanPhamChiTietRepository {
                   """,
           nativeQuery = true)
   Page<SanPhamChiTietResponse> getToanBoSanPhamChiTiet(SearchSanPhamChiTietRequest request, Pageable pageable);
+
+  @Query(
+      value =
+          """
+          SELECT COUNT(*)
+          FROM san_pham_chi_tiet spct
+          WHERE
+              spct.san_pham_id = :#{#request.sanPhamId}
+              AND (
+                  :#{#request.keyword} IS NULL
+                  OR :#{#request.keyword} = ''
+                  OR LOWER(spct.ma_san_pham_chi_tiet) LIKE LOWER(CONCAT('%', :#{#request.keyword}, '%'))
+              )
+              AND (:#{#request.mauSacId} IS NULL OR :#{#request.mauSacId} = '' OR spct.mau_sac_id = :#{#request.mauSacId})
+              AND (:#{#request.kichCoId} IS NULL OR :#{#request.kichCoId} = '' OR spct.kich_co_id = :#{#request.kichCoId})
+              AND (:#{#request.giaMin} IS NULL OR spct.gia_ban >= :#{#request.giaMin})
+              AND (:#{#request.giaMax} IS NULL OR spct.gia_ban <= :#{#request.giaMax})
+              AND spct.trang_thai = :trangThai
+          """,
+      nativeQuery = true)
+  Long countBienTheByFiltersAndTrangThai(
+      SearchSanPhamChiTietRequest request,
+      @Param("trangThai") Integer trangThai);
+
+  @Query(
+      value =
+          """
+          SELECT COUNT(DISTINCT spct.id)
+          FROM san_pham_chi_tiet spct
+          LEFT JOIN san_pham sp ON spct.san_pham_id = sp.id
+          WHERE
+              (
+                  :#{#request.keyword} IS NULL
+                  OR :#{#request.keyword} = ''
+                  OR LOWER(spct.ma_san_pham_chi_tiet) LIKE LOWER(CONCAT('%', :#{#request.keyword}, '%'))
+                  OR LOWER(sp.ten_san_pham) LIKE LOWER(CONCAT('%', :#{#request.keyword}, '%'))
+              )
+              AND (:#{#request.mauSacId} IS NULL OR :#{#request.mauSacId} = '' OR spct.mau_sac_id = :#{#request.mauSacId})
+              AND (:#{#request.kichCoId} IS NULL OR :#{#request.kichCoId} = '' OR spct.kich_co_id = :#{#request.kichCoId})
+              AND (:#{#request.thuongHieuId} IS NULL OR :#{#request.thuongHieuId} = '' OR sp.thuong_hieu_id = :#{#request.thuongHieuId})
+              AND (:#{#request.chatLieuId} IS NULL OR :#{#request.chatLieuId} = '' OR sp.chat_lieu_id = :#{#request.chatLieuId})
+              AND (:#{#request.giaMin} IS NULL OR spct.gia_ban >= :#{#request.giaMin})
+              AND (:#{#request.giaMax} IS NULL OR spct.gia_ban <= :#{#request.giaMax})
+              AND spct.trang_thai = :trangThai
+          """,
+      nativeQuery = true)
+  Long countToanBoBienTheByFiltersAndTrangThai(
+      SearchSanPhamChiTietRequest request,
+      @Param("trangThai") Integer trangThai);
 }

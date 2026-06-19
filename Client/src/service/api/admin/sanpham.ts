@@ -374,3 +374,31 @@ export async function hienThiSoLuongTrangThaiSanPham(params: Omit<SanPhamParams,
     throw new Error(error.response?.data?.message || 'Không thể tải số lượng trạng thái')
   }
 }
+
+export async function hienThiSoLuongTrangThaiBienThe(sanPhamId: string, params?: Omit<SanPhamChiTietParams, 'page' | 'size' | 'trangThai'>) {
+  try {
+    const res = (await request({
+      url: `${API_ADMIN_SAN_PHAM}/${sanPhamId}/chi-tiet/so-luong-trang-thai`,
+      method: 'GET',
+      params,
+    })) as AxiosResponse<DefaultResponse<StatusCountResponse>>
+
+    return res.data.data
+  } catch (error: any) {
+    throw new Error(error.response?.data?.message || 'Không thể tải số lượng trạng thái biến thể')
+  }
+}
+
+export async function hienThiSoLuongTrangThaiToanBoBienThe(params?: Omit<SanPhamChiTietParams, 'page' | 'size' | 'trangThai'>) {
+  try {
+    const res = (await request({
+      url: `${API_ADMIN_SAN_PHAM}/toan-bo-chi-tiet/so-luong-trang-thai`,
+      method: 'GET',
+      params,
+    })) as AxiosResponse<DefaultResponse<StatusCountResponse>>
+
+    return res.data.data
+  } catch (error: any) {
+    throw new Error(error.response?.data?.message || 'Không thể tải số lượng trạng thái toàn bộ biến thể')
+  }
+}

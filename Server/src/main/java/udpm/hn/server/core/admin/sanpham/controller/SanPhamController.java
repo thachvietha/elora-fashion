@@ -104,6 +104,17 @@ public class SanPhamController {
     return Helper.createResponseEntity(sanPhamService.updateSanPhamChiTiet(id, request));
   }
 
+  @GetMapping("/{id}/chi-tiet/so-luong-trang-thai")
+  public ResponseEntity<?> getSoLuongTrangThaiBienThe(@PathVariable String id, SearchSanPhamChiTietRequest request) {
+    request.setSanPhamId(id);
+    return Helper.createResponseEntity(sanPhamService.getSoLuongTrangThaiBienThe(request));
+  }
+
+  @GetMapping("/toan-bo-chi-tiet/so-luong-trang-thai")
+  public ResponseEntity<?> getSoLuongTrangThaiToanBoBienThe(SearchSanPhamChiTietRequest request) {
+    return Helper.createResponseEntity(sanPhamService.getSoLuongTrangThaiToanBoBienThe(request));
+  }
+
   @GetMapping("/toan-bo-chi-tiet")
   public ResponseEntity<?> getToanBoSanPhamChiTiet(SearchSanPhamChiTietRequest request) {
     return Helper.createResponseEntity(sanPhamService.getToanBoSanPhamChiTiet(request));
