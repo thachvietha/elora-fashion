@@ -6,8 +6,7 @@ export interface GiaoCaResponse {
   thoiGianKetThucCa: string
   tienDauCa: number
   tienMatHeThong: number
-  tienChenhLech: number
-  ghiChuChenhLech: string
+
   ghiChu: string
   trangThaiGiaoCa: string
   nhanVienId: string
@@ -40,7 +39,7 @@ export function nhanCa(data: { tienMat: number; tienChuyenKhoan: number; tongTie
   })
 }
 
-export function ketCa(data: { tienMatThucTe: number; ghiChuChenhLech: string; ghiChu: string }) {
+export function ketCa(data: { tienMatThucTe: number; ghiChu: string }) {
   return request({
     url: '/api/v1/admin/giao-ca/ket-ca',
     method: 'post',

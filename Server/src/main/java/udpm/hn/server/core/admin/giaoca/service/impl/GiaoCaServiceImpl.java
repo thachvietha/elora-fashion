@@ -49,8 +49,10 @@ public class GiaoCaServiceImpl implements GiaoCaService {
         Optional<GiaoCa> previousGiaoCa = giaoCaRepository.findFirstByTrangThaiGiaoCaOrderByThoiGianKetThucCaDesc(EntityTrangThaiGiaoCa.DA_KET_CA);
         if (previousGiaoCa.isPresent()) {
             response.setTienMatBanGiaoCaTruoc(previousGiaoCa.get().getTienMatBanGiao() != null ? previousGiaoCa.get().getTienMatBanGiao() : BigDecimal.ZERO);
+            response.setTienChuyenKhoanBanGiaoCaTruoc(previousGiaoCa.get().getTienChuyenKhoanBanGiao() != null ? previousGiaoCa.get().getTienChuyenKhoanBanGiao() : BigDecimal.ZERO);
         } else {
             response.setTienMatBanGiaoCaTruoc(BigDecimal.ZERO);
+            response.setTienChuyenKhoanBanGiaoCaTruoc(BigDecimal.ZERO);
         }
 
         if (optionalGiaoCa.isPresent()) {
@@ -58,6 +60,11 @@ public class GiaoCaServiceImpl implements GiaoCaService {
             GiaoCa giaoCa = optionalGiaoCa.get();
             mapToResponse(giaoCa, response);
             calculateTemporaryRevenue(giaoCa, response);
+            
+            // Tính toán tienMatHeThong hiện tại chỉ dựa vào phát sinh trong ca
+            BigDecimal tienMatPhatSinh = response.getTongTienMat() != null ? response.getTongTienMat() : BigDecimal.ZERO;
+            BigDecimal tienHoan = response.getTongTienHoan() != null ? response.getTongTienHoan() : BigDecimal.ZERO;
+            response.setTienMatHeThong(tienMatPhatSinh.subtract(tienHoan));
         } else {
             // Chưa nhận ca - tìm lịch làm việc hôm nay của nhân viên này
             response.setTrangThaiGiaoCa(EntityTrangThaiGiaoCa.CHUA_NHAN);
@@ -153,13 +160,18 @@ public class GiaoCaServiceImpl implements GiaoCaService {
         }
 
         BigDecimal expectedTienDauCa = BigDecimal.ZERO;
+        BigDecimal expectedTienChuyenKhoanDauCa = BigDecimal.ZERO;
         Optional<GiaoCa> previousGiaoCa = giaoCaRepository.findFirstByTrangThaiGiaoCaOrderByThoiGianKetThucCaDesc(EntityTrangThaiGiaoCa.DA_KET_CA);
         if (previousGiaoCa.isPresent()) {
             expectedTienDauCa = previousGiaoCa.get().getTienMatBanGiao() != null ? previousGiaoCa.get().getTienMatBanGiao() : BigDecimal.ZERO;
+            expectedTienChuyenKhoanDauCa = previousGiaoCa.get().getTienChuyenKhoanBanGiao() != null ? previousGiaoCa.get().getTienChuyenKhoanBanGiao() : BigDecimal.ZERO;
         }
 
         if (request.getTienMat() == null || request.getTienMat().compareTo(expectedTienDauCa) != 0) {
-            throw AppException.badRequest("Số tiền đầu ca không khớp với ca trước. Vui lòng kiểm tra lại két hoặc báo Quản lý.");
+            throw AppException.badRequest("Số tiền mặt đầu ca không khớp với số tiền bàn giao từ ca trước.");
+        }
+        if (request.getTienChuyenKhoan() == null || request.getTienChuyenKhoan().compareTo(expectedTienChuyenKhoanDauCa) != 0) {
+            throw AppException.badRequest("Số tiền chuyển khoản đầu ca không khớp với số tiền bàn giao từ ca trước.");
         }
 
         GiaoCa newGiaoCa = new GiaoCa();
@@ -198,24 +210,22 @@ public class GiaoCaServiceImpl implements GiaoCaService {
         BigDecimal tienMatPhatSinh = tempRes.getTongTienMat();
         BigDecimal tienHoan = tempRes.getTongTienHoan();
         
-        BigDecimal tienDauCa = giaoCa.getTienDauCa() != null ? giaoCa.getTienDauCa() : BigDecimal.ZERO;
-        BigDecimal tienMatHeThong = tienDauCa.add(tienMatPhatSinh).subtract(tienHoan);
+        BigDecimal tienMatHeThong = tienMatPhatSinh.subtract(tienHoan);
 
         BigDecimal tienMatThucTe = request.getTienMatThucTe() != null ? request.getTienMatThucTe() : BigDecimal.ZERO;
-        BigDecimal tienChenhLech = tienMatThucTe.subtract(tienMatHeThong);
+        if (tienMatThucTe.compareTo(tienMatHeThong) != 0) {
+            throw AppException.badRequest("Số tiền mặt thực tế phải khớp với tiền mặt hệ thống.");
+        }
 
-        if (tienChenhLech.compareTo(BigDecimal.ZERO) != 0) {
-            if (request.getGhiChuChenhLech() == null || request.getGhiChuChenhLech().trim().isEmpty()) {
-                throw AppException.badRequest("Vui lòng nhập lý do chênh lệch tiền.");
-            }
+        BigDecimal tienChuyenKhoanThucTe = request.getTienChuyenKhoanThucTe() != null ? request.getTienChuyenKhoanThucTe() : BigDecimal.ZERO;
+        if (tienChuyenKhoanThucTe.compareTo(tempRes.getTongTienChuyenKhoan()) != 0) {
+            throw AppException.badRequest("Số tiền chuyển khoản thực tế phải khớp với tổng tiền chuyển khoản trong ca.");
         }
 
         giaoCa.setThoiGianKetThucCa(LocalDateTime.now());
         giaoCa.setTrangThaiGiaoCa(EntityTrangThaiGiaoCa.DA_KET_CA);
         giaoCa.setTienMatHeThong(tienMatHeThong);
-        giaoCa.setTienChenhLech(tienChenhLech);
         giaoCa.setTienMatBanGiao(tienMatThucTe); // Handed over to next shift
-        giaoCa.setGhiChuChenhLech(request.getGhiChuChenhLech());
         giaoCa.setGhiChu(request.getGhiChu());
         giaoCa.setTongTien(tempRes.getDoanhThuTamTinh());
         giaoCa.setTienChuyenKhoanBanGiao(tempRes.getTongTienChuyenKhoan());
@@ -251,7 +261,6 @@ public class GiaoCaServiceImpl implements GiaoCaService {
         giaoCa.setThoiGianKetThucCa(LocalDateTime.now());
         giaoCa.setTrangThaiGiaoCa(EntityTrangThaiGiaoCa.DA_KET_CA);
         giaoCa.setTienMatHeThong(tienMatHeThong);
-        giaoCa.setTienChenhLech(BigDecimal.ZERO);
         giaoCa.setTienMatBanGiao(tienMatHeThong); // Assume no difference for force close
         giaoCa.setGhiChu("Kết ca ép buộc bởi Admin.");
         giaoCa.setTongTien(tempRes.getDoanhThuTamTinh());
@@ -272,8 +281,6 @@ public class GiaoCaServiceImpl implements GiaoCaService {
         response.setThoiGianKetThucCa(giaoCa.getThoiGianKetThucCa());
         response.setTienDauCa(giaoCa.getTienDauCa());
         response.setTienMatHeThong(giaoCa.getTienMatHeThong());
-        response.setTienChenhLech(giaoCa.getTienChenhLech());
-        response.setGhiChuChenhLech(giaoCa.getGhiChuChenhLech());
         response.setGhiChu(giaoCa.getGhiChu());
         response.setTrangThaiGiaoCa(giaoCa.getTrangThaiGiaoCa());
         if (giaoCa.getNhanVien() != null) {

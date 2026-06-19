@@ -15,8 +15,7 @@ public class GiaoCaResponse {
     private LocalDateTime thoiGianKetThucCa;
     private BigDecimal tienDauCa;
     private BigDecimal tienMatHeThong;
-    private BigDecimal tienChenhLech;
-    private String ghiChuChenhLech;
+
     private String ghiChu;
     private EntityTrangThaiGiaoCa trangThaiGiaoCa;
     private String nhanVienId;
@@ -26,6 +25,7 @@ public class GiaoCaResponse {
     
     // Additional fields for checking the expected tienDauCa from previous shift
     private BigDecimal tienMatBanGiaoCaTruoc;
+    private BigDecimal tienChuyenKhoanBanGiaoCaTruoc;
     
     // Scheduled shift time from LichLamViec (for CHUA_NHAN state)
     // These allow Frontend to determine if it's "not yet time" or "can receive shift"

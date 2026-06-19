@@ -10,4 +10,5 @@ public class NhanCaRequest {
     private BigDecimal tienMat;
     private BigDecimal tienChuyenKhoan;
     private BigDecimal tongTien;
+
 }
