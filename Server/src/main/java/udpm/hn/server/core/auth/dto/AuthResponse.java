@@ -10,4 +10,5 @@ public class AuthResponse {
   private String email;
   private String role;
   private String refreshToken;
+  private Boolean firstLogin;
 }

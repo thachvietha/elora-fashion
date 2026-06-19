@@ -49,7 +49,7 @@ public class AuthService {
             .createRefreshToken(nv.getId(), EntityUserType.NHAN_VIEN)
             .getRefreshToken();
 
-    return new AuthResponse(token, nv.getEmail(), role.getTenVaiTro(), refreshToken);
+    return new AuthResponse(token, nv.getEmail(), role.getTenVaiTro(), refreshToken, nv.getFirstLogin() != null ? nv.getFirstLogin() : true);
   }
 
   public AuthResponse login(LoginRequest request) {
@@ -68,7 +68,7 @@ public class AuthService {
             .createRefreshToken(nv.getId(), EntityUserType.NHAN_VIEN)
             .getRefreshToken();
 
-    return new AuthResponse(token, nv.getEmail(), nv.getVaiTro().getMaVaiTro(), refreshToken);
+    return new AuthResponse(token, nv.getEmail(), nv.getVaiTro().getMaVaiTro(), refreshToken, nv.getFirstLogin() != null ? nv.getFirstLogin() : true);
   }
 
   public AuthResponse refreshToken(String refreshToken) {
@@ -86,7 +86,7 @@ public class AuthService {
 
     String newToken = jwtService.generateToken(nv);
 
-    return new AuthResponse(newToken, nv.getEmail(), nv.getVaiTro().getMaVaiTro(), refreshToken);
+    return new AuthResponse(newToken, nv.getEmail(), nv.getVaiTro().getMaVaiTro(), refreshToken, nv.getFirstLogin() != null ? nv.getFirstLogin() : true);
   }
 
   public udpm.hn.server.core.common.base.ResponseObject<String> changePassword(String email, udpm.hn.server.core.auth.dto.ChangePasswordRequest request) {
@@ -104,6 +104,7 @@ public class AuthService {
     }
 
     nv.setMatKhau(passwordEncoder.encode(request.getNewPassword()));
+    nv.setFirstLogin(false);
     repository.save(nv);
 
     return udpm.hn.server.core.common.base.ResponseObject.successForward(null, "Đổi mật khẩu thành công");

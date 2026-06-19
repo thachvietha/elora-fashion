@@ -132,7 +132,7 @@ export const useAuthStore = defineStore('auth-store', {
         const routeStore = useRouteStore()
         await routeStore.initAuthRoute()
 
-        return { success: true }
+        return { success: true, firstLogin: finalData?.firstLogin }
       }
       catch (error) {
         console.error('Lỗi gọi API Login:', error)

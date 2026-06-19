@@ -23,6 +23,10 @@ const props = defineProps<Props>()
 
 const isPastDate = computed(() => {
   if (!props.date) return false
+  if (props.shift && props.shift.thoiGianBatDau) {
+    const startDateTimeStr = `${props.date} ${props.shift.thoiGianBatDau}`
+    return dayjs().isAfter(dayjs(startDateTimeStr))
+  }
   return dayjs(props.date).isBefore(dayjs().startOf('day'))
 })
 const canEdit = computed(() => isAdmin.value && !isPastDate.value)

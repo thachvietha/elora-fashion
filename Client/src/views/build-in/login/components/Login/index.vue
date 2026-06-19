@@ -48,6 +48,11 @@ async function handleLogin() {
       if (result.success) {
         window.$message?.success('Đăng nhập thành công')
 
+        if (result.firstLogin) {
+          emit('update:modelValue', 'forceChangePwd')
+          return
+        }
+
         const redirect = router.currentRoute.value.query.redirect as string
         const role = authStore.userRole
 
