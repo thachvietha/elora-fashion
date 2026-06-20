@@ -573,7 +573,6 @@ public class BanHangServiceImpl implements BanHangService {
         HoaDon hoaDon = hoaDonOptional.get();
         NhanVien nhanVien = null;
         String idUser = Helper.getIdUser();
-        log.info("idUser: " + idUser);
         if (idUser != null) {
             Optional<NhanVien> nhanVienOptional = nhanVienRepository.findById(idUser);
             if (!nhanVienOptional.isPresent()) {
