@@ -17,8 +17,8 @@ import {
   NSpace,
   NTag,
 } from 'naive-ui'
-import { Add, TrashCan } from '@vicons/carbon'
-import { addSanPham, getSanPhamByTen, getSanPhamCungThuocTinh, updateSanPhamVaBienThe, type AddSanPhamRequest, type ChiTietSanPhamRequest, type SanPhamTuongTuResponse } from '@/service/api/admin/sanpham'
+import { Add, TrashCan, ArrowLeft } from '@vicons/carbon'
+import { addSanPham, getSanPhamByTen, updateSanPhamVaBienThe, type AddSanPhamRequest, type ChiTietSanPhamRequest } from '@/service/api/admin/sanpham'
 import { getAllChatLieu, addChatLieu } from '@/service/api/admin/chatlieu'
 import { getAllThuongHieu, addThuongHieu } from '@/service/api/admin/thuonghieu'
 import { getAllXuatXu, addXuatXu } from '@/service/api/admin/xuatxu'
@@ -83,10 +83,6 @@ async function findExistingProductByName(productName: string) {
   return getSanPhamByTen(normalizeProductName(productName))
 }
 
-async function findProductByAttributes(request: AddSanPhamRequest) {
-  return getSanPhamCungThuocTinh(request)
-}
-
 async function confirmUpdateExistingProduct(
   request: AddSanPhamRequest,
   existingProduct?: { id: string; tenSanPham: string } | null,
@@ -109,33 +105,6 @@ async function confirmUpdateExistingProduct(
   } catch (error: any) {
     window.$message.error(error.message || 'Không thể mở sản phẩm đã tồn tại')
   }
-}
-
-async function confirmMergeProductByAttributes(
-  request: AddSanPhamRequest,
-  product: SanPhamTuongTuResponse,
-) {
-  const productLabel = product.maSanPham
-    ? `${product.maSanPham} - ${product.tenSanPham}`
-    : product.tenSanPham
-  const variantAction = product.soBienTheMoi > 0
-    ? `thêm ${product.soBienTheMoi} biến thể mới`
-    : `cập nhật ${request.chiTietList.length} biến thể đang nhập`
-  const confirmed = await confirmAction(
-    'Sản phẩm có thuộc tính tương tự',
-    `${productLabel} có cùng bộ thuộc tính với sản phẩm đang nhập. Bạn có muốn ${variantAction} vào sản phẩm này không?`,
-  )
-  if (!confirmed) {
-    return false
-  }
-  const mergeRequest = {
-    ...request,
-    tenSanPham: product.tenSanPham,
-  }
-  const res = await updateSanPhamVaBienThe(product.id, mergeRequest)
-  window.$message.success(res.message || 'Cập nhật biến thể vào sản phẩm hiện có thành công')
-  router.push(`/san-pham/${product.id}/chi-tiet`)
-  return true
 }
 
 const thuongHieuOptions = ref<Array<{ label: string; value: string }>>([])
@@ -662,14 +631,18 @@ async function removeVariant(index: number) {
 
 async function handleThuongHieuChange(value: string | null) {
   if (value?.startsWith('__CREATE__')) {
-    const name = value.replace('__CREATE__', '')
+    const name = value.replace('__CREATE__', '').trim()
     try {
       await addThuongHieu({ tenThuongHieu: name })
       window.$message.success('Thêm thương hiệu thành công')
       await loadDropdownData()
-      const newItem = thuongHieuOptions.value.find((item) => item.label === name)
+      thuongHieuSearch.value = ''
+      const searchName = name.normalize('NFC').replace(/\s+/g, ' ').toLowerCase()
+      const newItem = thuongHieuOptions.value.find((item) => item.label.normalize('NFC').replace(/\s+/g, ' ').toLowerCase() === searchName) || thuongHieuOptions.value[0]
       if (newItem) {
         form.thuongHieuId = newItem.value
+      } else {
+        form.thuongHieuId = null
       }
     } catch (error: any) {
       window.$message.error(error.message || 'Không thể thêm thương hiệu')
@@ -680,14 +653,18 @@ async function handleThuongHieuChange(value: string | null) {
 
 async function handleChatLieuChange(value: string | null) {
   if (value?.startsWith('__CREATE__')) {
-    const name = value.replace('__CREATE__', '')
+    const name = value.replace('__CREATE__', '').trim()
     try {
       await addChatLieu({ tenChatLieu: name })
       window.$message.success('Thêm chất liệu thành công')
       await loadDropdownData()
-      const newItem = chatLieuOptions.value.find((item) => item.label === name)
+      chatLieuSearch.value = ''
+      const searchName = name.normalize('NFC').replace(/\s+/g, ' ').toLowerCase()
+      const newItem = chatLieuOptions.value.find((item) => item.label.normalize('NFC').replace(/\s+/g, ' ').toLowerCase() === searchName) || chatLieuOptions.value[0]
       if (newItem) {
         form.chatLieuId = newItem.value
+      } else {
+        form.chatLieuId = null
       }
     } catch (error: any) {
       window.$message.error(error.message || 'Không thể thêm chất liệu')
@@ -698,14 +675,18 @@ async function handleChatLieuChange(value: string | null) {
 
 async function handleXuatXuChange(value: string | null) {
   if (value?.startsWith('__CREATE__')) {
-    const name = value.replace('__CREATE__', '')
+    const name = value.replace('__CREATE__', '').trim()
     try {
       await addXuatXu({ tenXuatXu: name })
       window.$message.success('Thêm xuất xứ thành công')
       await loadDropdownData()
-      const newItem = xuatXuOptions.value.find((item) => item.label === name)
+      xuatXuSearch.value = ''
+      const searchName = name.normalize('NFC').replace(/\s+/g, ' ').toLowerCase()
+      const newItem = xuatXuOptions.value.find((item) => item.label.normalize('NFC').replace(/\s+/g, ' ').toLowerCase() === searchName) || xuatXuOptions.value[0]
       if (newItem) {
         form.xuatXuId = newItem.value
+      } else {
+        form.xuatXuId = null
       }
     } catch (error: any) {
       window.$message.error(error.message || 'Không thể thêm xuất xứ')
@@ -716,14 +697,18 @@ async function handleXuatXuChange(value: string | null) {
 
 async function handleCoAoChange(value: string | null) {
   if (value?.startsWith('__CREATE__')) {
-    const name = value.replace('__CREATE__', '')
+    const name = value.replace('__CREATE__', '').trim()
     try {
       await addCoAo({ tenCoAo: name })
       window.$message.success('Thêm cổ áo thành công')
       await loadDropdownData()
-      const newItem = coAoOptions.value.find((item) => item.label === name)
+      coAoSearch.value = ''
+      const searchName = name.normalize('NFC').replace(/\s+/g, ' ').toLowerCase()
+      const newItem = coAoOptions.value.find((item) => item.label.normalize('NFC').replace(/\s+/g, ' ').toLowerCase() === searchName) || coAoOptions.value[0]
       if (newItem) {
         form.coAoId = newItem.value
+      } else {
+        form.coAoId = null
       }
     } catch (error: any) {
       window.$message.error(error.message || 'Không thể thêm cổ áo')
@@ -734,14 +719,18 @@ async function handleCoAoChange(value: string | null) {
 
 async function handleTayAoChange(value: string | null) {
   if (value?.startsWith('__CREATE__')) {
-    const name = value.replace('__CREATE__', '')
+    const name = value.replace('__CREATE__', '').trim()
     try {
       await addTayAo({ tenTayAo: name })
       window.$message.success('Thêm tay áo thành công')
       await loadDropdownData()
-      const newItem = tayAoOptions.value.find((item) => item.label === name)
+      tayAoSearch.value = ''
+      const searchName = name.normalize('NFC').replace(/\s+/g, ' ').toLowerCase()
+      const newItem = tayAoOptions.value.find((item) => item.label.normalize('NFC').replace(/\s+/g, ' ').toLowerCase() === searchName) || tayAoOptions.value[0]
       if (newItem) {
         form.tayAoId = newItem.value
+      } else {
+        form.tayAoId = null
       }
     } catch (error: any) {
       window.$message.error(error.message || 'Không thể thêm tay áo')
@@ -752,14 +741,18 @@ async function handleTayAoChange(value: string | null) {
 
 async function handleKhoaChange(value: string | null) {
   if (value?.startsWith('__CREATE__')) {
-    const name = value.replace('__CREATE__', '')
+    const name = value.replace('__CREATE__', '').trim()
     try {
       await addKhoa({ tenKhoa: name })
       window.$message.success('Thêm khoá thành công')
       await loadDropdownData()
-      const newItem = khoaOptions.value.find((item) => item.label === name)
+      khoaSearch.value = ''
+      const searchName = name.normalize('NFC').replace(/\s+/g, ' ').toLowerCase()
+      const newItem = khoaOptions.value.find((item) => item.label.normalize('NFC').replace(/\s+/g, ' ').toLowerCase() === searchName) || khoaOptions.value[0]
       if (newItem) {
         form.khoaId = newItem.value
+      } else {
+        form.khoaId = null
       }
     } catch (error: any) {
       window.$message.error(error.message || 'Không thể thêm khoá')
@@ -770,14 +763,18 @@ async function handleKhoaChange(value: string | null) {
 
 async function handleHoaTietChange(value: string | null) {
   if (value?.startsWith('__CREATE__')) {
-    const name = value.replace('__CREATE__', '')
+    const name = value.replace('__CREATE__', '').trim()
     try {
       await addHoaTiet({ tenHoaTiet: name })
       window.$message.success('Thêm hoạ tiết thành công')
       await loadDropdownData()
-      const newItem = hoaTietOptions.value.find((item) => item.label === name)
+      hoaTietSearch.value = ''
+      const searchName = name.normalize('NFC').replace(/\s+/g, ' ').toLowerCase()
+      const newItem = hoaTietOptions.value.find((item) => item.label.normalize('NFC').replace(/\s+/g, ' ').toLowerCase() === searchName) || hoaTietOptions.value[0]
       if (newItem) {
         form.hoaTietId = newItem.value
+      } else {
+        form.hoaTietId = null
       }
     } catch (error: any) {
       window.$message.error(error.message || 'Không thể thêm hoạ tiết')
@@ -824,6 +821,12 @@ async function handleSubmit() {
       return
     }
   }
+  const confirmed = await confirmAction(
+    'Xác nhận tạo sản phẩm',
+    `Tạo sản phẩm "${form.tenSanPham}" với ${variants.value.length} biến thể?`,
+  )
+  if (!confirmed) return
+
   const chiTietList: ChiTietSanPhamRequest[] = variants.value.map((variant) => ({
     mauSacId: variant.mauSacId,
     kichCoId: variant.kichCoId,
@@ -852,18 +855,6 @@ async function handleSubmit() {
       return
     }
 
-    const productByAttributes = await findProductByAttributes(productRequest)
-    if (productByAttributes) {
-      const merged = await confirmMergeProductByAttributes(productRequest, productByAttributes)
-      if (merged) return
-    }
-
-    const confirmed = await confirmAction(
-      'Xác nhận tạo sản phẩm',
-      `Tạo sản phẩm "${form.tenSanPham}" với ${variants.value.length} biến thể?`,
-    )
-    if (!confirmed) return
-
     const res = await addSanPham(productRequest)
     window.$message.success(res.message || 'Tạo sản phẩm thành công')
     router.push('/san-pham/danh-sach')
@@ -888,9 +879,14 @@ onMounted(() => {
 </script>
 
 <template>
-  <div class="them-san-pham-page">
-    <div class="page-header">
-      <h1>Quản lý sản phẩm / Danh sách sản phẩm</h1>
+  <div class="flex flex-col p-4 bg-gray-50 min-h-screen">
+    <div class="mb-4 flex items-center gap-3">
+      <NButton circle @click="router.back()">
+        <template #icon>
+          <NIcon><ArrowLeft /></NIcon>
+        </template>
+      </NButton>
+      <h1 class="text-2xl font-bold text-gray-800 tracking-tight m-0">Thêm chi tiết sản phẩm</h1>
     </div>
 
     <NCard class="form-card" :bordered="false" title="THÔNG TIN CHUNG">
@@ -1008,7 +1004,10 @@ onMounted(() => {
               closable
               @close="removeSelectedColor(id)"
             >
-              {{ mauSacList.find((m) => m.id === id)?.tenMauSac }}
+              <div style="display: flex; align-items: center; gap: 6px;">
+                <div :style="{ backgroundColor: mauSacList.find((m) => m.id === id)?.maMauHex || '#ccc', width: '14px', height: '14px', borderRadius: '50%', border: '1px solid #e5e7eb' }"></div>
+                {{ mauSacList.find((m) => m.id === id)?.tenMauSac }}
+              </div>
             </NTag>
             <NButton size="small" @click="openMauSacModal">
               <template #icon>
@@ -1058,7 +1057,10 @@ onMounted(() => {
         <NCard :bordered="false" class="color-group-card">
           <template #header>
             <div class="color-group-header">
-              <span class="color-group-title">Danh sách sản phẩm màu {{ colorName }}</span>
+              <span class="color-group-title" style="display: flex; align-items: center; gap: 8px;">
+                Danh sách sản phẩm màu {{ colorName }}
+                <div :style="{ backgroundColor: mauSacList.find((m) => m.id === items[0].mauSacId)?.maMauHex || '#ccc', width: '16px', height: '16px', borderRadius: '50%', border: '1px solid #e5e7eb' }"></div>
+              </span>
               <NSpace>
                 <NButton size="small" @click="openBulkEdit(items[0].mauSacId)">Khởi phục</NButton>
                 <NButton size="small" type="error" @click="openBulkEdit(items[0].mauSacId)">
@@ -1163,7 +1165,7 @@ onMounted(() => {
         <div
           v-for="mauSac in mauSacList"
           :key="mauSac.id"
-          class="color-item"
+          class="color-item flex flex-col items-center justify-center gap-2"
           :class="{ selected: selectedMauSac.includes(mauSac.id) }"
           @click="
             selectedMauSac.includes(mauSac.id)
@@ -1171,7 +1173,8 @@ onMounted(() => {
               : selectedMauSac.push(mauSac.id)
           "
         >
-          {{ mauSac.tenMauSac }}
+          <div :style="{ backgroundColor: mauSac.maMauHex || '#ccc', width: '20px', height: '20px', borderRadius: '50%', border: '1px solid #e5e7eb' }"></div>
+          <span>{{ mauSac.tenMauSac }}</span>
         </div>
       </div>
       <template #footer>

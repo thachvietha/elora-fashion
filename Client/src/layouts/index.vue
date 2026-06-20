@@ -1,7 +1,6 @@
 <script setup lang="ts">
 import { useAppStore, useRouteStore, useGiaoCaStore } from '@/store'
 import {
-  BackTop,
   Breadcrumb,
   CollapaseButton,
   FullScreen,
@@ -163,7 +162,6 @@ const hidenCollapaseButton = computed(
       </div>
     </template>
     <Content />
-    <BackTop />
     <SettingDrawer />
 
     <MobileDrawer v-model:show="showMobileDrawer">
