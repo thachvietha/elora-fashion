@@ -664,7 +664,8 @@ const handleHoanTien = () => {
                     style="max-width: 100px;"
                   />
                 </span>
-                <span class="font-medium text-gray-800">+ {{ formatCurrency(hoaDonDetail.phiVanChuyen) }}</span>
+                <span v-if="hoaDonDetail.phiVanChuyen == null || hoaDonDetail.phiVanChuyen === 0" class="font-medium text-green-600">Miễn phí</span>
+                <span v-else class="font-medium text-gray-800">+ {{ formatCurrency(hoaDonDetail.phiVanChuyen) }}</span>
               </div>
             </div>
             
@@ -740,12 +741,18 @@ const handleHoanTien = () => {
             <div class="flex justify-between items-start mb-4" v-for="(ls, index) in lichSuThanhToan" :key="index">
               <div class="flex items-center gap-2">
                 <img
-                  v-if="ls.anhDaiDien && !ls.tenPhuongThuc?.toLowerCase().includes('tiền mặt')"
-                  :src="ls.anhDaiDien"
+                  v-if="(ls.anhDaiDien && !ls.tenPhuongThuc?.toLowerCase().includes('tiền mặt')) || ls.hinhThucThucTe === 'CHUYEN_KHOAN'"
+                  :src="ls.hinhThucThucTe === 'CHUYEN_KHOAN' ? (ls.anhDaiDien || 'https://res.cloudinary.com/dkeb5f3nm/image/upload/v1780107867/udxrr8zxixq8fumuxj4o.jpg') : ls.anhDaiDien"
                   :alt="ls.tenPhuongThuc"
                   class="w-12 h-12 rounded-full object-cover border border-gray-200"
                 />
-                <span class="text-gray-700 text-sm font-medium">{{ ls.tenPhuongThuc || 'Khác' }}</span>
+                <span class="text-gray-700 text-sm font-medium">
+                  {{
+                    (ls.tenPhuongThuc?.toLowerCase().includes('tiền mặt') && ls.tenPhuongThuc?.toLowerCase().includes('chuyển khoản'))
+                      ? (ls.hinhThucThucTe === 'CHUYEN_KHOAN' ? 'Chuyển khoản VNPay' : ls.hinhThucThucTe === 'TIEN_MAT' ? 'Tiền mặt' : ls.tenPhuongThuc)
+                      : (ls.tenPhuongThuc || 'Khác')
+                  }}
+                </span>
               </div>
               <div class="text-right">
                 <div class="font-bold text-sm" :style="`color:${PRIMARY}`">{{ formatCurrency(ls.soTien) }}</div>

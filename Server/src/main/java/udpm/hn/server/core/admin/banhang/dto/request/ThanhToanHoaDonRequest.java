@@ -22,5 +22,8 @@ public class ThanhToanHoaDonRequest {
     String phieuGiamGiaId;
     BigDecimal soTienGiamGia;
     EntityLoaiHoaDon loaiHoaDon;
+    BigDecimal tienMat;
+    BigDecimal tienCk;
+    Boolean caHai;
 
 }

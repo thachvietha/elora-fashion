@@ -381,7 +381,9 @@ export async function chonKhachHang(id: string, data: ChonKhachHangRequest) {
   }
 }
 
-
+export interface GoiYPggRequest{
+  khachHangId: string;
+}
 
 export interface PhieuGiamGiaThichHopResponse {
   id: string;
@@ -408,11 +410,12 @@ export interface PhieuGiamGiaBanHangResponse {
   phieuGiamGiaGoiYResponseList: PhieuGiamGiaGoiYResponse[];
 }
 
-export async function getGoiYPgg(id: string) {
+export async function getGoiYPgg(id: string,params: GoiYPggRequest) {
   try {
     const res = (await request({
       url: `${API_ADMIN_BAN_HANG}/${id}/goi-y-pgg`,
-      method: 'GET'
+      method: 'GET',
+      params
 
 
     })) as AxiosResponse<DefaultResponse<PhieuGiamGiaBanHangResponse>>
@@ -549,11 +552,13 @@ export async function updateThongTinNguoiNhan(id: string, data: UpdateThongTinNg
 
 export interface ThanhToanHoaDonRequest {
   phuongThucThanhToanId: string;
-  phiVanChuyen: number;
+  phiVanChuyen: number | null;
   phieuGiamGiaId: string | null;
   soTienGiamGia: number;
   loaiHoaDon: 'TAI_QUAY' | 'GIAO_HANG';
-
+  tienMat: number | null;
+  tienCk: number | null;
+  caHai: boolean;
 }
 
 

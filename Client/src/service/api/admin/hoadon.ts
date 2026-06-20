@@ -131,6 +131,7 @@ export interface LichSuThanhToanHoaDonResponse {
   ghiChu: string;
   tenPhuongThuc: string;
   anhDaiDien: string;
+  hinhThucThucTe: 'TIEN_MAT' | 'CHUYEN_KHOAN' ;
 }
 
 export async function getLichSuThanhToanHoaDonById(id: string): Promise<LichSuThanhToanHoaDonResponse[]> {
