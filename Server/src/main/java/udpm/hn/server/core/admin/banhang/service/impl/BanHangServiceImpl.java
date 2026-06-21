@@ -192,7 +192,11 @@ public class BanHangServiceImpl implements BanHangService {
                     "Không tìm thấy sản phẩm ");
         }
         SanPhamChiTiet sanPhamChiTiet = optionalSanPhamChiTiet.get();
-
+        if(sanPhamChiTiet.getSanPham().getTrangThai().equals(EntityStatus.INACTIVE)){
+            return new ResponseObject<>(null,
+                    HttpStatus.CONFLICT,
+                    "Sản phẩm đã ngưng hoạt động");
+        }
         if (sanPhamChiTiet.getSoLuong() <= 0) {
             throw new AppException(HttpStatus.BAD_REQUEST, "Sản phẩm trong kho đã hết");
         }
@@ -290,6 +294,11 @@ public class BanHangServiceImpl implements BanHangService {
 
         }
         SanPhamChiTiet sanPhamChiTiet = sanPhamChiTietOptional.get();
+        if(sanPhamChiTiet.getSanPham().getTrangThai().equals(EntityStatus.INACTIVE)){
+            return new ResponseObject<>(null,
+                    HttpStatus.CONFLICT,
+                    "Sản phẩm đã ngưng hoạt động");
+        }
         if (hoaDonChiTiet.getGiaBanTruocGiam()
                 .compareTo(sanPhamChiTiet.getGiaBan()) != 0) {
 
@@ -418,6 +427,11 @@ public class BanHangServiceImpl implements BanHangService {
             throw new AppException(HttpStatus.NOT_FOUND, "Không tìm thấy khách hàng ");
         }
         KhachHang khachHang = khachHangOptional.get();
+        if(khachHang.getTrangThai().equals(EntityStatus.INACTIVE)){
+            return new ResponseObject<>(null,
+                    HttpStatus.CONFLICT,
+                    "Khách hàng đã ngưng hoạt động");
+        }
         hoaDon.setKhachHang(khachHang);
         if (request.getLoaiHoaDon().equals(EntityLoaiHoaDon.TAI_QUAY)) {
             hoaDon.setHoVaTenKhachHang(khachHang.getHoVaTen());
