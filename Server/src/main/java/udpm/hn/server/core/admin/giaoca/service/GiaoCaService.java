@@ -13,7 +13,7 @@ public interface GiaoCaService {
 
     ResponseObject<GiaoCaResponse> ketCa(String nhanVienId, KetCaRequest request);
 
-    ResponseObject<?> forceClose(String giaoCaId);
+    ResponseObject<?> forceClose(udpm.hn.server.core.admin.giaoca.model.request.ForceCloseRequest request);
 
     udpm.hn.server.core.common.base.PageableObject<udpm.hn.server.core.admin.giaoca.model.response.LichSuHoatDongResponse> getLichSuHoatDong(udpm.hn.server.core.admin.giaoca.model.request.LichSuHoatDongRequest request);
 

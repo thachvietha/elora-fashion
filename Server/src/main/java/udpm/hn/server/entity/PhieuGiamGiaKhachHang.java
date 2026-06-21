@@ -25,15 +25,6 @@ import udpm.hn.server.entity.base.PrimaryEntity;
 @Table(name = "phieu_giam_gia_khach_hang")
 @FieldDefaults(level = AccessLevel.PRIVATE)
 public class PhieuGiamGiaKhachHang extends PrimaryEntity implements Serializable {
-  @Column(name = "so_luong_duoc_dung")
-  Integer soLuongDuocDung;
-
-  @Column(name = "so_luong_da_su_dung")
-  Integer soLuongDaSuDung;
-
-  @Column(name = "thoi_gian_su_dung")
-  LocalDateTime thoiGianSuDung;
-
   @JoinColumn(name = "khach_hang_id")
   @ManyToOne
   KhachHang khachHang;

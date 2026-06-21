@@ -44,8 +44,8 @@ const isDangChay = computed(() => {
   return formValue.thoiGianBatDau <= now && now <= formValue.thoiGianKetThuc
 })
 
-const isThuocTinhGiamLocked = computed(() => isDangChay.value)
-const isLoaiPhieuLocked = computed(() => isDangChay.value || originalDoiTuong.value === 'CA_NHAN')
+const isThuocTinhGiamLocked = computed(() => false)
+const isLoaiPhieuLocked = computed(() => originalDoiTuong.value === 'CA_NHAN')
 
 // Phiếu HET_HAN nhưng admin muốn gia hạn bằng cách đổi ngày kết thúc sang tương lai
 const canReactivate = computed(() =>
@@ -200,7 +200,6 @@ const rules: FormRules = {
       trigger: 'change',
       validator: (_: any, value: any) => {
         if (!value) return new Error('Vui lòng chọn ngày bắt đầu')
-        if (isDangChay.value) return true
         if (value !== originalThoiGianBatDau.value) {
           const oneMinuteAgo = Date.now() - 60 * 1000
           if (value < oneMinuteAgo)
@@ -219,8 +218,6 @@ const rules: FormRules = {
         if (!value) return new Error('Vui lòng chọn ngày kết thúc')
         if (formValue.thoiGianBatDau && value <= formValue.thoiGianBatDau)
           return new Error('Ngày kết thúc phải lớn hơn ngày bắt đầu')
-        if (isDangChay.value && value <= Date.now())
-          return new Error('Phiếu đang chạy, ngày kết thúc phải lớn hơn thời điểm hiện tại')
         if (isHetHan.value && value <= Date.now())
           return new Error('Ngày kết thúc mới phải lớn hơn thời điểm hiện tại để gia hạn phiếu')
         return true
@@ -561,20 +558,15 @@ const handleCancel = () => {
         <n-grid :cols="2" :x-gap="24">
           <n-gi>
             <n-form-item label="Hình thức giảm" path="loaiGiamGia">
-              <n-tooltip trigger="hover" :disabled="!isThuocTinhGiamLocked">
-                <template #trigger>
                   <n-radio-group
                     v-model:value="formValue.loaiGiamGia"
-                    :disabled="isThuocTinhGiamLocked || isHetHan || isHetLuot"
+                    :disabled="isHetHan || isHetLuot"
                   >
                     <n-space>
                       <n-radio value="PHAN_TRAM">% Phần trăm</n-radio>
                       <n-radio value="TIEM">VNĐ Tiền mặt</n-radio>
                     </n-space>
                   </n-radio-group>
-                </template>
-                Phiếu đang chạy, không thể thay đổi hình thức giảm
-              </n-tooltip>
             </n-form-item>
           </n-gi>
           <n-gi>
@@ -591,12 +583,7 @@ const handleCancel = () => {
                         : 'Phiếu cá nhân không thể chuyển sang công khai'
                     }}
                   </n-tooltip>
-                  <n-tooltip trigger="hover" :disabled="!isDangChay">
-                    <template #trigger>
-                      <n-radio value="CA_NHAN" :disabled="isDangChay">Cá nhân</n-radio>
-                    </template>
-                    Phiếu đang chạy, không thể đổi loại phiếu
-                  </n-tooltip>
+                  <n-radio value="CA_NHAN">Cá nhân</n-radio>
                 </n-space>
               </n-radio-group>
             </n-form-item>
@@ -606,12 +593,10 @@ const handleCancel = () => {
         <n-grid :cols="2" :x-gap="24">
           <n-gi>
             <n-form-item label="Giá trị giảm" path="giaTriGiam">
-              <n-tooltip trigger="hover" :disabled="!isThuocTinhGiamLocked" style="width: 100%">
-                <template #trigger>
                   <!-- ✅ Bỏ :min="0" -->
                   <n-input-number
                     v-model:value="formValue.giaTriGiam"
-                    :disabled="isThuocTinhGiamLocked || isHetHan || isHetLuot"
+                    :disabled="isHetHan || isHetLuot"
                     :placeholder="
                       formValue.loaiGiamGia === 'PHAN_TRAM'
                         ? 'Nhập % (1 - 100)'
@@ -630,9 +615,6 @@ const handleCancel = () => {
                     "
                     style="width: 100%"
                   />
-                </template>
-                Phiếu đang chạy, không thể thay đổi giá trị giảm
-              </n-tooltip>
             </n-form-item>
           </n-gi>
           <n-gi>
@@ -640,7 +622,7 @@ const handleCancel = () => {
               <n-input-number
                 v-model:value="formValue.giamToiDa"
                 placeholder="Chỉ áp dụng khi giảm theo %"
-                :disabled="formValue.loaiGiamGia !== 'PHAN_TRAM' || isThuocTinhGiamLocked || isHetHan || isHetLuot"
+                :disabled="formValue.loaiGiamGia !== 'PHAN_TRAM' || isHetHan || isHetLuot"
                 :format="(v) => (v !== null ? v.toLocaleString('vi-VN') : '')"
                 :parse="(v) => Number(v.replace(/\./g, '').replace(/,/g, '.'))"
                 style="width: 100%"
@@ -652,19 +634,14 @@ const handleCancel = () => {
         <n-grid :cols="2" :x-gap="24">
           <n-gi>
             <n-form-item label="Hóa đơn tối thiểu (VNĐ)" path="giaTriGiamToiThieu">
-              <n-tooltip trigger="hover" :disabled="!isThuocTinhGiamLocked" style="width: 100%">
-                <template #trigger>
                   <n-input-number
                     v-model:value="formValue.giaTriGiamToiThieu"
                     placeholder="Nhập giá trị tối thiểu của hóa đơn"
-                    :disabled="isThuocTinhGiamLocked || isHetHan || isHetLuot"
+                    :disabled="isHetHan || isHetLuot"
                     :format="(v) => (v !== null ? v.toLocaleString('vi-VN') : '')"
                     :parse="(v) => Number(v.replace(/\./g, '').replace(/,/g, '.'))"
                     style="width: 100%"
                   />
-                </template>
-                Phiếu đang chạy, không thể thay đổi hóa đơn tối thiểu
-              </n-tooltip>
             </n-form-item>
           </n-gi>
           <n-gi>
@@ -706,21 +683,16 @@ const handleCancel = () => {
         <n-grid :cols="2" :x-gap="24">
           <n-gi>
             <n-form-item label="Ngày bắt đầu" path="thoiGianBatDau">
-              <n-tooltip trigger="hover" :disabled="!isDangChay" style="width: 100%">
-                <template #trigger>
                   <n-date-picker
                     v-model:value="formValue.thoiGianBatDau"
                     type="datetime"
                     placeholder="Chọn ngày bắt đầu"
                     format="dd/MM/yyyy HH:mm:ss"
                     :actions="null"
-                    :disabled="isDangChay || isHetHan || isHetLuot"
+                    :disabled="isHetHan || isHetLuot"
                     update-value-on-close
                     style="width: 100%"
                   />
-                </template>
-                Phiếu đang chạy, không thể thay đổi ngày bắt đầu
-              </n-tooltip>
             </n-form-item>
           </n-gi>
           <n-gi>
@@ -766,10 +738,7 @@ const handleCancel = () => {
         <n-alert v-if="isHetLuot" type="warning" style="margin-bottom: 12px">
           Phiếu đã hết lượt sử dụng. Tăng <strong>số lượng sử dụng</strong> để thêm lượt cho phiếu.
         </n-alert>
-        <n-alert v-else-if="isDangChay" type="warning" style="margin-bottom: 12px">
-          Phiếu đang được áp dụng. Không thể thay đổi hình thức giảm, giá trị giảm, hóa đơn tối
-          thiểu, loại phiếu và ngày bắt đầu.
-        </n-alert>
+
         <n-alert v-else-if="originalDoiTuong === 'CA_NHAN'" type="info" style="margin-bottom: 12px">
           Phiếu cá nhân không thể chuyển sang công khai. Bạn chỉ có thể thêm hoặc bỏ chọn khách
           hàng.

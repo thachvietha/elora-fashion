@@ -107,6 +107,7 @@ import org.springframework.transaction.annotation.Transactional;
 import udpm.hn.server.core.admin.phieugiamgia.repository.ADPhieuGiamGiaRepository;
 import udpm.hn.server.entity.PhieuGiamGia;
 import udpm.hn.server.entity.PhieuGiamGiaKhachHang;
+import udpm.hn.server.infrastructure.constant.EntityDoiTuongApDung;
 import udpm.hn.server.infrastructure.constant.EntityStatus;
 import udpm.hn.server.infrastructure.constant.EntityTrangThaiPhieuGiamGia;
 import udpm.hn.server.infrastructure.email.AccountEmailService;
@@ -164,6 +165,12 @@ public class PhieuGiamGiaScheduler {
   public void tuDongHetLuotPhieuGiamGia() {
     List<PhieuGiamGia> danhSach = adPhieuGiamGiaRepository.findPhieuCanHetLuot();
     for (PhieuGiamGia phieu : danhSach) {
+      if (phieu.getDoiTuongApDung() == EntityDoiTuongApDung.CA_NHAN) {
+        log.info(
+            "[SCHEDULER] Bỏ qua tự động hết lượt phiếu cá nhân: {}",
+            phieu.getMaPhieuGiamGia());
+        continue;
+      }
       phieu.setTrangThaiPhieuGiamGia(EntityTrangThaiPhieuGiamGia.HET_LUOT);
       phieu.setTrangThai(EntityStatus.INACTIVE);
       phieuGiamGiaRepository.save(phieu);

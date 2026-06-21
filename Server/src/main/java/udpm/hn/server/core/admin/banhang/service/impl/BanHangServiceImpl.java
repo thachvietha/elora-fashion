@@ -94,9 +94,18 @@ public class BanHangServiceImpl implements BanHangService {
     LichSuHoaDonService lichSuHoaDonService;
     ChiTietDotGiamGiaRepository chiTietDotGiamGiaRepository;
     private final DotGiamGiaRepository dotGiamGiaRepository;
+    udpm.hn.server.repository.GiaoCaRepository giaoCaRepository;
 
     @Override
     public ResponseObject<?> taoHoaDonCho() {
+        String idUser = udpm.hn.server.utils.Helper.getIdUser();
+        if (idUser != null && giaoCaRepository != null) {
+            java.util.Optional<udpm.hn.server.entity.GiaoCa> activeShift = giaoCaRepository.findByNhanVien_IdAndTrangThaiGiaoCa(idUser, udpm.hn.server.infrastructure.constant.EntityTrangThaiGiaoCa.DANG_LAM);
+            if (activeShift.isEmpty()) {
+                return new ResponseObject<>(null, org.springframework.http.HttpStatus.BAD_REQUEST, "Bạn chưa nhận ca, không thể thực hiện giao dịch bán hàng!");
+            }
+        }
+        
         if (aDBanHangRepository.countByTrangThaiHoaDonAndTrangThai(EntityTrangThaiHoaDon.TAO_MOI,
                 EntityStatus.ACTIVE) >= 5) {
             return new ResponseObject<>(null, HttpStatus.BAD_REQUEST, "Chỉ được tạo tối đa 5 hóa đơn chờ");
@@ -636,6 +645,15 @@ public class BanHangServiceImpl implements BanHangService {
         hinhThucThanhToan.setTrangThaiThanhToan(EntityTrangThaiThanhToan.SUCCESS);
 
         hinhThucThanhToanRepository.save(hinhThucThanhToan);
+        
+        // Gắn hóa đơn vào ca làm việc hiện tại của nhân viên
+        if (idUser != null) {
+            if (giaoCaRepository != null) {
+                java.util.Optional<udpm.hn.server.entity.GiaoCa> activeShift = giaoCaRepository.findByNhanVien_IdAndTrangThaiGiaoCa(idUser, udpm.hn.server.infrastructure.constant.EntityTrangThaiGiaoCa.DANG_LAM);
+                activeShift.ifPresent(hoaDon::setGiaoCa);
+            }
+        }
+
         if (request.getLoaiHoaDon().equals(EntityLoaiHoaDon.TAI_QUAY)) {
             hoaDon.setTrangThaiHoaDon(EntityTrangThaiHoaDon.DA_HOAN_THANH);
             hoaDon.setThoiGianThanhToan(now);

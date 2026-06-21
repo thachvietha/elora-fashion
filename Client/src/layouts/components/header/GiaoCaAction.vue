@@ -84,8 +84,13 @@ const shouldShowButton = computed(() => {
   const shift = giaoCaStore.currentShift
   if (!shift) return false
   if (shift.trangThaiGiaoCa === 'DANG_LAM') return true
-  // Hiện nút "Nhận ca" khi user đã dismiss modal (để họ mở lại)
-  if (shift.trangThaiGiaoCa === 'CHUA_NHAN' && userDismissedNhanCa.value) return true
+  
+  if (shift.trangThaiGiaoCa === 'CHUA_NHAN') {
+    if (giaoCaStore.isBeforeShiftTime) return true
+    if (giaoCaStore.isAfterShiftTime) return true
+    if (userDismissedNhanCa.value) return true
+  }
+  
   return false
 })
 

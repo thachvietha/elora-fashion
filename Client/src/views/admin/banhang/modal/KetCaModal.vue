@@ -80,10 +80,10 @@ const onSubmit = async () => {
     message.warning(`Số tiền chuyển khoản thực tế phải khớp với tổng tiền chuyển khoản (${fmtVND(giaoCaInfo.value?.tongTienChuyenKhoan)})!`)
     return
   }
-  
+
   loading.value = true
   try {
-    const res: any = await ketCa({ 
+    const res: any = await ketCa({
       tienMatThucTe: tienMatThucTe.value,
       tienChuyenKhoanThucTe: tienChuyenKhoanThucTe.value,
       ghiChu: ghiChu.value
@@ -165,7 +165,7 @@ const onSubmit = async () => {
           </NInputNumber>
         </NFormItem>
 
-        <NFormItem label="Tiền chuyển khoản ca này (Kiểm tra app)" required>
+        <NFormItem label="Tiền chuyển khoản ca này (Kiểm tra tài khoản ngân hàng)" required>
           <NInputNumber
             v-model:value="tienChuyenKhoanThucTe"
             :min="0"
@@ -187,7 +187,7 @@ const onSubmit = async () => {
         <NFormItem label="Ghi chú kết ca (Tùy chọn)">
           <NInput v-model:value="ghiChu" type="textarea" placeholder="Nhập ghi chú thêm..." />
         </NFormItem>
-        
+
         <NSpace justify="end">
           <NButton v-if="!forced" @click="$emit('update:show', false)">Hủy</NButton>
           <NButton type="primary" color="#A88148" :loading="loading" @click="onSubmit">Xác Nhận Kết Ca</NButton>

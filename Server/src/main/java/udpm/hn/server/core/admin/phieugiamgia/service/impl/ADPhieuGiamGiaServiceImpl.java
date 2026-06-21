@@ -192,27 +192,6 @@ public class ADPhieuGiamGiaServiceImpl implements ADPhieuGiamGiaService {
     }
     // ==========================================================================
 
-    // ===== CHẶN: Phiếu đang chạy không được thay đổi các trường nhạy cảm =====
-    if (trangThaiHienTai == EntityTrangThaiPhieuGiamGia.DANG_AP_DUNG) {
-      boolean loaiGiamGiaThayDoi = !Objects.equals(p.getLoaiGiamGia(), request.getLoaiGiamGia());
-      boolean giaTriGiamThayDoi = !bigDecimalEquals(p.getGiaTriGiam(), request.getGiaTriGiam());
-      // giamToiDa chỉ có ý nghĩa khi loại giảm là PHAN_TRAM, FE gửi null khi là TIEM → bỏ qua
-      boolean giamToiDaThayDoi = p.getLoaiGiamGia() == EntityLoaiGiamGia.PHAN_TRAM
-          && !bigDecimalEquals(p.getGiamToiDa(), request.getGiamToiDa());
-      boolean hoaDonToiThieuThayDoi = !bigDecimalEquals(p.getGiaTriGiamToiThieu(), request.getGiaTriGiamToiThieu());
-      boolean doiTuongThayDoi = !Objects.equals(p.getDoiTuongApDung(), request.getDoiTuongApDung());
-      boolean batDauThayDoi = !Objects.equals(
-          p.getThoiGianBatDau() != null ? p.getThoiGianBatDau().truncatedTo(java.time.temporal.ChronoUnit.SECONDS) : null,
-          request.getThoiGianBatDau() != null ? request.getThoiGianBatDau().truncatedTo(java.time.temporal.ChronoUnit.SECONDS) : null
-      );
-
-      if (loaiGiamGiaThayDoi || giaTriGiamThayDoi || giamToiDaThayDoi
-          || hoaDonToiThieuThayDoi || doiTuongThayDoi || batDauThayDoi) {
-        throw AppException.badRequest(
-            "Phiếu đang được áp dụng. Không thể thay đổi hình thức giảm, giá trị giảm, "
-                + "hóa đơn tối thiểu, loại phiếu và ngày bắt đầu.");
-      }
-    }
     // ==========================================================================
 
     boolean phieuCoThayDoi = isPhieuThayDoi(p, request);
