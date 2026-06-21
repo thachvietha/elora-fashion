@@ -688,15 +688,28 @@ const handleCancel = () => {
         :scroll-x="1000"
       />
 
-      <n-flex justify="end" style="padding: 12px 16px; border-top: 1px solid #f0f0f0">
+      <div class="flex items-center justify-between w-full" style="padding: 12px 16px; border-top: 1px solid #f0f0f0">
+        <span class="text-sm text-gray-500" style="font-size: 14px;">Tổng {{ khachHangTotal }} khách hàng</span>
         <n-pagination
           v-model:page="khachHangPage"
+          :page-count="Math.ceil(khachHangTotal / khachHangPageSize) || 1"
           :page-size="khachHangPageSize"
-          :item-count="khachHangTotal"
-          show-size-picker
-          :page-sizes="[10, 20, 50]"
+          :page-slot="7"
+          :show-size-picker="false"
           @update:page="fetchKhachHang"
-          @update:page-size="
+        />
+        <n-select
+          v-model:value="khachHangPageSize"
+          :options="[
+            { label: '5 / trang', value: 5 },
+            { label: '10 / trang', value: 10 },
+            { label: '20 / trang', value: 20 },
+            { label: '30 / trang', value: 30 },
+            { label: '50 / trang', value: 50 },
+          ]"
+          size="small"
+          style="width: 120px;"
+          @update:value="
             (size: number) => {
               khachHangPageSize = size
               khachHangPage = 1
@@ -704,7 +717,7 @@ const handleCancel = () => {
             }
           "
         />
-      </n-flex>
+      </div>
     </n-card>
 
     <n-space justify="end">
