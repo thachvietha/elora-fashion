@@ -11,6 +11,7 @@ import org.springframework.stereotype.Service;
 import udpm.hn.server.core.admin.banhang.dto.request.AddSanPhamGioHangRequest;
 import udpm.hn.server.core.admin.banhang.dto.request.CheckPggAndDggRequest;
 import udpm.hn.server.core.admin.banhang.dto.request.ChonKhachHangRequest;
+import udpm.hn.server.core.admin.banhang.dto.request.GoiYPggRequest;
 import udpm.hn.server.core.admin.banhang.dto.request.SearchChinhSuaThongTinRequest;
 import udpm.hn.server.core.admin.banhang.dto.request.SearchSanPhamBanHangRequest;
 import udpm.hn.server.core.admin.banhang.dto.request.SearchSanPhamGioHangRequest;
@@ -43,6 +44,7 @@ import udpm.hn.server.entity.PhieuGiamGia;
 import udpm.hn.server.entity.PhuongThucThanhToan;
 import udpm.hn.server.entity.SanPhamChiTiet;
 import udpm.hn.server.exception.AppException;
+import udpm.hn.server.infrastructure.constant.EntityHinhThucThucTe;
 import udpm.hn.server.infrastructure.constant.EntityLoaiGiamGia;
 import udpm.hn.server.infrastructure.constant.EntityLoaiHoaDon;
 import udpm.hn.server.infrastructure.constant.EntityStatus;
@@ -94,18 +96,9 @@ public class BanHangServiceImpl implements BanHangService {
     LichSuHoaDonService lichSuHoaDonService;
     ChiTietDotGiamGiaRepository chiTietDotGiamGiaRepository;
     private final DotGiamGiaRepository dotGiamGiaRepository;
-    udpm.hn.server.repository.GiaoCaRepository giaoCaRepository;
 
     @Override
     public ResponseObject<?> taoHoaDonCho() {
-        String idUser = udpm.hn.server.utils.Helper.getIdUser();
-        if (idUser != null && giaoCaRepository != null) {
-            java.util.Optional<udpm.hn.server.entity.GiaoCa> activeShift = giaoCaRepository.findByNhanVien_IdAndTrangThaiGiaoCa(idUser, udpm.hn.server.infrastructure.constant.EntityTrangThaiGiaoCa.DANG_LAM);
-            if (activeShift.isEmpty()) {
-                return new ResponseObject<>(null, org.springframework.http.HttpStatus.BAD_REQUEST, "Bạn chưa nhận ca, không thể thực hiện giao dịch bán hàng!");
-            }
-        }
-        
         if (aDBanHangRepository.countByTrangThaiHoaDonAndTrangThai(EntityTrangThaiHoaDon.TAO_MOI,
                 EntityStatus.ACTIVE) >= 5) {
             return new ResponseObject<>(null, HttpStatus.BAD_REQUEST, "Chỉ được tạo tối đa 5 hóa đơn chờ");
@@ -452,7 +445,7 @@ public class BanHangServiceImpl implements BanHangService {
     }
 
     @Override
-    public ResponseObject<?> goiYPhieuGiamGia(String hoaDonId) {
+    public ResponseObject<?> goiYPhieuGiamGia(String hoaDonId, GoiYPggRequest request) {
         Optional<HoaDon> hoaDonOptional = aDBanHangRepository.findById(hoaDonId);
         if (!hoaDonOptional.isPresent()) {
             throw new AppException(HttpStatus.NOT_FOUND, "Không tìm thấy hóa đơn");
@@ -462,7 +455,7 @@ public class BanHangServiceImpl implements BanHangService {
         BigDecimal tongTien = hoaDon.getTongTienTruocGiam();
         LocalDateTime thoiGian = LocalDateTime.now();
 
-        PhieuGiamGiaThichHopResponse totNhat = aDBanHangRepository.findPhieuHopLe(tongTien, thoiGian)
+        PhieuGiamGiaThichHopResponse totNhat = aDBanHangRepository.findPhieuHopLe(tongTien, thoiGian,request)
                 .stream()
                 .max(Comparator.comparing(pgg -> {
                     if (pgg.getLoaiGiamGia() == EntityLoaiGiamGia.TIEM) {
@@ -479,7 +472,7 @@ public class BanHangServiceImpl implements BanHangService {
                     return BigDecimal.ZERO;
                 }))
                 .orElse(null);
-        List<PhieuGiamGiaGoiYResponse> goiY = aDBanHangRepository.findPhieuGoiY(tongTien, thoiGian)
+        List<PhieuGiamGiaGoiYResponse> goiY = aDBanHangRepository.findPhieuGoiY(tongTien, thoiGian,request)
                 .stream()
                 .map(pgg -> {
                     PhieuGiamGiaGoiYResponse res = new PhieuGiamGiaGoiYResponse();
@@ -637,23 +630,36 @@ public class BanHangServiceImpl implements BanHangService {
         hoaDon.setLoaiHoaDon(request.getLoaiHoaDon());
         hoaDon.setTongTienSauGiam(hoaDon.getTongTienTruocGiam().subtract(request.getSoTienGiamGia()));
         LocalDateTime now = LocalDateTime.now();
-        HinhThucThanhToan hinhThucThanhToan = new HinhThucThanhToan();
-        hinhThucThanhToan.setPhuongThucThanhToan(phuongThucThanhToan);
-        hinhThucThanhToan.setThoiGianThanhToan(now);
-        hinhThucThanhToan.setSoTien(hoaDon.getTongTienTruocGiam().subtract(request.getSoTienGiamGia()));
-        hinhThucThanhToan.setHoaDon(hoaDon);
-        hinhThucThanhToan.setTrangThaiThanhToan(EntityTrangThaiThanhToan.SUCCESS);
-
-        hinhThucThanhToanRepository.save(hinhThucThanhToan);
-        
-        // Gắn hóa đơn vào ca làm việc hiện tại của nhân viên
-        if (idUser != null) {
-            if (giaoCaRepository != null) {
-                java.util.Optional<udpm.hn.server.entity.GiaoCa> activeShift = giaoCaRepository.findByNhanVien_IdAndTrangThaiGiaoCa(idUser, udpm.hn.server.infrastructure.constant.EntityTrangThaiGiaoCa.DANG_LAM);
-                activeShift.ifPresent(hoaDon::setGiaoCa);
-            }
+        if(request.getCaHai().equals(Boolean.FALSE)) {
+            boolean tmCk= request.getTienMat() != null;
+            HinhThucThanhToan hinhThucThanhToan = new HinhThucThanhToan();
+            hinhThucThanhToan.setPhuongThucThanhToan(phuongThucThanhToan);
+            hinhThucThanhToan.setThoiGianThanhToan(now);
+            hinhThucThanhToan.setSoTien(tmCk?request.getTienMat():request.getTienCk());
+            hinhThucThanhToan.setHinhThucThucTe(tmCk? EntityHinhThucThucTe.TIEN_MAT:EntityHinhThucThucTe.CHUYEN_KHOAN);
+            hinhThucThanhToan.setHoaDon(hoaDon);
+            hinhThucThanhToan.setTrangThaiThanhToan(EntityTrangThaiThanhToan.SUCCESS);
+            hinhThucThanhToanRepository.save(hinhThucThanhToan);
         }
+        else{
+            HinhThucThanhToan hinhThucThanhToan = new HinhThucThanhToan();
+            hinhThucThanhToan.setPhuongThucThanhToan(phuongThucThanhToan);
+            hinhThucThanhToan.setThoiGianThanhToan(now);
+            hinhThucThanhToan.setSoTien(request.getTienMat());
+            hinhThucThanhToan.setHinhThucThucTe(EntityHinhThucThucTe.TIEN_MAT);
+            hinhThucThanhToan.setHoaDon(hoaDon);
+            hinhThucThanhToan.setTrangThaiThanhToan(EntityTrangThaiThanhToan.SUCCESS);
+            hinhThucThanhToanRepository.save(hinhThucThanhToan);
 
+            HinhThucThanhToan hinhThucThanhToan1 = new HinhThucThanhToan();
+            hinhThucThanhToan1.setPhuongThucThanhToan(phuongThucThanhToan);
+            hinhThucThanhToan1.setThoiGianThanhToan(now);
+            hinhThucThanhToan1.setSoTien(request.getTienCk());
+            hinhThucThanhToan1.setHinhThucThucTe(EntityHinhThucThucTe.CHUYEN_KHOAN);
+            hinhThucThanhToan1.setHoaDon(hoaDon);
+            hinhThucThanhToan1.setTrangThaiThanhToan(EntityTrangThaiThanhToan.SUCCESS);
+            hinhThucThanhToanRepository.save(hinhThucThanhToan1);
+        }
         if (request.getLoaiHoaDon().equals(EntityLoaiHoaDon.TAI_QUAY)) {
             hoaDon.setTrangThaiHoaDon(EntityTrangThaiHoaDon.DA_HOAN_THANH);
             hoaDon.setThoiGianThanhToan(now);

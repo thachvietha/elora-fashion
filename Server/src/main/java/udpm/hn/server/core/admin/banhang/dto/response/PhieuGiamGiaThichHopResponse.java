@@ -33,4 +33,5 @@ public class PhieuGiamGiaThichHopResponse {
     EntityTrangThaiPhieuGiamGia trangThaiPhieuGiamGia;
      EntityStatus trangThai;
 
+
 }
