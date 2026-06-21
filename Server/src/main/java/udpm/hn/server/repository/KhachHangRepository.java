@@ -32,7 +32,8 @@ public interface KhachHangRepository extends JpaRepository<KhachHang, String> {
             FROM KhachHang kh
             LEFT JOIN HoaDon hd ON hd.khachHang.id = kh.id AND hd.trangThaiHoaDon = udpm.hn.server.infrastructure.constant.EntityTrangThaiHoaDon.DA_HOAN_THANH
             WHERE
-                (:keyword IS NULL OR :keyword = ''
+                kh.trangThai = udpm.hn.server.infrastructure.constant.EntityStatus.ACTIVE
+                AND (:keyword IS NULL OR :keyword = ''
                  OR LOWER(kh.maKhachHang) LIKE LOWER(CONCAT('%', :keyword, '%'))
                  OR LOWER(kh.hoVaTen)     LIKE LOWER(CONCAT('%', :keyword, '%'))
                  OR kh.soDienThoai        LIKE CONCAT('%', :keyword, '%')
