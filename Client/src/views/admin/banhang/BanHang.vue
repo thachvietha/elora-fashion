@@ -297,6 +297,7 @@ watch(activeHoaDonId, async (newId) => {
   } else {
     gioHangList.value = []
     recipientInfo.value = null
+    phieuGiamGiaData.value = null
   }
 })
 
@@ -1267,12 +1268,12 @@ const showInvalidDggModal = ref(false)
                 </div>
               </div>
             </template>
-            <n-space vertical>
+            <n-space vertical :style="!customerId ? 'margin-top: 24px;' : ''">
               <div>
-                <div class="text-xs text-gray-500 mb-1">Tên khách hàng</div>
+                <div :class="!customerId ? 'text-sm text-gray-600 mb-1' : 'text-xs text-gray-500 mb-1'">Tên khách hàng</div>
                 <n-input v-model:value="customerName" readonly placeholder="Nhập tên khách hàng" />
               </div>
-              <div>
+              <div v-if="customerId">
                 <div class="text-xs text-gray-500 mb-1">Số điện thoại</div>
                 <n-input v-model:value="customerPhone" readonly placeholder="Nhập số điện thoại" />
               </div>

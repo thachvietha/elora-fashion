@@ -181,6 +181,7 @@ public interface ADBanHangRepository extends HoaDonRepository {
                                              AND dgg.trang_thai_dot_giam_gia = 'ONGOING'
         WHERE ha.la_anh_chinh = true
           AND spct.trang_thai = 0
+           and sp.trang_thai = 0
           AND (
               :#{#request.tenOrMa} IS NULL
               OR sp.ten_san_pham LIKE CONCAT('%', :#{#request.tenOrMa}, '%')
@@ -215,6 +216,7 @@ public interface ADBanHangRepository extends HoaDonRepository {
                                              AND dgg.trang_thai_dot_giam_gia = 'ONGOING'
         WHERE ha.la_anh_chinh = true
           AND spct.trang_thai = 0
+          and sp.trang_thai = 0
           AND (
               :#{#request.tenOrMa} IS NULL
               OR sp.ten_san_pham LIKE CONCAT('%', :#{#request.tenOrMa}, '%')
