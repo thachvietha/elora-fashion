@@ -11,5 +11,5 @@ public interface ThongKeService {
     ResponseObject<?> getTrangThaiDon(LocalDate tuNgay, LocalDate denNgay);
     ResponseObject<?> getTopSanPham(LocalDate tuNgay, LocalDate denNgay);
     ResponseObject<?> getKichCo(LocalDate tuNgay, LocalDate denNgay);
-
+    ResponseObject<?> getPhuongThucThanhToan(LocalDate tuNgay, LocalDate denNgay);
 }

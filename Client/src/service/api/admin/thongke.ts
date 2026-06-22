@@ -41,6 +41,11 @@ export interface KichCoDTO {
   pct: number;
 }
 
+export interface PhuongThucThanhToanDTO {
+  tienMat: number;
+  chuyenKhoan: number;
+}
+
 interface ResponseObject<T> {
   data: T;
   status: string | number;
@@ -48,7 +53,7 @@ interface ResponseObject<T> {
 }
 
 export const TRANG_THAI_MAP: Record<string, { label: string; color: string }> = {
- 
+
   CHO_XAC_NHAN:   { label: 'Chờ xác nhận',   color: '#3b82f6' },   // xanh dương
   DA_XAC_NHAN:    { label: 'Đã xác nhận',    color: '#8b5cf6' },   // tím
   CHO_GIAO_HANG:  { label: 'Chờ giao hàng',  color: '#f97316' },   // cam đậm
@@ -104,5 +109,12 @@ export const thongKeService = {
     });
     return res.data.data;
   },
-  
+
+  async getPhuongThucThanhToan(tuNgay: string, denNgay: string): Promise<PhuongThucThanhToanDTO> {
+    const res = await request.get<ResponseObject<PhuongThucThanhToanDTO>>(`${API_PREFIX}/phuong-thuc-thanh-toan`, {
+      params: { tuNgay, denNgay },
+    });
+    return res.data.data;
+  },
+
 };

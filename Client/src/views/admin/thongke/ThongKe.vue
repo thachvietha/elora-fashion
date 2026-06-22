@@ -379,9 +379,7 @@ const summary = reactive({
   doanhThuDuKien:  0
 })
 
-// ==================== Tiền mặt / Chuyển khoản (DEMO - mock data) ====================
-// TODO: khi backend có endpoint thật, thay phần mock này bằng dữ liệu trả về từ API
-// (ví dụ: thongKeService.getPhuongThucThanhToan(tuNgay, denNgay) trả về { tienMat, chuyenKhoan })
+// ==================== Tiền mặt / Chuyển khoản (API thật) ====================
 const payment = reactive({
   tienMat:     0,
   chuyenKhoan: 0
@@ -396,15 +394,6 @@ const paymentPct = computed(() => {
   }
 })
 
-// Sinh dữ liệu demo tiền mặt/chuyển khoản tỉ lệ thuận theo tổng doanh thu hiện có
-// (chỉ phục vụ demo UI khi chưa có dữ liệu thật từ backend)
-const generateMockPayment = () => {
-  const total = summary.tongDoanhThu || 0
-  // Demo: giả định tiền mặt chiếm ~38%, chuyển khoản ~62% (random nhẹ quanh mốc này để nhìn tự nhiên hơn)
-  const cashRatio = 0.30 + Math.random() * 0.16 // 30% - 46%
-  payment.tienMat     = Math.round(total * cashRatio)
-  payment.chuyenKhoan = Math.round(total - payment.tienMat)
-}
 
 const period = reactive({
   homNay:  { doanhThu: 0, donHang: 0 },
@@ -555,14 +544,14 @@ async function refreshData() {
 
   loading.value = true
   try {
-    const [tongQuan, doanhThu, trangThai, topSP, kichCo] = await Promise.all([
+  const [tongQuan, doanhThu, trangThai, topSP, kichCo, phuongThuc] = await Promise.all([
       thongKeService.getTongQuan(tuNgay, denNgay),
       thongKeService.getDoanhThuTheoNgay(tuNgay, denNgay),
       thongKeService.getTrangThaiDon(tuNgay, denNgay),
       thongKeService.getTopSanPham(tuNgay, denNgay),
       thongKeService.getKichCo(tuNgay, denNgay),
+      thongKeService.getPhuongThucThanhToan(tuNgay, denNgay),
     ])
-
     summary.tongDon        = tongQuan.tongDon
     summary.tongDoanhThu   = tongQuan.tongDoanhThu
     summary.doanhThuDuKien = tongQuan.doanhThuDuKien
@@ -572,8 +561,8 @@ async function refreshData() {
     period.thangNay = { doanhThu: tongQuan.thangNayDoanhThu, donHang: tongQuan.thangNayDon }
     period.namNay   = { doanhThu: tongQuan.namNayDoanhThu,   donHang: tongQuan.namNayDon   }
 
-    // DEMO: tạo dữ liệu tiền mặt/chuyển khoản giả lập (chưa có API thật)
-    generateMockPayment()
+    payment.tienMat     = phuongThuc.tienMat
+    payment.chuyenKhoan = phuongThuc.chuyenKhoan
 
     // ========== XỬ LÝ DỮ LIỆU BIỂU ĐỒ ==========
     // Kiểm tra khoảng thời gian > 60 ngày?
