@@ -54,8 +54,8 @@ export function setupRouterGuard(router: Router) {
     }
     // 如果路由明确设置了requiresAuth为false，直接放行
     else if (to.meta.requiresAuth === false) {
-      // 明确设置为false的路由直接放行
-      // 继续执行后面的逻辑
+      next()
+      return
     }
     // 如果路由设置了requiresAuth为true，且用户未登录，重定向到登录页
     else if (to.meta.requiresAuth !== false && !isLogin) {
