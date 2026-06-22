@@ -12,6 +12,10 @@ import udpm.hn.server.infrastructure.vnpay.config.VNPayConfig;
 import udpm.hn.server.infrastructure.vnpay.service.VNPayService;
 import udpm.hn.server.infrastructure.vnpay.util.VNPayUtil;
 
+import udpm.hn.server.repository.HoaDonRepository;
+import udpm.hn.server.entity.HoaDon;
+import udpm.hn.server.infrastructure.constant.EntityLoaiHoaDon;
+
 @Slf4j
 @RestController
 @RequestMapping(MappingConstants.API_VNPAY)
@@ -20,6 +24,7 @@ public class VNPayController {
 
   private final VNPayService vnPayService;
   private final VNPayConfig vnPayConfig;
+  private final HoaDonRepository hoaDonRepository;
 
   // ============================================================
   // 1. TẠO URL THANH TOÁN
@@ -72,8 +77,18 @@ public class VNPayController {
     String payDate = params.get("vnp_PayDate");
     long amount = Long.parseLong(params.getOrDefault("vnp_Amount", "0")) / 100;
 
+    String redirectPath = "/dat-san/thanh-toan/ket-qua";
+    try {
+      HoaDon hoaDon = hoaDonRepository.findById(txnRef).orElse(null);
+      if (hoaDon != null && EntityLoaiHoaDon.TRUC_TUYEN.equals(hoaDon.getLoaiHoaDon())) {
+        redirectPath = "/customer/checkout/result";
+      }
+    } catch (Exception e) {
+      log.error("Error finding HoaDon for VNPay redirect", e);
+    }
+
     String feUrl =
-        "http://localhost:9980/dat-san/thanh-toan/ket-qua"
+        "http://localhost:9980" + redirectPath
             + "?code="
             + responseCode
             + "&txnRef="

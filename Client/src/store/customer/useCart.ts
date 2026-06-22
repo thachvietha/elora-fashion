@@ -1,0 +1,79 @@
+import { defineStore } from 'pinia'
+
+export interface CartItem {
+  variantId: string        // id of SanPhamChiTiet
+  productName: string      // tenSanPham
+  maSanPhamChiTiet: string
+  mauSac: string           // tenMauSac
+  kichCo: string           // tenKichCo
+  giaBan: number           // original price (price before discount)
+  giaSauGiam: number | null // discounted price if any
+  soLuong: number          // quantity selected by user
+  image: string            // main image URL
+  stock: number            // current stock of this variant
+}
+
+export const useCartStore = defineStore('customer-cart', {
+  state: () => ({
+    items: [] as CartItem[],
+  }),
+  getters: {
+    totalItemsCount(state) {
+      return state.items.reduce((total, item) => total + item.soLuong, 0)
+    },
+    totalPriceBeforeDiscount(state) {
+      return state.items.reduce((total, item) => total + item.giaBan * item.soLuong, 0)
+    },
+    totalPriceAfterDiscount(state) {
+      return state.items.reduce((total, item) => {
+        const finalPrice = item.giaSauGiam !== null && item.giaSauGiam !== undefined ? item.giaSauGiam : item.giaBan
+        return total + finalPrice * item.soLuong
+      }, 0)
+    },
+    totalDiscountAmount(): number {
+      return this.totalPriceBeforeDiscount - this.totalPriceAfterDiscount
+    }
+  },
+  actions: {
+    addToCart(item: Omit<CartItem, 'soLuong'>, quantity = 1) {
+      const existing = this.items.find(x => x.variantId === item.variantId)
+      if (existing) {
+        const newQty = existing.soLuong + quantity
+        if (newQty > item.stock) {
+          existing.soLuong = item.stock
+          window.$message?.warning('Số lượng trong giỏ hàng đã đạt giới hạn tồn kho')
+        } else {
+          existing.soLuong = newQty
+          window.$message?.success('Đã cập nhật số lượng trong giỏ hàng')
+        }
+      } else {
+        if (quantity > item.stock) {
+          quantity = item.stock
+        }
+        this.items.push({ ...item, soLuong: quantity })
+        window.$message?.success('Thêm sản phẩm vào giỏ hàng thành công')
+      }
+    },
+    updateQuantity(variantId: string, quantity: number) {
+      const item = this.items.find(x => x.variantId === variantId)
+      if (item) {
+        if (quantity <= 0) {
+          this.removeItem(variantId)
+        } else if (quantity > item.stock) {
+          item.soLuong = item.stock
+          window.$message?.warning(`Sản phẩm này chỉ còn ${item.stock} cái trong kho`)
+        } else {
+          item.soLuong = quantity
+        }
+      }
+    },
+    removeItem(variantId: string) {
+      this.items = this.items.filter(x => x.variantId !== variantId)
+      window.$message?.success('Đã xoá sản phẩm khỏi giỏ hàng')
+    },
+    clearCart() {
+      this.items = []
+    }
+  },
+  persist: true
+})

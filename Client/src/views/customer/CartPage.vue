@@ -1,0 +1,432 @@
+<script setup lang="ts">
+import { computed } from 'vue'
+import { useRouter } from 'vue-router'
+import { useCartStore } from '@/store/customer/useCart'
+import CustomerLayout from '@/components/customer/CustomerLayout.vue'
+import { NButton, NEmpty, NInputNumber, NIcon } from 'naive-ui'
+import { TrashOutline, ChevronForwardOutline, ArrowBackOutline } from '@vicons/ionicons5'
+
+const router = useRouter()
+const cartStore = useCartStore()
+
+const items = computed(() => cartStore.items)
+const totalItemsCount = computed(() => cartStore.totalItemsCount)
+const totalPriceBeforeDiscount = computed(() => cartStore.totalPriceBeforeDiscount)
+const totalPriceAfterDiscount = computed(() => cartStore.totalPriceAfterDiscount)
+const totalDiscountAmount = computed(() => cartStore.totalDiscountAmount)
+
+function formatPrice(val: number) {
+  return new Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND' }).format(val)
+}
+
+function handleQuantityChange(variantId: string, val: number | null) {
+  if (val !== null) {
+    cartStore.updateQuantity(variantId, val)
+  }
+}
+
+function handleRemoveItem(variantId: string) {
+  cartStore.removeItem(variantId)
+}
+
+function goToProducts() {
+  router.push('/customer/products')
+}
+
+function goToCheckout() {
+  router.push('/customer/checkout')
+}
+</script>
+
+<template>
+  <CustomerLayout>
+    <div class="cart-container">
+      <div class="cart-header-title">
+        <h1>GIỎ HÀNG CỦA BẠN</h1>
+        <p v-if="items.length > 0">Có {{ totalItemsCount }} sản phẩm trong giỏ hàng</p>
+      </div>
+
+      <div v-if="items.length === 0" class="empty-cart-state">
+        <NEmpty description="Giỏ hàng của bạn đang trống">
+          <template #extra>
+            <NButton class="btn-primary" size="large" @click="goToProducts">
+              <template #icon>
+                <NIcon><ArrowBackOutline /></NIcon>
+              </template>
+              Mua sắm ngay
+            </NButton>
+          </template>
+        </NEmpty>
+      </div>
+
+      <div v-else class="cart-layout">
+        <!-- Left: Cart Items List -->
+        <div class="cart-items-section">
+          <div v-for="item in items" :key="item.variantId" class="cart-item-card">
+            <div class="item-image">
+              <img :src="item.image || 'https://placehold.co/120x150'" :alt="item.productName" />
+            </div>
+            
+            <div class="item-details">
+              <h3 class="product-name" @click="router.push(`/customer/products/${item.variantId}`)">
+                {{ item.productName }}
+              </h3>
+              
+              <div class="product-specs">
+                <span class="spec-badge">Màu: {{ item.mauSac }}</span>
+                <span class="spec-badge">Size: {{ item.kichCo }}</span>
+                <span class="spec-badge stock-badge">Kho: {{ item.stock }}</span>
+              </div>
+              
+              <div class="item-price-quantity">
+                <div class="price-box">
+                  <template v-if="item.giaSauGiam !== null && item.giaSauGiam < item.giaBan">
+                    <span class="price-current">{{ formatPrice(item.giaSauGiam) }}</span>
+                    <span class="price-old">{{ formatPrice(item.giaBan) }}</span>
+                  </template>
+                  <template v-else>
+                    <span class="price-current">{{ formatPrice(item.giaBan) }}</span>
+                  </template>
+                </div>
+
+                <div class="qty-selector">
+                  <NInputNumber
+                    v-model:value="item.soLuong"
+                    :min="1"
+                    :max="item.stock"
+                    size="small"
+                    style="width: 100px;"
+                    @update:value="(val) => handleQuantityChange(item.variantId, val)"
+                  />
+                </div>
+              </div>
+            </div>
+
+            <div class="item-actions">
+              <div class="subtotal-item">
+                Thành tiền: <b>{{ formatPrice((item.giaSauGiam !== null ? item.giaSauGiam : item.giaBan) * item.soLuong) }}</b>
+              </div>
+              <NButton circle type="error" ghost size="small" @click="handleRemoveItem(item.variantId)">
+                <template #icon>
+                  <NIcon><TrashOutline /></NIcon>
+                </template>
+              </NButton>
+            </div>
+          </div>
+
+          <div class="cart-back-btn">
+            <NButton text @click="goToProducts">
+              <template #icon>
+                <NIcon><ArrowBackOutline /></NIcon>
+              </template>
+              Tiếp tục mua sắm
+            </NButton>
+          </div>
+        </div>
+
+        <!-- Right: Summary Panel -->
+        <div class="cart-summary-section">
+          <div class="summary-card">
+            <h2>TÓM TẮT ĐƠN HÀNG</h2>
+            <hr class="divider" />
+            
+            <div class="summary-row">
+              <span>Giá tạm tính:</span>
+              <span>{{ formatPrice(totalPriceBeforeDiscount) }}</span>
+            </div>
+            
+            <div v-if="totalDiscountAmount > 0" class="summary-row discount-row">
+              <span>Tiết kiệm giảm giá:</span>
+              <span>-{{ formatPrice(totalDiscountAmount) }}</span>
+            </div>
+
+            <div class="summary-row shipping-notice">
+              <span>Phí vận chuyển:</span>
+              <span class="ship-badge">Tính ở bước tiếp theo</span>
+            </div>
+
+            <hr class="divider" />
+
+            <div class="summary-row total-row">
+              <span>Tổng thanh toán:</span>
+              <span class="total-price">{{ formatPrice(totalPriceAfterDiscount) }}</span>
+            </div>
+
+            <NButton class="btn-checkout" size="large" expand @click="goToCheckout">
+              Thực hiện thanh toán
+              <template #icon>
+                <NIcon><ChevronForwardOutline /></NIcon>
+              </template>
+            </NButton>
+          </div>
+        </div>
+      </div>
+    </div>
+  </CustomerLayout>
+</template>
+
+<style scoped>
+.cart-container {
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 40px 20px;
+  min-height: 80vh;
+  font-family: 'Outfit', 'Inter', sans-serif;
+}
+
+.cart-header-title {
+  margin-bottom: 30px;
+  border-bottom: 2px solid #f0f0f0;
+  padding-bottom: 15px;
+}
+
+.cart-header-title h1 {
+  font-size: 28px;
+  font-weight: 700;
+  color: #1a1a1a;
+  letter-spacing: 1px;
+}
+
+.cart-header-title p {
+  color: #666;
+  margin-top: 5px;
+}
+
+.empty-cart-state {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  padding: 80px 0;
+  background: #fff;
+  border-radius: 8px;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.05);
+}
+
+.btn-primary {
+  background-color: #A98248;
+  color: #fff;
+  border: none;
+  font-weight: 600;
+  transition: all 0.3s ease;
+}
+
+.btn-primary:hover {
+  background-color: #8f6c38;
+}
+
+.cart-layout {
+  display: grid;
+  grid-template-columns: 2fr 1fr;
+  gap: 30px;
+}
+
+@media (max-width: 900px) {
+  .cart-layout {
+    grid-template-columns: 1fr;
+  }
+}
+
+.cart-items-section {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.cart-item-card {
+  display: flex;
+  background: #fff;
+  border: 1px solid #eaeaea;
+  border-radius: 12px;
+  padding: 20px;
+  gap: 20px;
+  align-items: center;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.02);
+  transition: all 0.3s ease;
+}
+
+.cart-item-card:hover {
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.06);
+  border-color: #A98248;
+}
+
+.item-image {
+  flex-shrink: 0;
+}
+
+.item-image img {
+  width: 100px;
+  height: 125px;
+  object-fit: cover;
+  border-radius: 8px;
+  border: 1px solid #f0f0f0;
+}
+
+.item-details {
+  flex-grow: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.product-name {
+  font-size: 18px;
+  font-weight: 600;
+  color: #1a1a1a;
+  cursor: pointer;
+  margin: 0;
+  transition: color 0.2s ease;
+}
+
+.product-name:hover {
+  color: #A98248;
+}
+
+.product-specs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.spec-badge {
+  background: #f5f5f5;
+  color: #555;
+  padding: 3px 8px;
+  font-size: 12px;
+  border-radius: 4px;
+}
+
+.stock-badge {
+  background: #fdf6ec;
+  color: #e6a23c;
+}
+
+.item-price-quantity {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  margin-top: 5px;
+}
+
+.price-box {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+}
+
+.price-current {
+  font-size: 16px;
+  font-weight: 700;
+  color: #A98248;
+}
+
+.price-old {
+  font-size: 14px;
+  color: #999;
+  text-decoration: line-through;
+}
+
+.item-actions {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 15px;
+  min-width: 150px;
+}
+
+.subtotal-item {
+  font-size: 14px;
+  color: #555;
+}
+
+.subtotal-item b {
+  color: #1a1a1a;
+  font-size: 16px;
+}
+
+.cart-back-btn {
+  margin-top: 10px;
+}
+
+.cart-summary-section {
+  position: sticky;
+  top: 100px;
+  height: fit-content;
+}
+
+.summary-card {
+  background: #fff;
+  border: 1px solid #eaeaea;
+  border-radius: 12px;
+  padding: 24px;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.03);
+}
+
+.summary-card h2 {
+  font-size: 20px;
+  font-weight: 700;
+  margin-top: 0;
+  margin-bottom: 20px;
+  color: #1a1a1a;
+  letter-spacing: 0.5px;
+}
+
+.divider {
+  border: 0;
+  border-top: 1px solid #eaeaea;
+  margin: 16px 0;
+}
+
+.summary-row {
+  display: flex;
+  justify-content: space-between;
+  margin-bottom: 12px;
+  font-size: 15px;
+  color: #666;
+}
+
+.discount-row {
+  color: #27ae60;
+  font-weight: 500;
+}
+
+.shipping-notice {
+  font-style: italic;
+  font-size: 13px;
+}
+
+.ship-badge {
+  background: #f0f0f0;
+  padding: 2px 6px;
+  border-radius: 4px;
+  color: #777;
+  font-size: 12px;
+}
+
+.total-row {
+  margin-top: 15px;
+  font-size: 18px;
+  font-weight: 700;
+  color: #1a1a1a;
+}
+
+.total-price {
+  font-size: 22px;
+  color: #A98248;
+}
+
+.btn-checkout {
+  width: 100%;
+  margin-top: 20px;
+  background-color: #A98248;
+  color: #fff;
+  border: none;
+  font-weight: 700;
+  letter-spacing: 0.5px;
+  transition: all 0.3s ease;
+}
+
+.btn-checkout:hover {
+  background-color: #8f6c38;
+}
+</style>

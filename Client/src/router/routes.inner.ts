@@ -60,21 +60,76 @@ export const routes: RouteRecordRaw[] = [
           withoutTab: true,
         },
       },
-      // {
-      //   path: 'taikhoan',
-      //   component: () => import('@/views/customer/taikhoan/TaiKhoan.vue'),
-      //   children: [
-      //     {
-      //       path: '',
-      //       name: 'customerProfile',
-      //       component: () => import('@/views/customer/taikhoan/components/Profile.vue'),
-      //       meta: {
-      //         title: 'Tài khoản của tôi',
-      //         requiresAuth: false,
-      //       },
-      //     },
-      //   ],
-      // },
+      {
+        path: 'products/:id',
+        name: 'customerProductDetail',
+        component: () => import('@/views/customer/ProductDetail.vue'),
+        meta: {
+          title: 'Chi tiết sản phẩm - Elora Fashion',
+          requiresAuth: false,
+          withoutTab: true,
+        },
+      },
+      {
+        path: 'cart',
+        name: 'customerCart',
+        component: () => import('@/views/customer/CartPage.vue'),
+        meta: {
+          title: 'Giỏ hàng - Elora Fashion',
+          requiresAuth: false,
+          withoutTab: true,
+        },
+      },
+      {
+        path: 'account',
+        name: 'customerAccount',
+        component: () => import('@/views/customer/AccountPage.vue'),
+        meta: {
+          title: 'Tài khoản - Elora Fashion',
+          requiresAuth: false,
+          withoutTab: true,
+        },
+      },
+      {
+        path: 'orders',
+        name: 'customerOrders',
+        component: () => import('@/views/customer/OrdersPage.vue'),
+        meta: {
+          title: 'Lịch sử đơn hàng - Elora Fashion',
+          requiresAuth: false,
+          withoutTab: true,
+        },
+      },
+      {
+        path: 'checkout',
+        name: 'customerCheckout',
+        component: () => import('@/views/customer/CheckoutPage.vue'),
+        meta: {
+          title: 'Thanh toán - Elora Fashion',
+          requiresAuth: false,
+          withoutTab: true,
+        },
+      },
+      {
+        path: 'checkout/result',
+        name: 'customerCheckoutResult',
+        component: () => import('@/views/customer/CheckoutResultPage.vue'),
+        meta: {
+          title: 'Kết quả thanh toán - Elora Fashion',
+          requiresAuth: false,
+          withoutTab: true,
+        },
+      },
+      {
+        path: 'vouchers',
+        name: 'customerVouchers',
+        component: () => import('@/views/customer/VoucherPage.vue'),
+        meta: {
+          title: 'Săn Voucher - Elora Fashion',
+          requiresAuth: false,
+          withoutTab: true,
+        },
+      },
     ],
   },
   // {
