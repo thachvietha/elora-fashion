@@ -632,3 +632,19 @@ export async function checkDgg(data: CheckPggAndDggRequest) {
     throw new Error(error.response?.data?.message || 'Không thể hiện thị thông tin dgg')
   }
 }
+
+
+export async function checkThongTin(id: string, data: ThanhToanHoaDonRequest) {
+  try {
+    const res = (await request({
+      url: `${API_ADMIN_BAN_HANG}/${id}/check-thong-tin`,
+      method: 'POST',
+      data
+
+    })) as AxiosResponse<DefaultResponse<null>>
+
+    return res.data
+  } catch (error: any) {
+    throw new Error(error.response?.data?.message || 'Không thể check')
+  }
+}

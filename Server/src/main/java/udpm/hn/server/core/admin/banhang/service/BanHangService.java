@@ -32,4 +32,5 @@ public interface BanHangService {
     ResponseObject<?>thanhToan(String hoaDonId, ThanhToanHoaDonRequest request);
     ResponseObject<?>checkPgg(String pggId);
     ResponseObject<?>checkDgg(CheckPggAndDggRequest request);
+    ResponseObject<?>checkThongTin(String hoaDonId,ThanhToanHoaDonRequest request);
 }
