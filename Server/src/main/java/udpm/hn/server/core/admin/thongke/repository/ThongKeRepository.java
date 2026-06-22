@@ -97,5 +97,24 @@ public interface ThongKeRepository extends JpaRepository<HoaDon, String> {
           AND trang_thai_hoa_don = 'DA_HOAN_THANH'
     """, nativeQuery = true)
     List<Object[]> getDoanhThuVaSoDonTheoKhoang(@Param("tuMs") Long tuMs, @Param("denMs") Long denMs);
-
+    // ========== 7. Tổng tiền mặt / chuyển khoản ==========
+    // 1 hóa đơn có thể có NHIỀU bản ghi hinh_thuc_thanh_toan (đặt cọc + thanh toán
+    // còn lại, nhiều phương thức khác nhau) -> phải SUM theo so_tien của từng lần
+    // thanh toán, KHÔNG lấy tong_tien_sau_giam của hoa_don (sẽ bị nhân đôi nếu join
+    // 1-nhiều). Chỉ tính giao dịch thanh toán SUCCESS, gắn với đơn đã DA_HOAN_THANH
+    // để đồng bộ phạm vi với tong_doanh_thu ở mục 1.
+    @Query(value = """
+        SELECT
+            COALESCE(SUM(CASE WHEN ptt.ma_phuong_thuc = 'PTTT_TIEN_MAT'
+                              THEN httt.so_tien ELSE 0 END), 0) AS tien_mat,
+            COALESCE(SUM(CASE WHEN ptt.ma_phuong_thuc != 'PTTT_TIEN_MAT'
+                              THEN httt.so_tien ELSE 0 END), 0) AS chuyen_khoan
+        FROM hinh_thuc_thanh_toan httt
+        JOIN hoa_don hd ON httt.hoa_don_id = hd.id
+        JOIN phuong_thuc_thanh_toan ptt ON httt.phuong_thuc_thanh_toan_id = ptt.id
+        WHERE hd.ngay_tao BETWEEN :tuMs AND :denMs
+          AND hd.trang_thai_hoa_don = 'DA_HOAN_THANH'
+          AND httt.trang_thai_thanh_toan = 'SUCCESS'
+    """, nativeQuery = true)
+    List<Object[]> getTongTienMatChuyenKhoan(@Param("tuMs") Long tuMs, @Param("denMs") Long denMs);
 }

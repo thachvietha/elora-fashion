@@ -50,5 +50,11 @@ public class ThongKeController {
             @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate denNgay) {
         return ResponseEntity.ok(thongKeService.getKichCo(tuNgay, denNgay));
     }
+    @GetMapping("/phuong-thuc-thanh-toan")
+    public ResponseEntity<ResponseObject<?>> getPhuongThucThanhToan(
+            @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate tuNgay,
+            @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate denNgay) {
+        return ResponseEntity.ok(thongKeService.getPhuongThucThanhToan(tuNgay, denNgay));
+    }
 
 }

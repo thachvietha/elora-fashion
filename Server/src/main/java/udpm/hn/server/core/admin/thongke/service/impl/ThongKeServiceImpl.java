@@ -191,4 +191,18 @@ public class ThongKeServiceImpl implements ThongKeService {
         }
         return new ResponseObject<>(list, HttpStatus.OK, "Lấy thống kê kích cỡ thành công");
     }
+    @Override
+    public ResponseObject<?> getPhuongThucThanhToan(LocalDate tuNgay, LocalDate denNgay) {
+        long tuMs = tuNgay.atStartOfDay(ZONE).toInstant().toEpochMilli();
+        long denMs = denNgay.atTime(23, 59, 59).atZone(ZONE).toInstant().toEpochMilli();
+
+        List<Object[]> result = thongKeRepository.getTongTienMatChuyenKhoan(tuMs, denMs);
+        PhuongThucThanhToanDTO dto = new PhuongThucThanhToanDTO();
+        if (!result.isEmpty()) {
+            Object[] row = result.get(0);
+            dto.setTienMat(((Number) row[0]).longValue());
+            dto.setChuyenKhoan(((Number) row[1]).longValue());
+        }
+        return new ResponseObject<>(dto, HttpStatus.OK, "Lấy phương thức thanh toán thành công");
+    }
 }
