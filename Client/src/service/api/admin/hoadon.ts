@@ -63,6 +63,32 @@ export async function getAllHoaDon(params: ParamsGetHoaDon) {
   }
 }
 
+export async function getAllHoaDonV2(params: ParamsGetHoaDon) {
+  try {
+    const res = (await request({
+      url: `${API_ADMIN_HOA_DON}/v2`,
+      method: 'GET',
+      params,
+    })) as AxiosResponse<
+      DefaultResponse<{
+        data: HoaDonResponse[]
+        totalPages: number
+        currentPage: number
+        totalElements: number
+      }>
+    >
+
+    return {
+      items: res.data.data.data || [],
+      totalItems: res.data.data.totalElements || 0,
+      totalPages: res.data.data.totalPages || 0,
+      currentPage: params.page || 1,
+    }
+  } catch (error: any) {
+    throw new Error(error.response?.data?.message || 'Không thể tải danh sách hóa đơn V2')
+  }
+}
+
 export async function exportHoaDon(params: ParamsGetHoaDonExcel) {
   try {
     const res = await request({
@@ -131,6 +157,7 @@ export interface LichSuThanhToanHoaDonResponse {
   ghiChu: string;
   tenPhuongThuc: string;
   anhDaiDien: string;
+  hinhThucThucTe: 'TIEN_MAT' | 'CHUYEN_KHOAN' ;
 }
 
 export async function getLichSuThanhToanHoaDonById(id: string): Promise<LichSuThanhToanHoaDonResponse[]> {

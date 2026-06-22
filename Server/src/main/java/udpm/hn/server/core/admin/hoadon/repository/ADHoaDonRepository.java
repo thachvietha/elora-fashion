@@ -62,6 +62,43 @@ public interface ADHoaDonRepository extends HoaDonRepository {
     Page<HoaDonResponse> getAllHoaDon(Pageable pageable, SearchHoaDonRequest request);
 
     @Query(value = """
+                    SELECT
+                ROW_NUMBER() OVER (ORDER BY hd.ngay_tao DESC) AS orderNumber,
+                hd.id,
+                hd.ma_hoa_don,
+                hd.ho_va_ten_khach_hang,
+                hd.so_dien_thoai_khach_hang,
+                nv.ho_va_ten,
+                hd.loai_hoa_don,
+                hd.tong_tien_sau_giam,
+                hd.trang_thai_hoa_don,
+                hd.ngay_tao
+            FROM hoa_don hd
+
+           LEFT JOIN nhan_vien nv ON nv.id = hd.nhan_vien_id
+            WHERE hd.trang_thai=0 and hd.trang_thai_hoa_don != 'TAO_MOI' 
+                AND (:#{#request.maHoaDon} IS NULL OR :#{#request.maHoaDon} = '' OR hd.ma_hoa_don LIKE CONCAT('%', :#{#request.maHoaDon}, '%'))
+                AND (:#{#request.ngayBatDau} IS NULL OR hd.ngay_tao >= :#{#request.ngayBatDau})
+                AND (:#{#request.ngayKetThuc} IS NULL OR hd.ngay_tao <= :#{#request.ngayKetThuc})
+                AND (:#{#request.loaiHoaDon} IS NULL OR :#{#request.loaiHoaDon} = '' OR hd.loai_hoa_don = :#{#request.loaiHoaDon})
+                AND (:#{#request.trangThaiHoaDon} IS NULL OR :#{#request.trangThaiHoaDon} = '' OR hd.trang_thai_hoa_don = :#{#request.trangThaiHoaDon})
+                AND (:#{#request.daHoanPhi} IS NULL OR :#{#request.daHoanPhi} = '' OR hd.da_hoan_phi = :#{#request.daHoanPhi})
+            ORDER BY hd.ngay_tao DESC
+            """, countQuery = """
+                    SELECT count(*)
+                    FROM hoa_don hd
+                   LEFT JOIN nhan_vien nv ON nv.id = hd.nhan_vien_id
+                    WHERE hd.trang_thai=0 and hd.trang_thai_hoa_don != 'TAO_MOI' 
+                AND (:#{#request.maHoaDon} IS NULL OR :#{#request.maHoaDon} = '' OR hd.ma_hoa_don LIKE CONCAT('%', :#{#request.maHoaDon}, '%'))
+                AND (:#{#request.ngayBatDau} IS NULL OR hd.ngay_tao >= :#{#request.ngayBatDau})
+                AND (:#{#request.ngayKetThuc} IS NULL OR hd.ngay_tao <= :#{#request.ngayKetThuc})
+                AND (:#{#request.loaiHoaDon} IS NULL OR :#{#request.loaiHoaDon} = '' OR hd.loai_hoa_don = :#{#request.loaiHoaDon})
+                AND (:#{#request.trangThaiHoaDon} IS NULL OR :#{#request.trangThaiHoaDon} = '' OR hd.trang_thai_hoa_don = :#{#request.trangThaiHoaDon})
+                AND (:#{#request.daHoanPhi} IS NULL OR :#{#request.daHoanPhi} = '' OR hd.da_hoan_phi = :#{#request.daHoanPhi})
+            """, nativeQuery = true)
+    Page<HoaDonResponse> getAllHoaDonV2(Pageable pageable, SearchHoaDonRequest request);
+
+    @Query(value = """
                  SELECT
                             ROW_NUMBER() OVER (ORDER BY hd.ngay_tao DESC) AS orderNumber,
 

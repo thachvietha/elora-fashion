@@ -23,4 +23,5 @@ public class LichSuThanhToanHoaDonResponse {
     String ghiChu;
 String tenPhuongThuc;
 String anhDaiDien;
+EntityHinhThucThucTe hinhThucThucTe;
 }

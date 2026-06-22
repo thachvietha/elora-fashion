@@ -239,7 +239,9 @@ const voucherErrorMessage = ref('')
 
 async function fetchGoiYPgg(id: string) {
   try {
-    const res = await getGoiYPgg(id)
+    const hd = hoaDonChoList.value.find(h => h.id === id)
+    const khachHangId = hd?.idKhachHang || ''
+    const res = await getGoiYPgg(id, { khachHangId })
     phieuGiamGiaData.value = res.data
   } catch (error: any) {
     console.error(error)
@@ -295,6 +297,7 @@ watch(activeHoaDonId, async (newId) => {
   } else {
     gioHangList.value = []
     recipientInfo.value = null
+    phieuGiamGiaData.value = null
   }
 })
 
@@ -420,6 +423,7 @@ async function handleCustomerCreated(customer: any) {
       }
 
       await fetchHoaDonCho()
+      await fetchGoiYPgg(activeHoaDonId.value)
     } catch (e: any) {
       message.error(e.message || 'Lỗi khi gán khách hàng')
     }
@@ -531,6 +535,7 @@ async function handleCustomerSelected(customer: any) {
     }
     message.success('Đã chọn khách hàng thành công')
     await fetchHoaDonCho()
+    await fetchGoiYPgg(activeHoaDonId.value)
   } catch (error: any) {
     message.error(error.message || 'Lỗi khi chọn khách hàng')
   }
@@ -545,6 +550,7 @@ async function handleGuestCustomer() {
     await defaultKhachHangLai(activeHoaDonId.value)
     message.success('Đã chọn khách vãng lai')
     await fetchHoaDonCho()
+    await fetchGoiYPgg(activeHoaDonId.value)
   } catch (error: any) {
     message.error(error.message || 'Lỗi khi chọn khách vãng lai')
   }
@@ -680,10 +686,21 @@ const handleTienKhachDuaUpdate = (val: string) => {
   }
 }
 
-const isTienMatSelected = computed(() => {
-  const pttt = ptttList.value.find(p => p.id === selectedPtttId.value)
-  return pttt && pttt.tenPhuongThuc?.toLowerCase().includes('tiền mặt')
+watch(selectedPtttId, () => {
+  tienKhachDuaRaw.value = ''
 })
+
+const isTienMatOnly = computed(() => {
+  const pttt = ptttList.value.find(p => p.id === selectedPtttId.value)
+  return pttt && pttt.tenPhuongThuc?.toLowerCase() === 'tiền mặt'
+})
+
+const isCaHai = computed(() => {
+  const pttt = ptttList.value.find(p => p.id === selectedPtttId.value)
+  return pttt && (pttt.tenPhuongThuc?.toLowerCase().includes('tiền mặt & chuyển khoản') || pttt.tenPhuongThuc?.toLowerCase().includes('tiền mặt và chuyển khoản'))
+})
+
+const isTienMatSelected = computed(() => isTienMatOnly.value || isCaHai.value)
 
 const tienThua = computed(() => {
   if (tienKhachDua.value == null) return -tongThanhToan.value
@@ -697,21 +714,26 @@ const handleVNPayConfirm = async () => {
 
   try {
     loading.value = true
-    const dggIds = gioHangList.value
-      .flatMap(item => {
-        if (Array.isArray(item.dggId)) return item.dggId;
-        if (typeof item.dggId === 'string') return [item.dggId];
-        return [];
-      })
-      .filter(Boolean) as string[];
-      
+    let tMat = 0;
+    let tCk = 0;
+    if (isCaHai.value) {
+      tMat = tienKhachDua.value || 0;
+      tCk = tongThanhToan.value - tMat;
+    } else if (isTienMatOnly.value) {
+      tMat = tongThanhToan.value;
+    } else {
+      tCk = tongThanhToan.value;
+    }
+
     const requestData: ThanhToanHoaDonRequest = {
       phuongThucThanhToanId: selectedPtttId.value!,
-      phiVanChuyen: phiVanChuyen.value || 0,
+      phiVanChuyen: (isDelivery.value && tongTienHang.value >= 5000000) ? null : (phiVanChuyen.value || 0),
       phieuGiamGiaId: phieuGiamGiaData.value?.phieuGiamGiaThichHopResponse?.id || null,
       soTienGiamGia: tienGiam.value,
       loaiHoaDon: isDelivery.value ? 'GIAO_HANG' : 'TAI_QUAY',
-      dggId: [...new Set(dggIds)]
+      tienMat: isCaHai.value || isTienMatOnly.value ? tMat : null,
+      tienCk: isCaHai.value || !isTienMatOnly.value ? tCk : null,
+      caHai: isCaHai.value
     }
     await thanhToan(activeHoaDonId.value, requestData)
 
@@ -764,9 +786,10 @@ const isXacNhanDisabled = computed(() => {
     if (!recipientInfo.value?.diaChiKhachHang?.trim()) return true
   }
 
-  if (isTienMatSelected.value) {
-    if (tienKhachDua.value == null) return true
-    if (tienKhachDua.value !== tongThanhToan.value) return true
+  if (isCaHai.value) {
+    if (tienKhachDua.value == null || tienKhachDua.value <= 0 || tienKhachDua.value >= tongThanhToan.value) return true
+  } else if (isTienMatOnly.value) {
+    if (tienKhachDua.value == null || tienKhachDua.value < tongThanhToan.value || tienKhachDua.value > tongThanhToan.value) return true
   }
   return false
 })
@@ -843,7 +866,9 @@ function handleXacNhanThanhToan() {
           }
         }
 
-        const res = await getGoiYPgg(activeHoaDonId.value)
+        const hd = hoaDonChoList.value.find(h => h.id === activeHoaDonId.value)
+        const khachHangId = hd?.idKhachHang || ''
+        const res = await getGoiYPgg(activeHoaDonId.value, { khachHangId })
         const latestBestPgg = res.data?.phieuGiamGiaThichHopResponse
 
         if (dggErrorData) {
@@ -886,21 +911,26 @@ async function processThanhToan(finalPggId: string | null, finalTienGiam: number
 
   try {
     loading.value = true
-    const dggIds = gioHangList.value
-      .flatMap(item => {
-        if (Array.isArray(item.dggId)) return item.dggId;
-        if (typeof item.dggId === 'string') return [item.dggId];
-        return [];
-      })
-      .filter(Boolean) as string[];
+    let tMat = 0;
+    let tCk = 0;
+    if (isCaHai.value) {
+      tMat = tienKhachDua.value || 0;
+      tCk = tongThanhToan.value - tMat;
+    } else if (isTienMatOnly.value) {
+      tMat = tongThanhToan.value;
+    } else {
+      tCk = tongThanhToan.value;
+    }
 
     const requestData: ThanhToanHoaDonRequest = {
       phuongThucThanhToanId: selectedPtttId.value!,
-      phiVanChuyen: phiVanChuyen.value || 0,
+      phiVanChuyen: (isDelivery.value && tongTienHang.value >= 5000000) ? null : (phiVanChuyen.value || 0),
       phieuGiamGiaId: finalPggId,
       soTienGiamGia: finalTienGiam,
       loaiHoaDon: isDelivery.value ? 'GIAO_HANG' : 'TAI_QUAY',
-      dggId: [...new Set(dggIds)]
+      tienMat: isCaHai.value || isTienMatOnly.value ? tMat : null,
+      tienCk: isCaHai.value || !isTienMatOnly.value ? tCk : null,
+      caHai: isCaHai.value
     }
     await thanhToan(activeHoaDonId.value, requestData)
 
@@ -968,7 +998,7 @@ const showInvalidDggModal = ref(false)
     <SelectProductModal v-model:show="showSelectProduct" @selected="handleProductSelected" />
     <VNPayModal
       v-model:show="showVNPayModal"
-      :amount="tongThanhToan"
+      :amount="isCaHai ? (tongThanhToan - (tienKhachDua || 0)) : tongThanhToan"
       :order-code="activeHoaDon?.maHoaDon || ''"
       @confirm-payment="handleVNPayConfirm"
     />
@@ -1238,12 +1268,12 @@ const showInvalidDggModal = ref(false)
                 </div>
               </div>
             </template>
-            <n-space vertical>
+            <n-space vertical :style="!customerId ? 'margin-top: 24px;' : ''">
               <div>
-                <div class="text-xs text-gray-500 mb-1">Tên khách hàng</div>
+                <div :class="!customerId ? 'text-sm text-gray-600 mb-1' : 'text-xs text-gray-500 mb-1'">Tên khách hàng</div>
                 <n-input v-model:value="customerName" readonly placeholder="Nhập tên khách hàng" />
               </div>
-              <div>
+              <div v-if="customerId">
                 <div class="text-xs text-gray-500 mb-1">Số điện thoại</div>
                 <n-input v-model:value="customerPhone" readonly placeholder="Nhập số điện thoại" />
               </div>
@@ -1263,8 +1293,9 @@ const showInvalidDggModal = ref(false)
                   <icon-park-outline-ticket class="text-orange-600 text-2xl" />
                 </div>
                 <div class="flex-1">
-                  <div class="font-bold text-orange-700 mb-1">
-                    [{{ phieuGiamGiaData.phieuGiamGiaThichHopResponse.maPhieuGiamGia }}] {{ phieuGiamGiaData.phieuGiamGiaThichHopResponse.tenPhieuGiamGia }}
+                  <div class="font-bold text-orange-700 mb-1 flex items-center gap-1 flex-wrap">
+                    <span>[{{ phieuGiamGiaData.phieuGiamGiaThichHopResponse.maPhieuGiamGia }}] {{ phieuGiamGiaData.phieuGiamGiaThichHopResponse.tenPhieuGiamGia }}</span>
+                    <span class="bg-orange-100 border border-orange-200 text-orange-700 px-2 py-0.5 rounded text-xs">{{ phieuGiamGiaData.phieuGiamGiaThichHopResponse.doiTuongApDung === 'CA_NHAN' ? 'Cá nhân' : 'Công khai' }}</span>
                   </div>
                   <div class="grid grid-cols-2 gap-x-2 gap-y-1 text-xs text-gray-700">
                     <div><span class="text-gray-500">Loại:</span> {{ phieuGiamGiaData.phieuGiamGiaThichHopResponse.loaiGiamGia === 'PHAN_TRAM' ? 'Phần trăm' : 'Tiền mặt' }}</div>
@@ -1286,8 +1317,9 @@ const showInvalidDggModal = ref(false)
               <n-scrollbar style="max-height: 250px;" class="pr-2">
                 <div class="flex flex-col gap-2">
                   <div v-for="pgg in phieuGiamGiaData.phieuGiamGiaGoiYResponseList" :key="pgg.id" class="bg-white border border-orange-100 rounded p-2 text-xs relative overflow-hidden transition-all hover:border-orange-300">
-                    <div class="font-bold text-orange-600 mb-1">
-                      [{{ pgg.maPhieuGiamGia }}] {{ pgg.tenPhieuGiamGia }}
+                    <div class="font-bold text-orange-600 mb-1 flex items-center gap-1 flex-wrap">
+                      <span>[{{ pgg.maPhieuGiamGia }}] {{ pgg.tenPhieuGiamGia }}</span>
+                      <span class="bg-orange-50 border border-orange-200 text-orange-600 px-2 py-0.5 rounded text-xs">{{ pgg.doiTuongApDung === 'CA_NHAN' ? 'Cá nhân' : 'Công khai' }}</span>
                     </div>
                     <div class="grid grid-cols-2 gap-x-2 gap-y-1 text-gray-600 mb-2">
                       <div><span class="text-gray-400">Loại:</span> {{ pgg.loaiGiamGia === 'PHAN_TRAM' ? 'Phần trăm' : 'Tiền mặt' }}</div>
@@ -1340,11 +1372,18 @@ const showInvalidDggModal = ref(false)
                   <img
                     src="https://res.cloudinary.com/dkeb5f3nm/image/upload/v1780324701/pezqyuc7yttwgd7p2noj.png"
                     alt="GHN"
-                    class="h-5 object-contain"
-                    style="max-width: 48px;"
+                    class="h-8 object-contain"
+                    style="max-width: 80px;"
                   />
                 </span>
-                <span class="font-bold text-gray-800">{{ fmt(phiVanChuyen || 0) }}</span>
+                <span v-if="tongTienHang >= 5000000" class="font-bold text-green-600 text-lg">Miễn phí</span>
+                <span v-else class="font-bold text-gray-800">{{ fmt(phiVanChuyen || 0) }}</span>
+              </div>
+              <div v-if="isDelivery && tongTienHang < 5000000" class="text-sm text-orange-600 italic text-center mt-1 bg-orange-50 p-1.5 rounded border border-orange-100">
+                Mua thêm <span class="font-bold">{{ fmt(5000000 - tongTienHang) }}</span> để được miễn phí vận chuyển!
+              </div>
+              <div v-if="isDelivery && tongTienHang >= 5000000" class="text-sm text-green-600 italic text-center mt-1 font-medium bg-green-50 p-1.5 rounded border border-green-100">
+                Đơn hàng của bạn đã được miễn phí vận chuyển!
               </div>
 
               <div class="border-t border-gray-200 mt-2 pt-2 flex justify-between items-center mb-4">
@@ -1354,27 +1393,27 @@ const showInvalidDggModal = ref(false)
 
               <div class="shift-guard-mutate">
                 <div class="text-xs text-gray-500 mb-2">Phương thức thanh toán:</div>
-                <n-space>
+                <div class="flex items-center gap-2 overflow-x-auto pb-2 scrollbar-hide w-full" style="flex-wrap: nowrap;">
                   <n-button
                     v-for="pt in ptttList"
                     :key="pt.id"
                     :style="[
-                      'border-radius: 6px; padding: 0 12px; height: 36px; min-width: 60px; transition: all 0.3s ease;',
+                      'border-radius: 6px; padding: 0 8px; height: 36px; white-space: nowrap; transition: all 0.3s ease; flex-shrink: 0;',
                       selectedPtttId === pt.id ? `border: 2px solid ${PRIMARY}; background-color: #FDF9F1; color: ${PRIMARY}; box-shadow: 0 0 5px rgba(168, 129, 72, 0.3);` : 'border: 1px solid #d1d5db; background-color: white;'
                     ]"
                     @click="selectedPtttId = pt.id"
                   >
                     <template #icon>
-                      <n-image v-if="pt.anhDaiDien" :src="pt.anhDaiDien" width="24" height="24" object-fit="contain" preview-disabled />
-                      <icon-park-outline-wallet v-else />
+                      <n-image v-if="pt.anhDaiDien" :src="pt.anhDaiDien" width="20" height="20" object-fit="contain" preview-disabled />
+                      <icon-park-outline-wallet v-else style="font-size: 18px;" />
                     </template>
                     <span :style="selectedPtttId === pt.id ? 'font-weight: 600;' : ''">{{ pt.tenPhuongThuc }}</span>
                   </n-button>
-                </n-space>
+                </div>
 
                 <div v-if="isTienMatSelected" class="mt-4 flex flex-col gap-3 p-3 bg-gray-50 rounded-lg border border-gray-200">
                   <div class="flex items-center justify-between">
-                    <span class="text-sm text-gray-600">Tiền khách đưa:</span>
+                    <span class="text-sm text-gray-600">{{ isCaHai ? 'Tiền mặt khách đưa:' : 'Tiền khách đưa:' }}</span>
                     <n-input
                       :value="tienKhachDuaRaw"
                       @update:value="handleTienKhachDuaUpdate"
@@ -1385,9 +1424,11 @@ const showInvalidDggModal = ref(false)
                     </n-input>
                   </div>
                   <div class="flex items-center justify-between">
-                    <span class="text-sm text-gray-600">{{ tienThua >= 0 ? 'Tiền thừa:' : 'Tiền thiếu:' }}</span>
-                    <span :class="tienThua >= 0 ? 'font-bold text-green-600' : 'font-bold text-red-500'">
-                      {{ tienThua >= 0 ? fmt(tienThua) : fmt(Math.abs(tienThua)) }}
+                    <span class="text-sm text-gray-600">
+                      {{ isCaHai ? 'Cần chuyển khoản:' : (tienThua >= 0 ? 'Tiền thừa:' : 'Tiền thiếu:') }}
+                    </span>
+                    <span :class="isCaHai ? 'font-bold text-blue-600' : (tienThua >= 0 ? 'font-bold text-green-600' : 'font-bold text-red-500')">
+                      {{ isCaHai ? fmt(Math.abs(tienThua)) : (tienThua >= 0 ? fmt(tienThua) : fmt(Math.abs(tienThua))) }}
                     </span>
                   </div>
                 </div>

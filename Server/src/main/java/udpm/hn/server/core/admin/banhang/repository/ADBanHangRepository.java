@@ -4,6 +4,7 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
+import udpm.hn.server.core.admin.banhang.dto.request.GoiYPggRequest;
 import udpm.hn.server.core.admin.banhang.dto.request.SearchSanPhamBanHangRequest;
 import udpm.hn.server.core.admin.banhang.dto.request.SearchSanPhamGioHangRequest;
 import udpm.hn.server.core.admin.banhang.dto.response.ChonSanPhamResponse;
@@ -180,6 +181,7 @@ public interface ADBanHangRepository extends HoaDonRepository {
                                              AND dgg.trang_thai_dot_giam_gia = 'ONGOING'
         WHERE ha.la_anh_chinh = true
           AND spct.trang_thai = 0
+           and sp.trang_thai = 0
           AND (
               :#{#request.tenOrMa} IS NULL
               OR sp.ten_san_pham LIKE CONCAT('%', :#{#request.tenOrMa}, '%')
@@ -214,6 +216,7 @@ public interface ADBanHangRepository extends HoaDonRepository {
                                              AND dgg.trang_thai_dot_giam_gia = 'ONGOING'
         WHERE ha.la_anh_chinh = true
           AND spct.trang_thai = 0
+          and sp.trang_thai = 0
           AND (
               :#{#request.tenOrMa} IS NULL
               OR sp.ten_san_pham LIKE CONCAT('%', :#{#request.tenOrMa}, '%')
@@ -277,63 +280,89 @@ public interface ADBanHangRepository extends HoaDonRepository {
   @Query("SELECT SUM(hdct.thanhTien) FROM HoaDonChiTiet  hdct where hdct.hoaDon=:hoaDon")
   BigDecimal sumAllTotalAmount(HoaDon hoaDon);
 
+
   @Query("""
-      SELECT new udpm.hn.server.core.admin.banhang.dto.response.PhieuGiamGiaThichHopResponse(
-          pgg.id,
-          pgg.maPhieuGiamGia,
-          pgg.tenPhieuGiamGia,
-          pgg.loaiGiamGia,
-          pgg.doiTuongApDung,
-          pgg.giaTriGiam,
-          pgg.giamToiDa,
-          pgg.giaTriGiamToiThieu,
-          pgg.soLuong,
-          pgg.thoiGianKetThuc,
-          pgg.trangThaiPhieuGiamGia,
-            pgg.trangThai
-      )
-      FROM PhieuGiamGia pgg
-      WHERE pgg.thoiGianBatDau <= :thoiGianHienTai
-        AND pgg.thoiGianKetThuc >= :thoiGianHienTai
-        AND pgg.giaTriGiamToiThieu <= :tongTien
-      AND (pgg.soLuong IS NULL OR pgg.soLuong > 0)
-         AND pgg.doiTuongApDung='TAT_CA'
-        AND pgg.trangThaiPhieuGiamGia = 'DANG_AP_DUNG'
-        AND pgg.trangThai=0
-      """)
+  SELECT DISTINCT new udpm.hn.server.core.admin.banhang.dto.response.PhieuGiamGiaThichHopResponse(
+      pgg.id,
+      pgg.maPhieuGiamGia,
+      pgg.tenPhieuGiamGia,
+      pgg.loaiGiamGia,
+      pgg.doiTuongApDung,
+      pgg.giaTriGiam,
+      pgg.giamToiDa,
+      pgg.giaTriGiamToiThieu,
+      pgg.soLuong,
+      pgg.thoiGianKetThuc,
+      pgg.trangThaiPhieuGiamGia,
+      pgg.trangThai,
+      pggkh.trangThai
+  )
+  FROM PhieuGiamGia pgg
+  LEFT JOIN PhieuGiamGiaKhachHang pggkh
+      ON pggkh.phieuGiamGia.id = pgg.id
+      AND pggkh.trangThai = 0
+      AND pggkh.khachHang.id = :#{#request.khachHangId}
+  WHERE pgg.thoiGianBatDau <= :thoiGianHienTai
+    AND pgg.thoiGianKetThuc >= :thoiGianHienTai
+    AND pgg.giaTriGiamToiThieu <= :tongTien
+    AND (pgg.soLuong IS NULL OR pgg.soLuong > 0)
+    AND pgg.trangThaiPhieuGiamGia = 'DANG_AP_DUNG'
+    AND pgg.trangThai = 0
+    AND (
+        pgg.doiTuongApDung = 'TAT_CA'
+        OR (
+            :#{#request.khachHangId} IS NOT NULL
+            AND pgg.doiTuongApDung = 'CA_NHAN'
+            AND pggkh.id IS NOT NULL
+        )
+    )
+  """)
   List<PhieuGiamGiaThichHopResponse> findPhieuHopLe(
-      @Param("tongTien") BigDecimal tongTien,
-      @Param("thoiGianHienTai") LocalDateTime thoiGianHienTai);
+          @Param("tongTien") BigDecimal tongTien,
+          @Param("thoiGianHienTai") LocalDateTime thoiGianHienTai,
+          @Param("request") GoiYPggRequest request);
 
   @Query("""
-      SELECT new udpm.hn.server.core.admin.banhang.dto.response.PhieuGiamGiaGoiYResponse(
-        pgg.id,
-          pgg.maPhieuGiamGia,
-          pgg.tenPhieuGiamGia,
-          pgg.loaiGiamGia,
-          pgg.doiTuongApDung,
-          pgg.giaTriGiam,
-          pgg.giamToiDa,
-          pgg.giaTriGiamToiThieu,
-          pgg.soLuong,
-          pgg.thoiGianKetThuc,
-          pgg.trangThaiPhieuGiamGia,
-          pgg.trangThai
-      )
-      FROM PhieuGiamGia pgg
-      WHERE pgg.thoiGianBatDau <= :thoiGianHienTai
-        AND pgg.thoiGianKetThuc >= :thoiGianHienTai
-        AND pgg.giaTriGiamToiThieu > :tongTien
-        AND (pgg.soLuong IS NULL OR pgg.soLuong > 0)
-        AND pgg.trangThaiPhieuGiamGia = 'DANG_AP_DUNG'
-        AND pgg.doiTuongApDung='TAT_CA'
-           AND pgg.trangThai=0
-      ORDER BY pgg.giaTriGiamToiThieu ASC
-
-      """)
+  SELECT DISTINCT new udpm.hn.server.core.admin.banhang.dto.response.PhieuGiamGiaGoiYResponse(
+      pgg.id,
+      pgg.maPhieuGiamGia,
+      pgg.tenPhieuGiamGia,
+      pgg.loaiGiamGia,
+      pgg.doiTuongApDung,
+      pgg.giaTriGiam,
+      pgg.giamToiDa,
+      pgg.giaTriGiamToiThieu,
+      pgg.soLuong,
+      pgg.thoiGianKetThuc,
+      pgg.trangThaiPhieuGiamGia,
+      pgg.trangThai,
+        pggkh.trangThai
+  )
+  FROM PhieuGiamGia pgg
+  LEFT JOIN PhieuGiamGiaKhachHang pggkh
+      ON pggkh.phieuGiamGia.id = pgg.id
+      AND pggkh.trangThai = 0
+      AND pggkh.khachHang.id = :#{#request.khachHangId}
+  WHERE pgg.thoiGianBatDau <= :thoiGianHienTai
+    AND pgg.thoiGianKetThuc >= :thoiGianHienTai
+    AND pgg.giaTriGiamToiThieu > :tongTien
+    AND (pgg.soLuong IS NULL OR pgg.soLuong > 0)
+    AND pgg.trangThaiPhieuGiamGia = 'DANG_AP_DUNG'
+    AND pgg.trangThai = 0
+    AND (
+        pgg.doiTuongApDung = 'TAT_CA'
+        OR (
+            :#{#request.khachHangId} IS NOT NULL
+            AND pgg.doiTuongApDung = 'CA_NHAN'
+            AND pggkh.id IS NOT NULL
+        )
+    )
+  ORDER BY pgg.giaTriGiamToiThieu ASC
+  """)
   List<PhieuGiamGiaGoiYResponse> findPhieuGoiY(
-      @Param("tongTien") BigDecimal tongTien,
-      @Param("thoiGianHienTai") LocalDateTime thoiGianHienTai);
+          @Param("tongTien") BigDecimal tongTien,
+          @Param("thoiGianHienTai") LocalDateTime thoiGianHienTai,
+          @Param("request") GoiYPggRequest request);
 
   @Query("""
       SELECT new udpm.hn.server.core.admin.banhang.dto.response.PhuongThucThanhToanResponse(

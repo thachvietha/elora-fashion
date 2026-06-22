@@ -41,6 +41,11 @@ public class HoaDonController {
     public ResponseEntity<?> getHoaDonAll(SearchHoaDonRequest request) {
         return Helper.createResponseEntity(hoaDonService.getAllHoaDon(request));
     }
+    
+    @GetMapping("/v2")
+    public ResponseEntity<?> getHoaDonAllV2(SearchHoaDonRequest request) {
+        return Helper.createResponseEntity(hoaDonService.getAllHoaDonV2(request));
+    }
     @GetMapping("/so-luong-trang-thai")
     public ResponseEntity<?> getSoLuongTrangThai(SearchHoaDonSoLuongRequest request) {
         return Helper.createResponseEntity(hoaDonService.hienThiSoLuongDon(request));

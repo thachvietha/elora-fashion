@@ -14,8 +14,8 @@ import java.math.BigDecimal;
 public interface HoaDonRepository extends JpaRepository<HoaDon,String> {
     
     @Query("SELECT COALESCE(SUM(ht.soTien), 0) FROM HinhThucThanhToan ht JOIN ht.hoaDon hd JOIN ht.phuongThucThanhToan pt " +
-           "WHERE hd.giaoCa.id = :giaoCaId AND pt.maPhuongThuc = :maPhuongThuc")
-    BigDecimal sumTienThanhToanByGiaoCaIdAndPhuongThuc(@Param("giaoCaId") String giaoCaId, @Param("maPhuongThuc") String maPhuongThuc);
+           "WHERE hd.giaoCa.id = :giaoCaId AND pt.tenPhuongThuc LIKE %:tenPhuongThuc% AND ht.trangThaiThanhToan = 'SUCCESS'")
+    BigDecimal sumTienThanhToanByGiaoCaIdAndTenPhuongThuc(@Param("giaoCaId") String giaoCaId, @Param("tenPhuongThuc") String tenPhuongThuc);
 
     @Query("SELECT COALESCE(SUM(hd.tongTienSauGiam), 0) FROM HoaDon hd WHERE hd.giaoCa.id = :giaoCaId AND hd.trangThaiHoaDon = :trangThai")
     BigDecimal sumTongTienHoanByGiaoCaId(@Param("giaoCaId") String giaoCaId, @Param("trangThai") udpm.hn.server.infrastructure.constant.EntityTrangThaiHoaDon trangThai);

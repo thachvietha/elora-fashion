@@ -34,9 +34,9 @@ public class GiaoCaController {
     }
 
     @PreAuthorize("hasAuthority('ADMIN')")
-    @PostMapping("/force-close/{id}")
-    public ResponseEntity<?> forceClose(@PathVariable String id) {
-        return ResponseEntity.ok(giaoCaService.forceClose(id));
+    @PostMapping("/force-close")
+    public ResponseEntity<?> forceClose(@RequestBody udpm.hn.server.core.admin.giaoca.model.request.ForceCloseRequest request) {
+        return ResponseEntity.ok(giaoCaService.forceClose(request));
     }
 
     @GetMapping("/lich-su")

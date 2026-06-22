@@ -16,6 +16,7 @@ import udpm.hn.server.core.admin.banhang.dto.request.AddDiaChiKhachHangBanHangRe
 import udpm.hn.server.core.admin.banhang.dto.request.AddSanPhamGioHangRequest;
 import udpm.hn.server.core.admin.banhang.dto.request.CheckPggAndDggRequest;
 import udpm.hn.server.core.admin.banhang.dto.request.ChonKhachHangRequest;
+import udpm.hn.server.core.admin.banhang.dto.request.GoiYPggRequest;
 import udpm.hn.server.core.admin.banhang.dto.request.SearchChinhSuaThongTinRequest;
 import udpm.hn.server.core.admin.banhang.dto.request.SearchKhachHangBanHangRequest;
 import udpm.hn.server.core.admin.banhang.dto.request.SearchSanPhamGioHangRequest;
@@ -97,8 +98,8 @@ public class BanHangController {
         return Helper.createResponseEntity(banHangService.chonKhachHang(id,request));
     }
     @GetMapping("/{id}/goi-y-pgg")
-    public ResponseEntity<?> goiYPgg(@PathVariable String id) {
-        return Helper.createResponseEntity(banHangService.goiYPhieuGiamGia(id));
+    public ResponseEntity<?> goiYPgg(@PathVariable String id, GoiYPggRequest request) {
+        return Helper.createResponseEntity(banHangService.goiYPhieuGiamGia(id,request));
     }
     @GetMapping("/pttt")
     public ResponseEntity<?> getAllPTTT() {

@@ -25,18 +25,21 @@ public interface KhachHangRepository extends JpaRepository<KhachHang, String> {
                 kh.soDienThoai,
                 kh.email,
                 CAST(kh.ngaySinh AS string),
-                null,
-                0L,
-                null
+                MAX(hd.ngayTao),
+                COUNT(hd.id),
+                SUM(hd.tongTienSauGiam)
             )
             FROM KhachHang kh
+            LEFT JOIN HoaDon hd ON hd.khachHang.id = kh.id AND hd.trangThaiHoaDon = udpm.hn.server.infrastructure.constant.EntityTrangThaiHoaDon.DA_HOAN_THANH
             WHERE
-                (:keyword IS NULL OR :keyword = ''
+                kh.trangThai = udpm.hn.server.infrastructure.constant.EntityStatus.ACTIVE
+                AND (:keyword IS NULL OR :keyword = ''
                  OR LOWER(kh.maKhachHang) LIKE LOWER(CONCAT('%', :keyword, '%'))
                  OR LOWER(kh.hoVaTen)     LIKE LOWER(CONCAT('%', :keyword, '%'))
                  OR kh.soDienThoai        LIKE CONCAT('%', :keyword, '%')
                  OR LOWER(kh.email)       LIKE LOWER(CONCAT('%', :keyword, '%'))
                 )
+            GROUP BY kh.id, kh.maKhachHang, kh.hoVaTen, kh.soDienThoai, kh.email, kh.ngaySinh, kh.ngayTao
             ORDER BY kh.ngayTao DESC
         """)
   Page<ADKhachHangPhieuResponse> searchKhachHangForPhieu(

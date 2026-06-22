@@ -1,10 +1,14 @@
 package udpm.hn.server.repository;
 
 import java.util.List;
+import java.util.Optional;
+
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.stereotype.Repository;
 import org.springframework.transaction.annotation.Transactional;
+import udpm.hn.server.entity.KhachHang;
+import udpm.hn.server.entity.PhieuGiamGia;
 import udpm.hn.server.entity.PhieuGiamGiaKhachHang;
 
 @Repository
@@ -12,6 +16,8 @@ public interface PhieuGiamGiaKhachHangRepository
     extends JpaRepository<PhieuGiamGiaKhachHang, String> {
 
   List<PhieuGiamGiaKhachHang> findByPhieuGiamGiaId(String phieuGiamGiaId);
+
+  Optional<PhieuGiamGiaKhachHang>findByKhachHangAndPhieuGiamGia(KhachHang khachHang, PhieuGiamGia phieuGiamGia);
 
   @Modifying
   @Transactional
