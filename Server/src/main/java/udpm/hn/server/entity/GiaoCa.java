@@ -77,7 +77,7 @@ public class GiaoCa extends PrimaryEntity implements Serializable {
     @Column(name = "force_closed_at")
     LocalDateTime forceClosedAt;
 
-    @Column(name = "force_close_reason", columnDefinition = "TEXT")
+    @Column(name = "force_close_reason")
     String forceCloseReason;
 
     @Column(name = "ghi_chu")

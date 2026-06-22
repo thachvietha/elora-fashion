@@ -11,9 +11,8 @@ public class TongQuanDTO {
         // Card tổng quan
         private long tongDon;
         private long tongDoanhThu;
-        private long doanhThuThucTe;   // đơn đã hoàn thành
-        private long doanhThuDuKien;   // đơn đang xử lý
-
+        private long doanhThuDuKien;
+        private long tongDoanhSo;
 
         private long homNayDoanhThu;
         private long homNayDon;

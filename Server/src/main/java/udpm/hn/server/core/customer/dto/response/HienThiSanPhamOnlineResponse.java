@@ -6,6 +6,7 @@ import java.math.BigDecimal;
 
 public interface HienThiSanPhamOnlineResponse  extends IsIdentify {
     Long getOrderNumber();
+    Long getTongDaBan();
 
     String getMaSanPham();
     String getDuongDanAnh();

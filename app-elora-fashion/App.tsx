@@ -1,20 +1,24 @@
 import { StatusBar } from 'expo-status-bar';
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, SafeAreaView } from 'react-native';
+import { COLORS } from './src/constants/theme';
+import Header from './src/components/Header';
+import BottomNavigation from './src/components/BottomNavigation';
+import POSScreen from './src/screens/POSScreen';
 
 export default function App() {
   return (
-    <View style={styles.container}>
-      <Text>Aloo</Text>
-      <StatusBar style="auto" />
-    </View>
+    <SafeAreaView style={styles.safeArea}>
+      <StatusBar style="light" backgroundColor={COLORS.primary} />
+      <Header title="Elora Fashion" />
+      <POSScreen />
+      <BottomNavigation />
+    </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
-  container: {
+  safeArea: {
     flex: 1,
-    backgroundColor: '#fff',
-    alignItems: 'center',
-    justifyContent: 'center',
+    backgroundColor: COLORS.background,
   },
 });

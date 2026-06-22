@@ -32,6 +32,7 @@ public class PhieuGiamGiaThichHopResponse {
     LocalDateTime thoiGianKetThuc;
     EntityTrangThaiPhieuGiamGia trangThaiPhieuGiamGia;
      EntityStatus trangThai;
+     EntityStatus trangThaiPhieuGiamGiaCaNhan;
 
 
 }

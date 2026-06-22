@@ -104,7 +104,7 @@
             <p class="section-sub">Số liệu theo khoảng thời gian đã chọn</p>
           </div>
 
-          <div class="grid-5 mb-2">
+          <div class="grid-4 mb-2">
             <div class="card-top">
               <div class="card-top-label">Tổng đơn hàng</div>
               <div class="card-top-val val-default">{{ summary.tongDon }}</div>
@@ -112,10 +112,6 @@
             <div class="card-top">
               <div class="card-top-label">Tổng doanh thu</div>
               <div class="card-top-val val-teal">{{ formatCurrency(summary.tongDoanhThu) }}</div>
-            </div>
-            <div class="card-top">
-              <div class="card-top-label">Doanh thu thực tế</div>
-              <div class="card-top-val val-blue">{{ formatCurrency(summary.doanhThuThucTe) }}</div>
             </div>
             <div class="card-top">
               <div class="card-top-label">Doanh thu dự kiến</div>
@@ -138,11 +134,40 @@
             </div>
           </div>
 
+          <!-- ===== Tổng tiền mặt / Tổng chuyển khoản ===== -->
+          <div class="grid-2 mb-4">
+            <div class="card-top payment-card">
+              <div class="payment-row">
+                <div class="payment-info">
+                  <div class="card-top-label">Tổng tiền mặt</div>
+                  <div class="card-top-val val-default">{{ formatCurrency(payment.tienMat) }}</div>
+                </div>
+                <div class="payment-pct" :style="{ color: '#A88148' }">{{ paymentPct.tienMatPct }}%</div>
+              </div>
+              <div class="payment-bar">
+                <div class="payment-bar-fill" :style="{ width: paymentPct.tienMatPct + '%', backgroundColor: '#A88148' }"></div>
+              </div>
+            </div>
+
+            <div class="card-top payment-card">
+              <div class="payment-row">
+                <div class="payment-info">
+                  <div class="card-top-label">Tổng chuyển khoản</div>
+                  <div class="card-top-val val-default">{{ formatCurrency(payment.chuyenKhoan) }}</div>
+                </div>
+                <div class="payment-pct" :style="{ color: '#378add' }">{{ paymentPct.chuyenKhoanPct }}%</div>
+              </div>
+              <div class="payment-bar">
+                <div class="payment-bar-fill" :style="{ width: paymentPct.chuyenKhoanPct + '%', backgroundColor: '#378add' }"></div>
+              </div>
+            </div>
+          </div>
+
           <div class="grid-2 mb-3">
             <div class="inner-card">
               <div class="chart-title">
                 <span>Biểu đồ doanh thu</span>
-               
+              
               </div>
               <div class="chart-box" :style="{ height: isLongRange ? '320px' : '280px' }">
                 <canvas ref="revenueCanvas"></canvas>
@@ -157,6 +182,10 @@
                 <canvas ref="statusCanvas" class="status-canvas"></canvas>
               </div>
               <div class="legend-grid">
+                <div v-if="orderStatus.length === 0" class="legend-item">
+                  <span class="legend-dot" style="background-color: #e5e7eb;"></span>
+                  <span class="legend-text placeholder-text">Chưa có dữ liệu</span>
+                </div>
                 <div v-for="item in orderStatus" :key="item.label" class="legend-item">
                   <span class="legend-dot" :style="{ backgroundColor: item.color }"></span>
                   <span class="legend-text">{{ item.label }}</span>
@@ -183,11 +212,17 @@
                     </tr>
                   </thead>
                   <tbody>
-                    <tr v-if="topProducts.length === 0">
-                      <td colspan="5" style="text-align:center; color:#9ca3af; padding: 24px 0;">
-                        Không có dữ liệu
-                      </td>
-                    </tr>
+                    <template v-if="topProducts.length === 0">
+                      <tr v-for="n in 5" :key="'ph-'+n" class="tbl-row tbl-row-placeholder">
+                        <td class="td-center"><span class="rank-badge rank-n">{{ n }}</span></td>
+                        <td class="col-product">
+                          <div class="product-name placeholder-text">—</div>
+                        </td>
+                        <td class="td-right placeholder-text">—</td>
+                        <td class="td-right td-rev placeholder-text">—</td>
+                        <td class="td-right td-pct placeholder-text">—</td>
+                      </tr>
+                    </template>
                     <tr v-for="(item, idx) in topProducts" :key="item.sku" class="tbl-row">
                       <td class="td-center"><span class="rank-badge" :class="rankClass(idx)">{{ idx + 1 }}</span></td>
                       <td class="col-product">
@@ -225,6 +260,8 @@ import isSameOrBefore from 'dayjs/plugin/isSameOrBefore'
 import isoWeek from 'dayjs/plugin/isoWeek'
 dayjs.extend(isSameOrBefore)
 dayjs.extend(isoWeek)
+
+import * as XLSX from 'xlsx'
 
 import { ref, reactive, computed, onMounted, onUnmounted, nextTick, watch } from 'vue'
 import {
@@ -321,9 +358,7 @@ const resetFilter = () => {
   applyShortcut('month')
 }
 
-const handleExport = () => {
-  message.info('Đang xuất báo cáo Excel (chức năng demo)')
-}
+// handleExport được định nghĩa phía dưới, sau khi đã có đủ dữ liệu (summary, period, payment, orderStatus, topProducts, sizeData)
 
 // ==================== Hàm tạo danh sách ngày ====================
 const generateDateRange = (from, to) => {
@@ -341,9 +376,24 @@ const generateDateRange = (from, to) => {
 const summary = reactive({
   tongDon:         0,
   tongDoanhThu:    0,
-  doanhThuThucTe:  0,
   doanhThuDuKien:  0
 })
+
+// ==================== Tiền mặt / Chuyển khoản (API thật) ====================
+const payment = reactive({
+  tienMat:     0,
+  chuyenKhoan: 0
+})
+
+const paymentPct = computed(() => {
+  const total = payment.tienMat + payment.chuyenKhoan
+  if (total <= 0) return { tienMatPct: 0, chuyenKhoanPct: 0 }
+  return {
+    tienMatPct:     +(payment.tienMat / total * 100).toFixed(1),
+    chuyenKhoanPct: +(payment.chuyenKhoan / total * 100).toFixed(1)
+  }
+})
+
 
 const period = reactive({
   homNay:  { doanhThu: 0, donHang: 0 },
@@ -380,6 +430,111 @@ const rankClass    = (idx) => {
   return 'rank-n'
 }
 
+// ==================== Xuất báo cáo Excel ====================
+// Xuất file Excel nhiều sheet từ chính dữ liệu đang hiển thị trên dashboard
+// (đã được xử lý nghiệp vụ qua API thống kê), đảm bảo file luôn khớp với màn hình.
+// Lưu ý: thư viện xlsx (bản free) không hỗ trợ style màu/border khi viết file,
+// nên ở đây cải thiện khả năng đọc bằng cách: thêm dòng trống ngăn cách giữa các
+// bảng, format số tiền có dấu phân cách nghìn, và sắp cột rộng vừa đủ nội dung.
+const handleExport = () => {
+  if (!filterFrom.value || !filterTo.value) {
+    message.warning('Vui lòng chọn khoảng thời gian trước khi xuất báo cáo')
+    return
+  }
+
+  try {
+    const tuNgayStr  = dayjs(filterFrom.value).format('DD/MM/YYYY')
+    const denNgayStr = dayjs(filterTo.value).format('DD/MM/YYYY')
+    const wb = XLSX.utils.book_new()
+
+    const fmtTien = (v) => (v || 0).toLocaleString('vi-VN') + ' đ'
+    const fmtPct  = (v) => `${v}%`
+
+    // ----- Sheet 1: Tổng quan -----
+    const sheetTongQuan = [
+      ['BÁO CÁO THỐNG KÊ ELORA FASHION'],
+      [`Khoảng thời gian: ${tuNgayStr} - ${denNgayStr}`],
+      [],
+      ['CHỈ SỐ TỔNG QUAN'],
+      ['Chỉ số', 'Giá trị'],
+      ['Tổng đơn hàng',     summary.tongDon],
+      ['Tổng doanh thu',    fmtTien(summary.tongDoanhThu)],
+      ['Doanh thu dự kiến', fmtTien(summary.doanhThuDuKien)],
+      ['Tổng doanh số',     fmtTien(totalDoanhSo.value)],
+      [],
+      ['HÌNH THỨC THANH TOÁN'],
+      ['Hình thức', 'Số tiền'],
+      ['Tổng tiền mặt',     fmtTien(payment.tienMat)],
+      ['Tổng chuyển khoản', fmtTien(payment.chuyenKhoan)],
+      [],
+      ['DOANH THU THEO KỲ'],
+      ['Kỳ', 'Doanh thu', 'Số đơn hàng'],
+      ['Hôm nay',   fmtTien(period.homNay.doanhThu),   period.homNay.donHang],
+      ['Tuần này',  fmtTien(period.tuanNay.doanhThu),  period.tuanNay.donHang],
+      ['Tháng này', fmtTien(period.thangNay.doanhThu), period.thangNay.donHang],
+      ['Năm nay',   fmtTien(period.namNay.doanhThu),   period.namNay.donHang],
+    ]
+    const wsTongQuan = XLSX.utils.aoa_to_sheet(sheetTongQuan)
+    wsTongQuan['!cols'] = [{ wch: 24 }, { wch: 20 }, { wch: 16 }]
+    XLSX.utils.book_append_sheet(wb, wsTongQuan, 'Tổng quan')
+
+    // ----- Sheet 2: Doanh thu theo ngày -----
+    const sheetDoanhThu = [
+      ['DOANH THU THEO NGÀY'],
+      [`Khoảng thời gian: ${tuNgayStr} - ${denNgayStr}`],
+      [],
+      ['Thời gian', 'Doanh thu'],
+      ...revenueLabels.value.map((label, i) => [label, fmtTien(revenueValues.value[i] || 0)])
+    ]
+    const wsDoanhThu = XLSX.utils.aoa_to_sheet(sheetDoanhThu)
+    wsDoanhThu['!cols'] = [{ wch: 16 }, { wch: 18 }]
+    XLSX.utils.book_append_sheet(wb, wsDoanhThu, 'Doanh thu theo ngày')
+
+    // ----- Sheet 3: Trạng thái đơn hàng -----
+    const sheetTrangThai = [
+      ['PHÂN BỐ TRẠNG THÁI ĐƠN HÀNG'],
+      [],
+      ['Trạng thái', 'Tỷ lệ'],
+      ...orderStatus.value.map(item => [item.label, fmtPct(item.pct)])
+    ]
+    const wsTrangThai = XLSX.utils.aoa_to_sheet(sheetTrangThai)
+    wsTrangThai['!cols'] = [{ wch: 22 }, { wch: 14 }]
+    XLSX.utils.book_append_sheet(wb, wsTrangThai, 'Trạng thái đơn')
+
+    // ----- Sheet 4: Top sản phẩm bán chạy -----
+    const sheetTopSP = [
+      ['TOP SẢN PHẨM BÁN CHẠY'],
+      [],
+      ['#', 'Sản phẩm', 'Mã SP', 'Số lượng', 'Doanh thu', 'Tỷ trọng'],
+      ...topProducts.value.map((item, idx) => [
+        idx + 1, item.ten, item.sku || '', item.soLuong, fmtTien(item.doanhThu), fmtPct(item.tyTrong)
+      ])
+    ]
+    const wsTopSP = XLSX.utils.aoa_to_sheet(sheetTopSP)
+    wsTopSP['!cols'] = [{ wch: 5 }, { wch: 28 }, { wch: 12 }, { wch: 10 }, { wch: 16 }, { wch: 12 }]
+    XLSX.utils.book_append_sheet(wb, wsTopSP, 'Top sản phẩm')
+
+    // ----- Sheet 5: Tỉ lệ bán theo kích cỡ -----
+    const sheetKichCo = [
+      ['TỈ LỆ BÁN THEO KÍCH CỠ'],
+      [],
+      ['Kích cỡ', 'Tỷ lệ'],
+      ...sizeData.value.map(item => [item.size, fmtPct(item.pct)])
+    ]
+    const wsKichCo = XLSX.utils.aoa_to_sheet(sheetKichCo)
+    wsKichCo['!cols'] = [{ wch: 14 }, { wch: 14 }]
+    XLSX.utils.book_append_sheet(wb, wsKichCo, 'Kích cỡ')
+
+    // ----- Xuất file -----
+    const tenFile = `ThongKe_EloraFashion_${dayjs(filterFrom.value).format('DDMMYYYY')}-${dayjs(filterTo.value).format('DDMMYYYY')}.xlsx`
+    XLSX.writeFile(wb, tenFile)
+    message.success('Xuất báo cáo Excel thành công')
+  } catch (err) {
+    console.error('[ThongKe] handleExport error:', err)
+    message.error('Xuất báo cáo Excel thất bại. Vui lòng thử lại!')
+  }
+}
+
 // ==================== Gọi API ====================
 async function refreshData() {
   if (!filterFrom.value || !filterTo.value) return
@@ -389,24 +544,25 @@ async function refreshData() {
 
   loading.value = true
   try {
-    const [tongQuan, doanhThu, trangThai, topSP, kichCo, tongDoanhSo] = await Promise.all([
+  const [tongQuan, doanhThu, trangThai, topSP, kichCo, phuongThuc] = await Promise.all([
       thongKeService.getTongQuan(tuNgay, denNgay),
       thongKeService.getDoanhThuTheoNgay(tuNgay, denNgay),
       thongKeService.getTrangThaiDon(tuNgay, denNgay),
       thongKeService.getTopSanPham(tuNgay, denNgay),
       thongKeService.getKichCo(tuNgay, denNgay),
-      thongKeService.getDoanhSo(tuNgay, denNgay),
+      thongKeService.getPhuongThucThanhToan(tuNgay, denNgay),
     ])
-
     summary.tongDon        = tongQuan.tongDon
     summary.tongDoanhThu   = tongQuan.tongDoanhThu
-    summary.doanhThuThucTe = tongQuan.doanhThuThucTe
     summary.doanhThuDuKien = tongQuan.doanhThuDuKien
 
     period.homNay   = { doanhThu: tongQuan.homNayDoanhThu,   donHang: tongQuan.homNayDon   }
     period.tuanNay  = { doanhThu: tongQuan.tuanNayDoanhThu,  donHang: tongQuan.tuanNayDon  }
     period.thangNay = { doanhThu: tongQuan.thangNayDoanhThu, donHang: tongQuan.thangNayDon }
     period.namNay   = { doanhThu: tongQuan.namNayDoanhThu,   donHang: tongQuan.namNayDon   }
+
+    payment.tienMat     = phuongThuc.tienMat
+    payment.chuyenKhoan = phuongThuc.chuyenKhoan
 
     // ========== XỬ LÝ DỮ LIỆU BIỂU ĐỒ ==========
     // Kiểm tra khoảng thời gian > 60 ngày?
@@ -471,7 +627,7 @@ async function refreshData() {
       color: SIZE_COLORS[i % SIZE_COLORS.length],
     }))
 
-    totalDoanhSo.value = tongDoanhSo
+    totalDoanhSo.value = tongQuan.tongDoanhSo
 
   } catch (err) {
     message.error('Không thể tải dữ liệu thống kê. Vui lòng thử lại!')
@@ -508,7 +664,8 @@ const buildRevenueChart = () => {
         data: revenueValues.value,
         borderColor: mainColor,
         backgroundColor: chartType.value === 'line' ? bgColor : 'rgba(168, 129, 72, 0.7)',
-        borderWidth: chartType.value === 'line' ? 3 : 2,
+        borderWidth: chartType.value === 'line' ? 3 : 0,
+        borderSkipped: false,
         tension: chartType.value === 'line' ? 0.3 : 0,
         fill: chartType.value === 'line' ? true : false,
         pointRadius: chartType.value === 'line' ? 4 : 0,
@@ -588,16 +745,22 @@ const buildRevenueChart = () => {
 
 const buildStatusChart = () => {
   if (statusChart) statusChart.destroy()
-  if (!statusCanvas.value || !orderStatus.value.length) return
+  if (!statusCanvas.value) return
+
+  const hasData = orderStatus.value.length > 0
+  const labels = hasData ? orderStatus.value.map(s => s.label) : ['Chưa có dữ liệu']
+  const values = hasData ? orderStatus.value.map(s => s.pct) : [100]
+  const colors = hasData ? orderStatus.value.map(s => s.color) : ['#e5e7eb']
+
   statusChart = new Chart(statusCanvas.value, {
     type: 'doughnut',
     data: {
-      labels: orderStatus.value.map(s => s.label),
+      labels: labels,
       datasets: [{
-        data: orderStatus.value.map(s => s.pct),
-        backgroundColor: orderStatus.value.map(s => s.color),
+        data: values,
+        backgroundColor: colors,
         borderWidth: 0,
-        hoverOffset: 8
+        hoverOffset: hasData ? 8 : 0
       }]
     },
     options: {
@@ -607,6 +770,7 @@ const buildStatusChart = () => {
       plugins: {
         legend: { display: false },
         tooltip: {
+          enabled: hasData,
           backgroundColor: 'rgba(17,24,39,0.92)',
           titleColor: '#fff',
           bodyColor: '#d1d5db',
@@ -622,16 +786,24 @@ const buildStatusChart = () => {
   })
 }
 
+const DEFAULT_SIZE_LABELS = ['S', 'M', 'L', 'XL', 'XXL']
+
 const buildSizeChart = () => {
   if (sizeChart) sizeChart.destroy()
-  if (!sizeCanvas.value || !sizeData.value.length) return
+  if (!sizeCanvas.value) return
+
+  const hasData = sizeData.value.length > 0
+  const labels = hasData ? sizeData.value.map(s => s.size) : DEFAULT_SIZE_LABELS
+  const values = hasData ? sizeData.value.map(s => s.pct) : DEFAULT_SIZE_LABELS.map(() => 0)
+  const colors = hasData ? sizeData.value.map(s => s.color) : DEFAULT_SIZE_LABELS.map(() => '#e5e7eb')
+
   sizeChart = new Chart(sizeCanvas.value, {
     type: 'bar',
     data: {
-      labels: sizeData.value.map(s => s.size),
+      labels: labels,
       datasets: [{
-        data: sizeData.value.map(s => s.pct),
-        backgroundColor: sizeData.value.map(s => s.color),
+        data: values,
+        backgroundColor: colors,
         borderRadius: 4,
         borderSkipped: false
       }]
@@ -641,7 +813,10 @@ const buildSizeChart = () => {
       maintainAspectRatio: false,
       plugins: {
         legend: { display: false },
-        tooltip: { callbacks: { label: ctx => ' ' + ctx.parsed.y + '%' } }
+        tooltip: {
+          enabled: hasData,
+          callbacks: { label: ctx => ' ' + ctx.parsed.y + '%' }
+        }
       },
       scales: {
         x: {
@@ -731,9 +906,6 @@ onUnmounted(() => {
 </script>
 
 <style scoped>
-/* ============================================================
-   CSS – giữ nguyên như cũ, thêm một vài style nhỏ
-   ============================================================ */
 .page-root {
   box-sizing: border-box;
   width: 100%;
@@ -770,7 +942,7 @@ onUnmounted(() => {
   border-radius: 16px !important;
 }
 
-/* ---- Filter rows (giữ nguyên) ---- */
+/* ---- Filter rows ---- */
 .filter-row-1 {
   display: flex;
   flex-wrap: wrap;
@@ -922,11 +1094,6 @@ onUnmounted(() => {
   grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 12px;
 }
-.grid-5 {
-  display: grid;
-  grid-template-columns: repeat(5, minmax(0, 1fr));
-  gap: 12px;
-}
 .grid-2 {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -958,6 +1125,41 @@ onUnmounted(() => {
 .val-teal    { color: #1d9e75; }
 .val-blue    { color: #378add; }
 .val-amber   { color: #ba7517; }
+
+/* ---- Tiền mặt / Chuyển khoản ---- */
+.payment-card {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.payment-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.payment-info {
+  flex: 1;
+  min-width: 0;
+}
+.payment-info .card-top-label { margin-bottom: 2px; }
+.payment-pct {
+  font-size: 15px;
+  font-weight: 700;
+  font-style: normal !important;
+  flex-shrink: 0;
+}
+.payment-bar {
+  width: 100%;
+  height: 6px;
+  border-radius: 4px;
+  background: #eceef1;
+  overflow: hidden;
+}
+.payment-bar-fill {
+  height: 100%;
+  border-radius: 4px;
+  transition: width 0.4s ease;
+}
 
 .card-period {
   display: flex;
@@ -1070,6 +1272,9 @@ onUnmounted(() => {
 }
 .tbl tr:last-child td { border-bottom: none; }
 .tbl-row:hover td { background: #f9fafb; }
+.tbl-row-placeholder td { color: #d1d5db; }
+.tbl-row-placeholder:hover td { background: transparent; }
+.placeholder-text { color: #d1d5db !important; font-weight: 400 !important; }
 .col-rank { text-align: center; width: 50px; min-width: 50px; }
 .col-product { word-break: break-word; white-space: normal; min-width: 150px; }
 .col-qty, .col-rev, .col-pct { text-align: right; }
@@ -1110,17 +1315,15 @@ onUnmounted(() => {
 /* ---- Responsive ---- */
 @media (max-width: 960px) {
   .grid-4 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .grid-5 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 }
 @media (max-width: 720px) {
   .grid-2 { grid-template-columns: minmax(0, 1fr); }
-  .grid-5 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .filter-row-2 { flex-direction: column; align-items: stretch; }
   .filter-actions { margin-left: 0; justify-content: flex-start; }
   .filter-field { min-width: 100%; }
 }
 @media (max-width: 540px) {
-  .grid-4, .grid-5 { grid-template-columns: minmax(0, 1fr); }
+  .grid-4 { grid-template-columns: minmax(0, 1fr); }
   .page-root { padding: 12px; }
 }
 @media (max-width: 640px) {

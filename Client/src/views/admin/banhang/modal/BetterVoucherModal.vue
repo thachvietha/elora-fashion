@@ -101,6 +101,13 @@ const handleRemoveAndContinue = () => {
           <span class="px-3 py-1 rounded-full text-sm font-semibold w-max" :style="errorMessage ? 'background-color: #fef2f2; color: #ef4444; border: 1px solid #fca5a5;' : 'background-color: #f3f4f6; color: #6b7280; border: 1px solid #d1d5db;'">
             {{ currentVoucher?.maPhieuGiamGia || 'Không có' }}
           </span>
+          <span v-if="currentVoucher?.doiTuongApDung" class="text-xs text-gray-500">
+            Đối tượng: {{ currentVoucher.doiTuongApDung === 'TAT_CA' ? 'Công khai' : 'Cá nhân' }}
+            <span v-if="currentVoucher.doiTuongApDung === 'CA_NHAN' && currentVoucher.trangThaiPhieuGiamGiaCaNhan && currentVoucher.trangThaiPhieuGiamGiaCaNhan !== 'ACTIVE'"
+                  style="color: #ef4444">
+              (Đã huỷ)
+            </span>
+          </span>
           <span v-if="giamGiaCu > 0" class="text-gray-600 text-sm">
             Giảm: <span class="line-through text-gray-400">{{ fmt(giamGiaCu) }}</span>
           </span>
@@ -111,6 +118,13 @@ const handleRemoveAndContinue = () => {
           <span class="text-sm font-semibold" style="color: #A88148;">Phiếu giảm giá mới</span>
           <span class="px-3 py-1 rounded-full text-sm font-semibold w-max" style="background-color: #FDF9F1; color: #A88148; border: 1px solid #e8d5b0;">
             {{ newVoucher?.maPhieuGiamGia || 'Không có' }}
+          </span>
+          <span v-if="newVoucher?.doiTuongApDung" class="text-xs text-gray-500">
+            Đối tượng: {{ newVoucher.doiTuongApDung === 'TAT_CA' ? 'Công khai' : 'Cá nhân' }}
+            <span v-if="newVoucher.doiTuongApDung === 'CA_NHAN' && newVoucher.trangThaiPhieuGiamGiaCaNhan && newVoucher.trangThaiPhieuGiamGiaCaNhan !== 'ACTIVE'"
+                  style="color: #ef4444">
+              (Đã huỷ)
+            </span>
           </span>
           <span class="text-gray-600 text-sm font-medium">
             Giảm: <span style="color: #A88148; font-weight: bold;">{{ fmt(giamGiaMoi) }}</span>

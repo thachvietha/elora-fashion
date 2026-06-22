@@ -398,6 +398,7 @@ export interface PhieuGiamGiaThichHopResponse {
   thoiGianKetThuc: string;
   trangThaiPhieuGiamGia: 'CHUA_KICH_HOAT' | 'DANG_AP_DUNG' | 'HET_HAN' | 'HET_LUOT';
   trangThai: number;
+  trangThaiPhieuGiamGiaCaNhan?: string;
 }
 
 

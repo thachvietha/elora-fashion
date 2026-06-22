@@ -1,7 +1,7 @@
 <script setup lang="ts">
-import { ref, computed, onMounted, h } from 'vue'
+import { ref } from 'vue'
 import { useRouter } from 'vue-router'
-import { NIcon, NDropdown, NBadge, NInput, NAvatar } from 'naive-ui'
+import { NIcon, NDropdown, NBadge, NInput } from 'naive-ui'
 import { ShoppingCart, Menu } from '@vicons/carbon'
 import { SearchOutline as Search, PersonOutline as User, LogOutOutline, PersonCircleOutline, CubeOutline, HeartOutline, LogInOutline } from '@vicons/ionicons5'
 import { useCustomerAuthStore } from '@/store/customerAuth'
@@ -206,7 +206,7 @@ function navigateTo(path: string) {
         </nav>
       </div>
     </div>
-    
+
     <!-- Auth Modal -->
     <AuthModal v-model:show="showAuthModal"></AuthModal>
   </header>

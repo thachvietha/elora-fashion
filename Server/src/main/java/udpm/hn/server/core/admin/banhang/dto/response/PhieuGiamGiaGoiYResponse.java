@@ -22,6 +22,7 @@ import java.time.LocalDateTime;
 @FieldDefaults(level = AccessLevel.PRIVATE)
 public class PhieuGiamGiaGoiYResponse extends PhieuGiamGiaThichHopResponse {
     BigDecimal goiYMuaThem;
+
     public PhieuGiamGiaGoiYResponse(
             String id,
             String maPhieuGiamGia,
@@ -34,11 +35,12 @@ public class PhieuGiamGiaGoiYResponse extends PhieuGiamGiaThichHopResponse {
             Integer soLuong,
             LocalDateTime thoiGianKetThuc,
             EntityTrangThaiPhieuGiamGia trangThaiPhieuGiamGia,
-    EntityStatus trangThai
+            EntityStatus trangThai,
+            EntityStatus trangThaiPhieuGiamGiaCaNhan
     ) {
         super(id, maPhieuGiamGia, tenPhieuGiamGia, loaiGiamGia, doiTuongApDung,
                 giaTriGiam, giamToiDa, giaTriGiamToiThieu, soLuong,
-                thoiGianKetThuc, trangThaiPhieuGiamGia,trangThai);
+                thoiGianKetThuc, trangThaiPhieuGiamGia, trangThai, trangThaiPhieuGiamGiaCaNhan);
 
     }
 }

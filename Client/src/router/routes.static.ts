@@ -1,31 +1,6 @@
 import { RoleType } from '@/constants/types'
 
 export const staticRoutes: AppRoute.RowRoute[] = [
-  // Customer Routes
-  {
-    name: 'customerHome',
-    path: '/customer/home',
-    title: 'Trang chủ khách hàng',
-    requiresAuth: false,
-    componentPath: '/customer/HomePage.vue',
-    menuType: 'page',
-    hide: true,
-    id: 10001,
-    pid: null,
-    roles: [],
-  },
-  {
-    name: 'customerProducts',
-    path: '/customer/products',
-    title: 'Sản phẩm',
-    requiresAuth: false,
-    componentPath: '/customer/ProductsPage.vue',
-    menuType: 'page',
-    hide: true,
-    id: 10002,
-    pid: null,
-    roles: [],
-  },
   {
     name: 'thongKe',
     path: '/thong-ke',

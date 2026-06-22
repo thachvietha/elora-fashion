@@ -4,6 +4,7 @@ import jakarta.persistence.PrePersist;
 import java.time.LocalDateTime;
 import java.time.ZoneId;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.stereotype.Component;
 import udpm.hn.server.entity.PhieuGiamGia;
 import udpm.hn.server.repository.PhieuGiamGiaRepository;
@@ -14,7 +15,7 @@ public class CreateMaPhieuGiamGiaEntityListener {
   private static PhieuGiamGiaRepository repository;
 
   @Autowired
-  public void setRepository(PhieuGiamGiaRepository repo) {
+  public void setRepository(@Qualifier("phieuGiamGiaRepository") PhieuGiamGiaRepository repo) {
     CreateMaPhieuGiamGiaEntityListener.repository = repo;
   }
 

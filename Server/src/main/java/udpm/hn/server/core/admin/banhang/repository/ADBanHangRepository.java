@@ -279,76 +279,86 @@ public interface ADBanHangRepository extends HoaDonRepository {
 
   @Query("SELECT SUM(hdct.thanhTien) FROM HoaDonChiTiet  hdct where hdct.hoaDon=:hoaDon")
   BigDecimal sumAllTotalAmount(HoaDon hoaDon);
+
+
   @Query("""
-    SELECT DISTINCT new udpm.hn.server.core.admin.banhang.dto.response.PhieuGiamGiaThichHopResponse(
-        pgg.id,
-        pgg.maPhieuGiamGia,
-        pgg.tenPhieuGiamGia,
-        pgg.loaiGiamGia,
-        pgg.doiTuongApDung,
-        pgg.giaTriGiam,
-        pgg.giamToiDa,
-        pgg.giaTriGiamToiThieu,
-        pgg.soLuong,
-        pgg.thoiGianKetThuc,
-        pgg.trangThaiPhieuGiamGia,
-        pgg.trangThai
+  SELECT DISTINCT new udpm.hn.server.core.admin.banhang.dto.response.PhieuGiamGiaThichHopResponse(
+      pgg.id,
+      pgg.maPhieuGiamGia,
+      pgg.tenPhieuGiamGia,
+      pgg.loaiGiamGia,
+      pgg.doiTuongApDung,
+      pgg.giaTriGiam,
+      pgg.giamToiDa,
+      pgg.giaTriGiamToiThieu,
+      pgg.soLuong,
+      pgg.thoiGianKetThuc,
+      pgg.trangThaiPhieuGiamGia,
+      pgg.trangThai,
+      pggkh.trangThai
+  )
+  FROM PhieuGiamGia pgg
+  LEFT JOIN PhieuGiamGiaKhachHang pggkh
+      ON pggkh.phieuGiamGia.id = pgg.id
+      AND pggkh.trangThai = 0
+      AND pggkh.khachHang.id = :#{#request.khachHangId}
+  WHERE pgg.thoiGianBatDau <= :thoiGianHienTai
+    AND pgg.thoiGianKetThuc >= :thoiGianHienTai
+    AND pgg.giaTriGiamToiThieu <= :tongTien
+    AND (pgg.soLuong IS NULL OR pgg.soLuong > 0)
+    AND pgg.trangThaiPhieuGiamGia = 'DANG_AP_DUNG'
+    AND pgg.trangThai = 0
+    AND (
+        pgg.doiTuongApDung = 'TAT_CA'
+        OR (
+            :#{#request.khachHangId} IS NOT NULL
+            AND pgg.doiTuongApDung = 'CA_NHAN'
+            AND pggkh.id IS NOT NULL
+        )
     )
-    FROM PhieuGiamGia pgg
-    LEFT JOIN PhieuGiamGiaKhachHang pggkh ON pggkh.phieuGiamGia.id = pgg.id
-    WHERE pgg.thoiGianBatDau <= :thoiGianHienTai
-      AND pgg.thoiGianKetThuc >= :thoiGianHienTai
-      AND pgg.giaTriGiamToiThieu <= :tongTien
-      AND (pgg.soLuong IS NULL OR pgg.soLuong > 0)
-      AND pgg.trangThaiPhieuGiamGia = 'DANG_AP_DUNG'
-      AND pgg.trangThai = 0
-      AND (
-          pgg.doiTuongApDung = 'TAT_CA'
-          OR (
-              :#{#request.khachHangId} IS NOT NULL 
-              AND pgg.doiTuongApDung = 'CA_NHAN' 
-              AND pggkh.khachHang.id = :#{#request.khachHangId}
-          )
-      )
-    """)
+  """)
   List<PhieuGiamGiaThichHopResponse> findPhieuHopLe(
           @Param("tongTien") BigDecimal tongTien,
           @Param("thoiGianHienTai") LocalDateTime thoiGianHienTai,
           @Param("request") GoiYPggRequest request);
 
   @Query("""
-    SELECT DISTINCT new udpm.hn.server.core.admin.banhang.dto.response.PhieuGiamGiaGoiYResponse(
-        pgg.id,
-        pgg.maPhieuGiamGia,
-        pgg.tenPhieuGiamGia,
-        pgg.loaiGiamGia,
-        pgg.doiTuongApDung,
-        pgg.giaTriGiam,
-        pgg.giamToiDa,
-        pgg.giaTriGiamToiThieu,
-        pgg.soLuong,
-        pgg.thoiGianKetThuc,
-        pgg.trangThaiPhieuGiamGia,
-        pgg.trangThai
+  SELECT DISTINCT new udpm.hn.server.core.admin.banhang.dto.response.PhieuGiamGiaGoiYResponse(
+      pgg.id,
+      pgg.maPhieuGiamGia,
+      pgg.tenPhieuGiamGia,
+      pgg.loaiGiamGia,
+      pgg.doiTuongApDung,
+      pgg.giaTriGiam,
+      pgg.giamToiDa,
+      pgg.giaTriGiamToiThieu,
+      pgg.soLuong,
+      pgg.thoiGianKetThuc,
+      pgg.trangThaiPhieuGiamGia,
+      pgg.trangThai,
+        pggkh.trangThai
+  )
+  FROM PhieuGiamGia pgg
+  LEFT JOIN PhieuGiamGiaKhachHang pggkh
+      ON pggkh.phieuGiamGia.id = pgg.id
+      AND pggkh.trangThai = 0
+      AND pggkh.khachHang.id = :#{#request.khachHangId}
+  WHERE pgg.thoiGianBatDau <= :thoiGianHienTai
+    AND pgg.thoiGianKetThuc >= :thoiGianHienTai
+    AND pgg.giaTriGiamToiThieu > :tongTien
+    AND (pgg.soLuong IS NULL OR pgg.soLuong > 0)
+    AND pgg.trangThaiPhieuGiamGia = 'DANG_AP_DUNG'
+    AND pgg.trangThai = 0
+    AND (
+        pgg.doiTuongApDung = 'TAT_CA'
+        OR (
+            :#{#request.khachHangId} IS NOT NULL
+            AND pgg.doiTuongApDung = 'CA_NHAN'
+            AND pggkh.id IS NOT NULL
+        )
     )
-    FROM PhieuGiamGia pgg
-    LEFT JOIN PhieuGiamGiaKhachHang pggkh ON pggkh.phieuGiamGia.id = pgg.id
-    WHERE pgg.thoiGianBatDau <= :thoiGianHienTai
-      AND pgg.thoiGianKetThuc >= :thoiGianHienTai
-      AND pgg.giaTriGiamToiThieu > :tongTien
-      AND (pgg.soLuong IS NULL OR pgg.soLuong > 0)
-      AND pgg.trangThaiPhieuGiamGia = 'DANG_AP_DUNG'
-      AND pgg.trangThai = 0
-      AND (
-          pgg.doiTuongApDung = 'TAT_CA'
-          OR (
-              :#{#request.khachHangId} IS NOT NULL 
-              AND pgg.doiTuongApDung = 'CA_NHAN' 
-              AND pggkh.khachHang.id = :#{#request.khachHangId}
-          )
-      )
-    ORDER BY pgg.giaTriGiamToiThieu ASC
-    """)
+  ORDER BY pgg.giaTriGiamToiThieu ASC
+  """)
   List<PhieuGiamGiaGoiYResponse> findPhieuGoiY(
           @Param("tongTien") BigDecimal tongTien,
           @Param("thoiGianHienTai") LocalDateTime thoiGianHienTai,
