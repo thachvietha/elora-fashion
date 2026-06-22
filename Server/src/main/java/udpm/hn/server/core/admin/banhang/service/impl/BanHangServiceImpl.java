@@ -775,4 +775,65 @@ public class BanHangServiceImpl implements BanHangService {
         return new ResponseObject<>(null, HttpStatus.OK, "Đợt giảm giá còn hiệu lực");
     }
 
+    @Override
+    public ResponseObject<?> checkThongTin(String hoaDonId,ThanhToanHoaDonRequest request) {
+        Optional<HoaDon> hoaDonOptional = aDBanHangRepository.findById(hoaDonId);
+        if (!hoaDonOptional.isPresent()) {
+            return new ResponseObject<>(null, HttpStatus.NOT_FOUND, "Hóa đơn không tồn tại");
+        }
+        HoaDon hoaDon = hoaDonOptional.get();
+
+        Optional<KhachHang> khachHangOptional = khachHangRepository.findById(hoaDon.getKhachHang().getId());
+        if (!khachHangOptional.isPresent()) {
+            return new ResponseObject<>(null, HttpStatus.NOT_FOUND, "Khách hàng không tồn tại");
+        }
+        KhachHang khachHang = khachHangOptional.get();
+        if (khachHang.getTrangThai().equals(EntityStatus.INACTIVE)) {
+            return new ResponseObject<>(null, HttpStatus.BAD_REQUEST, "Khách hàng đã ngưng hoạt động");
+        }
+        if (request.getPhieuGiamGiaId() != null) {
+            Optional<PhieuGiamGia> phieuGiamGiaOptional = phieuGiamGiaRepository.findById(request.getPhieuGiamGiaId());
+            if (!phieuGiamGiaOptional.isPresent()) {
+                return new ResponseObject<>(null, HttpStatus.NOT_FOUND, "Phiếu giảm giá không tồn tại");
+            }
+            PhieuGiamGia phieuGiamGia = phieuGiamGiaOptional.get();
+            if (phieuGiamGia.getTrangThai().equals(EntityStatus.INACTIVE)) {
+                return new ResponseObject<>(null, HttpStatus.BAD_REQUEST, "Phiếu giảm giá đã bị hủy");
+            }
+            LocalDateTime hienTai = LocalDateTime.now();
+            LocalDateTime batDau = phieuGiamGia.getThoiGianBatDau();
+            LocalDateTime ketThuc = phieuGiamGia.getThoiGianKetThuc();
+            if ((hienTai.isAfter(batDau) || hienTai.isEqual(batDau))
+                    && (hienTai.isBefore(ketThuc) || hienTai.isEqual(ketThuc))) {
+                if (phieuGiamGia.getDoiTuongApDung().equals(EntityDoiTuongApDung.CA_NHAN)) {
+                    Optional<PhieuGiamGiaKhachHang> phieuGiamGiaKhachHangOptional = phieuGiamGiaKhachHangRepository
+                            .findByKhachHangAndPhieuGiamGia(hoaDon.getKhachHang(), phieuGiamGia);
+                    if (!phieuGiamGiaKhachHangOptional.isPresent()) {
+                        return new ResponseObject<>(null, HttpStatus.BAD_REQUEST,
+                                "Phiếu giảm giá cá nhân không tồn tại");
+                    }
+                    PhieuGiamGiaKhachHang phieuGiamGiaKhachHang = phieuGiamGiaKhachHangOptional.get();
+                    if (phieuGiamGiaKhachHang.getTrangThai().equals(EntityStatus.INACTIVE)) {
+                        return new ResponseObject<>(null, HttpStatus.BAD_REQUEST, "Phiếu giảm giá cá nhân đã bị hủy");
+                    }
+
+                } else {
+                    if (phieuGiamGia.getSoLuong() != null) {
+                        if (phieuGiamGia.getSoLuong() <= 0) {
+                            return new ResponseObject<>(null, HttpStatus.BAD_REQUEST,
+                                    " Số lượng mã " + phieuGiamGia.getMaPhieuGiamGia() + "phiếu giảm giá đã hết");
+
+                        }
+
+                    }
+                }
+
+            } else {
+                return new ResponseObject<>(null, HttpStatus.BAD_REQUEST, "Phiếu giảm giá đã hết hiệu lực ");
+            }
+        }
+
+        return new ResponseObject<>(null, HttpStatus.OK, "ok");
+    }
+
 }

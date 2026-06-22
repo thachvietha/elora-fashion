@@ -132,4 +132,9 @@ public class BanHangController {
     public ResponseEntity<?> checkDgg(@RequestBody CheckPggAndDggRequest request) {
         return Helper.createResponseEntity(banHangService.checkDgg(request));
     }
+    @PostMapping("/{id}/check-thong-tin")
+    public ResponseEntity<?> checkThongTin(
+            @PathVariable String id,@RequestBody ThanhToanHoaDonRequest request) {
+        return Helper.createResponseEntity(banHangService.checkThongTin(id,request));
+    }
 }
