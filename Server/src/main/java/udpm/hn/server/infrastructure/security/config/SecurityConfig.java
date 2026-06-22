@@ -74,7 +74,7 @@ public class SecurityConfig {
   CorsConfigurationSource corsConfigurationSource() {
 
     CorsConfiguration config = new CorsConfiguration();
-    config.setAllowedOrigins(Collections.singletonList(allowedOrigin));
+    config.setAllowedOrigins(List.of(allowedOrigin, "http://localhost:8081"));
     config.setAllowedHeaders(List.of("Authorization", "Cache-Control", "Content-Type", "*"));
     config.setAllowedMethods(List.of("GET", "POST", "PUT", "DELETE", "OPTIONS", "PATCH"));
     config.setAllowCredentials(true);
