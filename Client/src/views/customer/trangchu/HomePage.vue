@@ -1,13 +1,17 @@
 <script setup lang="ts">
-import { ref, onMounted, onUnmounted, watch } from 'vue'
+import { ref, onMounted, onUnmounted, watch, nextTick } from 'vue'
 import { useRouter, useRoute } from 'vue-router'
-import { NButton, NModal, NIcon } from 'naive-ui'
-import { CloseOutline } from '@vicons/ionicons5'
+import { NButton } from 'naive-ui'
 import CustomerLayout from '@/components/customer/CustomerLayout.vue'
+import ProductCard, { type ProductCardData } from '@/components/customer/ProductCard.vue'
 import { getAllSanPhamTrangChu } from '@/service/api/customer/trangchu'
+import { getChiTietSanPham } from '@/service/api/customer/sanpham'
+import { getBanChay, getDotGiamGiaActive } from '@/service/api/customer/giohang'
+import { useCartStore } from '@/store/customer/useCart'
 
 const router = useRouter()
 const route = useRoute()
+const cartStore = useCartStore()
 
 // Mouse parallax effect
 const mouseX = ref(0)
@@ -84,31 +88,94 @@ function prevHero() {
 const bannerMen = new URL('@/assets/5113037804_M1-scaled.jpg', import.meta.url).href
 const bannerWomen = new URL('@/assets/39049638_2102566740006926_5862880974676688896_n_1024x1024.jpg', import.meta.url).href
 
-const products = ref<any[]>([])
+const products = ref<ProductCardData[]>([])
+
+// ── Carousel (slide từng thẻ) ──────────────────────────────
+const carouselRef = ref<HTMLElement | null>(null)
+const carouselIndex = ref(0)
+const carouselTransition = ref('none')
+const carouselTransform = ref('translateX(0px)')
+let slideTimer: ReturnType<typeof setInterval> | null = null
+let cardW = 0
+const CAROUSEL_GAP = 24
+
+function goToIndex(idx: number, animate = true) {
+  carouselTransition.value = animate ? 'transform 0.55s cubic-bezier(0.25, 0.46, 0.45, 0.94)' : 'none'
+  carouselTransform.value = `translateX(-${idx * (cardW + CAROUSEL_GAP)}px)`
+  carouselIndex.value = idx
+}
+
+function advanceSlide() {
+  const n = products.value.length
+  if (n === 0) return
+  const next = carouselIndex.value + 1
+  if (next >= n) {
+    goToIndex(next, true)
+    setTimeout(() => goToIndex(0, false), 580)
+  } else {
+    goToIndex(next, true)
+  }
+}
+
+function nextSlide() {
+  stopCarousel()
+  advanceSlide()
+  startCarousel()
+}
+
+function prevSlide() {
+  stopCarousel()
+  const n = products.value.length
+  if (n === 0) return
+  const prev = carouselIndex.value - 1
+  if (prev < 0) {
+    goToIndex(n - 1, true)
+  } else {
+    goToIndex(prev, true)
+  }
+  startCarousel()
+}
+
+function startCarousel() {
+  stopCarousel()
+  if (products.value.length === 0 || cardW === 0) return
+  slideTimer = setInterval(advanceSlide, 3000)
+}
+
+function stopCarousel() {
+  if (slideTimer) { clearInterval(slideTimer); slideTimer = null }
+}
+
+async function initCarousel() {
+  await nextTick()
+  if (!carouselRef.value || products.value.length === 0) return
+  const outer = carouselRef.value.parentElement as HTMLElement
+  cardW = Math.floor((outer.clientWidth - CAROUSEL_GAP * 3) / 4)
+  carouselRef.value.style.setProperty('--card-w', `${cardW}px`)
+  goToIndex(0, false)
+  startCarousel()
+}
 
 async function fetchProducts() {
   try {
     const res = await getAllSanPhamTrangChu({
       page: 1,
-      size: 8,
+      size: 10,
       tenOrMa: (route.query.search as string) || ''
     })
-    products.value = res.items.map(item => ({
+    products.value = (res.items || []).map((item: any) => ({
       id: item.id,
-      name: `${item.tenSanPham} - ${item.maSanPham}`,
-      minPrice: item.minGiaBan,
-      maxPrice: item.maxGiaBan,
-      minDiscountPrice: item.minGiaBanSauGiam,
-      maxDiscountPrice: item.maxGiaBanSauGiam,
-      inStock: item.soLuong > 0,
-      price: item.minGiaBanSauGiam !== null && item.minGiaBanSauGiam !== undefined ? item.minGiaBanSauGiam : item.minGiaBan,
-      originalPrice: item.minGiaBan,
-      images: [
-        item.duongDanAnh || new URL('@/assets/5113037804_M1-scaled.jpg', import.meta.url).href,
-        item.duongDanAnh || new URL('@/assets/39049638_2102566740006926_5862880974676688896_n_1024x1024.jpg', import.meta.url).href
-      ],
-      description: 'Sản phẩm cao cấp từ Elora Fashion.'
+      tenSanPham: item.tenSanPham,
+      duongDanAnh: item.duongDanAnh,
+      minGiaBan: item.minGiaBan,
+      maxGiaBan: item.maxGiaBan,
+      minGiaBanSauGiam: item.minGiaBanSauGiam,
+      maxGiaBanSauGiam: item.maxGiaBanSauGiam,
+      giaTriGiamGia: item.giaTriGiamGia,
+      soLuong: item.soLuong,
+      badge: 'Mới',
     }))
+    initCarousel()
   } catch (error) {
     console.error('Failed to fetch products:', error)
   }
@@ -122,78 +189,115 @@ onMounted(() => {
   fetchProducts()
 })
 
-// Quick View Modal
-const showQuickView = ref(false)
-const selectedProduct = ref<any>(null)
-const quickViewImageIndex = ref(0)
+const addingIds = ref<Set<string>>(new Set())
 
-function openQuickView(product: any) {
-  selectedProduct.value = product
-  quickViewImageIndex.value = 0
-  showQuickView.value = true
-}
-
-function closeQuickView() {
-  showQuickView.value = false
-  setTimeout(() => {
-    selectedProduct.value = null
-  }, 300)
-}
-
-// Cart animation
-const cartAnimating = ref(false)
-
-function addToCart(product: any, event: MouseEvent) {
-  event.stopPropagation()
-  cartAnimating.value = true
-  
-  // Create flying element
-  const button = event.target as HTMLElement
-  const rect = button.getBoundingClientRect()
-  const flyingDiv = document.createElement('div')
-  flyingDiv.style.cssText = `
-    position: fixed;
-    left: ${rect.left}px;
-    top: ${rect.top}px;
-    width: 50px;
-    height: 50px;
-    background: #A88148;
-    border-radius: 50%;
-    z-index: 9999;
-    pointer-events: none;
-    transition: all 0.8s cubic-bezier(0.25, 0.46, 0.45, 0.94);
-  `
-  document.body.appendChild(flyingDiv)
-  
-  setTimeout(() => {
-    const cart = document.querySelector('.action-btn .n-badge')
-    if (cart) {
-      const cartRect = cart.getBoundingClientRect()
-      flyingDiv.style.left = cartRect.left + 'px'
-      flyingDiv.style.top = cartRect.top + 'px'
-      flyingDiv.style.transform = 'scale(0)'
-      flyingDiv.style.opacity = '0'
+async function handleAddToCart(product: ProductCardData) {
+  if (addingIds.value.has(product.id)) return
+  addingIds.value.add(product.id)
+  try {
+    const detail = await getChiTietSanPham(product.id)
+    const variant = detail?.bienTheList?.find(item => item.soLuong > 0)
+    if (!detail || !variant) {
+      window.$message?.warning('Sản phẩm hiện chưa có biến thể còn hàng')
+      return
     }
-  }, 10)
-  
-  setTimeout(() => {
-    document.body.removeChild(flyingDiv)
-    cartAnimating.value = false
-  }, 800)
-}
-
-function formatPrice(price: number) {
-  if (price === null || price === undefined) return ''
-  return new Intl.NumberFormat('vi-VN').format(price) + 'đ'
-}
-
-function formatPriceRange(min: number, max: number) {
-  if (min === null || min === undefined) return ''
-  if (min === max) {
-    return formatPrice(min)
+    cartStore.addToCart({
+      variantId: variant.id,
+      productName: detail.tenSanPham,
+      maSanPhamChiTiet: variant.maSanPhamChiTiet,
+      mauSac: variant.tenMauSac,
+      kichCo: variant.tenKichCo,
+      giaBan: variant.giaBan,
+      giaSauGiam: variant.giaBanSauGiam,
+      image: detail.listHinhAnh?.[0] || product.duongDanAnh || '',
+      stock: variant.soLuong,
+    }, 1)
+  } catch (error: any) {
+    window.$message?.error(error.message || 'Không thể thêm sản phẩm vào giỏ hàng')
+  } finally {
+    addingIds.value.delete(product.id)
   }
-  return `${formatPrice(min)} - ${formatPrice(max)}`
 }
+
+// ── Bán chạy ──────────────────────────────────────────────
+const banChayProducts = ref<ProductCardData[]>([])
+
+async function fetchBanChay() {
+  try {
+    const data = await getBanChay(8)
+    banChayProducts.value = (data || []).map((item: any) => ({
+      id: item.id,
+      tenSanPham: item.tenSanPham,
+      duongDanAnh: item.duongDanAnh,
+      minGiaBan: item.minGiaBan,
+      maxGiaBan: item.maxGiaBan,
+      minGiaBanSauGiam: item.minGiaBanSauGiam,
+      maxGiaBanSauGiam: item.maxGiaBanSauGiam,
+      giaTriGiamGia: item.giaTriGiamGia,
+      soLuong: item.soLuong,
+      tongDaBan: item.tongDaBan ?? 0,
+      badge: 'Bán chạy',
+    }))
+  } catch {
+    // Bỏ qua lỗi - section ẩn nếu không có dữ liệu
+  }
+}
+
+// ── Đợt giảm giá với countdown ────────────────────────────
+interface DotGiamGia {
+  id: string
+  maDotGiamGia: string
+  tenDotGiamGia: string
+  giaTriGiamGia: number
+  ngayBatDau: string
+  ngayKetThuc: string
+  moTa: string
+  soLuongSanPham: number
+  duongDanAnh: string
+}
+
+const dotGiamGiaList = ref<DotGiamGia[]>([])
+const countdowns = ref<Record<string, { hours: string; minutes: string; seconds: string }>>({})
+let countdownInterval: any = null
+
+async function fetchDotGiamGia() {
+  try {
+    const data = await getDotGiamGiaActive()
+    dotGiamGiaList.value = data || []
+    updateCountdowns()
+  } catch {
+    // Bỏ qua lỗi
+  }
+}
+
+function updateCountdowns() {
+  const now = Date.now()
+  const result: Record<string, { hours: string; minutes: string; seconds: string }> = {}
+  dotGiamGiaList.value.forEach(dgg => {
+    const end = new Date(dgg.ngayKetThuc).getTime()
+    const diff = Math.max(0, end - now)
+    const h = Math.floor(diff / 3_600_000)
+    const m = Math.floor((diff % 3_600_000) / 60_000)
+    const s = Math.floor((diff % 60_000) / 1_000)
+    result[dgg.id] = {
+      hours: String(h).padStart(2, '0'),
+      minutes: String(m).padStart(2, '0'),
+      seconds: String(s).padStart(2, '0'),
+    }
+  })
+  countdowns.value = result
+}
+
+onMounted(() => {
+  fetchBanChay()
+  fetchDotGiamGia()
+  countdownInterval = setInterval(updateCountdowns, 1000)
+})
+
+onUnmounted(() => {
+  if (countdownInterval) clearInterval(countdownInterval)
+  stopCarousel()
+})
 </script>
 
 <template>
@@ -275,106 +379,119 @@ function formatPriceRange(min: number, max: number) {
     <!-- Products Grid -->
     <section class="products">
       <div class="container">
-        <h2 class="section-title animate-on-scroll">SẢN PHẨM MỚI NHẤT</h2>
-        <div class="products-grid">
-          <div
-            v-for="(product, index) in products"
-            :key="product.id"
-            class="product-item"
-            :style="{ animationDelay: `${index * 0.1}s` }"
-          >
-            <div class="product-images" @click="router.push(`/customer/products/${product.id}`)">
-              <img :src="product.images[0]" class="product-img main" :alt="product.name" loading="lazy" />
-              <img :src="product.images[1]" class="product-img hover" :alt="product.name" loading="lazy" />
-              <div class="product-badge">Mới</div>
-              <button class="quick-view-btn" @click.stop="openQuickView(product)">
-                Xem nhanh
-              </button>
+        <div class="new-head animate-on-scroll">
+          <span class="new-head-eyebrow">— NEW ARRIVALS —</span>
+          <h2 class="new-head-title">SẢN PHẨM MỚI NHẤT</h2>
+          <div class="new-head-rule">
+            <span class="rule-line"></span>
+            <span class="rule-diamond">◆</span>
+            <span class="rule-line"></span>
+          </div>
+          <p class="new-head-sub">Cập nhật xu hướng thời trang mới nhất mỗi tuần</p>
+        </div>
+        <div class="carousel-wrap">
+          <button class="carousel-arrow prev" @click="prevSlide" aria-label="Trước">&#8249;</button>
+          <div class="carousel-outer" @mouseenter="stopCarousel" @mouseleave="startCarousel">
+            <div
+              ref="carouselRef"
+              class="carousel-track"
+              :style="{ transform: carouselTransform, transition: carouselTransition }"
+            >
+              <ProductCard
+                v-for="(product, i) in [...products, ...products]"
+                :key="`${product.id}-${i}`"
+                :product="product"
+                :loading="addingIds.has(product.id)"
+                @detail="router.push(`/customer/products/${$event}`)"
+                @addToCart="handleAddToCart"
+                @wishlist="() => {}"
+              />
             </div>
-            <div class="product-info">
-              <h3 class="product-name">{{ product.name }}</h3>
-              <div class="product-price">
-                <template v-if="product.minDiscountPrice === null || product.minDiscountPrice === undefined">
-                  <span class="price-current">
-                    {{ formatPriceRange(product.minPrice, product.maxPrice) }}
-                  </span>
-                </template>
-                <template v-else>
-                  <span class="price-current">
-                    {{ formatPriceRange(product.minDiscountPrice, product.maxDiscountPrice) }}
-                  </span>
-                  <span class="price-old" style="margin-left: 8px;">
-                    {{ formatPriceRange(product.minPrice, product.maxPrice) }}
-                  </span>
-                </template>
+          </div>
+          <button class="carousel-arrow next" @click="nextSlide" aria-label="Sau">&#8250;</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Bán chạy Section -->
+    <section v-if="banChayProducts.length > 0" class="bestseller-section">
+      <div class="container">
+        <div class="hot-head">
+          <span class="hot-head-eyebrow">— BEST SELLERS —</span>
+          <h2 class="hot-head-title">SẢN PHẨM BÁN CHẠY</h2>
+          <div class="hot-head-rule">
+            <span class="rule-line"></span>
+            <span class="rule-diamond">◆</span>
+            <span class="rule-line"></span>
+          </div>
+          <p class="hot-head-sub">Những sản phẩm được hàng nghìn khách hàng tin chọn</p>
+        </div>
+        <div class="products-grid">
+          <ProductCard
+            v-for="product in banChayProducts"
+            :key="product.id"
+            :product="product"
+            :loading="addingIds.has(product.id)"
+            @detail="router.push(`/customer/products/${$event}`)"
+            @addToCart="handleAddToCart"
+            @wishlist="() => {}"
+          />
+        </div>
+        <div class="section-footer">
+          <NButton class="view-all-btn" @click="router.push('/customer/products')">
+            Xem tất cả sản phẩm →
+          </NButton>
+        </div>
+      </div>
+    </section>
+
+    <!-- Đợt giảm giá Countdown Section -->
+    <section v-if="dotGiamGiaList.length > 0" class="promo-section">
+      <div class="container">
+        <h2 class="section-title light">ĐỢT GIẢM GIÁ ĐANG DIỄN RA</h2>
+        <div class="promo-grid">
+          <div
+            v-for="dgg in dotGiamGiaList"
+            :key="dgg.id"
+            class="promo-card"
+            @click="router.push('/customer/products')"
+          >
+            <div class="promo-img-wrap">
+              <img
+                :src="dgg.duongDanAnh || 'https://placehold.co/400x300/A88148/fff?text=SALE'"
+                :alt="dgg.tenDotGiamGia"
+                class="promo-img"
+              />
+              <div class="promo-discount-badge">-{{ dgg.giaTriGiamGia }}%</div>
+            </div>
+            <div class="promo-info">
+              <h3 class="promo-name">{{ dgg.tenDotGiamGia }}</h3>
+              <p class="promo-desc">{{ dgg.moTa || `Áp dụng cho ${dgg.soLuongSanPham} sản phẩm` }}</p>
+              <div v-if="countdowns[dgg.id]" class="countdown">
+                <span class="countdown-label">Kết thúc sau:</span>
+                <div class="countdown-boxes">
+                  <div class="countdown-box">
+                    <span class="countdown-num">{{ countdowns[dgg.id].hours }}</span>
+                    <span class="countdown-unit">Giờ</span>
+                  </div>
+                  <span class="countdown-sep">:</span>
+                  <div class="countdown-box">
+                    <span class="countdown-num">{{ countdowns[dgg.id].minutes }}</span>
+                    <span class="countdown-unit">Phút</span>
+                  </div>
+                  <span class="countdown-sep">:</span>
+                  <div class="countdown-box">
+                    <span class="countdown-num">{{ countdowns[dgg.id].seconds }}</span>
+                    <span class="countdown-unit">Giây</span>
+                  </div>
+                </div>
               </div>
-              <div class="product-stock" style="margin-bottom: 12px; font-size: 13px;">
-                <span v-if="product.inStock" style="color: #10b981; font-weight: 500;">Còn hàng</span>
-                <span v-else style="color: #ef4444; font-weight: 500;">Hết hàng</span>
-              </div>
-              <button class="add-to-cart-btn" @click="addToCart(product, $event)">
-                Thêm vào giỏ
-              </button>
             </div>
           </div>
         </div>
       </div>
     </section>
 
-    <!-- Quick View Modal -->
-    <NModal
-      v-model:show="showQuickView"
-      preset="card"
-      :style="{ width: '90%', maxWidth: '900px' }"
-      title=" "
-      :bordered="false"
-      :segmented="{
-        content: true,
-        footer: false
-      }"
-    >
-      <template #header-extra>
-        <button class="modal-close" @click="closeQuickView">
-          <NIcon :component="CloseOutline" :size="24" />
-        </button>
-      </template>
-      
-      <div v-if="selectedProduct" class="quick-view-content">
-        <div class="quick-view-images">
-          <div class="main-image">
-            <img :src="selectedProduct.images[quickViewImageIndex]" :alt="selectedProduct.name" />
-          </div>
-          <div class="thumbnail-images">
-            <img 
-              v-for="(img, index) in selectedProduct.images" 
-              :key="index"
-              :src="img"
-              :class="{ active: index === quickViewImageIndex }"
-              @click="quickViewImageIndex = index"
-              :alt="`${selectedProduct.name} ${index + 1}`"
-            />
-          </div>
-        </div>
-        
-        <div class="quick-view-info">
-          <h2>{{ selectedProduct.name }}</h2>
-          <div class="product-price">
-            <span class="price-current">{{ formatPrice(selectedProduct.price) }}</span>
-            <span class="price-old">{{ formatPrice(selectedProduct.originalPrice) }}</span>
-          </div>
-          <p class="product-description">{{ selectedProduct.description }}</p>
-          
-          <div class="product-actions">
-            <NButton type="primary" size="large" style="flex: 1" @click="addToCart(selectedProduct, $event)">
-              Thêm vào giỏ hàng
-            </NButton>
-            <NButton size="large" @click="router.push(`/customer/products/${selectedProduct.id}`)">
-              Xem chi tiết
-            </NButton>
-          </div>
-        </div>
-      </div>
-    </NModal>
   </CustomerLayout>
 </template>
 
@@ -621,7 +738,7 @@ function formatPriceRange(min: number, max: number) {
 
 /* Products Section */
 .products {
-  padding: 80px 0;
+  padding: 80px 0 60px;
   background: #fafafa;
 }
 
@@ -631,291 +748,124 @@ function formatPriceRange(min: number, max: number) {
   padding: 0 40px;
 }
 
-.section-title {
+/* ── "Mới nhất" header ─────────────────────────────────── */
+.new-head {
   text-align: center;
-  font-size: 32px;
-  font-weight: 300;
-  letter-spacing: 4px;
-  margin: 0 0 60px 0;
-  color: #1a1a1a;
+  margin-bottom: 48px;
 }
 
-.products-grid {
-  display: grid;
-  grid-template-columns: repeat(4, 1fr);
-  gap: 30px;
-}
-
-.product-item {
-  background: white;
-  cursor: pointer;
-  transition: all 0.3s;
-  border-radius: 8px;
-  overflow: hidden;
-  position: relative;
-}
-
-.product-item::before {
-  content: '';
-  position: absolute;
-  top: 0;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  border: 2px solid #A88148;
-  border-radius: 8px;
-  opacity: 0;
-  transition: opacity 0.3s;
-  pointer-events: none;
-  z-index: 10;
-}
-
-.product-item:hover::before {
-  opacity: 1;
-}
-
-.product-item:hover {
-  transform: translateY(-10px);
-  box-shadow: 0 20px 40px rgba(0, 0, 0, 0.1);
-}
-
-.product-images {
-  position: relative;
-  overflow: hidden;
-  aspect-ratio: 3/4;
-  background: #f5f5f5;
-}
-
-.product-img {
-  position: absolute;
-  top: 0;
-  left: 0;
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  transition: opacity 0.4s ease;
-}
-
-.product-img.hover {
-  opacity: 0;
-}
-
-.product-item:hover .product-img.hover {
-  opacity: 1;
-}
-
-.product-badge {
-  position: absolute;
-  top: 12px;
-  right: 12px;
-  background: #A88148;
-  color: white;
-  padding: 6px 16px;
+.new-head-eyebrow {
+  display: block;
   font-size: 12px;
   font-weight: 600;
-  letter-spacing: 1px;
-  border-radius: 20px;
-  z-index: 2;
-  box-shadow: 0 2px 8px rgba(168, 129, 72, 0.3);
-  animation: badge-pulse 2s ease-in-out infinite;
-}
-
-@keyframes badge-pulse {
-  0%, 100% {
-    transform: scale(1);
-  }
-  50% {
-    transform: scale(1.05);
-  }
-}
-
-.quick-view-btn {
-  position: absolute;
-  bottom: 20px;
-  left: 50%;
-  transform: translateX(-50%) translateY(100px);
-  background: white;
-  color: #1a1a1a;
-  border: none;
-  padding: 12px 30px;
-  font-size: 14px;
-  font-weight: 600;
-  letter-spacing: 1px;
-  cursor: pointer;
-  transition: all 0.3s;
-  opacity: 0;
-  border-radius: 4px;
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
-}
-
-.product-item:hover .quick-view-btn {
-  transform: translateX(-50%) translateY(0);
-  opacity: 1;
-}
-
-.quick-view-btn:hover {
-  background: #A88148;
-  color: white;
-}
-
-.product-info {
-  padding: 20px;
-}
-
-.product-name {
-  font-size: 15px;
-  font-weight: 400;
-  margin: 0 0 10px 0;
-  color: #1a1a1a;
-  letter-spacing: 0.5px;
-}
-
-.product-price {
-  display: flex;
-  gap: 12px;
-  align-items: center;
-  margin-bottom: 12px;
-}
-
-.price-current {
-  font-size: 16px;
-  font-weight: 600;
+  letter-spacing: 5px;
   color: #A88148;
+  margin-bottom: 14px;
 }
 
-.price-old {
-  font-size: 14px;
-  color: #999;
-  text-decoration: line-through;
+.new-head-title {
+  font-size: 36px;
+  font-weight: 300;
+  letter-spacing: 6px;
+  color: #1a1a1a;
+  margin: 0 0 18px 0;
 }
 
-.add-to-cart-btn {
-  width: 100%;
-  padding: 10px;
-  background: #1a1a1a;
-  color: white;
-  border: none;
-  border-radius: 4px;
-  font-size: 14px;
-  font-weight: 600;
-  cursor: pointer;
-  transition: all 0.3s;
-}
-
-.add-to-cart-btn:hover {
-  background: #A88148;
-  transform: translateY(-2px);
-  box-shadow: 0 4px 12px rgba(168, 129, 72, 0.3);
-}
-
-/* Loading State */
-.product-img {
-  background: linear-gradient(
-    90deg,
-    #f0f0f0 25%,
-    #e0e0e0 50%,
-    #f0f0f0 75%
-  );
-  background-size: 200% 100%;
-}
-
-.product-img[src] {
-  background: none;
-}
-
-/* Quick View Modal */
-.modal-close {
-  width: 32px;
-  height: 32px;
+.new-head-rule {
   display: flex;
   align-items: center;
   justify-content: center;
-  background: none;
-  border: none;
-  cursor: pointer;
-  color: #666;
-  transition: all 0.2s;
+  gap: 14px;
+  margin-bottom: 14px;
 }
 
-.modal-close:hover {
-  color: #A88148;
-  transform: rotate(90deg);
-}
-
-.quick-view-content {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 40px;
-  padding: 20px;
-}
-
-.quick-view-images {
-  display: flex;
-  flex-direction: column;
-  gap: 16px;
-}
-
-.main-image img {
-  width: 100%;
-  height: auto;
-  border-radius: 8px;
-}
-
-.thumbnail-images {
-  display: flex;
-  gap: 12px;
-}
-
-.thumbnail-images img {
+.rule-line {
+  display: block;
   width: 80px;
-  height: 100px;
-  object-fit: cover;
-  border-radius: 4px;
-  cursor: pointer;
-  opacity: 0.6;
-  transition: all 0.3s;
-  border: 2px solid transparent;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, #A88148);
 }
 
-.thumbnail-images img:hover {
-  opacity: 1;
+.rule-line:last-child {
+  background: linear-gradient(90deg, #A88148, transparent);
 }
 
-.thumbnail-images img.active {
-  opacity: 1;
-  border-color: #A88148;
+.rule-diamond {
+  font-size: 10px;
+  color: #A88148;
 }
 
-.quick-view-info {
-  display: flex;
-  flex-direction: column;
-  gap: 20px;
-}
-
-.quick-view-info h2 {
-  font-size: 28px;
-  font-weight: 400;
-  margin: 0;
-  color: #1a1a1a;
-}
-
-.product-description {
-  color: #666;
-  line-height: 1.6;
+.new-head-sub {
+  font-size: 14px;
+  color: #888;
+  letter-spacing: 0.5px;
   margin: 0;
 }
 
-.product-actions {
-  display: flex;
-  gap: 12px;
-  margin-top: auto;
+/* ── Bán chạy grid ──────────────────────────────────────────── */
+.products-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 24px;
 }
 
-/* Responsive */
 @media (max-width: 1200px) {
-  .products-grid {
-    grid-template-columns: repeat(3, 1fr);
-  }
+  .products-grid { grid-template-columns: repeat(3, 1fr); }
+}
+@media (max-width: 768px) {
+  .products-grid { grid-template-columns: repeat(2, 1fr); gap: 16px; }
+}
+@media (max-width: 480px) {
+  .products-grid { grid-template-columns: 1fr; }
+}
+
+/* ── Carousel ─────────────────────────────────────────────── */
+.carousel-wrap {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.carousel-outer {
+  overflow: hidden;
+  flex: 1;
+}
+
+.carousel-track {
+  display: flex;
+  gap: 24px;
+  will-change: transform;
+}
+
+.carousel-track > * {
+  flex: 0 0 var(--card-w, 280px);
+  width: var(--card-w, 280px);
+}
+
+.carousel-arrow {
+  flex-shrink: 0;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  border: 1.5px solid #d4b483;
+  background: white;
+  color: #A88148;
+  font-size: 26px;
+  line-height: 1;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: background 0.22s, color 0.22s, border-color 0.22s, box-shadow 0.22s;
+  box-shadow: 0 2px 8px rgba(168, 129, 72, 0.12);
+}
+
+.carousel-arrow:hover {
+  background: #A88148;
+  color: white;
+  border-color: #A88148;
+  box-shadow: 0 4px 16px rgba(168, 129, 72, 0.28);
 }
 
 @media (max-width: 768px) {
@@ -923,23 +873,13 @@ function formatPriceRange(min: number, max: number) {
     font-size: 36px;
     letter-spacing: 4px;
   }
-  
+
   .banner-grid {
     grid-template-columns: 1fr;
   }
-  
-  .products-grid {
-    grid-template-columns: repeat(2, 1fr);
-    gap: 15px;
-  }
-  
+
   .container {
     padding: 0 20px;
-  }
-
-  .quick-view-content {
-    grid-template-columns: 1fr;
-    gap: 20px;
   }
 
   .hero-arrow {
@@ -953,8 +893,232 @@ function formatPriceRange(min: number, max: number) {
   .hero-title {
     font-size: 28px;
   }
-  
-  .products-grid {
+}
+
+/* ── Bán chạy Section ─────────────────────────────────── */
+.bestseller-section {
+  padding: 80px 0 60px;
+  background: #f5ede0;
+}
+
+.hot-head {
+  text-align: center;
+  margin-bottom: 48px;
+}
+
+.hot-head-eyebrow {
+  display: block;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 5px;
+  color: #8c6530;
+  margin-bottom: 14px;
+}
+
+.hot-head-title {
+  font-size: 36px;
+  font-weight: 300;
+  letter-spacing: 6px;
+  color: #1a1a1a;
+  margin: 0 0 18px 0;
+}
+
+.hot-head-rule {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  margin-bottom: 14px;
+}
+
+.hot-head-rule .rule-line {
+  background: linear-gradient(90deg, transparent, #8c6530);
+}
+
+.hot-head-rule .rule-line:last-child {
+  background: linear-gradient(90deg, #8c6530, transparent);
+}
+
+.hot-head-rule .rule-diamond {
+  color: #8c6530;
+}
+
+.hot-head-sub {
+  font-size: 14px;
+  color: #7a5c35;
+  letter-spacing: 0.5px;
+  margin: 0;
+}
+
+.section-footer {
+  display: flex;
+  justify-content: center;
+  margin-top: 48px;
+}
+
+.view-all-btn {
+  background: transparent;
+  border: 1.5px solid #A88148;
+  color: #A88148;
+  padding: 12px 40px;
+  font-size: 14px;
+  font-weight: 600;
+  letter-spacing: 1px;
+  transition: all 0.3s;
+}
+
+.view-all-btn:hover {
+  background: #A88148;
+  color: white;
+}
+
+/* section-title dùng cho DGG + Voucher */
+.section-title {
+  text-align: center;
+  font-size: 32px;
+  font-weight: 300;
+  letter-spacing: 4px;
+  margin: 0 0 40px 0;
+  color: #1a1a1a;
+}
+
+/* ── Promo / DGG Section ──────────────────────────────── */
+.promo-section {
+  padding: 80px 0;
+  background: linear-gradient(135deg, #1a1a1a 0%, #2d2d2d 100%);
+}
+
+.promo-section .section-title.light {
+  color: white;
+}
+
+.promo-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+  gap: 24px;
+  margin-top: 48px;
+}
+
+.promo-card {
+  background: white;
+  border-radius: 16px;
+  overflow: hidden;
+  cursor: pointer;
+  transition: all 0.3s;
+  display: flex;
+  flex-direction: column;
+}
+
+.promo-card:hover {
+  transform: translateY(-6px);
+  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.3);
+}
+
+.promo-img-wrap {
+  position: relative;
+  height: 200px;
+  overflow: hidden;
+}
+
+.promo-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transition: transform 0.4s;
+}
+
+.promo-card:hover .promo-img {
+  transform: scale(1.08);
+}
+
+.promo-discount-badge {
+  position: absolute;
+  top: 16px;
+  right: 16px;
+  background: #ef4444;
+  color: white;
+  font-size: 18px;
+  font-weight: 800;
+  padding: 8px 16px;
+  border-radius: 12px;
+}
+
+.promo-info {
+  padding: 20px;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.promo-name {
+  font-size: 18px;
+  font-weight: 700;
+  color: #1a1a1a;
+  margin: 0;
+}
+
+.promo-desc {
+  font-size: 13px;
+  color: #666;
+  margin: 0;
+}
+
+.countdown {
+  margin-top: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.countdown-label {
+  font-size: 12px;
+  color: #888;
+  font-weight: 500;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+
+.countdown-boxes {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.countdown-box {
+  background: #1a1a1a;
+  color: white;
+  border-radius: 8px;
+  padding: 8px 12px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  min-width: 52px;
+}
+
+.countdown-num {
+  font-size: 22px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+}
+
+.countdown-unit {
+  font-size: 10px;
+  color: #aaa;
+  margin-top: 2px;
+  text-transform: uppercase;
+}
+
+.countdown-sep {
+  font-size: 24px;
+  font-weight: 800;
+  color: #A88148;
+  line-height: 1;
+}
+
+@media (max-width: 768px) {
+  .promo-grid {
     grid-template-columns: 1fr;
   }
 }
