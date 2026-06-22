@@ -4,9 +4,9 @@ import type { AxiosResponse } from 'axios'
 // ==================== DTO Interfaces ====================
 export interface TongQuanDTO {
   tongDon: number;
-  tongDoanhThu: number;
-  doanhThuThucTe: number;
-  doanhThuDuKien: number;
+  tongDoanhThu: number;       // CHỈ tính đơn DA_HOAN_THANH
+  doanhThuDuKien: number;     // đơn đang xử lý (chưa hoàn thành, chưa hủy)
+  tongDoanhSo: number;        // tổng giá trị trước giảm giá (mọi đơn chưa hủy)
   homNayDoanhThu: number;
   homNayDon: number;
   tuanNayDoanhThu: number;
@@ -91,12 +91,6 @@ export const thongKeService = {
     });
     return res.data.data;
   },
-async getDoanhSo(tuNgay: string, denNgay: string): Promise<number> {
-  const res = await request.get<ResponseObject<number>>(`${API_PREFIX}/doanh-so`, {
-    params: { tuNgay, denNgay },
-  });
-  return res.data.data;
-},
   async getTopSanPham(tuNgay: string, denNgay: string): Promise<TopSanPhamDTO[]> {
     const res = await request.get<ResponseObject<TopSanPhamDTO[]>>(`${API_PREFIX}/top-san-pham`, {
       params: { tuNgay, denNgay },
