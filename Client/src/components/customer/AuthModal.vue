@@ -29,6 +29,58 @@ const authStore = useCustomerAuthStore()
 
 const activeTab = ref('login')
 
+const isVerifyingOtp = ref(false)
+const otpModel = reactive({ otp: '' })
+const countdown = ref(0)
+let timer: any = null
+const startCountdown = () => {
+  countdown.value = 60
+  if (timer) clearInterval(timer)
+  timer = setInterval(() => {
+    if (countdown.value > 0) {
+      countdown.value--
+    } else {
+      clearInterval(timer)
+    }
+  }, 1000)
+}
+
+const handleVerifyOtp = async () => {
+  if (!otpModel.otp) {
+    message.warning('Vui lòng nhập mã OTP')
+    return
+  }
+  const res = await authStore.verifyOtp({ email: registerModel.email, otp: otpModel.otp })
+  if (res.success) {
+    message.success('Đăng ký và xác thực thành công!')
+    isVerifyingOtp.value = false
+    otpModel.otp = ''
+    activeTab.value = 'login'
+    loginModel.taiKhoan = registerModel.taiKhoan
+    loginModel.password = ''
+  } else {
+    message.error(res.error || 'Mã OTP không hợp lệ')
+  }
+}
+
+const handleResendOtp = async () => {
+  if (countdown.value > 0) return
+  
+  const res = await authStore.register({
+    hoVaTen: registerModel.hoVaTen,
+    taiKhoan: registerModel.taiKhoan,
+    email: registerModel.email,
+    soDienThoai: registerModel.soDienThoai,
+    password: registerModel.password
+  })
+  if (res.success) {
+    message.success('Đã gửi lại mã OTP')
+    startCountdown()
+  } else {
+    message.error(res.error || res.message || 'Lỗi gửi lại mã')
+  }
+}
+
 // --- Login Form ---
 const loginFormRef = ref<any>(null)
 const loginModel = reactive({
@@ -108,10 +160,9 @@ const handleRegister = (e: Event) => {
         password: registerModel.password
       })
       if (res.success) {
-        message.success(res.message || 'Đăng ký thành công! Bạn có thể đăng nhập ngay.')
-        activeTab.value = 'login'
-        loginModel.taiKhoan = registerModel.taiKhoan
-        loginModel.password = ''
+        message.success(res.message || 'Đã gửi OTP. Vui lòng kiểm tra email.')
+        isVerifyingOtp.value = true
+        startCountdown()
       } else {
         message.error(res.error || res.message || 'Đăng ký thất bại')
       }
@@ -255,6 +306,7 @@ const handleGoogleLogin = () => {
 
           <!-- ĐĂNG KÝ -->
           <NTabPane name="register" tab="Đăng ký">
+            <template v-if="!isVerifyingOtp">
             <NForm
               ref="registerFormRef"
               :model="registerModel"
@@ -303,6 +355,23 @@ const handleGoogleLogin = () => {
                 ĐĂNG KÝ
               </NButton>
             </NForm>
+            </template>
+            <template v-else>
+              <div class="verify-section" style="margin-top: 24px; text-align: center;">
+                <p style="margin-bottom: 24px; color: #555; line-height: 1.5;">Vui lòng nhập mã gồm 6 chữ số đã được gửi đến email <br/><b>{{ registerModel.email }}</b></p>
+                <NInput v-model:value="otpModel.otp" placeholder="Nhập mã OTP" class="premium-input" style="text-align: center; font-size: 18px; letter-spacing: 4px; margin-bottom: 24px; height: 52px; font-weight: 600;" />
+                <NButton type="primary" block size="large" :loading="authStore.isLoading" @click="handleVerifyOtp" class="submit-btn">XÁC NHẬN</NButton>
+                
+                <div style="margin-top: 24px; font-size: 14px;">
+                  <span v-if="countdown > 0" style="color: #888;">Gửi lại mã sau {{ countdown }}s</span>
+                  <a v-else href="#" @click.prevent="handleResendOtp" style="color: #A88148; font-weight: 600; text-decoration: none;">Gửi lại mã OTP</a>
+                </div>
+                
+                <div style="margin-top: 16px;">
+                  <a href="#" @click.prevent="isVerifyingOtp = false" style="color: #666; font-size: 13px; text-decoration: none;">Quay lại form đăng ký</a>
+                </div>
+              </div>
+            </template>
           </NTabPane>
         </NTabs>
       </div>

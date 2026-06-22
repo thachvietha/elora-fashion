@@ -155,13 +155,52 @@ export const useCustomerAuthStore = defineStore('customer-auth-store', {
       this.isLoading = true
       try {
         const res: any = await registerCustomer(data)
-        if (res?.success === true || res?.data?.success === true || res?.status === 200) {
-           return { success: true, message: 'Đăng ký thành công. Vui lòng kiểm tra email để xác thực (nếu có).' }
+        if (res?.success === true || res?.data?.success === true || res?.status === 200 || res?.data?.status === 'OK') {
+           return { success: true, message: 'Đã gửi OTP. Vui lòng nhập mã xác thực.' }
         }
         return { success: false, message: res?.message || res?.data?.message || 'Đăng ký thất bại' }
       } catch (error: any) {
         console.error('Lỗi gọi API Customer Register:', error)
         return { success: false, error: error?.response?.data?.message || 'Có lỗi xảy ra khi đăng ký' }
+      } finally {
+        this.isLoading = false
+      }
+    },
+
+    async verifyOtp(data: { email: string; otp: string }) {
+      this.isLoading = true
+      try {
+        const { verifyRegisterOtp } = await import('@/api/customerAuth.api')
+        const res: any = await verifyRegisterOtp(data)
+        
+        const responseData = res?.data || res
+        const finalData = responseData?.data || responseData
+
+        const token = finalData?.token || finalData?.accessToken || res?.accessToken
+
+        if (!token) {
+          return { success: false, message: res?.message || 'Xác thực OTP thất bại' }
+        }
+
+        this.token = token
+
+        const refreshToken = finalData?.refreshToken || res?.refreshToken
+        if (refreshToken) {
+          customerLocal.setRefreshToken(refreshToken)
+        }
+
+        customerLocal.setAccessToken(this.token)
+
+        try {
+          await this.getCustomerInfo()
+        } catch (syncError) {
+          console.warn('Không đồng bộ được customer info ngay sau verify otp.', syncError)
+        }
+
+        return { success: true }
+      } catch (error: any) {
+        console.error('Lỗi gọi API Customer Verify OTP:', error)
+        return { success: false, error: error?.response?.data?.message || 'Mã OTP không hợp lệ hoặc đã hết hạn' }
       } finally {
         this.isLoading = false
       }
