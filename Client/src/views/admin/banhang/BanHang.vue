@@ -5,7 +5,7 @@ import {
   getAllHoaDonCho, taoHoaDonCho, xoaHoaDonCho,
   getSanPhamGioHang, themSanPhamGioHang,
   tangGiamSoLuongSanPhamGioHang, xoaSanPhamGioHang,
-  defaultKhachHangLai, chonKhachHang, getGoiYPgg, getAllPTTT, thanhToan, checkPgg, checkDgg
+  defaultKhachHangLai, chonKhachHang, getGoiYPgg, getAllPTTT, thanhToan, checkPgg, checkDgg, checkThongTin
 } from '@/service/api/admin/banhang'
 import type { DanhSachHoaDonChoResponse, DanhSachSanPhamGioHangResponse, PhieuGiamGiaBanHangResponse, PhuongThucThanhToanResponse, ThemSanPhamGioHangRequest, ThanhToanHoaDonRequest, CheckPggAndDggRequest } from '@/service/api/admin/banhang'
 import SelectCustomerModal from './modal/SelectCustomerModal.vue'
@@ -901,37 +901,47 @@ function handleXacNhanThanhToan() {
 }
 
 async function processThanhToan(finalPggId: string | null, finalTienGiam: number) {
+  if (!activeHoaDonId.value) return
+
+  let tMat = 0;
+  let tCk = 0;
+  if (isCaHai.value) {
+    tMat = tienKhachDua.value || 0;
+    tCk = tongThanhToan.value - tMat;
+  } else if (isTienMatOnly.value) {
+    tMat = tongThanhToan.value;
+  } else {
+    tCk = tongThanhToan.value;
+  }
+
+  const requestData: ThanhToanHoaDonRequest = {
+    phuongThucThanhToanId: selectedPtttId.value!,
+    phiVanChuyen: (isDelivery.value && tongTienHang.value >= 5000000) ? null : (phiVanChuyen.value || 0),
+    phieuGiamGiaId: finalPggId,
+    soTienGiamGia: finalTienGiam,
+    loaiHoaDon: isDelivery.value ? 'GIAO_HANG' : 'TAI_QUAY',
+    tienMat: isCaHai.value || isTienMatOnly.value ? tMat : null,
+    tienCk: isCaHai.value || !isTienMatOnly.value ? tCk : null,
+    caHai: isCaHai.value
+  }
+
+  try {
+    loading.value = true
+    await checkThongTin(activeHoaDonId.value, requestData)
+  } catch (error: any) {
+    message.error(error.message || 'Lỗi kiểm tra thông tin thanh toán')
+    loading.value = false
+    return
+  }
+
   const pttt = ptttList.value.find(p => p.id === selectedPtttId.value)
   if (pttt && (pttt.tenPhuongThuc?.toLowerCase().includes('vnpay') || pttt.tenPhuongThuc?.toLowerCase().includes('chuyển khoản'))) {
+    loading.value = false
     showVNPayModal.value = true
     return
   }
 
-  if (!activeHoaDonId.value) return
-
   try {
-    loading.value = true
-    let tMat = 0;
-    let tCk = 0;
-    if (isCaHai.value) {
-      tMat = tienKhachDua.value || 0;
-      tCk = tongThanhToan.value - tMat;
-    } else if (isTienMatOnly.value) {
-      tMat = tongThanhToan.value;
-    } else {
-      tCk = tongThanhToan.value;
-    }
-
-    const requestData: ThanhToanHoaDonRequest = {
-      phuongThucThanhToanId: selectedPtttId.value!,
-      phiVanChuyen: (isDelivery.value && tongTienHang.value >= 5000000) ? null : (phiVanChuyen.value || 0),
-      phieuGiamGiaId: finalPggId,
-      soTienGiamGia: finalTienGiam,
-      loaiHoaDon: isDelivery.value ? 'GIAO_HANG' : 'TAI_QUAY',
-      tienMat: isCaHai.value || isTienMatOnly.value ? tMat : null,
-      tienCk: isCaHai.value || !isTienMatOnly.value ? tCk : null,
-      caHai: isCaHai.value
-    }
     await thanhToan(activeHoaDonId.value, requestData)
 
     message.success('Thanh toán thành công')
