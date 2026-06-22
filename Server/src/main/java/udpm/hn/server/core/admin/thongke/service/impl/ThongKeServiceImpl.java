@@ -35,8 +35,8 @@ public class ThongKeServiceImpl implements ThongKeService {
         TongQuanDTO dto = new TongQuanDTO();
         dto.setTongDon(((Number) row[0]).longValue());
         dto.setTongDoanhThu(((Number) row[1]).longValue());
-        dto.setDoanhThuThucTe(((Number) row[2]).longValue());
-        dto.setDoanhThuDuKien(((Number) row[3]).longValue());
+        dto.setDoanhThuDuKien(((Number) row[2]).longValue());
+        dto.setTongDoanhSo(((Number) row[3]).longValue());
 
         // Các kỳ cố định
         ZonedDateTime now = ZonedDateTime.now(ZONE);
@@ -102,13 +102,59 @@ public class ThongKeServiceImpl implements ThongKeService {
 
         List<Object[]> rows = thongKeRepository.getTrangThaiDon(tuMs, denMs);
         long total = rows.stream().mapToLong(r -> ((Number) r[1]).longValue()).sum();
+
         List<TrangThaiDonDTO> list = new ArrayList<>();
-        for (Object[] row : rows) {
-            String trangThai = (String) row[0];
-            long count = ((Number) row[1]).longValue();
-            int pct = total == 0 ? 0 : (int) Math.round((count * 100.0) / total);
-            list.add(new TrangThaiDonDTO(trangThai, count, pct));
+
+        if (total == 0) {
+            for (Object[] row : rows) {
+                String trangThai = (String) row[0];
+                long count = ((Number) row[1]).longValue();
+                list.add(new TrangThaiDonDTO(trangThai, count, 0));
+            }
+            return new ResponseObject<>(list, HttpStatus.OK, "Lấy trạng thái đơn thành công");
         }
+
+        // ===== Largest remainder method: đảm bảo tổng % luôn = 100 =====
+        // Bước 1: tính % thật (có phần thập phân), làm tròn XUỐNG (floor) cho từng dòng
+        double[] exactPct = new double[rows.size()];
+        int[] flooredPct = new int[rows.size()];
+        int flooredSum = 0;
+
+        for (int i = 0; i < rows.size(); i++) {
+            long count = ((Number) rows.get(i)[1]).longValue();
+            exactPct[i] = (count * 100.0) / total;
+            flooredPct[i] = (int) Math.floor(exactPct[i]);
+            flooredSum += flooredPct[i];
+        }
+
+        // Bước 2: phần % còn thiếu (do làm tròn xuống) cần phân bổ thêm 1% cho các dòng
+        // có phần thập phân (remainder) lớn nhất, cho đến khi tổng đúng 100
+        int remaining = 100 - flooredSum;
+
+        // Sắp xếp chỉ số theo phần thập phân giảm dần
+        Integer[] indices = new Integer[rows.size()];
+        for (int i = 0; i < rows.size(); i++) indices[i] = i;
+
+        final double[] finalExactPct = exactPct;
+        final int[] finalFlooredPct = flooredPct;
+        java.util.Arrays.sort(indices, (a, b) ->
+                Double.compare(
+                        finalExactPct[b] - finalFlooredPct[b],
+                        finalExactPct[a] - finalFlooredPct[a]
+                )
+        );
+
+        for (int i = 0; i < remaining; i++) {
+            flooredPct[indices[i]] += 1;
+        }
+
+        // Bước 3: build kết quả
+        for (int i = 0; i < rows.size(); i++) {
+            String trangThai = (String) rows.get(i)[0];
+            long count = ((Number) rows.get(i)[1]).longValue();
+            list.add(new TrangThaiDonDTO(trangThai, count, flooredPct[i]));
+        }
+
         return new ResponseObject<>(list, HttpStatus.OK, "Lấy trạng thái đơn thành công");
     }
 
@@ -144,13 +190,5 @@ public class ThongKeServiceImpl implements ThongKeService {
             list.add(new KichCoDTO(size, soLuong, pct));
         }
         return new ResponseObject<>(list, HttpStatus.OK, "Lấy thống kê kích cỡ thành công");
-    }
-    @Override
-    public ResponseObject<Long> getTongDoanhSo(LocalDate tuNgay, LocalDate denNgay) {
-        long tuMs = tuNgay.atStartOfDay(ZONE).toInstant().toEpochMilli();
-        long denMs = denNgay.atTime(23, 59, 59).atZone(ZONE).toInstant().toEpochMilli();
-
-        Long result = thongKeRepository.getTongDoanhSo(tuMs, denMs);
-        return new ResponseObject<>(result, HttpStatus.OK, "Lấy tổng doanh số thành công");
     }
 }
