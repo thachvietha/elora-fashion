@@ -16,7 +16,8 @@ function getRefreshUrl() {
 }
 
 export async function refreshAccessToken() {
-  const refreshToken = local.get('refreshToken')
+  const isCustomer = window.location.pathname.startsWith('/customer')
+  const refreshToken = isCustomer ? localStorage.getItem('customer_refreshToken') : local.get('refreshToken')
 
   if (!refreshToken) {
     return null
@@ -34,9 +35,12 @@ export async function refreshAccessToken() {
           return null
         }
 
-        local.setAccessToken(newAccessToken)
-        if (newRefreshToken) {
-          local.setRefreshToken(newRefreshToken)
+        if (isCustomer) {
+          localStorage.setItem('customer_accessToken', newAccessToken)
+          if (newRefreshToken) localStorage.setItem('customer_refreshToken', newRefreshToken)
+        } else {
+          local.setAccessToken(newAccessToken)
+          if (newRefreshToken) local.setRefreshToken(newRefreshToken)
         }
 
         return newAccessToken

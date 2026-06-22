@@ -26,8 +26,8 @@ export function fetchLogin(data: LoginData) {
 
 // ================= GOOGLE LOGIN =================
 export function loginWithGoogleAdmin() {
-  // ⚠️ FIX: bỏ domain=localhost để tránh lỗi cookie trên Chrome
-  document.cookie = 'screen_for_role=ADMIN; path=/; max-age=3600; samesite=lax'
+  document.cookie = 'screen_for_role=ADMIN; path=/; max-age=120; samesite=lax'
+  localStorage.setItem('admin_redirect_after_login', window.location.pathname + window.location.search)
   const redirectUri = encodeURIComponent(`${DOMAIN_FRONTEND}/redirect`)
   const url =
     `${import.meta.env.VITE_BASE_URL_SERVER}/oauth2/authorize/google` +

@@ -1,11 +1,15 @@
 <script setup lang="ts">
-import { ref } from 'vue'
+import { ref, computed, onMounted, h } from 'vue'
 import { useRouter } from 'vue-router'
-import { NIcon, NDropdown, NBadge, NInput } from 'naive-ui'
+import { NIcon, NDropdown, NBadge, NInput, NAvatar } from 'naive-ui'
 import { ShoppingCart, Menu } from '@vicons/carbon'
-import { SearchOutline as Search, PersonOutline as User } from '@vicons/ionicons5'
+import { SearchOutline as Search, PersonOutline as User, LogOutOutline, PersonCircleOutline, CubeOutline, HeartOutline, LogInOutline } from '@vicons/ionicons5'
+import { useCustomerAuthStore } from '@/store/customerAuth'
+import AuthModal from './AuthModal.vue'
 
 const router = useRouter()
+const authStore = useCustomerAuthStore()
+const showAuthModal = ref(false)
 const searchKeyword = ref('')
 const cartCount = ref(3)
 const isMenuOpen = ref(false)
@@ -20,12 +24,62 @@ const menuItems = [
   { label: 'Liên hệ', key: 'contact', path: '/customer/contact' },
 ]
 
-const userMenuOptions = [
-  { label: 'Tài khoản của tôi', key: 'profile' },
-  { label: 'Đơn hàng của tôi', key: 'orders' },
-  { label: 'Yêu thích', key: 'wishlist' },
-  { label: 'Đăng xuất', key: 'logout' },
-]
+const renderIcon = (icon: any) => {
+  return () => {
+    return h(NIcon, null, {
+      default: () => h(icon)
+    })
+  }
+}
+
+// Fetch user info when header loads
+onMounted(() => {
+  if (authStore.isLogin) {
+    authStore.getCustomerInfo()
+  }
+})
+
+const userMenuOptions = computed(() => {
+  if (authStore.isLogin) {
+    return [
+      {
+        key: 'header',
+        type: 'render',
+        render: () => {
+          const userName = authStore.userInfo?.hoVaTen || 'Khách hàng'
+          const userPhone = authStore.userInfo?.soDienThoai || ''
+          return h(
+            'div',
+            {
+              style: 'display: flex; align-items: center; padding: 12px 16px; border-bottom: 1px solid #f0f0f0;'
+            },
+            [
+              h(NAvatar, {
+                round: true,
+                style: 'margin-right: 12px; background-color: #f5ecd9; color: #A88148;',
+                size: 'large'
+              }, { default: () => userName.charAt(0).toUpperCase() }),
+              h('div', null, [
+                h('div', { style: 'font-weight: 600; color: #333;' }, userName),
+                h('div', { style: 'font-size: 12px; color: #888;' }, userPhone)
+              ])
+            ]
+          )
+        }
+      },
+      { label: 'Tài khoản của tôi', key: 'profile', icon: renderIcon(PersonCircleOutline) },
+      { label: 'Đơn hàng của tôi', key: 'orders', icon: renderIcon(CubeOutline) },
+      { label: 'Yêu thích', key: 'wishlist', icon: renderIcon(HeartOutline) },
+      { type: 'divider', key: 'd1' },
+      { label: 'Đăng xuất', key: 'logout', icon: renderIcon(LogOutOutline) },
+    ]
+  }
+
+  return [
+    { label: 'Đăng nhập', key: 'login', icon: renderIcon(LogInOutline) },
+    { label: 'Đăng ký mới', key: 'register', icon: renderIcon(PersonCircleOutline) },
+  ]
+})
 
 function handleSearch() {
   const keyword = searchKeyword.value.trim()
@@ -45,7 +99,18 @@ function handleSearch() {
 }
 
 function handleUserMenuSelect(key: string) {
-  console.log('Selected:', key)
+  if (key === 'login' || key === 'register') {
+    showAuthModal.value = true
+    // the modal itself handles tabs, but setting the tab via store or prop could be an improvement. We default to login.
+  } else if (key === 'logout') {
+    authStore.logout()
+  } else if (key === 'profile') {
+    navigateTo('/customer/taikhoan')
+  } else if (key === 'orders') {
+    navigateTo('/customer/donhang')
+  } else if (key === 'wishlist') {
+    navigateTo('/customer/yeuthich')
+  }
 }
 
 function navigateTo(path: string) {
@@ -102,10 +167,22 @@ function navigateTo(path: string) {
             <!-- User Menu -->
             <NDropdown
               :options="userMenuOptions"
+              placement="bottom-end"
+              trigger="click"
               @select="handleUserMenuSelect"
+              :style="{ width: authStore.isLogin ? '260px' : '200px', borderRadius: '12px', padding: '8px 0' }"
             >
-              <div class="action-btn">
-                <NIcon :component="User" :size="24" />
+              <div class="user-action-btn" :class="{ 'active': authStore.isLogin }">
+                <template v-if="authStore.isLogin">
+                  <NAvatar round size="small" style="background-color: transparent; color: #A88148; font-weight: bold; border: 1.5px solid #A88148; flex-shrink: 0;">
+                    {{ authStore.userInfo && authStore.userInfo.hoVaTen ? authStore.userInfo.hoVaTen.charAt(0).toUpperCase() : 'K' }}
+                  </NAvatar>
+                  <span class="user-text">Chào, {{ authStore.userInfo && authStore.userInfo.hoVaTen ? authStore.userInfo.hoVaTen.split(' ').pop() : 'Bạn' }}</span>
+                </template>
+                <template v-else>
+                  <NIcon :component="User" :size="24" />
+                  <span class="user-text">Đăng nhập / Đăng ký</span>
+                </template>
               </div>
             </NDropdown>
 
@@ -129,6 +206,9 @@ function navigateTo(path: string) {
         </nav>
       </div>
     </div>
+    
+    <!-- Auth Modal -->
+    <AuthModal v-model:show="showAuthModal"></AuthModal>
   </header>
 </template>
 
@@ -248,9 +328,41 @@ function navigateTo(path: string) {
   color: #333;
 }
 
+.action-btn.active {
+  background: #f5ecd9;
+  color: #A88148;
+}
+
 .action-btn:hover {
   background: #f5ecd9;
   color: #A88148;
+}
+
+.user-action-btn {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 12px;
+  cursor: pointer;
+  border-radius: 24px;
+  transition: all 0.2s;
+  color: #333;
+}
+
+.user-action-btn.active {
+  background: #f5ecd9;
+  color: #A88148;
+}
+
+.user-action-btn:hover {
+  background: #f5ecd9;
+  color: #A88148;
+}
+
+.user-text {
+  font-size: 14px;
+  font-weight: 500;
+  white-space: nowrap;
 }
 
 .mobile-menu-btn {

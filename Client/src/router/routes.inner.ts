@@ -60,53 +60,32 @@ export const routes: RouteRecordRaw[] = [
           withoutTab: true,
         },
       },
-      // {
-      //   path: 'taikhoan',
-      //   component: () => import('@/views/customer/taikhoan/TaiKhoan.vue'),
-      //   children: [
-      //     {
-      //       path: '',
-      //       name: 'customerProfile',
-      //       component: () => import('@/views/customer/taikhoan/components/Profile.vue'),
-      //       meta: {
-      //         title: 'Tài khoản của tôi',
-      //         requiresAuth: false,
-      //       },
-      //     },
-      //   ],
-      // },
+      {
+        path: 'taikhoan',
+        component: () => import('@/views/customer/taikhoan/TaiKhoan.vue'),
+        children: [
+          {
+            path: '',
+            name: 'customerProfile',
+            component: () => import('@/views/customer/taikhoan/components/Profile.vue'),
+            meta: {
+              title: 'Tài khoản của tôi',
+              requiresAuth: false,
+            },
+          },
+          {
+            path: 'doi-mat-khau',
+            name: 'customerChangePassword',
+            component: () => import('@/views/customer/taikhoan/components/ChangePassword.vue'),
+            meta: {
+              title: 'Đổi mật khẩu',
+              requiresAuth: false,
+            },
+          },
+        ],
+      },
     ],
   },
-  // {
-  //   path: '/customer/login',
-  //   name: 'customerLogin',
-  //   component: () => import('@/views/customer/login/Login.vue'),
-  //   meta: {
-  //     title: 'Đăng nhập khách hàng',
-  //     withoutTab: true,
-  //     requiresAuth: false,
-  //   },
-  // },
-  // {
-  //   path: '/customer/register',
-  //   name: 'customerRegister',
-  //   component: () => import('@/views/customer/login/Register.vue'),
-  //   meta: {
-  //     title: 'Đăng ký khách hàng',
-  //     withoutTab: true,
-  //     requiresAuth: false,
-  //   },
-  // },
-  // {
-  //   path: '/customer/forgot-password',
-  //   name: 'customerForgotPassword',
-  //   component: () => import('@/views/customer/login/ForgotPassword.vue'),
-  //   meta: {
-  //     title: 'Quên mật khẩu',
-  //     withoutTab: true,
-  //     requiresAuth: false,
-  //   },
-  // },
   {
     path: '/not-found',
     name: 'not-found',
