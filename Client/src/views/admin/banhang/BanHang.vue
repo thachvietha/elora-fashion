@@ -697,7 +697,7 @@ const isTienMatOnly = computed(() => {
 
 const isCaHai = computed(() => {
   const pttt = ptttList.value.find(p => p.id === selectedPtttId.value)
-  return pttt && (pttt.tenPhuongThuc?.toLowerCase().includes('tiền mặt & chuyển khoản') || pttt.tenPhuongThuc?.toLowerCase().includes('tiền mặt và chuyển khoản'))
+  return pttt && (pttt.tenPhuongThuc?.toLowerCase().includes('tiền mặt & chuyển khoản') || pttt.tenPhuongThuc?.toLowerCase().includes('tiền mặt và chuyển khoản') || pttt.tenPhuongThuc?.toLowerCase().includes('tiền mặt & ck'))
 })
 
 const isTienMatSelected = computed(() => isTienMatOnly.value || isCaHai.value)
@@ -935,7 +935,7 @@ async function processThanhToan(finalPggId: string | null, finalTienGiam: number
   }
 
   const pttt = ptttList.value.find(p => p.id === selectedPtttId.value)
-  if (pttt && (pttt.tenPhuongThuc?.toLowerCase().includes('vnpay') || pttt.tenPhuongThuc?.toLowerCase().includes('chuyển khoản'))) {
+  if (pttt && (pttt.tenPhuongThuc?.toLowerCase().includes('vnpay') || pttt.tenPhuongThuc?.toLowerCase().includes('chuyển khoản') || pttt.tenPhuongThuc?.toLowerCase().includes('ck'))) {
     loading.value = false
     showVNPayModal.value = true
     return
