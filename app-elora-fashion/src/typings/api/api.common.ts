@@ -1,0 +1,35 @@
+export interface PaginationParams {
+  page?: number
+  size: 10 | number
+  orderBy?: string
+  sortBy?: string
+  q?: string
+}
+
+export interface DefaultResponse<T> {
+  data: T
+  message: string
+  status: string
+  success: boolean
+}
+
+export interface PaginationResponse<T> {
+  data: T
+  content: T
+  totalPages: number
+  totalElements: number
+  currentPage: number
+}
+
+export type ResponseList = {
+  id?: string
+  orderNumber?: number
+}
+
+export type DataCombobox =
+  | Array<{
+      label: string | number
+      value: string
+    }>
+  | undefined
+  | null
