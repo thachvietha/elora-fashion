@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { StyleSheet, Text, View, Modal, TouchableOpacity, TextInput, FlatList, ActivityIndicator, Image, ScrollView } from 'react-native';
+import { StyleSheet, Text, View, Modal, TouchableOpacity, TextInput, FlatList, ActivityIndicator, Image, ScrollView, Platform } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { COLORS } from '../constants/theme';
 import { getSanPhamChonGioHang, SanPhamChonGioHangResponse } from '../services/api/admin/banhang';
@@ -24,6 +24,7 @@ export default function SelectProductModal({ visible, onClose, onSelectProduct }
   const [kichCoId, setKichCoId] = useState<string | null>(null);
   const [minPrice, setMinPrice] = useState('');
   const [maxPrice, setMaxPrice] = useState('');
+  const [globalMaxPrice, setGlobalMaxPrice] = useState<number | null>(null);
 
   // Pagination
   const [page, setPage] = useState(1);
@@ -66,11 +67,20 @@ export default function SelectProductModal({ visible, onClose, onSelectProduct }
         mauSacId: mauSacId || undefined,
         kichCoId: kichCoId || undefined,
         donGiaForm: minPrice ? Number(minPrice) : undefined,
-        donGiaTo: maxPrice ? Number(maxPrice) : undefined,
+        // Chỉ gửi donGiaTo nếu maxPrice khác globalMaxPrice (nghĩa là user có kéo thanh trượt)
+        donGiaTo: (maxPrice && maxPrice !== globalMaxPrice?.toString()) ? Number(maxPrice) : undefined,
       });
 
       if (pageNum === 1) {
         setProducts(res.items);
+        // Tìm giá cao nhất trong mảng trả về
+        if (!globalMaxPrice && res.items && res.items.length > 0) {
+          const maxVal = Math.max(...res.items.map((i: any) => i.maxGiaBan || i.giaBan || 0));
+          if (maxVal > 0) {
+            setGlobalMaxPrice(maxVal);
+            if (!maxPrice) setMaxPrice(maxVal.toString());
+          }
+        }
       } else {
         setProducts(prev => [...prev, ...res.items]);
       }
@@ -88,32 +98,49 @@ export default function SelectProductModal({ visible, onClose, onSelectProduct }
     setMauSacId(null);
     setKichCoId(null);
     setMinPrice('');
-    setMaxPrice('');
+    if (globalMaxPrice) setMaxPrice(globalMaxPrice.toString());
+    else setMaxPrice('');
+    
+    // Đảm bảo reload nếu các state trên đang trùng với giá trị reset
+    // (vì useEffect chỉ chạy khi state THAY ĐỔI)
+    setTimeout(() => {
+      fetchProducts(1);
+    }, 50);
   };
 
   const formatPrice = (price: number) => {
     return new Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND' }).format(price);
   };
 
-  const renderFilterChips = (options: DataCombobox[], selectedValue: string | null, onSelect: (val: string | null) => void) => (
-    <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.chipScroll}>
-      <TouchableOpacity 
-        style={[styles.chip, !selectedValue && styles.chipSelected]}
-        onPress={() => onSelect(null)}
-      >
-        <Text style={[styles.chipText, !selectedValue && styles.chipTextSelected]}>Tất cả</Text>
-      </TouchableOpacity>
-      {options.map(opt => (
+  const CustomDropdown = ({ options, value, onChange, placeholder, zIndex }: any) => {
+    const [isOpen, setIsOpen] = useState(false);
+    const selectedOpt = options.find((o: any) => o.value === value);
+    return (
+      <View style={{ position: 'relative', zIndex, marginBottom: 8, flex: 1 }}>
         <TouchableOpacity 
-          key={opt.value}
-          style={[styles.chip, selectedValue === opt.value && styles.chipSelected]}
-          onPress={() => onSelect(opt.value)}
+          style={styles.dropdownBtn} 
+          onPress={() => setIsOpen(!isOpen)}
         >
-          <Text style={[styles.chipText, selectedValue === opt.value && styles.chipTextSelected]}>{opt.label}</Text>
+          <Text style={styles.dropdownBtnText}>{selectedOpt ? selectedOpt.label : placeholder}</Text>
+          <Ionicons name={isOpen ? "chevron-up" : "chevron-down"} size={20} color={COLORS.textLight} />
         </TouchableOpacity>
-      ))}
-    </ScrollView>
-  );
+        {isOpen && (
+          <View style={styles.dropdownList}>
+            <ScrollView style={{ maxHeight: 150 }} nestedScrollEnabled>
+              <TouchableOpacity style={styles.dropdownItem} onPress={() => {onChange(null); setIsOpen(false)}}>
+                <Text style={[styles.dropdownItemText, !value && styles.dropdownItemTextActive]}>Tất cả</Text>
+              </TouchableOpacity>
+              {options.map((opt: any) => (
+                <TouchableOpacity key={opt.value} style={styles.dropdownItem} onPress={() => {onChange(opt.value); setIsOpen(false)}}>
+                  <Text style={[styles.dropdownItemText, value === opt.value && styles.dropdownItemTextActive]}>{opt.label}</Text>
+                </TouchableOpacity>
+              ))}
+            </ScrollView>
+          </View>
+        )}
+      </View>
+    );
+  };
 
   const renderProductItem = ({ item }: { item: SanPhamChonGioHangResponse }) => (
     <View style={styles.productCard}>
@@ -183,29 +210,46 @@ export default function SelectProductModal({ visible, onClose, onSelectProduct }
             </TouchableOpacity>
           </View>
 
-          <Text style={styles.filterLabel}>Màu sắc:</Text>
-          {renderFilterChips(mauSacOptions, mauSacId, setMauSacId)}
-
-          <Text style={styles.filterLabel}>Kích cỡ:</Text>
-          {renderFilterChips(kichCoOptions, kichCoId, setKichCoId)}
-
-          <View style={styles.priceFilterRow}>
-            <TextInput
-              style={styles.priceInput}
-              placeholder="Giá từ"
-              keyboardType="numeric"
-              value={minPrice}
-              onChangeText={setMinPrice}
-            />
-            <Text style={{ marginHorizontal: 8 }}>-</Text>
-            <TextInput
-              style={styles.priceInput}
-              placeholder="Giá đến"
-              keyboardType="numeric"
-              value={maxPrice}
-              onChangeText={setMaxPrice}
-            />
+          <View style={{ flexDirection: 'row', gap: 12, zIndex: 10 }}>
+            <View style={{ flex: 1, zIndex: 10 }}>
+              <Text style={styles.filterLabel}>Màu sắc:</Text>
+              <CustomDropdown options={mauSacOptions} value={mauSacId} onChange={setMauSacId} placeholder="Tất cả" zIndex={10} />
+            </View>
+            <View style={{ flex: 1, zIndex: 9 }}>
+              <Text style={styles.filterLabel}>Kích cỡ:</Text>
+              <CustomDropdown options={kichCoOptions} value={kichCoId} onChange={setKichCoId} placeholder="Tất cả" zIndex={9} />
+            </View>
           </View>
+
+          <Text style={styles.filterLabel}>Khoảng giá (Dưới {formatPrice(Number(maxPrice) || globalMaxPrice || 5000000)}):</Text>
+          {Platform.OS === 'web' ? (
+            <View style={{ marginTop: 8 }}>
+              <input 
+                type="range" min="0" max={globalMaxPrice || 5000000} step="50000" 
+                value={maxPrice || globalMaxPrice || 5000000} 
+                onChange={(e: any) => setMaxPrice(e.target.value)} 
+                style={{ width: '100%', cursor: 'pointer', accentColor: COLORS.primary }}
+              />
+            </View>
+          ) : (
+            <View style={styles.priceFilterRow}>
+              <TextInput
+                style={styles.priceInput}
+                placeholder="Giá từ"
+                keyboardType="numeric"
+                value={minPrice}
+                onChangeText={setMinPrice}
+              />
+              <Text style={{ marginHorizontal: 8 }}>-</Text>
+              <TextInput
+                style={styles.priceInput}
+                placeholder="Giá đến"
+                keyboardType="numeric"
+                value={maxPrice}
+                onChangeText={setMaxPrice}
+              />
+            </View>
+          )}
         </View>
 
         {/* Product List */}
@@ -259,6 +303,8 @@ const styles = StyleSheet.create({
     padding: 16,
     borderBottomWidth: 1,
     borderBottomColor: COLORS.border,
+    zIndex: 10,
+    elevation: 10,
   },
   searchRow: {
     flexDirection: 'row',
@@ -297,29 +343,55 @@ const styles = StyleSheet.create({
     marginBottom: 6,
     marginTop: 4,
   },
-  chipScroll: {
-    marginBottom: 8,
-  },
-  chip: {
-    paddingHorizontal: 16,
-    paddingVertical: 6,
-    borderRadius: 16,
+  dropdownBtn: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
     backgroundColor: COLORS.background,
     borderWidth: 1,
     borderColor: COLORS.border,
-    marginRight: 8,
+    borderRadius: 8,
+    paddingHorizontal: 12,
+    paddingVertical: 10,
   },
-  chipSelected: {
-    backgroundColor: COLORS.primary,
-    borderColor: COLORS.primary,
-  },
-  chipText: {
-    fontSize: 13,
+  dropdownBtnText: {
+    fontSize: 14,
     color: COLORS.text,
   },
-  chipTextSelected: {
-    color: COLORS.white,
+  dropdownList: {
+    position: 'absolute',
+    top: '100%',
+    left: 0,
+    right: 0,
+    backgroundColor: COLORS.white,
+    borderWidth: 1,
+    borderColor: COLORS.border,
+    borderRadius: 8,
+    marginTop: 4,
+    elevation: 3,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.1,
+    shadowRadius: 4,
+  },
+  dropdownItem: {
+    paddingHorizontal: 12,
+    paddingVertical: 10,
+    borderBottomWidth: 1,
+    borderBottomColor: COLORS.background,
+  },
+  dropdownItemText: {
+    fontSize: 14,
+    color: COLORS.text,
+  },
+  dropdownItemTextActive: {
+    color: COLORS.primary,
     fontWeight: 'bold',
+  },
+  sliderLabel: {
+    fontSize: 12,
+    color: COLORS.textSecondary,
+    marginBottom: 4,
   },
   priceFilterRow: {
     flexDirection: 'row',
@@ -339,6 +411,8 @@ const styles = StyleSheet.create({
   listContainer: {
     flex: 1,
     backgroundColor: COLORS.background,
+    zIndex: 1,
+    elevation: 1,
   },
   totalItemsText: {
     fontSize: 13,

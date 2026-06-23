@@ -22,6 +22,13 @@ import { DeleteOutlined, MinusOutlined, PlusOutlined } from '@vicons/antd'
 const message = useMessage()
 const dialog = useDialog()
 
+import { Client } from '@stomp/stompjs'
+import SockJS from 'sockjs-client'
+import { VITE_BASE_URL_SERVER } from '@/constants/url'
+import { local } from '@/utils'
+
+let stompClient: Client | null = null;
+
 const PRIMARY = '#A88148'
 const fmt = (v: number) => new Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND' }).format(v || 0)
 
@@ -992,10 +999,47 @@ onMounted(() => {
   document.body.classList.add('hide-back-top')
   fetchHoaDonCho()
   fetchPTTT()
+
+  const token = local.get('accessToken') || ''
+  stompClient = new Client({
+    webSocketFactory: () => new SockJS(`${VITE_BASE_URL_SERVER}/ws`),
+    reconnectDelay: 5000,
+    connectHeaders: {
+      Authorization: `Bearer ${token}`
+    },
+    onConnect: () => {
+      stompClient?.subscribe('/topic/ban-hang', (messageStr) => {
+        if (messageStr.body === 'update') {
+          fetchHoaDonCho(false)
+          if (activeHoaDonId.value) {
+            fetchGioHang(activeHoaDonId.value)
+          }
+        }
+      })
+      stompClient?.subscribe('/topic/vnpay-sync', (messageStr) => {
+        try {
+          const data = JSON.parse(messageStr.body);
+          if (data.action === 'SHOW' && activeHoaDon.value && data.orderCode === activeHoaDon.value.maHoaDon) {
+            showVNPayModal.value = true;
+          } else if (data.action === 'CLOSE' || data.action === 'SUCCESS') {
+            showVNPayModal.value = false;
+            if (data.action === 'SUCCESS') {
+              message.success('Thanh toán thành công!');
+              fetchHoaDonCho(true);
+            }
+          }
+        } catch(e) {}
+      })
+    }
+  })
+  stompClient.activate()
 })
 
 onUnmounted(() => {
   document.body.classList.remove('hide-back-top')
+  if (stompClient) {
+    stompClient.deactivate()
+  }
 })
 const dggErrorDataRef = ref<any>(null)
 const showInvalidDggModal = ref(false)
@@ -1010,6 +1054,19 @@ const showInvalidDggModal = ref(false)
       v-model:show="showVNPayModal"
       :amount="isCaHai ? (tongThanhToan - (tienKhachDua || 0)) : tongThanhToan"
       :order-code="activeHoaDon?.maHoaDon || ''"
+      :customer-name="activeHoaDon?.hoVaTenKhachHang || 'Khách vãng lai'"
+      :customer-phone="activeHoaDon?.soDienThoaiKhachHang || ''"
+      :customer-address="formatAddress(recipientInfo?.diaChiKhachHang) || formatAddress(activeHoaDon?.diaChiKhachHang) || ''"
+      :customer-email="activeHoaDon?.emailKhachHang || ''"
+      :delivery-type="isDelivery ? 'Giao hàng' : 'Tại quầy'"
+      :shipping-fee="isDelivery ? (phiVanChuyen || 0) : 0"
+      :discount-voucher="phieuGiamGiaData?.phieuGiamGiaThichHopResponse?.maPhieuGiamGia || ''"
+      :discount-description="phieuGiamGiaData?.phieuGiamGiaThichHopResponse ? 
+        `${phieuGiamGiaData.phieuGiamGiaThichHopResponse.loaiGiamGia === 'PHAN_TRAM' ? phieuGiamGiaData.phieuGiamGiaThichHopResponse.giaTriGiam + '%' : (phieuGiamGiaData.phieuGiamGiaThichHopResponse.giaTriGiam.toLocaleString('vi-VN') + ' đ')} - ${phieuGiamGiaData.phieuGiamGiaThichHopResponse.doiTuongApDung === 'CA_NHAN' ? 'Cá nhân' : 'Công khai'}` 
+        : ''"
+      :discount-amount="tienGiam"
+      :total-before-discount="tongTienHang"
+      :total-after-discount="tongThanhToan"
       @confirm-payment="handleVNPayConfirm"
     />
     <InvalidDggModal

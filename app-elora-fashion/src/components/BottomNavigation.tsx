@@ -5,11 +5,6 @@ import { COLORS } from '../constants/theme';
 export default function BottomNavigation() {
   return (
     <View style={styles.bottomSection}>
-      <View style={styles.totalRow}>
-        <Text style={styles.totalLabel}>Tổng thanh toán</Text>
-        <Text style={styles.totalValue}>0 đ</Text>
-      </View>
-      
       <View style={styles.bottomNav}>
         <TouchableOpacity style={styles.navItem}>
           <Ionicons name="cart" size={24} color={COLORS.primary} />
@@ -37,25 +32,6 @@ const styles = StyleSheet.create({
     backgroundColor: COLORS.white,
     borderTopWidth: 1,
     borderColor: COLORS.border,
-  },
-  totalRow: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    paddingHorizontal: 16,
-    paddingVertical: 12,
-    borderBottomWidth: 1,
-    borderColor: COLORS.background,
-  },
-  totalLabel: {
-    fontSize: 16,
-    fontWeight: '600',
-    color: '#475569',
-  },
-  totalValue: {
-    fontSize: 20,
-    fontWeight: 'bold',
-    color: COLORS.danger,
   },
   bottomNav: {
     flexDirection: 'row',

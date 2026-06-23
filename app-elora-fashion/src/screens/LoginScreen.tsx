@@ -25,15 +25,21 @@ export default function LoginScreen({ onLoginSuccess }: LoginScreenProps) {
       setLoading(true);
       const res = await fetchLogin({ email, password });
       const token = res.data?.accessToken || res.data?.token || res.accessToken || res.token;
+      const refreshToken = res.data?.refreshToken || res.refreshToken;
       
       if (token) {
         await AsyncStorage.setItem('accessToken', token);
+        if (refreshToken) {
+          await AsyncStorage.setItem('refreshToken', refreshToken);
+        }
         onLoginSuccess();
       } else {
         throw new Error('Tài khoản hoặc mật khẩu không chính xác');
       }
     } catch (error: any) {
-      Alert.alert('Đăng nhập thất bại', error.message || 'Có lỗi xảy ra, vui lòng thử lại sau');
+      const { URL_LOGIN } = require('../constants/url');
+      const errDetail = error.response ? JSON.stringify(error.response.data) : error.message;
+      Alert.alert('Đăng nhập thất bại', `URL: ${URL_LOGIN}\nLỗi: ${errDetail}`);
     } finally {
       setLoading(false);
     }

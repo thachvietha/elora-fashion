@@ -19,6 +19,6 @@ export const fetchLogin = async (data: LoginData) => {
     const res = await request.post<any>(`${PREFIX_API_AUTH}/login`, data);
     return res.data;
   } catch (error: any) {
-    throw new Error(error.response?.data?.message || 'Đăng nhập thất bại');
+    throw new Error(error.response?.data?.message || error.message || 'Đăng nhập thất bại');
   }
 };
