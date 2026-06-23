@@ -68,7 +68,15 @@ export async function taoHoaDonCho() {
     return res.data.data || []
 
   } catch (error: any) {
-    throw new Error(error.response?.data?.message || 'Không thể tải tạo hóa đơn')
+    let msg = 'Không thể tạo hóa đơn chờ';
+    if (error.response?.data) {
+      if (typeof error.response.data === 'string') {
+        try { msg = JSON.parse(error.response.data).message || msg; } catch(e){}
+      } else {
+        msg = error.response.data.message || msg;
+      }
+    }
+    throw new Error(msg);
   }
 }
 
@@ -89,7 +97,15 @@ export async function xoaHoaDonCho(id: string) {
     return res.data.data || []
 
   } catch (error: any) {
-    throw new Error(error.response?.data?.message || 'Không thể xóa hóa đơn')
+    let msg = 'Không thể xóa hóa đơn';
+    if (error.response?.data) {
+      if (typeof error.response.data === 'string') {
+        try { msg = JSON.parse(error.response.data).message || msg; } catch(e){}
+      } else {
+        msg = error.response.data.message || msg;
+      }
+    }
+    throw new Error(msg);
   }
 }
 
@@ -246,7 +262,15 @@ export async function themSanPhamGioHang(data: ThemSanPhamGioHangRequest, id: st
     return res.data.data || []
 
   } catch (error: any) {
-    throw new Error(error.response?.data?.message || 'Không thể thêm sản phẩm vào giỏ hàng')
+    let msg = 'Không thể thêm sản phẩm vào giỏ hàng';
+    if (error.response?.data) {
+      if (typeof error.response.data === 'string') {
+        try { msg = JSON.parse(error.response.data).message || msg; } catch(e){}
+      } else {
+        msg = error.response.data.message || msg;
+      }
+    }
+    throw new Error(msg);
   }
 }
 

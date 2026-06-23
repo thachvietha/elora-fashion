@@ -648,3 +648,35 @@ export async function checkThongTin(id: string, data: ThanhToanHoaDonRequest) {
     throw new Error(error.response?.data?.message || 'Không thể check')
   }
 }
+
+export interface BroadcastVNPayRequest {
+  amount: number;
+  orderCode: string;
+  paymentUrl: string;
+  action: 'SHOW' | 'CLOSE' | 'SUCCESS';
+  
+  customerName?: string;
+  customerPhone?: string;
+  customerAddress?: string;
+  customerEmail?: string;
+  deliveryType?: string;
+  shippingFee?: number;
+  discountVoucher?: string;
+  discountDescription?: string;
+  discountAmount?: number;
+  totalBeforeDiscount?: number;
+  totalAfterDiscount?: number;
+}
+
+export async function broadcastVNPay(idHoaDon: string, data: BroadcastVNPayRequest) {
+  try {
+    const res = await request({
+      url: `${API_ADMIN_BAN_HANG}/${idHoaDon}/broadcast-vnpay`,
+      method: 'POST',
+      data
+    });
+    return res.data;
+  } catch (error: any) {
+    console.error('Lỗi broadcast VNPay:', error);
+  }
+}

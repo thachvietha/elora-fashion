@@ -221,10 +221,10 @@ public class BanHangServiceImpl implements BanHangService {
         BigDecimal donGia = (dsGiamGia.isEmpty()
                 ? sanPhamChiTiet.getGiaBan()
                 : dsGiamGia.stream()
-                .map(ChiTietDotGiamGia::getGiaSauGiam)
-                .filter(Objects::nonNull)
-                .reduce(BigDecimal.ZERO, BigDecimal::add)
-                .divide(BigDecimal.valueOf(dsGiamGia.size()), 0, RoundingMode.HALF_UP))
+                        .map(ChiTietDotGiamGia::getGiaSauGiam)
+                        .filter(Objects::nonNull)
+                        .reduce(BigDecimal.ZERO, BigDecimal::add)
+                        .divide(BigDecimal.valueOf(dsGiamGia.size()), 0, RoundingMode.HALF_UP))
                 .setScale(2, RoundingMode.HALF_UP);
 
         Optional<HoaDonChiTiet> hoaDonChiTietOptional = hoaDonChiTietRepository
