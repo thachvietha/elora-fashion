@@ -39,6 +39,7 @@ public class CustomerCheckoutServiceImpl implements CustomerCheckoutService {
     CustomerVoucherRepository customerVoucherRepository;
     ChiTietDotGiamGiaRepository chiTietDotGiamGiaRepository;
     VNPayService vnPayService;
+    udpm.hn.server.repository.KhachHangRepository khachHangRepository;
 
     @Override
     @Transactional
@@ -52,6 +53,17 @@ public class CustomerCheckoutServiceImpl implements CustomerCheckoutService {
         hoaDon.setLoaiHoaDon(EntityLoaiHoaDon.TRUC_TUYEN);
         hoaDon.setTrangThaiHoaDon(EntityTrangThaiHoaDon.CHO_XAC_NHAN);
         hoaDon.setHoVaTenKhachHang(request.getHoVaTen());
+
+        // Link với KhachHang nếu user đang đăng nhập
+        try {
+            udpm.hn.server.infrastructure.security.user.UserPrincipal up =
+                (udpm.hn.server.infrastructure.security.user.UserPrincipal)
+                org.springframework.security.core.context.SecurityContextHolder
+                    .getContext().getAuthentication().getPrincipal();
+            if (up != null && up.getId() != null) {
+                khachHangRepository.findById(up.getId()).ifPresent(hoaDon::setKhachHang);
+            }
+        } catch (Exception ignored) {}
         hoaDon.setSoDienThoaiKhachHang(request.getSoDienThoai());
         hoaDon.setEmailKhachHang(request.getEmail());
         hoaDon.setGhiChu(request.getGhiChu());

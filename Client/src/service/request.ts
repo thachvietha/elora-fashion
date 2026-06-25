@@ -16,7 +16,7 @@ const request = axios.create({
 request.interceptors.request.use(
   async (config) => {
     if (!config.url?.includes('/auth/refresh')) {
-      const isCustomerApi = config.url?.includes('/api/customer')
+      const isCustomerApi = config.url?.includes('/api/customer') || config.url?.includes('/api/v1/customer')
       let token = isCustomerApi ? localStorage.getItem('customer_accessToken') : local.get('accessToken')
       
       if (!token && !isCustomerApi && local.get('refreshToken')) {
@@ -108,7 +108,7 @@ request.interceptors.response.use(
       originalRequest._retry = true
       isRefreshing = true
 
-      const isCustomerApi = originalRequest.url?.includes('/api/customer')
+      const isCustomerApi = originalRequest.url?.includes('/api/customer') || originalRequest.url?.includes('/api/v1/customer')
       const refreshToken = isCustomerApi ? localStorage.getItem('customer_refreshToken') : local.get('refreshToken')
 
       if (!refreshToken) {
