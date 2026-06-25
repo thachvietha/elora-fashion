@@ -641,6 +641,9 @@ public class BanHangServiceImpl implements BanHangService {
                     }
                     phieuGiamGiaKhachHang.setTrangThai(EntityStatus.INACTIVE);
                     phieuGiamGiaKhachHangRepository.save(phieuGiamGiaKhachHang);
+                    if (phieuGiamGia.getSoLuong() != null) {
+                        phieuGiamGia.setSoLuong(phieuGiamGia.getSoLuong() - 1);
+                    }
                     phieuGiamGia.setSoLuongSuDung(phieuGiamGia.getSoLuongSuDung() + 1);
                     phieuGiamGiaRepository.save(phieuGiamGia);
                 } else {

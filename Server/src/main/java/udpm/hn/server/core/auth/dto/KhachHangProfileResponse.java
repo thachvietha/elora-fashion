@@ -12,6 +12,7 @@ import udpm.hn.server.infrastructure.constant.AuthProvider;
 @AllArgsConstructor
 @NoArgsConstructor
 public class KhachHangProfileResponse {
+  private String id;
   private String hoVaTen;
   private String email;
   private String soDienThoai;

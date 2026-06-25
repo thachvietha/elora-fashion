@@ -278,6 +278,7 @@ public class KhachHangAuthService {
     }
 
     KhachHangProfileResponse response = new KhachHangProfileResponse();
+    response.setId(kh.getId());
     response.setHoVaTen(kh.getHoVaTen());
     response.setEmail(kh.getEmail());
     response.setSoDienThoai(kh.getSoDienThoai());

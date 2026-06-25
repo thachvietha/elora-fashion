@@ -59,4 +59,7 @@ public interface ADPhieuGiamGiaRepository extends JpaRepository<PhieuGiamGia, St
         AND p.trangThaiPhieuGiamGia = udpm.hn.server.infrastructure.constant.EntityTrangThaiPhieuGiamGia.DANG_AP_DUNG
     """)
   List<PhieuGiamGia> findPhieuCanHetLuot();
+
+  @Query("SELECT DISTINCT hd.khachHang.id FROM HoaDon hd WHERE hd.phieuGiamGia.id = :phieuId AND hd.khachHang.id IS NOT NULL")
+  List<String> findKhachHangIdsUsedPhieu(@Param("phieuId") String phieuId);
 }

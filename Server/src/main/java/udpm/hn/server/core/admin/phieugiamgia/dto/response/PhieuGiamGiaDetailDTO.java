@@ -26,4 +26,5 @@ public class PhieuGiamGiaDetailDTO {
 
   private String moTa;
   private List<String> danhSachKhachHangId;
+  private List<String> danhSachKhachHangIdDaSuDung;
 }

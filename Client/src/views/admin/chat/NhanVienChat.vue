@@ -28,7 +28,6 @@ import {
   markAsRead,
   nhanPhienChat,
   sendMessage as sendMessageApi,
-  uploadAnhChat,
 } from '@/api/nhantin.api'
 
 const WS_URL = `${VITE_BASE_URL_CLIENT_SOCKET}/ws`
@@ -45,7 +44,6 @@ const tabValue = ref('mine')
 const isLoadingContacts = ref(false)
 const isLoadingMessages = ref(false)
 const isSending = ref(false)
-const isUploading = ref(false)
 const wsConnected = ref(false)
 
 let stompClient: Client | null = null
@@ -63,11 +61,12 @@ function decodeJwtPayload(token: string): any {
     const jsonPayload = decodeURIComponent(
       atob(base64)
         .split('')
-        .map((c) => `%${`00${c.charCodeAt(0).toString(16)}`.slice(-2)}`)
-        .join('')
+        .map(c => `%${`00${c.charCodeAt(0).toString(16)}`.slice(-2)}`)
+        .join(''),
     )
     return JSON.parse(jsonPayload)
-  } catch {
+  }
+  catch {
     return null
   }
 }
@@ -109,8 +108,8 @@ const filteredContacts = computed(() => {
   if (!searchQuery.value) {
     return chatContacts.value
   }
-  return chatContacts.value.filter((c) =>
-    c.tenKhachHang?.toLowerCase().includes(searchQuery.value.toLowerCase())
+  return chatContacts.value.filter(c =>
+    c.tenKhachHang?.toLowerCase().includes(searchQuery.value.toLowerCase()),
   )
 })
 
@@ -118,8 +117,8 @@ const filteredPending = computed(() => {
   if (!searchQuery.value) {
     return pendingChats.value
   }
-  return pendingChats.value.filter((c) =>
-    c.tenKhachHang?.toLowerCase().includes(searchQuery.value.toLowerCase())
+  return pendingChats.value.filter(c =>
+    c.tenKhachHang?.toLowerCase().includes(searchQuery.value.toLowerCase()),
   )
 })
 
@@ -127,17 +126,17 @@ const filteredTiepNhan = computed(() => {
   if (!searchQuery.value) {
     return tiepNhanChats.value
   }
-  return tiepNhanChats.value.filter((c) =>
-    c.tenKhachHang?.toLowerCase().includes(searchQuery.value.toLowerCase())
+  return tiepNhanChats.value.filter(c =>
+    c.tenKhachHang?.toLowerCase().includes(searchQuery.value.toLowerCase()),
   )
 })
 
 const selectedChat = computed(() => {
   return (
-    chatContacts.value.find((c) => c.id === selectedChatId.value) ||
-    pendingChats.value.find((c) => c.id === selectedChatId.value) ||
-    tiepNhanChats.value.find((c) => c.id === selectedChatId.value) ||
-    null
+    chatContacts.value.find(c => c.id === selectedChatId.value)
+    || pendingChats.value.find(c => c.id === selectedChatId.value)
+    || tiepNhanChats.value.find(c => c.id === selectedChatId.value)
+    || null
   )
 })
 
@@ -167,9 +166,11 @@ async function loadMyChats() {
     if (data?.success && Array.isArray(data?.data)) {
       chatContacts.value = data.data
     }
-  } catch (e) {
+  }
+  catch (e) {
     console.error('Lỗi load phiên chat:', e)
-  } finally {
+  }
+  finally {
     isLoadingContacts.value = false
   }
 }
@@ -181,7 +182,8 @@ async function loadPendingChats() {
     if (data?.success && Array.isArray(data?.data)) {
       pendingChats.value = data.data
     }
-  } catch (e) {
+  }
+  catch (e) {
     console.error('Lỗi load phiên chat chưa nhận:', e)
   }
 }
@@ -193,7 +195,8 @@ async function loadTiepNhanChats() {
     if (data?.success && Array.isArray(data?.data)) {
       tiepNhanChats.value = data.data
     }
-  } catch (e) {
+  }
+  catch (e) {
     console.error('Lỗi load phiên chat tiếp nhận:', e)
   }
 }
@@ -210,9 +213,11 @@ async function loadMessages() {
       messages.value = data.data
       scrollToBottom()
     }
-  } catch (e) {
+  }
+  catch (e) {
     console.error('Lỗi load tin nhắn:', e)
-  } finally {
+  }
+  finally {
     isLoadingMessages.value = false
   }
 }
@@ -228,7 +233,7 @@ async function selectChat(chatId: string) {
   if (nhanVienId) {
     markAsRead({ phienChatId: chatId, nguoiDocId: nhanVienId }).catch(() => {})
     // Update local unread count
-    const contact = chatContacts.value.find((c) => c.id === chatId)
+    const contact = chatContacts.value.find(c => c.id === chatId)
     if (contact) {
       contact.soTinNhanChuaDoc = 0
     }
@@ -251,10 +256,12 @@ async function handleNhanPhienChat(chatId: string) {
       await loadTiepNhanChats()
       tabValue.value = 'mine'
       await selectChat(chatId)
-    } else {
+    }
+    else {
       window.$message?.error(data?.message || 'Nhận phiên chat thất bại')
     }
-  } catch (e) {
+  }
+  catch (e) {
     console.error('Lỗi nhận phiên chat:', e)
     window.$message?.error('Nhận phiên chat thất bại')
   }
@@ -282,64 +289,22 @@ async function handleSendMessage() {
     })
     const data = res.data
     if (data?.success && data?.data) {
-      if (!messages.value.find((m) => m.id === data.data.id)) {
+      if (!messages.value.find(m => m.id === data.data.id)) {
         messages.value.push(data.data)
         scrollToBottom()
       }
     }
-  } catch (e) {
+  }
+  catch (e) {
     console.error('Lỗi gửi tin nhắn:', e)
     messageInput.value = text
-  } finally {
+  }
+  finally {
     isSending.value = false
   }
 }
 
-async function handleSendImages(files: FileList) {
-  if (!selectedChatId.value || isUploading.value) {
-    return
-  }
-  const nhanVienId = getNhanVienId()
-  if (!nhanVienId) {
-    return
-  }
-
-  isUploading.value = true
-  try {
-    const urls: string[] = []
-    for (const file of Array.from(files)) {
-      const url = await uploadAnhChat(file)
-      urls.push(url)
-    }
-    const payload = {
-      phienChatId: selectedChatId.value,
-      nguoiGuiId: nhanVienId,
-      noiDung: '',
-      anhUrls: urls,
-    }
-    const res = await sendMessageApi(payload)
-    const data = res.data
-    if (data?.success && data?.data) {
-      if (!messages.value.find((m) => m.id === data.data.id)) {
-        messages.value.push(data.data)
-        scrollToBottom()
-      }
-    }
-  } catch (e) {
-    console.error('Lỗi gửi ảnh:', e)
-    window.$message?.error('Gửi ảnh thất bại')
-  } finally {
-    isUploading.value = false
-  }
-}
-
-function handleImageSelect(e: Event) {
-  const files = (e.target as HTMLInputElement).files
-  if (files && files.length > 0) {
-    handleSendImages(files)
-  }
-  ;(e.target as HTMLInputElement).value = ''
-}
+// Gửi ảnh đã bị loại bỏ theo yêu cầu của người dùng
 
 function handleKeydown(e: KeyboardEvent) {
   if (e.key === 'Enter' && !e.shiftKey) {
@@ -396,16 +361,18 @@ function subscribeToStaffNotifications() {
     try {
       const data = JSON.parse(msg.body)
       const { phienChatId, soTinNhanChuaDoc } = data
-      const contact = chatContacts.value.find((c) => c.id === phienChatId)
+      const contact = chatContacts.value.find(c => c.id === phienChatId)
       if (contact) {
         if (selectedChatId.value !== phienChatId) {
           contact.soTinNhanChuaDoc = soTinNhanChuaDoc
         }
-      } else {
+      }
+      else {
         // Có thể load lại danh sách nếu là phiên chat mới được gán cho nhân viên
         loadMyChats()
       }
-    } catch (e) {
+    }
+    catch (e) {
       console.error('WS parse error', e)
     }
   })
@@ -417,13 +384,15 @@ function subscribeToStaffNotifications() {
     try {
       const data = JSON.parse(msg.body)
       const { phienChatId, soTinNhanChuaDoc } = data
-      const pending = pendingChats.value.find((c) => c.id === phienChatId)
+      const pending = pendingChats.value.find(c => c.id === phienChatId)
       if (pending) {
         pending.soTinNhanChuaDoc = soTinNhanChuaDoc
-      } else {
+      }
+      else {
         loadPendingChats()
       }
-    } catch (e) {
+    }
+    catch (e) {
       console.error('WS parse error', e)
     }
   })
@@ -437,16 +406,18 @@ function subscribeToStaffNotifications() {
       try {
         const data = JSON.parse(msg.body)
         const { phienChatId, soTinNhanChuaDoc } = data
-        const tiepNhan = tiepNhanChats.value.find((c) => c.id === phienChatId)
+        const tiepNhan = tiepNhanChats.value.find(c => c.id === phienChatId)
         if (tiepNhan) {
           tiepNhan.soTinNhanChuaDoc = soTinNhanChuaDoc
-        } else {
+        }
+        else {
           loadTiepNhanChats()
         }
-      } catch (e) {
+      }
+      catch (e) {
         console.error('WS parse error', e)
       }
-    }
+    },
   )
 }
 
@@ -461,7 +432,7 @@ function subscribeToPhienChat() {
       (msg) => {
         try {
           const data: TinNhanResponse = JSON.parse(msg.body)
-          if (!messages.value.find((m) => m.id === data.id)) {
+          if (!messages.value.find(m => m.id === data.id)) {
             messages.value.push(data)
             scrollToBottom()
 
@@ -469,23 +440,24 @@ function subscribeToPhienChat() {
             if (data.loaiNguoiGui === 'KHACH_HANG' && selectedChatId.value) {
               const nhanVienId = getNhanVienId()
               markAsRead({ phienChatId: selectedChatId.value, nguoiDocId: nhanVienId }).catch(
-                () => {}
+                () => {},
               )
-              const contact = chatContacts.value.find((c) => c.id === selectedChatId.value)
+              const contact = chatContacts.value.find(c => c.id === selectedChatId.value)
               if (contact) {
                 contact.soTinNhanChuaDoc = 0
               }
             }
           }
           // Update contact's last activity
-          const contact = chatContacts.value.find((c) => c.id === selectedChatId.value)
+          const contact = chatContacts.value.find(c => c.id === selectedChatId.value)
           if (contact) {
             contact.lanCuoiHoatDong = data.thoiGianGui
           }
-        } catch (e) {
+        }
+        catch (e) {
           console.error('WS parse error', e)
         }
-      }
+      },
     )
 
     if (statusSubscription) {
@@ -506,10 +478,11 @@ function subscribeToPhienChat() {
               })
             }
           }
-        } catch (e) {
+        }
+        catch (e) {
           console.error('WS status parse error', e)
         }
-      }
+      },
     )
   }
 }
@@ -574,8 +547,8 @@ function formatMsgTime(timestamp: number): string {
 
 function getAvatar(chat: PhienChatResponse): string {
   return (
-    chat.anhKhachHang ||
-    `https://ui-avatars.com/api/?name=${encodeURIComponent(chat.tenKhachHang || 'KH')}&background=16a34a&color=fff&size=128`
+    chat.anhKhachHang
+    || `https://ui-avatars.com/api/?name=${encodeURIComponent(chat.tenKhachHang || 'KH')}&background=16a34a&color=fff&size=128`
   )
 }
 
@@ -604,7 +577,8 @@ onMounted(async () => {
 watch(tabValue, () => {
   if (tabValue.value === 'pending') {
     loadPendingChats()
-  } else if (tabValue.value === 'tiepNhan') {
+  }
+  else if (tabValue.value === 'tiepNhan') {
     loadTiepNhanChats()
   }
 })
@@ -671,14 +645,19 @@ watch(tabValue, () => {
             <div
               v-for="chat in displayChats"
               :key="chat.id"
-              class="px-3 py-3 rounded-xl cursor-pointer transition-all duration-200 group"
+              class="relative px-4 py-3 rounded-xl cursor-pointer transition-all duration-300 group overflow-hidden"
               :class="
                 selectedChatId === chat.id
-                  ? 'bg-blue-50 dark:bg-blue-900/20 shadow-sm'
-                  : 'hover:bg-white dark:hover:bg-gray-800'
+                  ? 'bg-blue-50/70 dark:bg-blue-950/20 shadow-sm border border-blue-100/50 dark:border-blue-900/20 translate-x-1'
+                  : 'hover:bg-white dark:hover:bg-gray-800/80 border border-transparent hover:translate-x-0.5'
               "
               @click="tabValue === 'tiepNhan' ? handleNhanPhienChat(chat.id) : selectChat(chat.id)"
             >
+              <!-- Left active indicator pill -->
+              <div
+                v-if="selectedChatId === chat.id"
+                class="absolute left-0 top-3 bottom-3 w-1 bg-gradient-to-b from-blue-500 to-indigo-600 rounded-r-full"
+              />
               <div class="flex items-center gap-3">
                 <!-- Avatar with Badge -->
                 <div class="flex-shrink-0 relative">
@@ -768,12 +747,12 @@ watch(tabValue, () => {
 
     <!-- Main Chat Area (Thêm h-full và overflow-hidden) -->
     <div
-      class="flex-1 flex flex-col h-full bg-[#f4f7f6] dark:bg-[#121212] relative overflow-hidden"
+      class="flex-1 flex flex-col h-full bg-gradient-to-b from-slate-50 to-slate-100 dark:from-zinc-950 dark:to-zinc-900 relative overflow-hidden"
     >
       <template v-if="selectedChat">
         <!-- Chat Header (Thêm flex-shrink-0, bỏ sticky top-0 vì dùng flex column là đủ) -->
         <div
-          class="flex-shrink-0 px-6 py-4 bg-white/80 dark:bg-gray-900/80 backdrop-blur-md border-b border-gray-100 dark:border-gray-800 flex items-center justify-between z-10"
+          class="flex-shrink-0 px-6 py-4 bg-white/90 dark:bg-zinc-900/90 backdrop-blur-md border-b border-gray-200/50 dark:border-zinc-800/50 flex items-center justify-between z-10 shadow-sm"
         >
           <div class="flex items-center gap-3">
             <NAvatar
@@ -816,7 +795,9 @@ watch(tabValue, () => {
                 >
                   👋
                 </div>
-                <p class="text-gray-500 dark:text-gray-400">Hãy là người đầu tiên gửi tin nhắn!</p>
+                <p class="text-gray-500 dark:text-gray-400">
+                  Hãy là người đầu tiên gửi tin nhắn!
+                </p>
               </div>
             </template>
 
@@ -845,17 +826,17 @@ watch(tabValue, () => {
 
                 <!-- Message Bubble -->
                 <div
-                  class="max-w-[65%] flex flex-col"
+                  class="max-w-[70%] flex flex-col group/msg"
                   :class="msg.loaiNguoiGui === 'NHAN_VIEN' ? 'items-end' : 'items-start'"
                 >
                   <!-- Text bubble -->
                   <div
                     v-if="msg.noiDung"
-                    class="px-4 py-2.5 break-words text-[14.5px] leading-relaxed shadow-sm transition-all"
+                    class="px-4.5 py-3 break-words text-[14.5px] leading-relaxed shadow-sm hover:shadow-md transition-all duration-200"
                     :class="
                       msg.loaiNguoiGui === 'NHAN_VIEN'
-                        ? 'bg-gradient-to-br from-blue-500 to-blue-600 text-white rounded-2xl rounded-br-[4px]'
-                        : 'bg-white dark:bg-gray-800 text-gray-800 dark:text-gray-100 rounded-2xl rounded-bl-[4px] border border-gray-100 dark:border-gray-700'
+                        ? 'bg-gradient-to-tr from-blue-500 to-indigo-600 dark:from-blue-600 dark:to-indigo-700 text-white rounded-2xl rounded-tr-none'
+                        : 'bg-white dark:bg-zinc-800 text-gray-800 dark:text-zinc-100 rounded-2xl rounded-tl-none border border-gray-200/60 dark:border-zinc-700/80'
                     "
                   >
                     {{ msg.noiDung }}
@@ -874,21 +855,21 @@ watch(tabValue, () => {
                       alt="Ảnh đính kèm"
                       class="max-w-[220px] max-h-[220px] rounded-xl object-cover cursor-pointer hover:opacity-90 shadow-sm border border-gray-100 dark:border-gray-800 transition-opacity"
                       @click="openImage(url)"
-                    />
+                    >
                   </div>
 
                   <!-- Timestamp and Status -->
                   <div
-                    class="flex items-center gap-1.5 mt-1 px-1 opacity-0 hover:opacity-100 transition-opacity"
+                    class="flex items-center gap-1.5 mt-1 px-1 text-[11px] text-gray-400/80 dark:text-gray-500 font-normal transition-opacity duration-200"
                   >
-                    <span class="text-[11px] text-gray-400 font-medium">
+                    <span>
                       {{ formatMsgTime(msg.thoiGianGui) }}
                     </span>
                     <template v-if="msg.loaiNguoiGui === 'NHAN_VIEN'">
-                      <NIcon v-if="msg.trangThai === 'DA_XEM'" size="14" class="text-blue-500">
+                      <NIcon v-if="msg.trangThai === 'DA_XEM'" size="14" class="text-blue-500 opacity-90">
                         <CheckmarkDoneOutline />
                       </NIcon>
-                      <NIcon v-else size="14" class="text-gray-400">
+                      <NIcon v-else size="14" class="text-gray-400/80 dark:text-gray-600">
                         <CheckmarkOutline />
                       </NIcon>
                     </template>
@@ -901,45 +882,12 @@ watch(tabValue, () => {
 
         <!-- Message Input (Thêm flex-shrink-0 để luôn nằm dưới cùng) -->
         <div
-          class="flex-shrink-0 p-4 bg-white dark:bg-gray-900 border-t border-gray-100 dark:border-gray-800"
+          class="flex-shrink-0 p-4 bg-white dark:bg-zinc-900 border-t border-gray-100 dark:border-zinc-800"
         >
-          <div class="flex items-end gap-2 max-w-5xl mx-auto">
-            <!-- Image Upload Button -->
-            <label class="cursor-pointer flex-shrink-0 mb-1" title="Gửi ảnh">
-              <input
-                id="nhanvien-img-input"
-                type="file"
-                accept="image/*"
-                multiple
-                class="hidden"
-                @change="handleImageSelect"
-              />
-              <span
-                class="block p-2.5 text-blue-500 hover:bg-blue-50 dark:hover:bg-gray-800 rounded-full transition-colors"
-                :class="isUploading ? 'opacity-50 pointer-events-none' : ''"
-              >
-                <NSpin v-if="isUploading" size="small" />
-                <svg
-                  v-else
-                  xmlns="http://www.w3.org/2000/svg"
-                  class="h-6 w-6"
-                  fill="none"
-                  viewBox="0 0 24 24"
-                  stroke="currentColor"
-                >
-                  <path
-                    stroke-linecap="round"
-                    stroke-linejoin="round"
-                    stroke-width="2"
-                    d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"
-                  />
-                </svg>
-              </span>
-            </label>
-
-            <!-- Input Field -->
+          <div class="flex items-end gap-3 max-w-5xl mx-auto">
+            <!-- Input Field (Chức năng gửi ảnh đã bị loại bỏ) -->
             <div
-              class="flex-1 bg-gray-100 dark:bg-gray-800 rounded-[24px] px-2 py-1 relative shadow-inner"
+              class="flex-1 bg-gray-50 dark:bg-zinc-800/80 border border-gray-200/80 dark:border-zinc-700/80 focus-within:border-blue-400 dark:focus-within:border-blue-500 focus-within:ring-2 focus-within:ring-blue-100 dark:focus-within:ring-blue-900/20 rounded-2xl px-2 py-1 relative transition-all duration-200"
             >
               <NInput
                 v-model:value="messageInput"
@@ -954,11 +902,11 @@ watch(tabValue, () => {
 
             <!-- Send Button -->
             <button
-              class="mb-1 p-2.5 flex-shrink-0 rounded-full transition-all duration-200 flex items-center justify-center"
+              class="mb-1 p-3 flex-shrink-0 rounded-xl transition-all duration-200 flex items-center justify-center"
               :class="
                 messageInput.trim()
-                  ? 'bg-blue-500 text-white shadow-md hover:bg-blue-600 hover:-translate-y-0.5'
-                  : 'bg-gray-200 text-gray-400 cursor-not-allowed dark:bg-gray-800'
+                  ? 'bg-gradient-to-r from-blue-500 to-indigo-600 hover:from-blue-600 hover:to-indigo-700 text-white shadow-md hover:-translate-y-0.5 hover:shadow-lg active:scale-95'
+                  : 'bg-gray-100 text-gray-400 cursor-not-allowed dark:bg-zinc-800 dark:text-zinc-600'
               "
               :disabled="!messageInput.trim() || isSending"
               @click="handleSendMessage"
@@ -982,7 +930,9 @@ watch(tabValue, () => {
             >
               💬
             </div>
-            <h3 class="text-lg font-bold text-gray-800 dark:text-white mb-2">Chào mừng bạn!</h3>
+            <h3 class="text-lg font-bold text-gray-800 dark:text-white mb-2">
+              Chào mừng bạn!
+            </h3>
             <p class="text-sm text-gray-500 dark:text-gray-400">
               Hãy chọn một cuộc trò chuyện từ danh sách bên trái hoặc kiểm tra tab "Tiếp nhận" để
               bắt đầu hỗ trợ khách hàng.
