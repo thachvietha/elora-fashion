@@ -748,7 +748,7 @@ const handleHoanTien = () => {
                 />
                 <span class="text-gray-700 text-sm font-medium">
                   {{
-                    (ls.tenPhuongThuc?.toLowerCase().includes('tiền mặt') && ls.tenPhuongThuc?.toLowerCase().includes('chuyển khoản'))
+                    (ls.tenPhuongThuc?.toLowerCase().includes('tiền mặt') && (ls.tenPhuongThuc?.toLowerCase().includes('chuyển khoản') || ls.tenPhuongThuc?.toLowerCase().includes('ck')))
                       ? (ls.hinhThucThucTe === 'CHUYEN_KHOAN' ? 'Chuyển khoản VNPay' : ls.hinhThucThucTe === 'TIEN_MAT' ? 'Tiền mặt' : ls.tenPhuongThuc)
                       : (ls.tenPhuongThuc || 'Khác')
                   }}

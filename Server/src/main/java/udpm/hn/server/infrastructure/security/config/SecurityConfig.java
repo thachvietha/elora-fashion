@@ -45,8 +45,7 @@ public class SecurityConfig {
   private final CustomOAuth2UserService customOAuth2UserService;
   private final OAuth2AuthenticationFailureHandler oAuth2AuthenticationFailureHandler;
   private final OAuth2AuthenticationSuccessHandler oAuth2AuthenticationSuccessHandler;
-  private final HttpCookieOAuth2AuthorizationRequestRepository
-      httpCookieOAuth2AuthorizationRequestRepository;
+  private final HttpCookieOAuth2AuthorizationRequestRepository httpCookieOAuth2AuthorizationRequestRepository;
 
   @Value("${frontend.url}")
   private String allowedOrigin;
@@ -74,7 +73,7 @@ public class SecurityConfig {
   CorsConfigurationSource corsConfigurationSource() {
 
     CorsConfiguration config = new CorsConfiguration();
-    config.setAllowedOrigins(Collections.singletonList(allowedOrigin));
+    config.setAllowedOrigins(List.of(allowedOrigin, "http://localhost:8082"));
     config.setAllowedHeaders(List.of("Authorization", "Cache-Control", "Content-Type", "*"));
     config.setAllowedMethods(List.of("GET", "POST", "PUT", "DELETE", "OPTIONS", "PATCH"));
     config.setAllowCredentials(true);
@@ -100,90 +99,87 @@ public class SecurityConfig {
         .exceptionHandling(e -> e.authenticationEntryPoint(new RestAuthenticationEntryPoint()));
 
     http.authorizeHttpRequests(
-        auth ->
-            auth
+        auth -> auth
 
-                // PUBLIC
-                .requestMatchers(
-                    "/",
-                    "/error",
-                    "/favicon.ico",
-                    "/*/*.png",
-                    "/*/*.gif",
-                    "/*/*.svg",
-                    "/*/*.jpg",
-                    "/*/*.html",
-                    "/*/*.css",
-                    "/*/*.js")
-                .permitAll()
+            // PUBLIC
+            .requestMatchers(
+                "/",
+                "/error",
+                "/favicon.ico",
+                "/*/*.png",
+                "/*/*.gif",
+                "/*/*.svg",
+                "/*/*.jpg",
+                "/*/*.html",
+                "/*/*.css",
+                "/*/*.js")
+            .permitAll()
 
-                // AUTH API
-                .requestMatchers(
-                    "/auth/**",
-                    "/api/customer/auth/register",
-                    "/api/customer/auth/verify-register-otp",
-                    "/api/customer/auth/login",
-                    "/api/customer/auth/forgot-password",
-                    "/api/customer/auth/reset-password",
-                    "/api/customer/auth/login-google",
-                    "/api/customer/auth/refresh",
-                    Helper.appendWildcard(MappingConstants.API_AUTH_PREFIX),
-                    Helper.appendWildcard(MappingConstants.API_CLOUD_PREFIX),
-                    "/oauth/**")
-                .permitAll()
+            // AUTH API
+            .requestMatchers(
+                "/auth/**",
+                "/api/customer/auth/register",
+                "/api/customer/auth/verify-register-otp",
+                "/api/customer/auth/login",
+                "/api/customer/auth/forgot-password",
+                "/api/customer/auth/reset-password",
+                "/api/customer/auth/login-google",
+                "/api/customer/auth/refresh",
+                Helper.appendWildcard(MappingConstants.API_AUTH_PREFIX),
+                Helper.appendWildcard(MappingConstants.API_CLOUD_PREFIX),
+                "/oauth/**")
+            .permitAll()
 
-                // STAFF + ADMIN — Khách hàng
-                .requestMatchers(Helper.appendWildcard(MappingConstants.API_ADMIN_KHACH_HANG))
-                .hasAnyAuthority(Role.ADMIN.name(), Role.STAFF.name())
+            // STAFF + ADMIN — Khách hàng
+            .requestMatchers(Helper.appendWildcard(MappingConstants.API_ADMIN_KHACH_HANG))
+            .hasAnyAuthority(Role.ADMIN.name(), Role.STAFF.name())
 
-                // STAFF + ADMIN — Bán hàng tại quầy
-                .requestMatchers(Helper.appendWildcard(MappingConstants.API_ADMIN_BAN_HANG))
-                .hasAnyAuthority(Role.ADMIN.name(), Role.STAFF.name())
+            // STAFF + ADMIN — Bán hàng tại quầy
+            .requestMatchers(Helper.appendWildcard(MappingConstants.API_ADMIN_BAN_HANG))
+            .hasAnyAuthority(Role.ADMIN.name(), Role.STAFF.name())
 
-                // STAFF + ADMIN — Hóa đơn
-                .requestMatchers(Helper.appendWildcard(MappingConstants.API_ADMIN_HOA_DON))
-                .hasAnyAuthority(Role.ADMIN.name(), Role.STAFF.name())
+            // STAFF + ADMIN — Hóa đơn
+            .requestMatchers(Helper.appendWildcard(MappingConstants.API_ADMIN_HOA_DON))
+            .hasAnyAuthority(Role.ADMIN.name(), Role.STAFF.name())
 
-                // STAFF + ADMIN — Lịch làm (GET only)
-                .requestMatchers(HttpMethod.GET, Helper.appendWildcard(MappingConstants.API_ADMIN_LICH_LAM))
-                .hasAnyAuthority(Role.ADMIN.name(), Role.STAFF.name())
+            // STAFF + ADMIN — Lịch làm (GET only)
+            .requestMatchers(HttpMethod.GET, Helper.appendWildcard(MappingConstants.API_ADMIN_LICH_LAM))
+            .hasAnyAuthority(Role.ADMIN.name(), Role.STAFF.name())
 
-                // STAFF + ADMIN — Ca làm (GET only)
-                .requestMatchers(HttpMethod.GET, Helper.appendWildcard(MappingConstants.API_ADMIN_CA_LAM))
-                .hasAnyAuthority(Role.ADMIN.name(), Role.STAFF.name())
+            // STAFF + ADMIN — Ca làm (GET only)
+            .requestMatchers(HttpMethod.GET, Helper.appendWildcard(MappingConstants.API_ADMIN_CA_LAM))
+            .hasAnyAuthority(Role.ADMIN.name(), Role.STAFF.name())
 
-                // STAFF + ADMIN — Nhân viên (GET only)
-                .requestMatchers(HttpMethod.GET, Helper.appendWildcard(MappingConstants.API_ADMIN_NHAN_VIEN))
-                .hasAnyAuthority(Role.ADMIN.name(), Role.STAFF.name())
+            // STAFF + ADMIN — Nhân viên (GET only)
+            .requestMatchers(HttpMethod.GET, Helper.appendWildcard(MappingConstants.API_ADMIN_NHAN_VIEN))
+            .hasAnyAuthority(Role.ADMIN.name(), Role.STAFF.name())
 
-                // STAFF + ADMIN — Giao ca
-                .requestMatchers(Helper.appendWildcard(MappingConstants.API_ADMIN_GIAO_CA))
-                .hasAnyAuthority(Role.ADMIN.name(), Role.STAFF.name())
+            // STAFF + ADMIN — Giao ca
+            .requestMatchers(Helper.appendWildcard(MappingConstants.API_ADMIN_GIAO_CA))
+            .hasAnyAuthority(Role.ADMIN.name(), Role.STAFF.name())
 
-                // ADMIN ONLY
-                .requestMatchers(Helper.appendWildcard(MappingConstants.API_ADMIN_PREFIX))
-                .hasAuthority(Role.ADMIN.name())
+            // ADMIN ONLY
+            .requestMatchers(Helper.appendWildcard(MappingConstants.API_ADMIN_PREFIX))
+            .hasAuthority(Role.ADMIN.name())
 
-                // AUTHENTICATED CUSTOMER ENDPOINTS
-                .requestMatchers("/api/customer/**")
-                .authenticated()
+            // AUTHENTICATED CUSTOMER ENDPOINTS
+            .requestMatchers("/api/customer/**")
+            .authenticated()
 
-                // OTHER
-                .anyRequest()
-                .permitAll());
+            // OTHER
+            .anyRequest()
+            .permitAll());
 
     http.oauth2Login(
-        oauth2 ->
-            oauth2
-                .authorizationEndpoint(
-                    a ->
-                        a.baseUri("/oauth2/authorize")
-                            .authorizationRequestRepository(
-                                httpCookieOAuth2AuthorizationRequestRepository))
-                .redirectionEndpoint(r -> r.baseUri("/oauth2/callback/**"))
-                .userInfoEndpoint(u -> u.userService(customOAuth2UserService))
-                .successHandler(oAuth2AuthenticationSuccessHandler)
-                .failureHandler(oAuth2AuthenticationFailureHandler));
+        oauth2 -> oauth2
+            .authorizationEndpoint(
+                a -> a.baseUri("/oauth2/authorize")
+                    .authorizationRequestRepository(
+                        httpCookieOAuth2AuthorizationRequestRepository))
+            .redirectionEndpoint(r -> r.baseUri("/oauth2/callback/**"))
+            .userInfoEndpoint(u -> u.userService(customOAuth2UserService))
+            .successHandler(oAuth2AuthenticationSuccessHandler)
+            .failureHandler(oAuth2AuthenticationFailureHandler));
     http.addFilterBefore(tokenAuthenticationFilter(), UsernamePasswordAuthenticationFilter.class);
     return http.build();
   }

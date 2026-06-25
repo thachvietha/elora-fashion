@@ -4,15 +4,22 @@ import { COLORS } from '../constants/theme';
 
 interface HeaderProps {
   title: string;
+  onLogout?: () => void;
 }
 
-export default function Header({ title }: HeaderProps) {
+export default function Header({ title, onLogout }: HeaderProps) {
   return (
     <View style={[styles.header, { backgroundColor: COLORS.primary }]}>
       <TouchableOpacity style={styles.menuButton}>
         <Ionicons name="menu" size={28} color={COLORS.white} />
       </TouchableOpacity>
       <Text style={styles.headerTitle}>{title}</Text>
+      <View style={{ flex: 1 }} />
+      {onLogout && (
+        <TouchableOpacity onPress={onLogout}>
+          <Ionicons name="log-out-outline" size={28} color={COLORS.white} />
+        </TouchableOpacity>
+      )}
     </View>
   );
 }
