@@ -101,6 +101,26 @@ export const routes: RouteRecordRaw[] = [
         },
       },
       {
+        path: 'donhang',
+        name: 'customerDonHang',
+        component: () => import('@/views/customer/OrdersPage.vue'),
+        meta: {
+          title: 'Lịch sử đơn hàng - Elora Fashion',
+          requiresAuth: false,
+          withoutTab: true,
+        },
+      },
+      {
+        path: 'donhang/:id',
+        name: 'customerDonHangDetail',
+        component: () => import('@/views/customer/OrderDetailPage.vue'),
+        meta: {
+          title: 'Chi tiết đơn hàng - Elora Fashion',
+          requiresAuth: false,
+          withoutTab: true,
+        },
+      },
+      {
         path: 'checkout',
         name: 'customerCheckout',
         component: () => import('@/views/customer/CheckoutPage.vue'),

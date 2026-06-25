@@ -1,0 +1,100 @@
+import request from '@/service/request'
+import type { AxiosResponse } from 'axios'
+import type { DefaultResponse, PaginationParams } from '@/typings/api/api.common'
+
+export type TrangThaiDonHang =
+  | 'CHO_XAC_NHAN'
+  | 'DA_XAC_NHAN'
+  | 'DANG_GIAO_HANG'
+  | 'DA_GIAO_HANG'
+  | 'DA_HOAN_THANH'
+  | 'DA_HUY'
+
+export interface ParamsGetDonHangKhachHang extends PaginationParams {
+  maHoaDon?: string
+  trangThaiHoaDon?: TrangThaiDonHang | ''
+}
+
+export interface DonHangKhachHangResponse {
+  id: string
+  maHoaDon: string
+  hoVaTen: string
+  soDienThoai: string
+  tongTienSauGiam: number
+  phiVanChuyen: number
+  trangThaiHoaDon: TrangThaiDonHang | string
+  ngayTao: number
+  soLuongSanPham: number
+}
+
+export interface ChiTietDonHangSanPham {
+  tenSanPham: string
+  tenMauSac: string
+  tenKichCo: string
+  soLuong: number
+  donGia: number
+  thanhTien: number
+  anhSanPham?: string
+}
+
+export interface ChiTietDonHangResponse {
+  id: string
+  maHoaDon: string
+  hoVaTenKhachHang: string
+  soDienThoaiKhachHang: string
+  emailKhachHang: string
+  diaChiKhachHang: string
+  ghiChu: string
+  phiVanChuyen: number
+  tongTienTruocGiam: number
+  tongTienGiamGia: number
+  tongTienSauGiam: number
+  trangThaiHoaDon: TrangThaiDonHang | string
+  ngayTao: number
+  maPhieuGiamGia: string | null
+  sanPhamList: ChiTietDonHangSanPham[]
+}
+
+export async function getDonHangKhachHang(params: ParamsGetDonHangKhachHang) {
+  const res = (await request({
+    url: '/api/v1/customer/hoa-don',
+    method: 'GET',
+    params,
+  })) as AxiosResponse<DefaultResponse<{
+    data: DonHangKhachHangResponse[]
+    totalPages: number
+    currentPage: number
+    totalElements: number
+  }>>
+  return {
+    items: res.data.data.data || [],
+    totalItems: res.data.data.totalElements || 0,
+    totalPages: res.data.data.totalPages || 0,
+  }
+}
+
+export async function getChiTietDonHang(id: string): Promise<ChiTietDonHangResponse> {
+  const res = await request({
+    url: `/api/v1/customer/hoa-don/${id}`,
+    method: 'GET',
+  })
+  return res.data.data as ChiTietDonHangResponse
+}
+
+export async function getSoLuongTheoTrangThai(): Promise<Record<string, number>> {
+  const res = (await request({
+    url: '/api/v1/customer/hoa-don/so-luong',
+    method: 'GET',
+  })) as AxiosResponse<DefaultResponse<Record<string, number>>>
+  return res.data.data || {}
+}
+
+export async function huyDonHang(id: string, ghiChu: string) {
+  const res = (await request({
+    url: `/api/v1/customer/hoa-don/${id}/huy`,
+    method: 'PATCH',
+    data: { ghiChu },
+    headers: { 'Content-Type': 'application/json' },
+  })) as AxiosResponse<DefaultResponse<any>>
+  return res.data.data
+}

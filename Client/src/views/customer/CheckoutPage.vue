@@ -2,6 +2,7 @@
 import { ref, onMounted, computed, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import { useCartStore } from '@/store/customer/useCart'
+import { useCustomerAuthStore } from '@/store/customerAuth'
 import CustomerLayout from '@/components/customer/CustomerLayout.vue'
 import {
   NButton,
@@ -32,6 +33,22 @@ import { ArrowBackOutline, ShieldCheckmarkOutline } from '@vicons/ionicons5'
 
 const router = useRouter()
 const cartStore = useCartStore()
+const authStore = useCustomerAuthStore()
+
+// Buy Now mode — item passed via route state, không lưu vào giỏ hàng
+const buyNowItem = window.history.state?.buyNow ?? null
+
+const checkoutItems = computed(() =>
+  buyNowItem ? [buyNowItem] : cartStore.items
+)
+
+const checkoutSubtotal = computed(() =>
+  checkoutItems.value.reduce((sum: number, item: any) => {
+    const price = item.giaSauGiam !== null && item.giaSauGiam !== undefined
+      ? item.giaSauGiam : item.giaBan
+    return sum + price * item.soLuong
+  }, 0)
+)
 
 // State
 const submitLoading = ref(false)
@@ -76,11 +93,22 @@ const formRules = {
 
 // Lifecycle
 onMounted(async () => {
-  if (cartStore.items.length === 0) {
+  if (checkoutItems.value.length === 0) {
     window.$message?.warning('Giỏ hàng của bạn đang trống!')
     router.push('/customer/cart')
     return
   }
+
+  // Pre-fill form với thông tin tài khoản đang đăng nhập
+  if (authStore.isLogin) {
+    const info = authStore.userInfo
+    if (info) {
+      if (info.hoVaTen) formModel.value.hoVaTen = info.hoVaTen
+      if (info.soDienThoai) formModel.value.soDienThoai = info.soDienThoai
+      if (info.email) formModel.value.email = info.email
+    }
+  }
+
   await loadTinhThanhPho()
   await loadVouchers()
 })
@@ -113,7 +141,7 @@ async function loadPhuong(maTinh: string) {
 async function loadVouchers() {
   try {
     const data = await getCheckoutVouchers()
-    listVouchers.value = data.filter(v => cartStore.totalPriceAfterDiscount >= v.giaTriGiamToiThieu)
+    listVouchers.value = data.filter(v => checkoutSubtotal.value >= v.giaTriGiamToiThieu)
     const best = getBestVoucher(listVouchers.value)
     if (best && !selectedVoucherId.value) {
       applyVoucher(best)
@@ -172,7 +200,7 @@ async function calculateShippingFee(tinh: string, phuong: string) {
 
 function calculateVoucherDiscount(voucher: VoucherResponse | null) {
   if (!voucher) return 0
-  const subtotal = cartStore.totalPriceAfterDiscount
+  const subtotal = checkoutSubtotal.value
   if (subtotal < voucher.giaTriGiamToiThieu) return 0
   if (voucher.loaiGiamGia === 'PHAN_TRAM') {
     const calc = (subtotal * voucher.giaTriGiam) / 100
@@ -201,7 +229,7 @@ const discountAmount = computed(() => calculateVoucherDiscount(selectedVoucher.v
 
 // Final Payment Amount
 const finalAmount = computed(() => {
-  return Math.max(0, cartStore.totalPriceAfterDiscount - discountAmount.value) + shippingFee.value
+  return Math.max(0, checkoutSubtotal.value - discountAmount.value) + shippingFee.value
 })
 
 function applyVoucher(voucher: VoucherResponse) {
@@ -260,7 +288,7 @@ async function handleCheckout() {
       paymentMethod: formModel.value.paymentMethod,
       phieuGiamGiaId: selectedVoucherId.value,
       phiVanChuyen: shippingFee.value,
-      items: cartStore.items.map(item => ({
+      items: checkoutItems.value.map((item: any) => ({
         productDetailId: item.variantId,
         quantity: item.soLuong
       }))
@@ -269,8 +297,8 @@ async function handleCheckout() {
     const response = await submitCheckout(reqData)
     window.$message?.success('Đặt đơn hàng thành công!')
 
-    // Clear cart upon successful order placement
-    cartStore.clearCart()
+    // Chỉ xoá giỏ hàng nếu không phải buy-now mode
+    if (!buyNowItem) cartStore.clearCart()
 
     if (formModel.value.paymentMethod === 'VNPAY' && response.paymentUrl) {
       // Redirect to VNPay Gateway
@@ -411,7 +439,7 @@ async function handleCheckout() {
           <div class="checkout-right-summary">
             <NCard title="TÓM TẮT ĐƠN HÀNG" class="premium-card summary-sticky-card">
               <div class="order-items-list">
-                <div v-for="item in cartStore.items" :key="item.variantId" class="summary-item-row">
+                <div v-for="item in checkoutItems" :key="item.variantId" class="summary-item-row">
                   <img :src="item.image || 'https://placehold.co/60x80'" :alt="item.productName" />
                   <div class="item-meta">
                     <div class="item-name">{{ item.productName }}</div>
@@ -488,7 +516,7 @@ async function handleCheckout() {
               <div class="calc-box">
                 <div class="calc-row">
                   <span>Tiền hàng tạm tính:</span>
-                  <span>{{ formatPrice(cartStore.totalPriceAfterDiscount) }}</span>
+                  <span>{{ formatPrice(checkoutSubtotal) }}</span>
                 </div>
 
                 <div v-if="discountAmount > 0" class="calc-row discount-applied">
@@ -515,7 +543,7 @@ async function handleCheckout() {
                 class="btn-place-order"
                 size="large"
                 @click="handleCheckout"
-                :disabled="cartStore.items.length === 0"
+                :disabled="checkoutItems.length === 0"
               >
                 XÁC NHẬN ĐẶT HÀNG
               </NButton>
