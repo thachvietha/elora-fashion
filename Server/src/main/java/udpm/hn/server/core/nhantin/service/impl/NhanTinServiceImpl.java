@@ -16,6 +16,8 @@ import udpm.hn.server.entity.NhanVien;
 import udpm.hn.server.entity.PhanCongChat;
 import udpm.hn.server.entity.PhienChat;
 import udpm.hn.server.entity.TinNhan;
+import udpm.hn.server.entity.PhienChatAi;
+import udpm.hn.server.entity.TinNhanAi;
 import udpm.hn.server.entity.TinNhanAnh;
 import udpm.hn.server.infrastructure.constant.EntityLoaiFile;
 import udpm.hn.server.infrastructure.constant.EntityLoaiNguoiGui;
@@ -25,7 +27,9 @@ import udpm.hn.server.infrastructure.constant.EntityTrangThaiTinNhan;
 import udpm.hn.server.repository.KhachHangRepository;
 import udpm.hn.server.repository.NhanVienRepository;
 import udpm.hn.server.repository.PhanCongChatRepository;
+import udpm.hn.server.repository.PhienChatAiRepository;
 import udpm.hn.server.repository.PhienChatRepository;
+import udpm.hn.server.repository.TinNhanAiRepository;
 import udpm.hn.server.repository.TinNhanAnhRepository;
 import udpm.hn.server.repository.TinNhanRepository;
 
@@ -40,12 +44,21 @@ import java.util.Set;
 import java.util.stream.Collectors;
 
 import org.springframework.messaging.simp.SimpMessagingTemplate;
+import org.springframework.web.client.RestTemplate;
+import org.springframework.http.HttpEntity;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.HttpMethod;
+import org.springframework.http.MediaType;
+import org.springframework.http.ResponseEntity;
+import java.util.concurrent.CompletableFuture;
 
 @Service
 @RequiredArgsConstructor
 public class NhanTinServiceImpl implements NhanTinService {
 
     private final TinNhanRepository tinNhanRepository;
+    private final PhienChatAiRepository phienChatAiRepository;
+    private final TinNhanAiRepository tinNhanAiRepository;
     private final TinNhanAnhRepository tinNhanAnhRepository;
     private final PhienChatRepository phienChatRepository;
     private final PhanCongChatRepository phanCongChatRepository;
@@ -153,6 +166,10 @@ public class NhanTinServiceImpl implements NhanTinService {
             }
         }
 
+        if (EntityLoaiPhienChat.AI.equals(phienChat.getLoaiPhienChat()) && EntityLoaiNguoiGui.KHACH_HANG.equals(loaiNguoiGui)) {
+            this.callAIAndRespond(phienChat, request.getNoiDung());
+        }
+
         return new ResponseObject<>(responseData, HttpStatus.OK, "Gui tin nhan thanh cong");
     }
 
@@ -254,7 +271,7 @@ public class NhanTinServiceImpl implements NhanTinService {
                     request.getKhachHangId(), EntityTrangThaiPhienChat.DANG_CHO);
             if (existingChat.isPresent()) {
                 PhienChat pc = existingChat.get();
-                PhienChatResponse response = new PhienChatResponse(pc.getId(), pc.getTenKhachHang(), pc.getAnhKhachHang(), pc.getLanCuoiHoatDong(), 0L);
+                PhienChatResponse response = new PhienChatResponse(pc.getId(), pc.getTenKhachHang(), pc.getAnhKhachHang(), pc.getLanCuoiHoatDong(), 0L, pc.getLoaiPhienChat());
                 return new ResponseObject<>(response, HttpStatus.OK, "Phiên chat đã tồn tại");
             }
 
@@ -262,7 +279,7 @@ public class NhanTinServiceImpl implements NhanTinService {
                     request.getKhachHangId(), EntityTrangThaiPhienChat.DANG_HOAT_DONG);
             if (existingActive.isPresent()) {
                 PhienChat pc = existingActive.get();
-                PhienChatResponse response = new PhienChatResponse(pc.getId(), pc.getTenKhachHang(), pc.getAnhKhachHang(), pc.getLanCuoiHoatDong(), 0L);
+                PhienChatResponse response = new PhienChatResponse(pc.getId(), pc.getTenKhachHang(), pc.getAnhKhachHang(), pc.getLanCuoiHoatDong(), 0L, pc.getLoaiPhienChat());
                 return new ResponseObject<>(response, HttpStatus.OK, "Phiên chat đã tồn tại");
             }
         }
@@ -272,19 +289,26 @@ public class NhanTinServiceImpl implements NhanTinService {
             khachHang = khachHangRepository.findById(request.getKhachHangId()).orElse(null);
         }
 
+        EntityLoaiPhienChat loai = EntityLoaiPhienChat.NHAN_VIEN;
+        EntityTrangThaiPhienChat trangThai = EntityTrangThaiPhienChat.DANG_CHO;
+        if ("AI".equalsIgnoreCase(request.getLoaiPhienChat())) {
+            loai = EntityLoaiPhienChat.AI;
+            trangThai = EntityTrangThaiPhienChat.DANG_HOAT_DONG;
+        }
+
         PhienChat phienChat = PhienChat.builder()
                 .tenKhachHang(request.getTenKhachHang() != null ? request.getTenKhachHang() : (khachHang != null ? khachHang.getHoVaTen() : "Khách vãng lai"))
                 .anhKhachHang(request.getAnhKhachHang() != null ? request.getAnhKhachHang() : (khachHang != null ? khachHang.getAnhKhachHang() : null))
-                .loaiPhienChat(EntityLoaiPhienChat.NHAN_VIEN)
+                .loaiPhienChat(loai)
                 .thoiGianBatDau(LocalDateTime.now())
                 .lanCuoiHoatDong(System.currentTimeMillis())
-                .trangThaiPhienChat(EntityTrangThaiPhienChat.DANG_CHO)
+                .trangThaiPhienChat(trangThai)
                 .khachHang(khachHang)
                 .build();
 
         phienChat = phienChatRepository.save(phienChat);
 
-        PhienChatResponse response = new PhienChatResponse(phienChat.getId(), phienChat.getTenKhachHang(), phienChat.getAnhKhachHang(), phienChat.getLanCuoiHoatDong(), 0L);
+        PhienChatResponse response = new PhienChatResponse(phienChat.getId(), phienChat.getTenKhachHang(), phienChat.getAnhKhachHang(), phienChat.getLanCuoiHoatDong(), 0L, phienChat.getLoaiPhienChat());
         return new ResponseObject<>(response, HttpStatus.OK, "Tạo phiên chat thành công");
     }
 
@@ -298,7 +322,7 @@ public class NhanTinServiceImpl implements NhanTinService {
             return new ResponseObject<>(null, HttpStatus.NOT_FOUND, "Không tìm thấy phiên chat");
         }
         PhienChat pc = phienChatOpt.get();
-        PhienChatResponse response = new PhienChatResponse(pc.getId(), pc.getTenKhachHang(), pc.getAnhKhachHang(), pc.getLanCuoiHoatDong(), 0L);
+        PhienChatResponse response = new PhienChatResponse(pc.getId(), pc.getTenKhachHang(), pc.getAnhKhachHang(), pc.getLanCuoiHoatDong(), 0L, pc.getLoaiPhienChat());
         return new ResponseObject<>(response, HttpStatus.OK, "Lấy phiên chat thành công");
     }
 
@@ -320,5 +344,373 @@ public class NhanTinServiceImpl implements NhanTinService {
             pc.setSoTinNhanChuaDoc(unreadCount);
         });
         return new ResponseObject<>(result, HttpStatus.OK, "Lấy danh sách phiên chat chưa nhận thành công");
+    }
+
+    @Override
+    public ResponseObject<PhienChatResponse> getPhienChatById(String phienChatId) {
+        Optional<PhienChat> phienChatOpt = phienChatRepository.findById(phienChatId);
+        if (phienChatOpt.isEmpty()) {
+            return new ResponseObject<>(null, HttpStatus.NOT_FOUND, "Không tìm thấy phiên chat");
+        }
+        PhienChat pc = phienChatOpt.get();
+        PhienChatResponse response = new PhienChatResponse(
+            pc.getId(), 
+            pc.getTenKhachHang(), 
+            pc.getAnhKhachHang(), 
+            pc.getLanCuoiHoatDong(), 
+            0L, 
+            pc.getLoaiPhienChat()
+        );
+        return new ResponseObject<>(response, HttpStatus.OK, "Lấy phiên chat thành công");
+    }
+
+    @Override
+    public ResponseObject<Void> chuyenSangNhanVien(String phienChatId) {
+        Optional<PhienChat> phienChatOpt = phienChatRepository.findById(phienChatId);
+        if (phienChatOpt.isEmpty()) {
+            return new ResponseObject<>(null, HttpStatus.NOT_FOUND, "Phiên chat không tồn tại");
+        }
+        PhienChat phienChat = phienChatOpt.get();
+        
+        phienChat.setLoaiPhienChat(EntityLoaiPhienChat.NHAN_VIEN);
+        phienChat.setTrangThaiPhienChat(EntityTrangThaiPhienChat.DANG_CHO);
+        phienChat.setLanCuoiHoatDong(System.currentTimeMillis());
+        phienChatRepository.save(phienChat);
+        
+        TinNhan tinNhan = TinNhan.builder()
+                .phienChat(phienChat)
+                .nguoiGuiId("SYSTEM")
+                .loaiNguoiGui(EntityLoaiNguoiGui.NHAN_VIEN)
+                .noiDung("Hệ thống chuyển cuộc trò chuyện sang nhân viên tư vấn.")
+                .trangThaiTinNhan(EntityTrangThaiTinNhan.DA_GUI)
+                .build();
+        tinNhanRepository.save(tinNhan);
+        
+        TinNhanResponse responseData = TinNhanResponse.builder()
+                .id(tinNhan.getId())
+                .nguoiGuiId(tinNhan.getNguoiGuiId())
+                .loaiNguoiGui(tinNhan.getLoaiNguoiGui())
+                .noiDung(tinNhan.getNoiDung())
+                .thoiGianGui(tinNhan.getNgayTao())
+                .trangThai(tinNhan.getTrangThaiTinNhan())
+                .anhUrls(new ArrayList<>())
+                .build();
+        messagingTemplate.convertAndSend("/topic/phien-chat/" + phienChatId, responseData);
+        
+        Map<String, Object> statusNotification = new HashMap<>();
+        statusNotification.put("type", "SWITCH_TO_STAFF");
+        statusNotification.put("phienChatId", phienChatId);
+        messagingTemplate.convertAndSend("/topic/phien-chat/" + phienChatId + "/status", statusNotification);
+        
+        Map<String, Object> notification = new HashMap<>();
+        notification.put("phienChatId", phienChatId);
+        notification.put("soTinNhanChuaDoc", 1L);
+        messagingTemplate.convertAndSend("/topic/phien-chat-chua-nhan", notification);
+        messagingTemplate.convertAndSend("/topic/phien-chat-chua-nhan-tu-nhan-vien", notification);
+        
+        return new ResponseObject<Void>().success("Chuyển sang nhân viên thành công");
+    }
+
+    private void callAIAndRespond(PhienChat phienChat, String userMessage) {
+        CompletableFuture.runAsync(() -> {
+            try {
+                Thread.sleep(800);
+
+                List<TinNhan> dbMessages = tinNhanRepository.findByPhienChatIdOrderByNgayTaoAsc(phienChat.getId());
+
+                RestTemplate restTemplate = new RestTemplate();
+
+                Map<String, Object> body = new HashMap<>();
+                body.put("message", userMessage);
+
+                List<Map<String, String>> history = new ArrayList<>();
+                for (TinNhan msg : dbMessages) {
+                    if (msg.getNoiDung().equals(userMessage)) {
+                        continue;
+                    }
+                    Map<String, String> histItem = new HashMap<>();
+                    String role = msg.getLoaiNguoiGui() == EntityLoaiNguoiGui.KHACH_HANG ? "user" : "model";
+                    histItem.put("role", role);
+                    histItem.put("content", msg.getNoiDung());
+                    history.add(histItem);
+                }
+                body.put("history", history);
+
+                HttpHeaders headers = new HttpHeaders();
+                headers.setContentType(MediaType.APPLICATION_JSON);
+
+                HttpEntity<Map<String, Object>> entity = new HttpEntity<>(body, headers);
+
+                String aiUrl = "http://localhost:5005/api/chat";
+
+                ResponseEntity<Map> response = restTemplate.exchange(aiUrl, HttpMethod.POST, entity, Map.class);
+
+                String aiResponseText = "Hệ thống AI đang bận hoặc chưa khởi động. Bạn có thể nhấn 'Gặp nhân viên' để được hỗ trợ trực tiếp.";
+                if (response.getStatusCode().is2xxSuccessful() && response.getBody() != null) {
+                    aiResponseText = (String) response.getBody().get("response");
+                }
+
+                TinNhan tinNhanAi = TinNhan.builder()
+                        .phienChat(phienChat)
+                        .nguoiGuiId("AI")
+                        .loaiNguoiGui(EntityLoaiNguoiGui.AI)
+                        .noiDung(aiResponseText)
+                        .trangThaiTinNhan(EntityTrangThaiTinNhan.DA_GUI)
+                        .build();
+
+                tinNhanAi = tinNhanRepository.save(tinNhanAi);
+
+                phienChat.setLanCuoiHoatDong(System.currentTimeMillis());
+                phienChatRepository.save(phienChat);
+
+                TinNhanResponse responseData = TinNhanResponse.builder()
+                        .id(tinNhanAi.getId())
+                        .nguoiGuiId(tinNhanAi.getNguoiGuiId())
+                        .loaiNguoiGui(tinNhanAi.getLoaiNguoiGui())
+                        .noiDung(tinNhanAi.getNoiDung())
+                        .thoiGianGui(tinNhanAi.getNgayTao())
+                        .trangThai(tinNhanAi.getTrangThaiTinNhan())
+                        .anhUrls(new ArrayList<>())
+                        .build();
+
+                messagingTemplate.convertAndSend(
+                        "/topic/phien-chat/" + phienChat.getId(),
+                        responseData
+                );
+
+            } catch (Exception e) {
+                try {
+                    java.io.FileWriter fw = new java.io.FileWriter("/Users/leduchoa/code/datn/Server/ai_error.log", true);
+                    java.io.PrintWriter pw = new java.io.PrintWriter(fw);
+                    pw.println("--- ERROR IN callAIAndRespond ---");
+                    e.printStackTrace(pw);
+                    pw.close();
+                } catch (Exception ex) {
+                    ex.printStackTrace();
+                }
+                System.err.println("Error calling Python AI service: " + e.getMessage());
+                try {
+                    TinNhan tinNhanAiFallback = TinNhan.builder()
+                            .phienChat(phienChat)
+                            .nguoiGuiId("AI")
+                            .loaiNguoiGui(EntityLoaiNguoiGui.AI)
+                            .noiDung("Hệ thống AI đang bận hoặc chưa khởi động. Bạn có thể nhấn 'Gặp nhân viên' để được hỗ trợ trực tiếp.")
+                            .trangThaiTinNhan(EntityTrangThaiTinNhan.DA_GUI)
+                            .build();
+                    tinNhanAiFallback = tinNhanRepository.save(tinNhanAiFallback);
+
+                    TinNhanResponse responseData = TinNhanResponse.builder()
+                            .id(tinNhanAiFallback.getId())
+                            .nguoiGuiId(tinNhanAiFallback.getNguoiGuiId())
+                            .loaiNguoiGui(tinNhanAiFallback.getLoaiNguoiGui())
+                            .noiDung(tinNhanAiFallback.getNoiDung())
+                            .thoiGianGui(tinNhanAiFallback.getNgayTao())
+                            .trangThai(tinNhanAiFallback.getTrangThaiTinNhan())
+                            .anhUrls(new ArrayList<>())
+                            .build();
+
+                    messagingTemplate.convertAndSend(
+                            "/topic/phien-chat/" + phienChat.getId(),
+                            responseData
+                    );
+                } catch (Exception ex) {
+                    System.err.println("Fallback broadcast error: " + ex.getMessage());
+                }
+            }
+        });
+    }
+
+    @Override
+    public ResponseObject<PhienChatResponse> getPhienChatAiByKhachHangId(String khachHangId) {
+        List<PhienChatAi> sessions = phienChatAiRepository.findByKhachHangIdOrderByLanCuoiHoatDongDesc(khachHangId);
+        if (sessions.isEmpty()) {
+            return new ResponseObject<>(null, HttpStatus.NOT_FOUND, "Không tìm thấy phiên chat AI");
+        }
+        PhienChatAi pc = sessions.get(0);
+        PhienChatResponse response = new PhienChatResponse(
+            pc.getId(), 
+            pc.getTenPhienChat(), 
+            pc.getKhachHang() != null ? pc.getKhachHang().getAnhKhachHang() : null, 
+            pc.getLanCuoiHoatDong(), 
+            0L
+        );
+        return new ResponseObject<>(response, HttpStatus.OK, "Lấy phiên chat AI thành công");
+    }
+
+    @Override
+    public ResponseObject<PhienChatResponse> taoPhienChatAi(TaoPhienChatRequest request) {
+        KhachHang khachHang = null;
+        if (request.getKhachHangId() != null) {
+            khachHang = khachHangRepository.findById(request.getKhachHangId()).orElse(null);
+        }
+        PhienChatAi phienChat = PhienChatAi.builder()
+                .tenPhienChat(request.getTenKhachHang() != null ? request.getTenKhachHang() : (khachHang != null ? khachHang.getHoVaTen() : "Khách vãng lai"))
+                .lanCuoiHoatDong(System.currentTimeMillis())
+                .khachHang(khachHang)
+                .build();
+        phienChat = phienChatAiRepository.save(phienChat);
+        PhienChatResponse response = new PhienChatResponse(
+            phienChat.getId(), 
+            phienChat.getTenPhienChat(), 
+            khachHang != null ? khachHang.getAnhKhachHang() : null, 
+            phienChat.getLanCuoiHoatDong(), 
+            0L
+        );
+        return new ResponseObject<>(response, HttpStatus.OK, "Tạo phiên chat AI thành công");
+    }
+
+    @Override
+    public ResponseObject<List<TinNhanResponse>> getMessagesByPhienChatAiID(String phienChatAiId) {
+        List<TinNhanAi> tinNhans = tinNhanAiRepository.findByPhienChatAiIdOrderByNgayTaoAsc(phienChatAiId);
+        List<TinNhanResponse> responseData = tinNhans.stream().map(tinNhan -> {
+            return TinNhanResponse.builder()
+                    .id(tinNhan.getId())
+                    .nguoiGuiId(tinNhan.getLoaiNguoiGui() == EntityLoaiNguoiGui.AI ? "AI" : (tinNhan.getPhienChatAi().getKhachHang() != null ? tinNhan.getPhienChatAi().getKhachHang().getId() : "GUEST"))
+                    .loaiNguoiGui(tinNhan.getLoaiNguoiGui())
+                    .noiDung(tinNhan.getNoiDung())
+                    .thoiGianGui(tinNhan.getNgayTao())
+                    .trangThai(EntityTrangThaiTinNhan.DA_GUI)
+                    .anhUrls(new ArrayList<>())
+                    .build();
+        }).collect(Collectors.toList());
+        return new ResponseObject<>(responseData, HttpStatus.OK, "Lấy danh sách tin nhắn AI thành công");
+    }
+
+    @Override
+    public ResponseObject<TinNhanResponse> sendAiMessage(SendMessageRequest request) {
+        Optional<PhienChatAi> phienChatOpt = phienChatAiRepository.findById(request.getPhienChatId());
+        if (phienChatOpt.isEmpty()) {
+            return new ResponseObject<>(null, HttpStatus.NOT_FOUND, "Phiên chat AI không tồn tại");
+        }
+        PhienChatAi phienChat = phienChatOpt.get();
+
+        TinNhanAi tinNhan = TinNhanAi.builder()
+                .phienChatAi(phienChat)
+                .loaiNguoiGui(EntityLoaiNguoiGui.KHACH_HANG)
+                .noiDung(request.getNoiDung())
+                .build();
+        tinNhan = tinNhanAiRepository.save(tinNhan);
+
+        phienChat.setLanCuoiHoatDong(System.currentTimeMillis());
+        phienChatAiRepository.save(phienChat);
+
+        TinNhanResponse responseData = TinNhanResponse.builder()
+                .id(tinNhan.getId())
+                .nguoiGuiId(request.getNguoiGuiId())
+                .loaiNguoiGui(EntityLoaiNguoiGui.KHACH_HANG)
+                .noiDung(tinNhan.getNoiDung())
+                .thoiGianGui(tinNhan.getNgayTao())
+                .trangThai(EntityTrangThaiTinNhan.DA_GUI)
+                .anhUrls(new ArrayList<>())
+                .build();
+
+        // Broadcast user message to AI socket topic
+        messagingTemplate.convertAndSend(
+                "/topic/phien-chat-ai/" + request.getPhienChatId(),
+                responseData
+        );
+
+        // Async call to Python AI Service
+        this.callAIAndRespondAi(phienChat, request.getNoiDung());
+
+        return new ResponseObject<>(responseData, HttpStatus.OK, "Gửi tin nhắn AI thành công");
+    }
+
+    private void callAIAndRespondAi(PhienChatAi phienChat, String userMessage) {
+        CompletableFuture.runAsync(() -> {
+            try {
+                Thread.sleep(800);
+                List<TinNhanAi> dbMessages = tinNhanAiRepository.findByPhienChatAiIdOrderByNgayTaoAsc(phienChat.getId());
+                RestTemplate restTemplate = new RestTemplate();
+                Map<String, Object> body = new HashMap<>();
+                body.put("message", userMessage);
+
+                List<Map<String, String>> history = new ArrayList<>();
+                for (TinNhanAi msg : dbMessages) {
+                    if (msg.getNoiDung().equals(userMessage)) {
+                        continue;
+                    }
+                    Map<String, String> histItem = new HashMap<>();
+                    String role = msg.getLoaiNguoiGui() == EntityLoaiNguoiGui.KHACH_HANG ? "user" : "model";
+                    histItem.put("role", role);
+                    histItem.put("content", msg.getNoiDung());
+                    history.add(histItem);
+                }
+                body.put("history", history);
+
+                HttpHeaders headers = new HttpHeaders();
+                headers.setContentType(MediaType.APPLICATION_JSON);
+                HttpEntity<Map<String, Object>> entity = new HttpEntity<>(body, headers);
+
+                String aiUrl = "http://localhost:5005/api/chat";
+                ResponseEntity<Map> response = restTemplate.exchange(aiUrl, HttpMethod.POST, entity, Map.class);
+
+                String aiResponseText = "Hệ thống AI đang bận hoặc chưa khởi động. Bạn có thể chuyển sang chat với Nhân viên.";
+                if (response.getStatusCode().is2xxSuccessful() && response.getBody() != null) {
+                    aiResponseText = (String) response.getBody().get("response");
+                }
+
+                TinNhanAi tinNhanAi = TinNhanAi.builder()
+                        .phienChatAi(phienChat)
+                        .loaiNguoiGui(EntityLoaiNguoiGui.AI)
+                        .noiDung(aiResponseText)
+                        .build();
+                tinNhanAi = tinNhanAiRepository.save(tinNhanAi);
+
+                phienChat.setLanCuoiHoatDong(System.currentTimeMillis());
+                phienChatAiRepository.save(phienChat);
+
+                TinNhanResponse responseData = TinNhanResponse.builder()
+                        .id(tinNhanAi.getId())
+                        .nguoiGuiId("AI")
+                        .loaiNguoiGui(EntityLoaiNguoiGui.AI)
+                        .noiDung(tinNhanAi.getNoiDung())
+                        .thoiGianGui(tinNhanAi.getNgayTao())
+                        .trangThai(EntityTrangThaiTinNhan.DA_GUI)
+                        .anhUrls(new ArrayList<>())
+                        .build();
+
+                messagingTemplate.convertAndSend(
+                        "/topic/phien-chat-ai/" + phienChat.getId(),
+                        responseData
+                );
+            } catch (Exception e) {
+                try {
+                    java.io.FileWriter fw = new java.io.FileWriter("/Users/leduchoa/code/datn/Server/ai_error.log", true);
+                    java.io.PrintWriter pw = new java.io.PrintWriter(fw);
+                    pw.println("--- ERROR IN callAIAndRespondAi ---");
+                    e.printStackTrace(pw);
+                    pw.close();
+                } catch (Exception ex) {
+                    ex.printStackTrace();
+                }
+                System.err.println("Error calling Python AI service: " + e.getMessage());
+                try {
+                    TinNhanAi tinNhanAiFallback = TinNhanAi.builder()
+                            .phienChatAi(phienChat)
+                            .loaiNguoiGui(EntityLoaiNguoiGui.AI)
+                            .noiDung("Hệ thống AI đang bận hoặc chưa khởi động. Bạn có thể chuyển sang chat với Nhân viên.")
+                            .build();
+                    tinNhanAiFallback = tinNhanAiRepository.save(tinNhanAiFallback);
+
+                    TinNhanResponse responseData = TinNhanResponse.builder()
+                            .id(tinNhanAiFallback.getId())
+                            .nguoiGuiId("AI")
+                            .loaiNguoiGui(EntityLoaiNguoiGui.AI)
+                            .noiDung(tinNhanAiFallback.getNoiDung())
+                            .thoiGianGui(tinNhanAiFallback.getNgayTao())
+                            .trangThai(EntityTrangThaiTinNhan.DA_GUI)
+                            .anhUrls(new ArrayList<>())
+                            .build();
+
+                    messagingTemplate.convertAndSend(
+                            "/topic/phien-chat-ai/" + phienChat.getId(),
+                            responseData
+                    );
+                } catch (Exception ex) {
+                    System.err.println("Fallback broadcast error: " + ex.getMessage());
+                }
+            }
+        });
     }
 }

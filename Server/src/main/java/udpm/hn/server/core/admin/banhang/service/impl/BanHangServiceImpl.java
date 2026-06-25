@@ -606,13 +606,15 @@ public class BanHangServiceImpl implements BanHangService {
             return new ResponseObject<>(null, HttpStatus.NOT_FOUND, "PTTT không tồn tại");
         }
         PhuongThucThanhToan phuongThucThanhToan = phuongThucThanhToanOptional.get();
-        Optional<KhachHang> khachHangOptional = khachHangRepository.findById(hoaDon.getKhachHang().getId());
-        if (!khachHangOptional.isPresent()) {
-            return new ResponseObject<>(null, HttpStatus.NOT_FOUND, "Khách hàng không tồn tại");
-        }
-        KhachHang khachHang = khachHangOptional.get();
-        if (khachHang.getTrangThai().equals(EntityStatus.INACTIVE)) {
-            return new ResponseObject<>(null, HttpStatus.BAD_REQUEST, "Khách hàng đã ngưng hoạt động");
+        if (hoaDon.getKhachHang() != null) {
+            Optional<KhachHang> khachHangOptional = khachHangRepository.findById(hoaDon.getKhachHang().getId());
+            if (!khachHangOptional.isPresent()) {
+                return new ResponseObject<>(null, HttpStatus.NOT_FOUND, "Khách hàng không tồn tại");
+            }
+            KhachHang khachHang = khachHangOptional.get();
+            if (khachHang.getTrangThai().equals(EntityStatus.INACTIVE)) {
+                return new ResponseObject<>(null, HttpStatus.BAD_REQUEST, "Khách hàng đã ngưng hoạt động");
+            }
         }
         if (request.getPhieuGiamGiaId() != null) {
             Optional<PhieuGiamGia> phieuGiamGiaOptional = phieuGiamGiaRepository.findById(request.getPhieuGiamGiaId());
@@ -641,6 +643,9 @@ public class BanHangServiceImpl implements BanHangService {
                     }
                     phieuGiamGiaKhachHang.setTrangThai(EntityStatus.INACTIVE);
                     phieuGiamGiaKhachHangRepository.save(phieuGiamGiaKhachHang);
+                    if (phieuGiamGia.getSoLuong() != null) {
+                        phieuGiamGia.setSoLuong(phieuGiamGia.getSoLuong() - 1);
+                    }
                     phieuGiamGia.setSoLuongSuDung(phieuGiamGia.getSoLuongSuDung() + 1);
                     phieuGiamGiaRepository.save(phieuGiamGia);
                 } else {
@@ -776,20 +781,21 @@ public class BanHangServiceImpl implements BanHangService {
     }
 
     @Override
-    public ResponseObject<?> checkThongTin(String hoaDonId,ThanhToanHoaDonRequest request) {
+    public ResponseObject<?> checkThongTin(String hoaDonId, ThanhToanHoaDonRequest request) {
         Optional<HoaDon> hoaDonOptional = aDBanHangRepository.findById(hoaDonId);
         if (!hoaDonOptional.isPresent()) {
             return new ResponseObject<>(null, HttpStatus.NOT_FOUND, "Hóa đơn không tồn tại");
         }
         HoaDon hoaDon = hoaDonOptional.get();
-
-        Optional<KhachHang> khachHangOptional = khachHangRepository.findById(hoaDon.getKhachHang().getId());
-        if (!khachHangOptional.isPresent()) {
-            return new ResponseObject<>(null, HttpStatus.NOT_FOUND, "Khách hàng không tồn tại");
-        }
-        KhachHang khachHang = khachHangOptional.get();
-        if (khachHang.getTrangThai().equals(EntityStatus.INACTIVE)) {
-            return new ResponseObject<>(null, HttpStatus.BAD_REQUEST, "Khách hàng đã ngưng hoạt động");
+        if (hoaDon.getKhachHang() != null) {
+            Optional<KhachHang> khachHangOptional = khachHangRepository.findById(hoaDon.getKhachHang().getId());
+            if (!khachHangOptional.isPresent()) {
+                return new ResponseObject<>(null, HttpStatus.NOT_FOUND, "Khách hàng không tồn tại");
+            }
+            KhachHang khachHang = khachHangOptional.get();
+            if (khachHang.getTrangThai().equals(EntityStatus.INACTIVE)) {
+                return new ResponseObject<>(null, HttpStatus.BAD_REQUEST, "Khách hàng đã ngưng hoạt động");
+            }
         }
         if (request.getPhieuGiamGiaId() != null) {
             Optional<PhieuGiamGia> phieuGiamGiaOptional = phieuGiamGiaRepository.findById(request.getPhieuGiamGiaId());

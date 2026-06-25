@@ -28,4 +28,16 @@ public interface NhanTinService {
     ResponseObject<List<PhienChatResponse>> getDanhSachPhienChatChuaNhan();
 
     ResponseObject<List<PhienChatResponse>> getDanhSachPhienChatChuaNhanTuNhanVien();
+
+    ResponseObject<PhienChatResponse> getPhienChatById(String phienChatId);
+
+    ResponseObject<Void> chuyenSangNhanVien(String phienChatId);
+
+    ResponseObject<PhienChatResponse> getPhienChatAiByKhachHangId(String khachHangId);
+
+    ResponseObject<PhienChatResponse> taoPhienChatAi(TaoPhienChatRequest request);
+
+    ResponseObject<List<TinNhanResponse>> getMessagesByPhienChatAiID(String phienChatAiId);
+
+    ResponseObject<TinNhanResponse> sendAiMessage(SendMessageRequest request);
 }

@@ -75,6 +75,36 @@ public class NhanTinController {
         return Helper.createResponseEntity(nhanTinService.getDanhSachPhienChatChuaNhanTuNhanVien());
     }
 
+    @GetMapping("/phien-chat/detail/{phienChatId}")
+    public ResponseEntity<?> getPhienChatById(@PathVariable String phienChatId) {
+        return Helper.createResponseEntity(nhanTinService.getPhienChatById(phienChatId));
+    }
+
+    @PostMapping("/chuyen-nhan-vien/{phienChatId}")
+    public ResponseEntity<?> chuyenSangNhanVien(@PathVariable String phienChatId) {
+        return Helper.createResponseEntity(nhanTinService.chuyenSangNhanVien(phienChatId));
+    }
+
+    @GetMapping("/ai/phien-chat/khach-hang/{khachHangId}")
+    public ResponseEntity<?> getPhienChatAiByKhachHangId(@PathVariable String khachHangId) {
+        return Helper.createResponseEntity(nhanTinService.getPhienChatAiByKhachHangId(khachHangId));
+    }
+
+    @PostMapping("/ai/tao-phien-chat")
+    public ResponseEntity<?> taoPhienChatAi(@RequestBody TaoPhienChatRequest request) {
+        return Helper.createResponseEntity(nhanTinService.taoPhienChatAi(request));
+    }
+
+    @GetMapping("/ai/phien-chat/{phienChatAiId}")
+    public ResponseEntity<?> getMessagesByPhienChatAiID(@PathVariable String phienChatAiId) {
+        return Helper.createResponseEntity(nhanTinService.getMessagesByPhienChatAiID(phienChatAiId));
+    }
+
+    @PostMapping("/ai/send")
+    public ResponseEntity<?> sendAiMessage(@RequestBody SendMessageRequest request) {
+        return Helper.createResponseEntity(nhanTinService.sendAiMessage(request));
+    }
+
     @PostMapping("/upload-anh")
     public ResponseEntity<?> uploadAnh(@RequestParam("file") MultipartFile file) {
         try {

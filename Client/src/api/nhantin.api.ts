@@ -22,6 +22,7 @@ export interface TaoPhienChatRequest {
   khachHangId?: string
   tenKhachHang?: string
   anhKhachHang?: string
+  loaiPhienChat?: 'NHAN_VIEN' | 'AI'
 }
 
 export interface NhanPhienChatRequest {
@@ -50,6 +51,7 @@ export interface PhienChatResponse {
   anhKhachHang: string | null
   lanCuoiHoatDong: number
   soTinNhanChuaDoc: number
+  loaiPhienChat?: 'NHAN_VIEN' | 'AI'
 }
 
 // ===================== API CALLS =====================
@@ -82,6 +84,30 @@ export const taoPhienChat = (data: TaoPhienChatRequest) =>
 export const getPhienChatByKhachHang = (khachHangId: string) =>
   request.get(`${PREFIX_NHAN_TIN}/phien-chat/khach-hang/${khachHangId}`)
 
+/** Lấy chi tiết phiên chat theo ID */
+export const getPhienChatDetail = (phienChatId: string) =>
+  request.get(`${PREFIX_NHAN_TIN}/phien-chat/detail/${phienChatId}`)
+
+/** Chuyển cuộc trò chuyện từ AI sang Nhân viên */
+export const chuyenSangNhanVien = (phienChatId: string) =>
+  request.post(`${PREFIX_NHAN_TIN}/chuyen-nhan-vien/${phienChatId}`)
+
+/** Lấy phiên chat AI theo khách hàng ID */
+export const getPhienChatAiByKhachHang = (khachHangId: string) =>
+  request.get(`${PREFIX_NHAN_TIN}/ai/phien-chat/khach-hang/${khachHangId}`)
+
+/** Tạo phiên chat AI mới */
+export const taoPhienChatAi = (data: TaoPhienChatRequest) =>
+  request.post(`${PREFIX_NHAN_TIN}/ai/tao-phien-chat`, data)
+
+/** Lấy tin nhắn theo phiên chat AI */
+export const getMessagesByPhienChatAi = (phienChatAiId: string) =>
+  request.get(`${PREFIX_NHAN_TIN}/ai/phien-chat/${phienChatAiId}`)
+
+/** Gửi tin nhắn AI */
+export const sendAiMessage = (data: SendMessageRequest) =>
+  request.post(`${PREFIX_NHAN_TIN}/ai/send`, data)
+
 /** Lấy danh sách phiên chat chưa nhận (cho nhân viên) */
 export const getDanhSachPhienChatChuaNhan = () =>
   request.get(`${PREFIX_NHAN_TIN}/phien-chat/chua-nhan`)
@@ -110,6 +136,7 @@ export function useChatSocket(
   onMessage: (msg: TinNhanResponse) => void
 ) {
   const connected = ref(false)
+  const isAi = ref(false)
   let subscription: any = null
 
   const client = new Client({
@@ -136,7 +163,10 @@ export function useChatSocket(
       subscription = null
     }
     if (phienChatId.value && client.connected) {
-      subscription = client.subscribe(`/topic/phien-chat/${phienChatId.value}`, (msg) => {
+      const topicPath = isAi.value
+        ? `/topic/phien-chat-ai/${phienChatId.value}`
+        : `/topic/phien-chat/${phienChatId.value}`
+      subscription = client.subscribe(topicPath, (msg) => {
         try {
           const data: TinNhanResponse = JSON.parse(msg.body)
           onMessage(data)
@@ -156,7 +186,8 @@ export function useChatSocket(
     }
   }
 
-  function changePhienChat(newId: string | null) {
+  function changePhienChat(newId: string | null, isAiMode: boolean = false) {
+    isAi.value = isAiMode
     phienChatId.value = newId
     subscribeTopic()
   }

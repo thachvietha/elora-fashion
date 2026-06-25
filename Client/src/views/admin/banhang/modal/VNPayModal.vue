@@ -4,11 +4,24 @@ import { NModal, NButton, useMessage, NIcon } from 'naive-ui'
 import { CloseOutline, InformationCircleOutline, TimeOutline } from '@vicons/ionicons5'
 import QRCode from 'qrcode'
 import { createPayment } from '@/service/api/admin/vnpay'
+import { broadcastVNPay } from '@/service/api/admin/banhang'
 
 const props = defineProps<{
   show: boolean
   amount: number
   orderCode: string
+  
+  customerName?: string
+  customerPhone?: string
+  customerAddress?: string
+  customerEmail?: string
+  deliveryType?: string
+  shippingFee?: number
+  discountVoucher?: string
+  discountDescription?: string
+  discountAmount?: number
+  totalBeforeDiscount?: number
+  totalAfterDiscount?: number
 }>()
 
 const emit = defineEmits<{
@@ -58,6 +71,24 @@ watch(() => props.show, async (v) => {
       if (paymentUrl) {
         qrDataUrl.value = await QRCode.toDataURL(paymentUrl, { width: 300, margin: 1, color: { dark: '#000000', light: '#ffffff' } })
         startTimer()
+        // Broadcast to RN App
+        broadcastVNPay(props.orderCode, {
+          amount: props.amount,
+          orderCode: props.orderCode,
+          paymentUrl: paymentUrl,
+          action: 'SHOW',
+          customerName: props.customerName,
+          customerPhone: props.customerPhone,
+          customerAddress: props.customerAddress,
+          customerEmail: props.customerEmail,
+          deliveryType: props.deliveryType,
+          shippingFee: props.shippingFee,
+          discountVoucher: props.discountVoucher,
+          discountDescription: props.discountDescription,
+          discountAmount: props.discountAmount,
+          totalBeforeDiscount: props.totalBeforeDiscount,
+          totalAfterDiscount: props.totalAfterDiscount
+        })
       } else {
         message.error('Không nhận được URL thanh toán từ VNPay')
       }
@@ -113,11 +144,13 @@ onUnmounted(() => {
 
 const handleConfirm = () => {
   localStorage.removeItem(getExpiryKey())
+  broadcastVNPay(props.orderCode, { amount: props.amount, orderCode: props.orderCode, paymentUrl: '', action: 'SUCCESS' })
   emit('confirm-payment')
   emit('update:show', false)
 }
 
 const handleClose = () => {
+  broadcastVNPay(props.orderCode, { amount: props.amount, orderCode: props.orderCode, paymentUrl: '', action: 'CLOSE' })
   emit('update:show', false)
 }
 </script>

@@ -1,44 +1,350 @@
-import { StyleSheet, Text, View, TouchableOpacity, ScrollView } from 'react-native';
+import React, { useState, useEffect } from 'react';
+import { StyleSheet, Text, View, TouchableOpacity, ScrollView, Alert, ActivityIndicator, Platform } from 'react-native';
 import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
 import { COLORS } from '../constants/theme';
 import CartCard from '../components/CartCard';
+import { 
+  taoHoaDonCho, 
+  getAllHoaDonCho, 
+  xoaHoaDonCho,
+  DanhSachHoaDonChoResponse,
+  SanPhamChonGioHangResponse,
+  themSanPhamGioHang,
+  ThemSanPhamGioHangRequest
+} from '../services/api/admin/banhang';
+import SelectProductModal from '../components/SelectProductModal';
+import Toast from '../components/Toast';
+import ConfirmModal from '../components/ConfirmModal';
+import VNPaySyncModal from '../components/VNPaySyncModal';
+import { Client } from '@stomp/stompjs';
+import SockJS from 'sockjs-client';
+import { VITE_BASE_URL_CLIENT_SOCKET } from '../constants/url';
+import AsyncStorage from '@react-native-async-storage/async-storage';
+// Cần polyfill cho TextEncoder nếu React Native chưa có
+if (typeof global.TextEncoder === 'undefined') {
+  global.TextEncoder = class {
+    encoding = 'utf-8';
+    encode(str: string): Uint8Array {
+      const arr = new Uint8Array(str.length);
+      for (let i = 0; i < str.length; i++) {
+        arr[i] = str.charCodeAt(i);
+      }
+      return arr;
+    }
+  } as any;
+  global.TextDecoder = class {
+    encoding = 'utf-8';
+    decode(arr: Uint8Array): string {
+      return String.fromCharCode.apply(null, Array.from(arr));
+    }
+  } as any;
+}
 
 export default function POSScreen() {
+  const [loading, setLoading] = useState(false);
+  const [showProductModal, setShowProductModal] = useState(false);
+  const [vnpaySyncConfig, setVnpaySyncConfig] = useState({
+    visible: false,
+    amount: 0,
+    orderCode: '',
+    paymentUrl: '',
+    customerName: '',
+    customerPhone: '',
+    customerAddress: '',
+    customerEmail: '',
+    deliveryType: '',
+    shippingFee: 0,
+    discountVoucher: '',
+    discountDescription: '',
+    discountAmount: 0,
+    totalBeforeDiscount: 0,
+    totalAfterDiscount: 0
+  });
+  
+  const [hoaDonChoList, setHoaDonChoList] = useState<DanhSachHoaDonChoResponse[]>([]);
+  const [activeHoaDonId, setActiveHoaDonId] = useState<string | null>(null);
+  const [stompConnected, setStompConnected] = useState(false);
+  const [toastConfig, setToastConfig] = useState({ visible: false, message: '', type: 'error' as 'success' | 'error' | 'info' });
+  const [confirmConfig, setConfirmConfig] = useState({ visible: false, title: '', message: '', idToDelete: '' });
+
+  const showToast = (message: string, type: 'success' | 'error' | 'info' = 'error') => {
+    setToastConfig({ visible: true, message, type });
+  };
+
+  useEffect(() => {
+    fetchHoaDonCho();
+
+    let stompClient: Client;
+    const connectWebSocket = async () => {
+      const token = await AsyncStorage.getItem('accessToken');
+      stompClient = new Client({
+        webSocketFactory: () => new SockJS(`${VITE_BASE_URL_CLIENT_SOCKET}/ws`),
+        reconnectDelay: 5000,
+        connectHeaders: {
+          Authorization: `Bearer ${token}`
+        },
+        onConnect: () => {
+          setStompConnected(true);
+          stompClient.subscribe('/topic/ban-hang', (message) => {
+            if (message.body === 'update') {
+               fetchHoaDonCho();
+               setCartRefreshTrigger(prev => prev + 1);
+            }
+          });
+          stompClient.subscribe('/topic/vnpay-sync', (message) => {
+            try {
+              const data = JSON.parse(message.body);
+              if (data.action === 'SHOW') {
+                setVnpaySyncConfig({
+                  visible: true,
+                  amount: data.amount,
+                  orderCode: data.orderCode,
+                  paymentUrl: data.paymentUrl,
+                  customerName: data.customerName || '',
+                  customerPhone: data.customerPhone || '',
+                  customerAddress: data.customerAddress || '',
+                  customerEmail: data.customerEmail || '',
+                  deliveryType: data.deliveryType || 'Tại quầy',
+                  shippingFee: data.shippingFee || 0,
+                  discountVoucher: data.discountVoucher || '',
+                  discountDescription: data.discountDescription || '',
+                  discountAmount: data.discountAmount || 0,
+                  totalBeforeDiscount: data.totalBeforeDiscount || 0,
+                  totalAfterDiscount: data.totalAfterDiscount || 0
+                });
+              } else if (data.action === 'CLOSE' || data.action === 'SUCCESS') {
+                setVnpaySyncConfig(prev => ({ ...prev, visible: false }));
+                if (data.action === 'SUCCESS') {
+                  showToast('Thanh toán thành công từ Web!', 'success');
+                  fetchHoaDonCho();
+                }
+              }
+            } catch (e) {
+              console.log('Parse error', e);
+            }
+          });
+        },
+        onDisconnect: () => {
+          setStompConnected(false);
+        },
+        onWebSocketError: (error) => {
+          console.error('Error with websocket', error);
+          setStompConnected(false);
+        },
+        onStompError: (frame) => {
+          console.error('Broker error: ' + frame.headers['message']);
+          setStompConnected(false);
+        }
+      });
+      stompClient.activate();
+    };
+    
+    connectWebSocket();
+
+    return () => {
+      if (stompClient) stompClient.deactivate();
+    };
+  }, []);
+
+  const fetchHoaDonCho = async () => {
+    try {
+      const data = await getAllHoaDonCho();
+      setHoaDonChoList(data);
+      if (data.length > 0 && !activeHoaDonId) {
+        setActiveHoaDonId(data[0].id);
+      } else if (data.length === 0) {
+        setActiveHoaDonId(null);
+      }
+    } catch (error) {
+      console.error('Error fetching invoices:', error);
+    }
+  };
+
+  const handleTaoHoaDon = async () => {
+    try {
+      setLoading(true);
+      await taoHoaDonCho();
+      await fetchHoaDonCho();
+      showToast('Tạo hóa đơn thành công', 'success');
+    } catch (error: any) {
+      console.log('Lỗi tạo hóa đơn:', error);
+      showToast(error.message || 'Không thể tạo hóa đơn chờ', 'error');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const [cartRefreshTrigger, setCartRefreshTrigger] = useState(0);
+
+  const handleXoaHoaDon = (id: string) => {
+    setConfirmConfig({
+      visible: true,
+      title: 'Xác nhận',
+      message: 'Bạn có chắc chắn muốn hủy hóa đơn này?',
+      idToDelete: id
+    });
+  };
+
+  const executeXoaHoaDon = async (id: string) => {
+    try {
+      await xoaHoaDonCho(id);
+      if (activeHoaDonId === id) setActiveHoaDonId(null);
+      await fetchHoaDonCho();
+      showToast('Hủy hóa đơn thành công', 'success');
+    } catch (error: any) {
+      console.log('Lỗi xóa hóa đơn:', error.message);
+      showToast(error.message || 'Không thể hủy hóa đơn', 'error');
+    }
+  };
+
+  const handleSelectProduct = async (product: SanPhamChonGioHangResponse) => {
+    if (!activeHoaDonId) {
+      showToast('Vui lòng chọn một hóa đơn trước khi thêm sản phẩm', 'error');
+      return;
+    }
+    try {
+      setLoading(true);
+      const req: ThemSanPhamGioHangRequest = {
+        sanPhamChiTietId: product.id,
+        soLuong: 1,
+        themOrQuet: true
+      };
+      await themSanPhamGioHang(req, activeHoaDonId);
+      
+      setCartRefreshTrigger(prev => prev + 1);
+      await fetchHoaDonCho();
+      setShowProductModal(false);
+      showToast('Thêm sản phẩm thành công', 'success');
+    } catch (error: any) {
+      console.log('Lỗi thêm sản phẩm:', error.message);
+      showToast(error.message || 'Không thể thêm sản phẩm', 'error');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const activeHoaDon = hoaDonChoList.find(hd => hd.id === activeHoaDonId);
+
   return (
-    <ScrollView style={styles.container} contentContainerStyle={{ paddingBottom: 100 }}>
-      {/* Connection Status & Title */}
-      <View style={styles.topSection}>
-        <View>
-          <Text style={styles.pageTitle}>Bán hàng tại quầy</Text>
-          <Text style={styles.pageSubtitle}>Chưa chọn hoá đơn</Text>
+    <>
+      <Toast 
+        visible={toastConfig.visible} 
+        message={toastConfig.message} 
+        type={toastConfig.type} 
+        onHide={() => setToastConfig(prev => ({ ...prev, visible: false }))} 
+      />
+      <ConfirmModal
+        visible={confirmConfig.visible}
+        title={confirmConfig.title}
+        message={confirmConfig.message}
+        onConfirm={() => executeXoaHoaDon(confirmConfig.idToDelete)}
+        onCancel={() => setConfirmConfig(prev => ({ ...prev, visible: false }))}
+      />
+      <VNPaySyncModal
+        visible={vnpaySyncConfig.visible}
+        amount={vnpaySyncConfig.amount}
+        orderCode={vnpaySyncConfig.orderCode}
+        paymentUrl={vnpaySyncConfig.paymentUrl}
+        customerName={vnpaySyncConfig.customerName}
+        customerPhone={vnpaySyncConfig.customerPhone}
+        customerAddress={vnpaySyncConfig.customerAddress}
+        customerEmail={vnpaySyncConfig.customerEmail}
+        deliveryType={vnpaySyncConfig.deliveryType}
+        shippingFee={vnpaySyncConfig.shippingFee}
+        discountVoucher={vnpaySyncConfig.discountVoucher}
+        discountDescription={vnpaySyncConfig.discountDescription}
+        discountAmount={vnpaySyncConfig.discountAmount}
+        totalBeforeDiscount={vnpaySyncConfig.totalBeforeDiscount}
+        totalAfterDiscount={vnpaySyncConfig.totalAfterDiscount}
+        onClose={() => setVnpaySyncConfig(prev => ({ ...prev, visible: false }))}
+      />
+      <View style={styles.container}>
+        <View style={styles.topSection}>
+          <View>
+            <Text style={styles.pageTitle}>Bán hàng tại quầy</Text>
+            <Text style={styles.pageSubtitle}>
+              {activeHoaDon ? `Hoá đơn: ${activeHoaDon.maHoaDon}` : 'Chưa chọn hoá đơn'}
+            </Text>
+          </View>
+          <TouchableOpacity 
+            style={[styles.plusButton, { backgroundColor: COLORS.primary }]}
+            onPress={handleTaoHoaDon}
+            disabled={loading || hoaDonChoList.length >= 10}
+          >
+            {loading ? (
+              <ActivityIndicator size="small" color={COLORS.white} />
+            ) : (
+              <Ionicons name="add" size={24} color={COLORS.white} />
+            )}
+          </TouchableOpacity>
         </View>
-        <View style={styles.statusBadge}>
-          <View style={[styles.statusDot, { backgroundColor: COLORS.primary }]} />
-          <Text style={[styles.statusText, { color: COLORS.primary }]}>Đang kết nối...</Text>
+
+        {/* Invoice Tabs */}
+        <View style={styles.invoiceTabsContainer}>
+          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.invoiceTabsContent}>
+            {hoaDonChoList.map(hd => (
+              <TouchableOpacity 
+                key={hd.id}
+                style={[styles.invoiceTab, activeHoaDonId === hd.id && styles.invoiceTabActive]}
+                onPress={() => setActiveHoaDonId(hd.id)}
+              >
+                <View style={{ flexDirection: 'row', alignItems: 'center', marginRight: 6 }}>
+                  <Text style={[styles.invoiceTabText, activeHoaDonId === hd.id && styles.invoiceTabTextActive, { marginRight: 4 }]}>
+                    HĐ - {hd.maHoaDon.replace('HD_', '')}
+                  </Text>
+                  <View style={[styles.qtyBadge, activeHoaDonId === hd.id ? styles.qtyBadgeActive : null]}>
+                    <Text style={[styles.qtyBadgeText, activeHoaDonId === hd.id ? styles.qtyBadgeTextActive : null]}>
+                      {hd.soLuongSanPham || 0}
+                    </Text>
+                  </View>
+                </View>
+                <TouchableOpacity onPress={() => handleXoaHoaDon(hd.id)} style={styles.closeTabBtn}>
+                  <Ionicons name="close" size={16} color={activeHoaDonId === hd.id ? COLORS.white : COLORS.textLight} />
+                </TouchableOpacity>
+              </TouchableOpacity>
+            ))}
+          </ScrollView>
         </View>
-      </View>
 
-      {/* Plus Button */}
-      <View style={styles.actionRow}>
-        <TouchableOpacity style={[styles.plusButton, { backgroundColor: COLORS.primary }]}>
-          <Ionicons name="add" size={24} color={COLORS.white} />
-        </TouchableOpacity>
-      </View>
+        {/* Plus Button Removed from here */}
 
-      {/* Action Buttons */}
-      <View style={styles.buttonGroup}>
-        <TouchableOpacity style={[styles.actionBtn, { borderColor: COLORS.blue }]}>
-          <Ionicons name="search" size={20} color={COLORS.blue} />
-          <Text style={[styles.actionBtnText, { color: COLORS.blue }]}>Chọn sản phẩm</Text>
-        </TouchableOpacity>
-        <TouchableOpacity style={[styles.actionBtn, { borderColor: COLORS.primary }]}>
-          <MaterialCommunityIcons name="barcode-scan" size={20} color={COLORS.primary} />
-          <Text style={[styles.actionBtnText, { color: COLORS.primary }]}>Quét SERIAL</Text>
-        </TouchableOpacity>
-      </View>
+        {/* Action Buttons */}
+        <View style={styles.buttonGroup}>
+          <TouchableOpacity 
+            style={[styles.actionBtn, { backgroundColor: COLORS.primary, borderColor: COLORS.primary }]}
+            onPress={() => {
+              if (!activeHoaDonId) {
+                showToast('Vui lòng chọn hoặc tạo hóa đơn trước', 'error');
+                return;
+              }
+              setShowProductModal(true);
+            }}
+          >
+            <Ionicons name="search" size={20} color={COLORS.white} />
+            <Text style={[styles.actionBtnText, { color: COLORS.white }]}>Chọn sản phẩm</Text>
+          </TouchableOpacity>
+          <TouchableOpacity style={[styles.actionBtn, { borderColor: COLORS.primary }]}>
+            <MaterialCommunityIcons name="barcode-scan" size={20} color={COLORS.primary} />
+            <Text style={[styles.actionBtnText, { color: COLORS.primary }]}>Quét QR</Text>
+          </TouchableOpacity>
+        </View>
 
-      <CartCard />
-    </ScrollView>
+        {activeHoaDonId && (
+          <CartCard 
+            hoaDonId={activeHoaDonId} 
+            refreshTrigger={cartRefreshTrigger} 
+            onCartUpdated={() => fetchHoaDonCho()} // Update invoice summary (total price etc) if needed
+            showToast={showToast}
+          />
+        )}
+        </View>
+
+      <SelectProductModal 
+        visible={showProductModal} 
+        onClose={() => setShowProductModal(false)}
+        onSelectProduct={handleSelectProduct}
+      />
+    </>
   );
 }
 
@@ -111,5 +417,60 @@ const styles = StyleSheet.create({
   actionBtnText: {
     fontWeight: '600',
     fontSize: 14,
+  },
+  invoiceTabsContainer: {
+    marginBottom: 16,
+  },
+  invoiceTabsContent: {
+    paddingRight: 16,
+    gap: 8,
+  },
+  invoiceTab: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: COLORS.white,
+    borderWidth: 1,
+    borderColor: COLORS.border,
+    paddingVertical: 8,
+    paddingHorizontal: 12,
+    borderRadius: 8,
+  },
+  invoiceTabActive: {
+    backgroundColor: COLORS.primary,
+    borderColor: COLORS.primary,
+  },
+  invoiceTabText: {
+    fontSize: 14,
+    color: COLORS.text,
+    fontWeight: '500',
+  },
+  invoiceTabTextActive: {
+    color: COLORS.white,
+    fontWeight: 'bold',
+  },
+  qtyBadge: {
+    backgroundColor: COLORS.border,
+    borderRadius: 10,
+    paddingHorizontal: 5,
+    paddingVertical: 1,
+    minWidth: 18,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  qtyBadgeActive: {
+    backgroundColor: 'rgba(255,255,255,0.2)',
+  },
+  qtyBadgeText: {
+    fontSize: 10,
+    fontWeight: 'bold',
+    color: COLORS.textLight,
+  },
+  qtyBadgeTextActive: {
+    color: COLORS.white,
+  },
+  closeTabBtn: {
+    padding: 2,
+    borderRadius: 10,
+    backgroundColor: 'rgba(0,0,0,0.1)',
   },
 });

@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import CustomerHeader from './CustomerHeader.vue'
 import CustomerFooter from './CustomerFooter.vue'
+import KhachHangChatWidget from './KhachHangChatWidget.vue'
 </script>
 
 <template>
@@ -10,6 +11,7 @@ import CustomerFooter from './CustomerFooter.vue'
       <slot />
     </main>
     <CustomerFooter />
+    <KhachHangChatWidget />
   </div>
 </template>
 
