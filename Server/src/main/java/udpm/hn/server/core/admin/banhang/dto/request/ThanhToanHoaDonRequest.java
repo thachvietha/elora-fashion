@@ -6,6 +6,8 @@ import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
 import lombok.experimental.FieldDefaults;
+import udpm.hn.server.infrastructure.constant.EntityDoiTuongApDung;
+import udpm.hn.server.infrastructure.constant.EntityLoaiGiamGia;
 import udpm.hn.server.infrastructure.constant.EntityLoaiHoaDon;
 
 import java.math.BigDecimal;
@@ -21,9 +23,18 @@ public class ThanhToanHoaDonRequest {
     BigDecimal phiVanChuyen;
     String phieuGiamGiaId;
     BigDecimal soTienGiamGia;
+     BigDecimal giaTriGiam;
+     BigDecimal giamToiDa;
+     BigDecimal giaTriGiamToiThieu;
+     EntityLoaiGiamGia loaiGiamGia;
+    EntityDoiTuongApDung doiTuongApDung;
     EntityLoaiHoaDon loaiHoaDon;
     BigDecimal tienMat;
     BigDecimal tienCk;
     Boolean caHai;
+
+    String maTinhThanh;
+    String maPhuongXa;
+    String diaChiChiTiet;
 
 }
