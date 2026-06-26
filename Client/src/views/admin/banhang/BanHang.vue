@@ -886,7 +886,7 @@ function handleXacNhanThanhToan() {
           return
         }
 
-        if (voucherError || (latestBestPgg && currentPgg && latestBestPgg.id !== currentPgg.id)) {
+        if (voucherError || (latestBestPgg && (!currentPgg || latestBestPgg.id !== currentPgg.id))) {
           // Có voucher lỗi hoặc có voucher tốt hơn -> Hiển thị modal
           newBetterVoucher.value = latestBestPgg || null
           currentVoucherBeforeCheck.value = currentPgg
@@ -1076,7 +1076,6 @@ const showInvalidDggModal = ref(false)
       @continue="onDggContinue"
     />
     <BetterVoucherModal
-      v-if="currentVoucherBeforeCheck"
       v-model:show="showBetterVoucherModal"
       :current-voucher="currentVoucherBeforeCheck"
       :new-voucher="newBetterVoucher"
@@ -1460,7 +1459,7 @@ const showInvalidDggModal = ref(false)
 
               <div class="shift-guard-mutate">
                 <div class="text-xs text-gray-500 mb-2">Phương thức thanh toán:</div>
-                <div class="flex items-center gap-2 overflow-x-auto pb-2 scrollbar-hide w-full" style="flex-wrap: nowrap;">
+                <div class="flex items-center gap-2 pb-2 w-full" style="flex-wrap: wrap;">
                   <n-button
                     v-for="pt in ptttList"
                     :key="pt.id"

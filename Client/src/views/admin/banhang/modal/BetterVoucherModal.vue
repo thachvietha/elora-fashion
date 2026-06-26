@@ -91,9 +91,9 @@ const handleRemoveAndContinue = () => {
       </div>
 
       <!-- Compare Vouchers -->
-      <div :class="['grid gap-4', newVoucher ? 'grid-cols-2' : 'grid-cols-1']">
+      <div :class="['grid gap-4', (newVoucher && currentVoucher) ? 'grid-cols-2' : 'grid-cols-1']">
         <!-- Voucher Hiện tại -->
-        <div :class="['flex flex-col gap-2', !newVoucher ? 'items-center text-center' : '']">
+        <div v-if="currentVoucher" :class="['flex flex-col gap-2', !newVoucher ? 'items-center text-center' : '']">
           <span class="text-sm text-gray-500">
             Phiếu giảm giá hiện tại 
             <span v-if="errorMessage" style="color: #ef4444; font-weight: 500;"> - {{ errorMessage }}</span>
@@ -114,7 +114,7 @@ const handleRemoveAndContinue = () => {
         </div>
 
         <!-- Voucher Mới -->
-        <div v-if="newVoucher" class="flex flex-col gap-2">
+        <div v-if="newVoucher" :class="['flex flex-col gap-2', !currentVoucher ? 'items-center text-center' : '']">
           <span class="text-sm font-semibold" style="color: #A88148;">Phiếu giảm giá mới</span>
           <span class="px-3 py-1 rounded-full text-sm font-semibold w-max" style="background-color: #FDF9F1; color: #A88148; border: 1px solid #e8d5b0;">
             {{ newVoucher?.maPhieuGiamGia || 'Không có' }}
@@ -134,7 +134,7 @@ const handleRemoveAndContinue = () => {
 
       <!-- Tiết kiệm thêm -->
       <div v-if="!errorMessage && tietKiemThem > 0" style="background-color: #FDF9F1;" class="rounded-md p-3 flex justify-between items-center text-sm">
-        <span class="font-bold text-gray-800">Bạn tiết kiệm thêm:</span>
+        <span class="font-bold text-gray-800">{{ currentVoucher ? 'Bạn tiết kiệm thêm:' : 'Bạn tiết kiệm được:' }}</span>
         <span class="font-bold" style="color: #A88148;">+{{ fmt(tietKiemThem) }}</span>
       </div>
 
@@ -169,7 +169,7 @@ const handleRemoveAndContinue = () => {
           ghost 
           style="background-color: #fff; border: 1.5px solid #A88148; color: #A88148; border-radius: 6px; font-weight: 500;"
         >
-          Giữ phiếu giảm giá cũ
+          {{ currentVoucher ? 'Giữ phiếu giảm giá cũ' : 'Bỏ qua' }}
         </n-button>
         <n-button 
           v-if="errorMessage"
@@ -184,7 +184,7 @@ const handleRemoveAndContinue = () => {
           @click="handleUseNew" 
           style="background-color: #A88148; border: none; color: white; border-radius: 6px; font-weight: 500;"
         >
-          Dùng phiếu giảm giá mới 
+          {{ currentVoucher ? 'Dùng phiếu giảm giá mới' : 'Áp dụng mã này' }}
         </n-button>
       </div>
     </template>

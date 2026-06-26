@@ -2,8 +2,8 @@ import { Platform } from 'react-native';
 
 const getBaseUrl = (port: string) => {
   if (Platform.OS === 'android') return `http://10.0.2.2:${port}`;
-  if (Platform.OS === 'ios') return `https://quiet-taxis-hammer.loca.lt`; // Dùng Localtunnel cho iPhone
-  return `http://localhost:${port}`; // Cho Web (Local)
+  if (Platform.OS === 'ios') return `https://modern-friends-smash.loca.lt`; // Thay link loca.lt mới vào đây
+  return `http://localhost:${port}`; 
 };
 
 export const VITE_BASE_URL_SERVER = process.env.EXPO_PUBLIC_BASE_URL_SERVER || getBaseUrl('8386');
