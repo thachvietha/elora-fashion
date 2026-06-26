@@ -16,6 +16,7 @@ import SelectProductModal from '../components/SelectProductModal';
 import Toast from '../components/Toast';
 import ConfirmModal from '../components/ConfirmModal';
 import VNPaySyncModal from '../components/VNPaySyncModal';
+import QRScannerModal from '../components/QRScannerModal';
 import { Client } from '@stomp/stompjs';
 import SockJS from 'sockjs-client';
 import { VITE_BASE_URL_CLIENT_SOCKET } from '../constants/url';
@@ -43,6 +44,7 @@ if (typeof global.TextEncoder === 'undefined') {
 export default function POSScreen() {
   const [loading, setLoading] = useState(false);
   const [showProductModal, setShowProductModal] = useState(false);
+  const [showQRScanner, setShowQRScanner] = useState(false);
   const [vnpaySyncConfig, setVnpaySyncConfig] = useState({
     visible: false,
     amount: 0,
@@ -197,6 +199,31 @@ export default function POSScreen() {
     }
   };
 
+  const handleQRScan = async (data: string) => {
+    setShowQRScanner(false);
+    if (!activeHoaDonId) {
+      showToast('Vui lòng chọn hóa đơn trước khi quét mã', 'error');
+      return;
+    }
+    
+    try {
+      setLoading(true);
+      const req: ThemSanPhamGioHangRequest = {
+        sanPhamChiTietId: data,
+        soLuong: 1,
+        themOrQuet: false
+      };
+      await themSanPhamGioHang(req, activeHoaDonId);
+      setCartRefreshTrigger(prev => prev + 1);
+      await fetchHoaDonCho();
+      showToast('Thêm sản phẩm thành công', 'success');
+    } catch (error: any) {
+      showToast(error.message || 'Không thể thêm sản phẩm từ mã QR', 'error');
+    } finally {
+      setLoading(false);
+    }
+  };
+
   const handleSelectProduct = async (product: SanPhamChonGioHangResponse) => {
     if (!activeHoaDonId) {
       showToast('Vui lòng chọn một hóa đơn trước khi thêm sản phẩm', 'error');
@@ -266,17 +293,6 @@ export default function POSScreen() {
               {activeHoaDon ? `Hoá đơn: ${activeHoaDon.maHoaDon}` : 'Chưa chọn hoá đơn'}
             </Text>
           </View>
-          <TouchableOpacity 
-            style={[styles.plusButton, { backgroundColor: COLORS.primary }]}
-            onPress={handleTaoHoaDon}
-            disabled={loading || hoaDonChoList.length >= 10}
-          >
-            {loading ? (
-              <ActivityIndicator size="small" color={COLORS.white} />
-            ) : (
-              <Ionicons name="add" size={24} color={COLORS.white} />
-            )}
-          </TouchableOpacity>
         </View>
 
         {/* Invoice Tabs */}
@@ -306,8 +322,6 @@ export default function POSScreen() {
           </ScrollView>
         </View>
 
-        {/* Plus Button Removed from here */}
-
         {/* Action Buttons */}
         <View style={styles.buttonGroup}>
           <TouchableOpacity 
@@ -323,7 +337,7 @@ export default function POSScreen() {
             <Ionicons name="search" size={20} color={COLORS.white} />
             <Text style={[styles.actionBtnText, { color: COLORS.white }]}>Chọn sản phẩm</Text>
           </TouchableOpacity>
-          <TouchableOpacity style={[styles.actionBtn, { borderColor: COLORS.primary }]}>
+          <TouchableOpacity style={[styles.actionBtn, { borderColor: COLORS.primary }]} onPress={() => setShowQRScanner(true)}>
             <MaterialCommunityIcons name="barcode-scan" size={20} color={COLORS.primary} />
             <Text style={[styles.actionBtnText, { color: COLORS.primary }]}>Quét QR</Text>
           </TouchableOpacity>
@@ -333,7 +347,7 @@ export default function POSScreen() {
           <CartCard 
             hoaDonId={activeHoaDonId} 
             refreshTrigger={cartRefreshTrigger} 
-            onCartUpdated={() => fetchHoaDonCho()} // Update invoice summary (total price etc) if needed
+            onCartUpdated={() => fetchHoaDonCho()} 
             showToast={showToast}
           />
         )}
@@ -343,6 +357,11 @@ export default function POSScreen() {
         visible={showProductModal} 
         onClose={() => setShowProductModal(false)}
         onSelectProduct={handleSelectProduct}
+      />
+      <QRScannerModal
+        visible={showQRScanner}
+        onClose={() => setShowQRScanner(false)}
+        onScan={handleQRScan}
       />
     </>
   );

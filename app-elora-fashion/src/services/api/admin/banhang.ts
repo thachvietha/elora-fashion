@@ -47,6 +47,10 @@ export async function getAllHoaDonCho() {
     return res.data.data || []
 
   } catch (error: any) {
+    console.log('--- LỖI FETCH HÓA ĐƠN ---');
+    console.log('URL gọi tới:', API_ADMIN_BAN_HANG);
+    console.log('Nội dung lỗi (error.message):', error.message);
+    console.log('Chi tiết (error.response):', error.response?.data || error.response);
     throw new Error(error.response?.data?.message || 'Không thể tải danh sách hóa đơn chờ')
   }
 }
@@ -320,6 +324,10 @@ export async function getSanPhamGioHang(id: string, params: SearchSanPhamGioHang
 
     }
   } catch (error: any) {
+    console.log('--- LỖI FETCH GIỎ HÀNG ---');
+    console.log('URL gọi tới:', `${API_ADMIN_BAN_HANG}/${id}/gio-hang`);
+    console.log('Nội dung lỗi:', error.message);
+    console.log('Chi tiết:', error.response?.data || error.response);
     throw new Error(error.response?.data?.message || 'Không thể tải danh sách sản phẩm gio hàng ')
   }
 }
