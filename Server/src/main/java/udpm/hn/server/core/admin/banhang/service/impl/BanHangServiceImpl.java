@@ -101,6 +101,7 @@ public class BanHangServiceImpl implements BanHangService {
     DotGiamGiaRepository dotGiamGiaRepository;
     PhieuGiamGiaKhachHangRepository phieuGiamGiaKhachHangRepository;
 
+
     @Override
     public ResponseObject<?> taoHoaDonCho() {
         if (aDBanHangRepository.countByTrangThaiHoaDonAndTrangThai(EntityTrangThaiHoaDon.TAO_MOI,
@@ -582,6 +583,52 @@ public class BanHangServiceImpl implements BanHangService {
         return new ResponseObject<>(null, HttpStatus.OK, "Cập nhật thông tin người  nhận thành công ");
     }
 
+    private String validatePhieuGiamGiaThayDoi(ThanhToanHoaDonRequest request, PhieuGiamGia phieuGiamGia, HoaDon hoaDon) {
+        // 1. Kiểm tra điều kiện tối thiểu
+        if (phieuGiamGia.getGiaTriGiamToiThieu() != null
+                && hoaDon.getTongTienTruocGiam().compareTo(phieuGiamGia.getGiaTriGiamToiThieu()) < 0) {
+            return "Tổng tiền hóa đơn không đủ điều kiện (chưa đạt mức tối thiểu) để áp dụng phiếu giảm giá này!";
+        }
+        // 2. Các check thay đổi khác
+        if (request.getGiaTriGiamToiThieu() != null && phieuGiamGia.getGiaTriGiamToiThieu() != null
+                && request.getGiaTriGiamToiThieu().compareTo(phieuGiamGia.getGiaTriGiamToiThieu()) != 0) {
+            return "Điều kiện giá trị hóa đơn tối thiểu của phiếu giảm giá đã bị thay đổi";
+        }
+        if (request.getLoaiGiamGia() != null && !request.getLoaiGiamGia().equals(phieuGiamGia.getLoaiGiamGia())) {
+            return "Hình thức giảm giá của phiếu đã bị thay đổi, vui lòng tải lại trang!";
+        }
+        if (request.getGiaTriGiam() != null && phieuGiamGia.getGiaTriGiam() != null
+                && request.getGiaTriGiam().compareTo(phieuGiamGia.getGiaTriGiam()) != 0) {
+            return "Mức giá trị giảm của phiếu giảm giá đã bị thay đổi";
+        }
+        if (request.getGiamToiDa() != null && phieuGiamGia.getGiamToiDa() != null
+                && request.getGiamToiDa().compareTo(phieuGiamGia.getGiamToiDa()) != 0) {
+            return "Mức giảm tối đa của phiếu giảm giá đã bị thay đổi";
+        }
+        if (request.getDoiTuongApDung() != null && !request.getDoiTuongApDung().equals(phieuGiamGia.getDoiTuongApDung())) {
+            return "Đối tượng áp dụng của phiếu giảm giá đã bị thay đổi!";
+        }
+
+        // 3. Kiểm tra số tiền giảm giá request gửi lên có khớp với tính toán thực tế không
+        if (request.getSoTienGiamGia() != null) {
+            BigDecimal expectedTienGiam = BigDecimal.ZERO;
+            if (EntityLoaiGiamGia.PHAN_TRAM.equals(phieuGiamGia.getLoaiGiamGia())) {
+                BigDecimal giam = hoaDon.getTongTienTruocGiam().multiply(phieuGiamGia.getGiaTriGiam()).divide(new BigDecimal(100));
+                if (phieuGiamGia.getGiamToiDa() != null && giam.compareTo(phieuGiamGia.getGiamToiDa()) > 0) {
+                    expectedTienGiam = phieuGiamGia.getGiamToiDa();
+                } else {
+                    expectedTienGiam = giam;
+                }
+            } else {
+                expectedTienGiam = phieuGiamGia.getGiaTriGiam();
+            }
+            if (expectedTienGiam.compareTo(request.getSoTienGiamGia()) != 0) {
+                return "Số tiền giảm giá không hợp lệ, vui lòng tải lại trang!";
+            }
+        }
+
+        return null;
+    }
     @Override
     @Transactional
     public ResponseObject<?> thanhToan(String hoaDonId, ThanhToanHoaDonRequest request) {
@@ -615,6 +662,20 @@ public class BanHangServiceImpl implements BanHangService {
             if (khachHang.getTrangThai().equals(EntityStatus.INACTIVE)) {
                 return new ResponseObject<>(null, HttpStatus.BAD_REQUEST, "Khách hàng đã ngưng hoạt động");
             }
+
+            Optional<DiaChi>diaChiOptional=diaChiRepository.findByKhachHangAndDiaChiMacDinh(khachHang,true);
+            if (!diaChiOptional.isPresent()) {
+                return new ResponseObject<>(null, HttpStatus.BAD_REQUEST, "Khách hàng chưa có địa chỉ mặc định ");
+            }
+            DiaChi diaChi = diaChiOptional.get();
+            if(diaChi.getTrangThai().equals(EntityStatus.INACTIVE)) {
+                return new ResponseObject<>(null, HttpStatus.BAD_REQUEST, "Địa chỉ mặc định đã ngưng hoạt động");
+            }
+            if(diaChi.getMaTinhThanh()!=request.getMaTinhThanh()
+                    && diaChi.getMaPhuongXa()!=request.getMaPhuongXa()
+                    && diaChi.getDiaChiChiTiet().toLowerCase()!=request.getDiaChiChiTiet().toLowerCase()) {
+                return new ResponseObject<>(null, HttpStatus.BAD_REQUEST, "Địa chỉ mặc định đã bị thay đổi ");
+            }
         }
         if (request.getPhieuGiamGiaId() != null) {
             Optional<PhieuGiamGia> phieuGiamGiaOptional = phieuGiamGiaRepository.findById(request.getPhieuGiamGiaId());
@@ -630,6 +691,10 @@ public class BanHangServiceImpl implements BanHangService {
             LocalDateTime ketThuc = phieuGiamGia.getThoiGianKetThuc();
             if ((hienTai.isAfter(batDau) || hienTai.isEqual(batDau))
                     && (hienTai.isBefore(ketThuc) || hienTai.isEqual(ketThuc))) {
+                String errorMsg = validatePhieuGiamGiaThayDoi(request, phieuGiamGia, hoaDon);
+                if (errorMsg != null) {
+                    return new ResponseObject<>(null, HttpStatus.BAD_REQUEST, errorMsg);
+                }
                 if (phieuGiamGia.getDoiTuongApDung().equals(EntityDoiTuongApDung.CA_NHAN)) {
                     Optional<PhieuGiamGiaKhachHang> phieuGiamGiaKhachHangOptional = phieuGiamGiaKhachHangRepository
                             .findByKhachHangAndPhieuGiamGia(hoaDon.getKhachHang(), phieuGiamGia);
@@ -796,6 +861,21 @@ public class BanHangServiceImpl implements BanHangService {
             if (khachHang.getTrangThai().equals(EntityStatus.INACTIVE)) {
                 return new ResponseObject<>(null, HttpStatus.BAD_REQUEST, "Khách hàng đã ngưng hoạt động");
             }
+            Optional<DiaChi>diaChiOptional=diaChiRepository.findByKhachHangAndDiaChiMacDinh(khachHang,true);
+            if (!diaChiOptional.isPresent()) {
+                return new ResponseObject<>(null, HttpStatus.BAD_REQUEST, "Khách hàng chưa có địa chỉ mặc định ");
+            }
+            DiaChi diaChi = diaChiOptional.get();
+            if(diaChi.getTrangThai().equals(EntityStatus.INACTIVE)) {
+                return new ResponseObject<>(null, HttpStatus.BAD_REQUEST, "Địa chỉ mặc định đã ngưng hoạt động");
+            }
+            if(diaChi.getMaTinhThanh()!=request.getMaTinhThanh()
+                    && diaChi.getMaPhuongXa()!=request.getMaPhuongXa()
+                    && diaChi.getDiaChiChiTiet().toLowerCase()!=request.getDiaChiChiTiet().toLowerCase()) {
+                return new ResponseObject<>(null, HttpStatus.BAD_REQUEST, "Địa chỉ mặc định đã bị thay đổi ");
+            }
+
+
         }
         if (request.getPhieuGiamGiaId() != null) {
             Optional<PhieuGiamGia> phieuGiamGiaOptional = phieuGiamGiaRepository.findById(request.getPhieuGiamGiaId());
@@ -811,6 +891,10 @@ public class BanHangServiceImpl implements BanHangService {
             LocalDateTime ketThuc = phieuGiamGia.getThoiGianKetThuc();
             if ((hienTai.isAfter(batDau) || hienTai.isEqual(batDau))
                     && (hienTai.isBefore(ketThuc) || hienTai.isEqual(ketThuc))) {
+                String errorMsg = validatePhieuGiamGiaThayDoi(request, phieuGiamGia, hoaDon);
+                if (errorMsg != null) {
+                    return new ResponseObject<>(null, HttpStatus.BAD_REQUEST, errorMsg);
+                }
                 if (phieuGiamGia.getDoiTuongApDung().equals(EntityDoiTuongApDung.CA_NHAN)) {
                     Optional<PhieuGiamGiaKhachHang> phieuGiamGiaKhachHangOptional = phieuGiamGiaKhachHangRepository
                             .findByKhachHangAndPhieuGiamGia(hoaDon.getKhachHang(), phieuGiamGia);
@@ -823,7 +907,8 @@ public class BanHangServiceImpl implements BanHangService {
                         return new ResponseObject<>(null, HttpStatus.BAD_REQUEST, "Phiếu giảm giá cá nhân đã bị hủy");
                     }
 
-                } else {
+                }
+                else {
                     if (phieuGiamGia.getSoLuong() != null) {
                         if (phieuGiamGia.getSoLuong() <= 0) {
                             return new ResponseObject<>(null, HttpStatus.BAD_REQUEST,
