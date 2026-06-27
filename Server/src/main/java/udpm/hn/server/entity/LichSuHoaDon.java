@@ -46,11 +46,11 @@ public class LichSuHoaDon  extends PrimaryEntity implements Serializable {
     @ManyToOne
     HoaDon hoaDon;
 
-    @Column(name = "ten_nguoi_thuc_hien")
+    @Column(name = "ten_nguoi_thuc_hien")   //thêm erd
     String tenNguoiThucHien;
 
     @Column(name = "loai_nguoi_thuc_hien")
     @Enumerated(EnumType.STRING)
-    EntityLoaiNguoiThucHien loaiNguoiThucHien;
+    EntityLoaiNguoiThucHien loaiNguoiThucHien;   //thêm erd
 
 }
