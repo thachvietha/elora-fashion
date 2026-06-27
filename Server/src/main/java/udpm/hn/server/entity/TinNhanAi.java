@@ -37,7 +37,7 @@ public class TinNhanAi extends PrimaryEntity implements Serializable {
     EntityLoaiNguoiGui loaiNguoiGui;
 
     @Lob
-  @Column(name = "noi_dung", columnDefinition = "LONGTEXT")
+    @Column(name = "noi_dung")
     String noiDung;
 
     @JoinColumn(name = "phien_chat_ai_id")
