@@ -290,8 +290,8 @@ onMounted(() => { fetchCustomers() })
       <NCard title="Bộ lọc tìm kiếm" class="shadow-sm border-none rounded-xl mb-4">
         <NForm :model="model" label-placement="top" :show-feedback="false">
           <NGrid :cols="24" :x-gap="12" :y-gap="12">
-            <NFormItemGi :span="7" label="Họ và tên, sdt, email" path="hoVaTenSdtEmail">
-              <NInput v-model:value="model.hoVaTenSdtEmail" placeholder="Nhập họ và tên, sdt, email" clearable />
+            <NFormItemGi :span="7" label="Họ và tên, sđt, email" path="hoVaTenSdtEmail">
+              <NInput v-model:value="model.hoVaTenSdtEmail" placeholder="Nhập họ và tên, sđt, email" clearable />
             </NFormItemGi>
 
             <NFormItemGi :span="4" label="Giới tính">
