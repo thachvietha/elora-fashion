@@ -3,10 +3,13 @@ package udpm.hn.server.core.customer.controller;
 import lombok.AccessLevel;
 import lombok.RequiredArgsConstructor;
 import lombok.experimental.FieldDefaults;
+import jakarta.servlet.http.HttpServletRequest;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
 import udpm.hn.server.core.customer.dto.request.CustomerSearchDonHangRequest;
+import udpm.hn.server.core.customer.dto.request.CustomerSuaSanPhamDonHangRequest;
+import udpm.hn.server.core.customer.dto.request.CustomerSuaThongTinGiaoHangRequest;
 import udpm.hn.server.core.customer.service.CustomerHoaDonService;
 import udpm.hn.server.infrastructure.security.user.UserPrincipal;
 import udpm.hn.server.utils.Helper;
@@ -55,5 +58,32 @@ public class CustomerHoaDonController {
         String ghiChu = body.getOrDefault("ghiChu", "");
         return Helper.createResponseEntity(
                 customerHoaDonService.huyDonHang(id, ghiChu, up.getEmail(), up.getId()));
+    }
+
+    @PatchMapping("/{id}/thong-tin-giao-hang")
+    public ResponseEntity<?> suaThongTinGiaoHang(@PathVariable String id,
+                                                   @RequestBody CustomerSuaThongTinGiaoHangRequest req,
+                                                   Principal principal) {
+        UserPrincipal up = getUserPrincipal(principal);
+        return Helper.createResponseEntity(
+                customerHoaDonService.suaThongTinGiaoHang(id, req, up.getEmail(), up.getId()));
+    }
+
+    @PatchMapping("/{id}/san-pham")
+    public ResponseEntity<?> suaSanPhamDonHang(@PathVariable String id,
+                                                @RequestBody CustomerSuaSanPhamDonHangRequest req,
+                                                Principal principal) {
+        UserPrincipal up = getUserPrincipal(principal);
+        return Helper.createResponseEntity(
+                customerHoaDonService.suaSanPhamDonHang(id, req, up.getEmail(), up.getId()));
+    }
+
+    @PatchMapping("/{id}/thanh-toan-lai")
+    public ResponseEntity<?> taoLaiUrlThanhToan(@PathVariable String id,
+                                                  Principal principal,
+                                                  HttpServletRequest request) {
+        UserPrincipal up = getUserPrincipal(principal);
+        return Helper.createResponseEntity(
+                customerHoaDonService.taoLaiUrlThanhToan(id, up.getEmail(), up.getId(), request));
     }
 }

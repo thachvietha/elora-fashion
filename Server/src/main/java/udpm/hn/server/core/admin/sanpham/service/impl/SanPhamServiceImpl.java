@@ -714,6 +714,20 @@ public class SanPhamServiceImpl implements SanPhamService {
     return new ResponseObject<>(counts, HttpStatus.OK, "Lấy số lượng trạng thái toàn bộ biến thể thành công");
   }
 
+  @Override
+  public ResponseObject<?> getMaxGiaBanBySanPhamId(String sanPhamId) {
+    BigDecimal max = Optional.ofNullable(sanPhamChiTietRepository.getMaxGiaBanBySanPhamId(sanPhamId))
+        .orElse(BigDecimal.ZERO);
+    return new ResponseObject<>(max, HttpStatus.OK, "Lấy giá tối đa thành công");
+  }
+
+  @Override
+  public ResponseObject<?> getMaxGiaBan() {
+    BigDecimal max = Optional.ofNullable(sanPhamChiTietRepository.getMaxGiaBan())
+        .orElse(BigDecimal.ZERO);
+    return new ResponseObject<>(max, HttpStatus.OK, "Lấy giá tối đa thành công");
+  }
+
   private void saveImages(SanPhamChiTiet sanPhamChiTiet, List<String> imageUrls) {
     if (imageUrls == null || imageUrls.isEmpty()) {
       return;

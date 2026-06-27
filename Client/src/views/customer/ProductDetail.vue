@@ -179,12 +179,15 @@ function handleAddToCart(e: MouseEvent) {
 
   const cartItem = {
     variantId: selectedVariant.value.id,
+    sanPhamId: productDetail.value.id,
     productName: productDetail.value.tenSanPham,
     maSanPhamChiTiet: selectedVariant.value.maSanPhamChiTiet,
     mauSac: selectedVariant.value.tenMauSac,
     kichCo: selectedVariant.value.tenKichCo,
     giaBan: selectedVariant.value.giaBan,
     giaSauGiam: selectedVariant.value.giaBanSauGiam,
+    giaBanKhiThem: selectedVariant.value.giaBan,
+    giaSauGiamKhiThem: selectedVariant.value.giaBanSauGiam,
     image: activeImage.value || 'https://placehold.co/120x150',
     stock: selectedVariant.value.soLuong,
   }

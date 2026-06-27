@@ -124,4 +124,14 @@ public class SanPhamController {
   public ResponseEntity<?> getToanBoSanPhamChiTiet(SearchSanPhamChiTietRequest request) {
     return Helper.createResponseEntity(sanPhamService.getToanBoSanPhamChiTiet(request));
   }
+
+  @GetMapping("/{id}/chi-tiet/gia-max")
+  public ResponseEntity<?> getMaxGiaBanBySanPhamId(@PathVariable String id) {
+    return Helper.createResponseEntity(sanPhamService.getMaxGiaBanBySanPhamId(id));
+  }
+
+  @GetMapping("/toan-bo-chi-tiet/gia-max")
+  public ResponseEntity<?> getMaxGiaBan() {
+    return Helper.createResponseEntity(sanPhamService.getMaxGiaBan());
+  }
 }

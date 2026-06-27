@@ -29,7 +29,8 @@ import {
   getShippingFee
 } from '@/service/api/customer/checkout'
 import type { VoucherResponse } from '@/service/api/customer/checkout'
-import { ArrowBackOutline, ShieldCheckmarkOutline } from '@vicons/ionicons5'
+import { getChiTietSanPham } from '@/service/api/customer/sanpham'
+import { ArrowBackOutline, ShieldCheckmarkOutline, AlertCircleOutline } from '@vicons/ionicons5'
 
 const router = useRouter()
 const cartStore = useCartStore()
@@ -40,6 +41,13 @@ const buyNowItem = window.history.state?.buyNow ?? null
 
 const checkoutItems = computed(() =>
   buyNowItem ? [buyNowItem] : cartStore.items
+)
+
+// Giá thay đổi kể từ lúc thêm vào giỏ
+const priceChangedIds = ref<Set<string>>(new Set())
+
+const priceChangedItems = computed(() =>
+  checkoutItems.value.filter((item: any) => priceChangedIds.value.has(item.variantId))
 )
 
 const checkoutSubtotal = computed(() =>
@@ -107,6 +115,33 @@ onMounted(async () => {
       if (info.soDienThoai) formModel.value.soDienThoai = info.soDienThoai
       if (info.email) formModel.value.email = info.email
     }
+  }
+
+  // Refresh giá từ API để phát hiện thay đổi giá so với lúc thêm giỏ
+  if (!buyNowItem) {
+    const sanPhamIds = [...new Set(
+      cartStore.items.filter((i: any) => i.sanPhamId).map((i: any) => i.sanPhamId)
+    )]
+    await Promise.allSettled(sanPhamIds.map(async (pid: any) => {
+      try {
+        const detail = await getChiTietSanPham(pid)
+        cartStore.items
+          .filter((i: any) => i.sanPhamId === pid)
+          .forEach((cartItem: any) => {
+            const fresh = detail.bienTheList?.find((v: any) => v.id === cartItem.variantId)
+            if (!fresh) return
+            const snapshotGia = cartItem.giaBanKhiThem ?? cartItem.giaBan
+            const snapshotSauGiam = cartItem.giaSauGiamKhiThem !== undefined
+              ? cartItem.giaSauGiamKhiThem : cartItem.giaSauGiam
+            const changed = fresh.giaBan !== snapshotGia || fresh.giaBanSauGiam !== snapshotSauGiam
+            if (changed) {
+              priceChangedIds.value = new Set([...priceChangedIds.value, cartItem.variantId])
+              cartItem.giaBan = fresh.giaBan
+              cartItem.giaSauGiam = fresh.giaBanSauGiam
+            }
+          })
+      } catch (_) { /* skip */ }
+    }))
   }
 
   await loadTinhThanhPho()
@@ -438,6 +473,15 @@ async function handleCheckout() {
           <!-- Right: Order items summary & Totals -->
           <div class="checkout-right-summary">
             <NCard title="TÓM TẮT ĐƠN HÀNG" class="premium-card summary-sticky-card">
+              <!-- Banner cảnh báo giá thay đổi -->
+              <div v-if="priceChangedItems.length > 0" class="price-changed-banner">
+                <NIcon :component="AlertCircleOutline" size="16" />
+                <span>
+                  Giá của <strong>{{ priceChangedItems.length }} sản phẩm</strong>
+                  đã thay đổi kể từ khi bạn thêm vào giỏ hàng.
+                </span>
+              </div>
+
               <div class="order-items-list">
                 <div v-for="item in checkoutItems" :key="item.variantId" class="summary-item-row">
                   <img :src="item.image || 'https://placehold.co/60x80'" :alt="item.productName" />
@@ -447,6 +491,10 @@ async function handleCheckout() {
                       <span>Màu: {{ item.mauSac }}</span>
                       <span>Size: {{ item.kichCo }}</span>
                       <span>SL: {{ item.soLuong }}</span>
+                    </div>
+                    <div v-if="priceChangedIds.has(item.variantId)" class="price-changed-inline">
+                      <s>{{ formatPrice(item.giaBanKhiThem ?? item.giaBan) }}</s>
+                      <span>→ {{ formatPrice(item.giaSauGiam !== null ? item.giaSauGiam : item.giaBan) }}</span>
                     </div>
                   </div>
                   <div class="item-total-price">
@@ -847,5 +895,36 @@ async function handleCheckout() {
   position: sticky;
   top: 100px;
   height: fit-content;
+}
+
+.price-changed-banner {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 12px;
+  margin-bottom: 14px;
+  background: #fff8e1;
+  border-left: 3px solid #f59e0b;
+  border-radius: 6px;
+  font-size: 13px;
+  color: #92400e;
+}
+
+.price-changed-inline {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 4px;
+  font-size: 12px;
+  color: #92400e;
+}
+
+.price-changed-inline s {
+  color: #aaa;
+}
+
+.price-changed-inline span {
+  font-weight: 600;
+  color: #d97706;
 }
 </style>

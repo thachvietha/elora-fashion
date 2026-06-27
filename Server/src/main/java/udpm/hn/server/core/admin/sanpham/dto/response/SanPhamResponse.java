@@ -26,6 +26,10 @@ public interface SanPhamResponse {
 
   Long getSoLuongTon();
 
+  BigDecimal getMinGiaBan();
+
+  BigDecimal getMaxGiaBan();
+
   BigDecimal getGiaTriGiamGia();
 
   String getTenDotGiamGia();

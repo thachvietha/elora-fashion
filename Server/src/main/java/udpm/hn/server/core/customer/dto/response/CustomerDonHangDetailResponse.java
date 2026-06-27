@@ -27,5 +27,8 @@ public class CustomerDonHangDetailResponse {
     private String trangThaiHoaDon;
     private String maPhieuGiamGia;
     private Long ngayTao;
+    private String loaiThanhToan;      // TIEN_MAT | CHUYEN_KHOAN
+    private String trangThaiThanhToan; // PENDING | SUCCESS | FAILED | CANCELLED
     private List<CustomerDonHangSanPhamResponse> sanPhamList;
+    private List<CustomerLichSuHoaDonResponse> lichSuList;
 }

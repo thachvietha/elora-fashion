@@ -3,6 +3,8 @@ package udpm.hn.server.entity;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EntityListeners;
+import jakarta.persistence.EnumType;
+import jakarta.persistence.Enumerated;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
@@ -14,7 +16,7 @@ import lombok.Setter;
 import lombok.experimental.FieldDefaults;
 import org.hibernate.annotations.DynamicUpdate;
 import udpm.hn.server.entity.base.PrimaryEntity;
-import udpm.hn.server.infrastructure.listener.CreateMaCaLamListener;
+import udpm.hn.server.infrastructure.constant.EntityLoaiNguoiThucHien;
 import udpm.hn.server.infrastructure.listener.CreateThoiGianHanhDongListener;
 
 import java.io.Serializable;
@@ -43,5 +45,12 @@ public class LichSuHoaDon  extends PrimaryEntity implements Serializable {
 @JoinColumn(name = "hoa_don_id")
     @ManyToOne
     HoaDon hoaDon;
+
+    @Column(name = "ten_nguoi_thuc_hien")
+    String tenNguoiThucHien;
+
+    @Column(name = "loai_nguoi_thuc_hien")
+    @Enumerated(EnumType.STRING)
+    EntityLoaiNguoiThucHien loaiNguoiThucHien;
 
 }

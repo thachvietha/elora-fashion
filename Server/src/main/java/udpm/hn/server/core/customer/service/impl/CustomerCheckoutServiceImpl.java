@@ -188,6 +188,8 @@ public class CustomerCheckoutServiceImpl implements CustomerCheckoutService {
         lichSu.setHoaDon(hoaDon);
         lichSu.setThoiGianHanhDong(LocalDateTime.now());
         lichSu.setHanhDong("Đặt hàng trực tuyến thành công");
+        lichSu.setTenNguoiThucHien(request.getHoVaTen());
+        lichSu.setLoaiNguoiThucHien(udpm.hn.server.infrastructure.constant.EntityLoaiNguoiThucHien.KHACH_HANG);
         lichSuHoaDonRepository.save(lichSu);
 
         // 5. Xử lý phương thức thanh toán

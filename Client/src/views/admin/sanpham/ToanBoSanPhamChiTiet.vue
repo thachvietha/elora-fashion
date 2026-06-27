@@ -30,6 +30,7 @@ import {
   getToanBoSanPhamChiTiet,
   getSanPhamChiTietDetail,
   updateSanPhamChiTiet,
+  getMaxGiaBan,
   type SanPhamChiTietResponse,
   type SanPhamChiTietDetailResponse,
   type UpdateSanPhamChiTietRequest,
@@ -148,13 +149,15 @@ async function handleDownloadAllQR() {
   }
 }
 
+const maxGia = ref(10000000)
+
 const filters = reactive({
   keyword: '',
   mauSacId: null as string | null,
   kichCoId: null as string | null,
   thuongHieuId: null as string | null,
   chatLieuId: null as string | null,
-  giaRange: [0, 500000] as [number, number],
+  giaRange: [0, 10000000] as [number, number],
 })
 
 // Modal xem chi tiết biến thể
@@ -282,7 +285,7 @@ function resetFilters() {
   filters.kichCoId = null
   filters.thuongHieuId = null
   filters.chatLieuId = null
-  filters.giaRange = [0, 500000]
+  filters.giaRange = [0, maxGia.value]
   fetchData(1)
 }
 
@@ -639,7 +642,12 @@ const columns: DataTableColumns<SanPhamChiTietResponse> = [
   },
 ]
 
-onMounted(() => {
+onMounted(async () => {
+  const max = await getMaxGiaBan()
+  if (max > 0) {
+    maxGia.value = max
+    filters.giaRange = [0, max]
+  }
   loadDropdownData()
   fetchData(1)
 })
@@ -695,13 +703,13 @@ onMounted(() => {
                 <NSlider
                   v-model:value="filters.giaRange"
                   :min="0"
-                  :max="500000"
-                  :step="10000"
+                  :max="maxGia"
+                  :step="Math.max(1, Math.round(maxGia / 100))"
                   range
                   :format-tooltip="(value: number) => formatCurrency(value)"
                   style="flex: 1;"
                 />
-                <span style="font-size: 13px; font-weight: 500; color: #4b5563; white-space: nowrap;">{{ formatCurrency(500000) }}</span>
+                <span style="font-size: 13px; font-weight: 500; color: #4b5563; white-space: nowrap;">{{ formatCurrency(maxGia) }}</span>
               </div>
             </div>
           </NFormItemGi>
@@ -731,9 +739,6 @@ onMounted(() => {
       <div class="mb-6 flex items-start gap-3 flex-col">
         <div class="flex items-center justify-between w-full">
           <div class="flex items-center gap-3">
-            <div class="w-10 h-10 rounded-lg bg-orange-50 flex items-center justify-center text-[#A88148]">
-              <NIcon size="20"><View /></NIcon>
-            </div>
             <div>
               <h2 class="text-lg font-bold text-gray-800 m-0">
                 Danh sách toàn bộ biến thể
@@ -753,6 +758,20 @@ onMounted(() => {
                 </NButton>
               </template>
               <span>Quét mã QR</span>
+            </NTooltip>
+            <NTooltip trigger="hover" style="--n-color: #A88148; background-color: #A88148; color: white;">
+              <template #trigger>
+                <NButton
+                  color="#A88148"
+                  :loading="downloadingAllQR"
+                  style="border-radius: 6px; font-weight: 600; padding: 0 18px; height: 34px;"
+                  @click="handleDownloadAllQR">
+                  <template #icon>
+                    <NIcon><Download /></NIcon>
+                  </template>
+                </NButton>
+              </template>
+              Tải tất cả QR
             </NTooltip>
           </NSpace>
         </div>
@@ -812,7 +831,7 @@ onMounted(() => {
                 <NSelect v-model:value="updateForm.kichCoId" :options="kichCoOptions" placeholder="Chọn kích thước" />
               </NFormItem>
               <NFormItem label="Giá bán" required>
-                <NInputNumber v-model:value="updateForm.giaBan" :min="0" :max="1000000000" :precision="0" style="width: 100%" placeholder="0" :format="formatMoneyInput" :parse="parseMoneyInput" />
+                <NInputNumber v-model:value="updateForm.giaBan" :min="0" :max="1000000000" style="width: 100%" placeholder="0" :format="formatMoneyInput" :parse="parseMoneyInput" />
               </NFormItem>
               <NFormItem label="Số lượng tồn" required>
                 <NInputNumber v-model:value="updateForm.soLuong" :min="0" :max="1000000" :precision="0" style="width: 100%" placeholder="0" />

@@ -1,5 +1,6 @@
 package udpm.hn.server.core.admin.sanpham.repository;
 
+import java.math.BigDecimal;
 import java.util.Optional;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -394,4 +395,14 @@ public interface ADSanPhamChiTietRepository extends SanPhamChiTietRepository {
   Long countToanBoBienTheByFiltersAndTrangThai(
       SearchSanPhamChiTietRequest request,
       @Param("trangThai") Integer trangThai);
+
+  @Query(
+      value = "SELECT COALESCE(MAX(spct.gia_ban), 0) FROM san_pham_chi_tiet spct WHERE spct.san_pham_id = :sanPhamId",
+      nativeQuery = true)
+  BigDecimal getMaxGiaBanBySanPhamId(@Param("sanPhamId") String sanPhamId);
+
+  @Query(
+      value = "SELECT COALESCE(MAX(spct.gia_ban), 0) FROM san_pham_chi_tiet spct",
+      nativeQuery = true)
+  BigDecimal getMaxGiaBan();
 }

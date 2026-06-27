@@ -73,10 +73,13 @@ public interface CustomerHoaDonRepository extends HoaDonRepository {
 
     @Query(value = """
             SELECT
+                hdct.id AS hoaDonChiTietId,
+                spct.id AS sanPhamChiTietId,
                 sp.ten_san_pham AS tenSanPham,
                 ms.ten_mau_sac AS tenMauSac,
                 kc.ten_kich_co AS tenKichCo,
                 hdct.so_luong AS soLuong,
+                spct.so_luong AS soLuongTonKho,
                 hdct.don_gia AS donGia,
                 hdct.thanh_tien AS thanhTien,
                 (SELECT ha.duong_dan_anh FROM hinh_anh ha
