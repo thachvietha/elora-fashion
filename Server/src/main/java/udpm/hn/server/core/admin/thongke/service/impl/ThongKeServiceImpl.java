@@ -11,6 +11,7 @@ import udpm.hn.server.core.admin.thongke.service.ThongKeService;
 import udpm.hn.server.core.common.base.ResponseObject;
 
 import java.time.*;
+import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -18,7 +19,6 @@ import java.util.List;
 @RequiredArgsConstructor
 @FieldDefaults(level = AccessLevel.PRIVATE, makeFinal = true)
 public class ThongKeServiceImpl implements ThongKeService {
-
     ThongKeRepository thongKeRepository;
     static final ZoneId ZONE = ZoneId.of("Asia/Ho_Chi_Minh");
 
@@ -35,10 +35,13 @@ public class ThongKeServiceImpl implements ThongKeService {
         TongQuanDTO dto = new TongQuanDTO();
         dto.setTongDon(((Number) row[0]).longValue());
         dto.setTongDoanhThu(((Number) row[1]).longValue());
-        dto.setDoanhThuDuKien(((Number) row[2]).longValue());
+        long tongDonChuaHoanThanh = ((Number) row[2]).longValue();
         dto.setTongDoanhSo(((Number) row[3]).longValue());
 
-        // Các kỳ cố định
+        // DOANH THU DỰ KIẾN = TỔNG TẤT CẢ ĐƠN (HOÀN THÀNH + CHƯA HOÀN THÀNH)
+        dto.setDoanhThuDuKien(dto.getTongDoanhThu() + tongDonChuaHoanThanh);
+
+        // ---- CÁC KỲ CỐ ĐỊNH (GIỮ NGUYÊN) ----
         ZonedDateTime now = ZonedDateTime.now(ZONE);
         LocalDate today = now.toLocalDate();
 
@@ -78,6 +81,8 @@ public class ThongKeServiceImpl implements ThongKeService {
     private Object[] getFirst(List<Object[]> list) {
         return list.isEmpty() ? null : list.get(0);
     }
+
+
 
     @Override
     public ResponseObject<?> getDoanhThuTheoNgay(LocalDate tuNgay, LocalDate denNgay) {

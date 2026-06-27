@@ -3,10 +3,8 @@ package udpm.hn.server.core.admin.calam.controller;
 import lombok.AccessLevel;
 import lombok.RequiredArgsConstructor;
 import lombok.experimental.FieldDefaults;
-import org.apache.commons.math3.analysis.function.Add;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.ModelAttribute;
 import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -33,15 +31,17 @@ public class CaLamController {
     }
 
     @PostMapping()
-    public ResponseEntity<?> addCaLam(@RequestBody  AddAndUpdateCaLamRequest request) {
+    public ResponseEntity<?> addCaLam(@RequestBody AddAndUpdateCaLamRequest request) {
         return Helper.createResponseEntity(caLamService.addCaLam(request));
     }
+
     @PutMapping("/{id}")
-    public ResponseEntity<?> updateCaLam(@RequestBody  AddAndUpdateCaLamRequest request,@PathVariable  String id) {
-        return Helper.createResponseEntity(caLamService.updateCaLam(request,id));
+    public ResponseEntity<?> updateCaLam(@RequestBody AddAndUpdateCaLamRequest request, @PathVariable String id) {
+        return Helper.createResponseEntity(caLamService.updateCaLam(request, id));
     }
+
     @PatchMapping("/{id}")
-    public ResponseEntity<?> changeStatusCaLam(@PathVariable  String id) {
+    public ResponseEntity<?> changeStatusCaLam(@PathVariable String id) {
         return Helper.createResponseEntity(caLamService.changeStatusCaLam(id));
     }
 }

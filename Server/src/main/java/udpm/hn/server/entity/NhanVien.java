@@ -22,10 +22,10 @@ import udpm.hn.server.infrastructure.listener.CreateMaNhanVienEntityListener;
 @NoArgsConstructor
 @AllArgsConstructor
 @DynamicUpdate
-@Table(name = "nhan_vien")
-@FieldDefaults(level = AccessLevel.PRIVATE)
 
+@FieldDefaults(level = AccessLevel.PRIVATE)
 @EntityListeners(CreateMaNhanVienEntityListener.class)
+@Table(name = "nhan_vien")
 public class NhanVien extends PrimaryEntity implements Serializable {
   @Column(name = "ma_nhan_vien")
   String maNhanVien;

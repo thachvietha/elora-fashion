@@ -316,10 +316,10 @@ let sizeChart    = null
 // ==================== Loading state ====================
 const loading = ref(false)
 
-// ==================== Màu size chart ====================
-const SIZE_COLORS = ['#D3B48A', '#A88148', '#BF9560', '#8f6d3c', '#5c4425']
 
-// ==================== Bộ lọc ====================
+const SIZE_COLORS = ['#D3B48A', '#A88148', '#BF9560', '#8f6d3c', '#5c4425','#D3B48A']
+
+
 const chartType      = ref('line')
 const filterFrom     = ref(null)
 const filterTo       = ref(null)
@@ -430,12 +430,7 @@ const rankClass    = (idx) => {
   return 'rank-n'
 }
 
-// ==================== Xuất báo cáo Excel ====================
-// Xuất file Excel nhiều sheet từ chính dữ liệu đang hiển thị trên dashboard
-// (đã được xử lý nghiệp vụ qua API thống kê), đảm bảo file luôn khớp với màn hình.
-// Lưu ý: thư viện xlsx (bản free) không hỗ trợ style màu/border khi viết file,
-// nên ở đây cải thiện khả năng đọc bằng cách: thêm dòng trống ngăn cách giữa các
-// bảng, format số tiền có dấu phân cách nghìn, và sắp cột rộng vừa đủ nội dung.
+
 const handleExport = () => {
   if (!filterFrom.value || !filterTo.value) {
     message.warning('Vui lòng chọn khoảng thời gian trước khi xuất báo cáo')
@@ -786,7 +781,7 @@ const buildStatusChart = () => {
   })
 }
 
-const DEFAULT_SIZE_LABELS = ['S', 'M', 'L', 'XL', 'XXL']
+const DEFAULT_SIZE_LABELS = ['XS','S', 'M', 'L', 'XL', 'XXL']
 
 const buildSizeChart = () => {
   if (sizeChart) sizeChart.destroy()

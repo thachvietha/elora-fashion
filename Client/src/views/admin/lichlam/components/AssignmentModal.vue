@@ -4,7 +4,6 @@ import { getAllNhanVien } from '@/service/api/admin/nhanvien'
 import { saveLichLam } from '@/service/api/admin/lichlam'
 import type { LichLamResponse, NhanVienInfo } from '@/service/api/admin/lichlam'
 import type { CaLamResponse } from '@/service/api/admin/calam'
-import type { FormInst } from 'naive-ui'
 import dayjs from 'dayjs'
 import { useAuthStore } from '@/store'
 

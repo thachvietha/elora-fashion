@@ -2,25 +2,39 @@ package udpm.hn.server.infrastructure.listener;
 
 import jakarta.persistence.PrePersist;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.beans.factory.annotation.Qualifier;
+import org.springframework.context.ApplicationContext;
+import org.springframework.stereotype.Component;
 import udpm.hn.server.entity.NhanVien;
 import udpm.hn.server.repository.NhanVienRepository;
 
-
+@Component
 public class CreateMaNhanVienEntityListener {
-    private static NhanVienRepository repository;
+
+    private static ApplicationContext applicationContext;
 
     @Autowired
-    @Qualifier("nhanVienRepository")
-    public void setRepository(NhanVienRepository repo) {
-        CreateMaNhanVienEntityListener.repository = repo;
+    public void setApplicationContext(ApplicationContext context) {
+        CreateMaNhanVienEntityListener.applicationContext = context;
     }
 
     @PrePersist
     public void prePersist(NhanVien entity) {
-        if (entity.getMaNhanVien() == null || entity.getMaNhanVien().isEmpty()) {
-            String lastCode = repository != null ? repository.findLastMaNhanVien() : null;
-            entity.setMaNhanVien(generateNextCode(lastCode));
+        if (entity.getMaNhanVien() != null && !entity.getMaNhanVien().trim().isEmpty()) {
+            return;
+        }
+
+        try {
+            NhanVienRepository repo = applicationContext
+                    .getBean("nhanVienRepository", NhanVienRepository.class);
+
+            String lastCode = repo.findLastMaNhanVien();
+            String newCode = generateNextCode(lastCode);
+
+            entity.setMaNhanVien(newCode);
+
+        } catch (Exception e) {
+            e.printStackTrace(); // Để xem lỗi trong console
+            entity.setMaNhanVien("NV001"); // fallback
         }
     }
 
@@ -29,10 +43,10 @@ public class CreateMaNhanVienEntityListener {
             return "NV001";
         }
         try {
-            String numberPart = lastCode.substring(2).replaceAll("\\D.*", "");
+            String numberPart = lastCode.substring(2).replaceAll("\\D", "");
             long number = Long.parseLong(numberPart) + 1;
             return "NV" + String.format("%03d", number);
-        } catch (NumberFormatException e) {
+        } catch (Exception e) {
             return "NV001";
         }
     }
