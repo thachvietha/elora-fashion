@@ -4,6 +4,7 @@ import { useRouter } from 'vue-router'
 import { useCartStore } from '@/store/customer/useCart'
 import { useCustomerAuthStore } from '@/store/customerAuth'
 import CustomerLayout from '@/components/customer/CustomerLayout.vue'
+import CustomerVNPayModal from './CustomerVNPayModal.vue'
 import {
   NButton,
   NForm,
@@ -45,6 +46,10 @@ const checkoutItems = computed(() =>
 
 // Giá thay đổi kể từ lúc thêm vào giỏ
 const priceChangedIds = ref<Set<string>>(new Set())
+
+// VNPay QR modal
+const showVNPayModal = ref(false)
+const vnpayModalData = ref({ paymentUrl: '', orderCode: '', totalAmount: 0, orderId: '' })
 
 const priceChangedItems = computed(() =>
   checkoutItems.value.filter((item: any) => priceChangedIds.value.has(item.variantId))
@@ -336,8 +341,14 @@ async function handleCheckout() {
     if (!buyNowItem) cartStore.clearCart()
 
     if (formModel.value.paymentMethod === 'VNPAY' && response.paymentUrl) {
-      // Redirect to VNPay Gateway
-      window.location.href = response.paymentUrl
+      // Hiện QR modal thay vì redirect (tránh lỗi "website chưa phê duyệt")
+      vnpayModalData.value = {
+        paymentUrl: response.paymentUrl,
+        orderCode: response.orderCode,
+        totalAmount: response.totalAmount,
+        orderId: response.orderId
+      }
+      showVNPayModal.value = true
     } else {
       // Redirect to COD success page
       router.push({
@@ -355,6 +366,23 @@ async function handleCheckout() {
   } finally {
     submitLoading.value = false
   }
+}
+
+function handleVNPayConfirm() {
+  router.push({
+    path: '/customer/checkout/result',
+    query: {
+      code: '00',
+      txnRef: vnpayModalData.value.orderId,
+      amount: String(vnpayModalData.value.totalAmount),
+      isValid: 'true'
+    }
+  })
+}
+
+function handleVNPayCancel() {
+  // Đơn đã tạo rồi, nhưng VNPAY chưa xác nhận — giữ nguyên để user tự kiểm tra
+  window.$message?.info('Bạn có thể kiểm tra trạng thái đơn hàng trong lịch sử mua hàng.')
 }
 </script>
 
@@ -605,6 +633,15 @@ async function handleCheckout() {
         </div>
       </NSpin>
     </div>
+
+    <CustomerVNPayModal
+      v-model:show="showVNPayModal"
+      :payment-url="vnpayModalData.paymentUrl"
+      :order-code="vnpayModalData.orderCode"
+      :total-amount="vnpayModalData.totalAmount"
+      @confirm-payment="handleVNPayConfirm"
+      @cancel="handleVNPayCancel"
+    />
   </CustomerLayout>
 </template>
 

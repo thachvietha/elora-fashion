@@ -440,7 +440,7 @@ function editProductTotal(sp: { hoaDonChiTietId: string; donGia: number }) {
                                (ls.loaiNguoiThucHien === 'HE_THONG' ? 'Hệ thống'
                                : ls.loaiNguoiThucHien === 'KHACH_HANG' ? 'Khách hàng'
                                : 'Nhân viên') }}
-                          <span class="tl-role">
+                          <span v-if="ls.tenNguoiThucHien" class="tl-role">
                             ({{ ls.loaiNguoiThucHien === 'NHAN_VIEN' ? 'Nhân viên'
                                : ls.loaiNguoiThucHien === 'HE_THONG' ? 'Hệ thống'
                                : ls.loaiNguoiThucHien === 'KHACH_HANG' ? 'Khách hàng'

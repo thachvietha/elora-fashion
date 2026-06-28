@@ -13,13 +13,13 @@
 | 2 | Minimum 1 sản phẩm trong đơn | ✅ EXISTS | Enforced cả UI + backend |
 | 3 | Gợi ý voucher tốt nhất | ✅ EXISTS | Auto-apply tại checkout |
 | 4 | Validate voucher + promotion trước checkout | ✅ EXISTS | Re-validate real-time |
-| 5 | Hủy đơn — ghi lịch sử AI làm gì | ⚠️ PARTIAL | Ghi action nhưng **không ghi actor** (ai làm) |
-| 6 | Phân biệt COD vs chuyển khoản | ⚠️ PARTIAL | Tách luồng checkout nhưng **không có rule quyền hạn khác nhau** |
-| 7 | VNPay thất bại → thanh toán lại | ⚠️ PARTIAL | Ghi nhận thất bại nhưng **không có nút retry** |
+| 5 | Hủy đơn — ghi lịch sử AI làm gì | ✅ DONE | `tenNguoiThucHien` + `loaiNguoiThucHien` — timeline hiện đúng actor |
+| 6 | Phân biệt COD vs chuyển khoản | ✅ DONE | `kiemTraQuyenSua()` guard — chỉ COD + CHỜ XÁC NHẬN mới sửa được |
+| 7 | VNPay thất bại → thanh toán lại | ✅ DONE | Endpoint + nút retry ở `CheckoutResultPage` + `OrderDetailPage` |
 | 8 | Hoàn tiền khi hủy đơn chuyển khoản | ⚠️ PARTIAL | Admin đánh dấu được nhưng **không gọi API hoàn tiền VNPay** |
-| 9 | Giá sản phẩm thay đổi trong giỏ hàng | ⚠️ PARTIAL | Validate giá mới nhưng **cập nhật đè, không tạo bản ghi mới** |
-| 10 | Sửa thông tin giao hàng sau khi đặt | ❌ MISSING | Không có endpoint |
-| 11 | Sửa số lượng sản phẩm trong đơn đã đặt | ❌ MISSING | Không có endpoint |
+| 9 | Giá sản phẩm thay đổi trong giỏ hàng | ✅ DONE | `giaBanKhiThem` snapshot + cảnh báo vàng ở `CartPage` + `CheckoutPage` |
+| 10 | Sửa thông tin giao hàng sau khi đặt | ✅ DONE | Endpoint + inline edit form trong `OrderDetailPage` (COD + CHỜ XÁC NHẬN) |
+| 11 | Sửa số lượng sản phẩm trong đơn đã đặt | ✅ DONE | Endpoint + editable qty + xóa dòng + recalc tổng tiền (COD + CHỜ XÁC NHẬN) |
 | 12 | Audit trail thay đổi giá (bản ghi mới + dòng vàng) | ❌ MISSING | Mutation trực tiếp, không lưu lịch sử |
 
 ---

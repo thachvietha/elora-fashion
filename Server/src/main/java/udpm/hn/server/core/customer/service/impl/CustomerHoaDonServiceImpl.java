@@ -106,11 +106,6 @@ public class CustomerHoaDonServiceImpl implements CustomerHoaDonService {
     }
 
     private String resolveKhachHangName(String khachHangId, String email) {
-        if (khachHangId != null && !khachHangId.isEmpty()) {
-            return khachHangRepository.findById(khachHangId)
-                    .map(KhachHang::getHoVaTen)
-                    .orElse(email);
-        }
         return email;
     }
 

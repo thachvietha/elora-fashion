@@ -210,6 +210,7 @@ public class CustomerCheckoutServiceImpl implements CustomerCheckoutService {
             httt.setThoiGianThanhToan(LocalDateTime.now());
             httt.setSoTien(totalAmountAfterDiscount.add(hoaDon.getPhiVanChuyen()));
             httt.setHoaDon(hoaDon);
+            httt.setHinhThucThucTe(EntityHinhThucThucTe.CHUYEN_KHOAN);
             httt.setTrangThaiThanhToan(EntityTrangThaiThanhToan.PENDING);
             hinhThucThanhToanRepository.save(httt);
 
@@ -239,6 +240,7 @@ public class CustomerCheckoutServiceImpl implements CustomerCheckoutService {
             httt.setThoiGianThanhToan(LocalDateTime.now());
             httt.setSoTien(totalAmountAfterDiscount.add(hoaDon.getPhiVanChuyen()));
             httt.setHoaDon(hoaDon);
+            httt.setHinhThucThucTe(EntityHinhThucThucTe.TIEN_MAT);
             httt.setTrangThaiThanhToan(EntityTrangThaiThanhToan.SUCCESS);
             hinhThucThanhToanRepository.save(httt);
         }
