@@ -6,6 +6,8 @@ import lombok.NoArgsConstructor;
 import lombok.Setter;
 import udpm.hn.server.core.common.base.PageableRequest;
 
+import java.time.LocalTime;
+
 @AllArgsConstructor
 @NoArgsConstructor
 @Setter
@@ -13,4 +15,6 @@ import udpm.hn.server.core.common.base.PageableRequest;
 public class SearchCaLamRequest extends PageableRequest {
     private  String maOrTen;
     private Integer trangThai;
+    private LocalTime tuGio;
+    private LocalTime denGio;
 }
