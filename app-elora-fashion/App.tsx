@@ -4,7 +4,6 @@ import { StyleSheet, SafeAreaView, ActivityIndicator, View } from 'react-native'
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { COLORS } from './src/constants/theme';
 import Header from './src/components/Header';
-import BottomNavigation from './src/components/BottomNavigation';
 import POSScreen from './src/screens/POSScreen';
 import LoginScreen from './src/screens/LoginScreen';
 
@@ -58,7 +57,6 @@ export default function App() {
       <StatusBar style="light" backgroundColor={COLORS.primary} />
       <Header title="Elora Fashion" />
       <POSScreen />
-      <BottomNavigation />
     </SafeAreaView>
   );
 }

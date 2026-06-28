@@ -203,20 +203,23 @@ function handleBuyNow() {
     return
   }
 
-  const cartItem = {
-    variantId: selectedVariant.value.id,
-    productName: productDetail.value.tenSanPham,
-    maSanPhamChiTiet: selectedVariant.value.maSanPhamChiTiet,
-    mauSac: selectedVariant.value.tenMauSac,
-    kichCo: selectedVariant.value.tenKichCo,
-    giaBan: selectedVariant.value.giaBan,
-    giaSauGiam: selectedVariant.value.giaBanSauGiam,
-    image: activeImage.value || 'https://placehold.co/120x150',
-    stock: selectedVariant.value.soLuong,
-  }
-
-  cartStore.addToCart(cartItem, getValidQuantity())
-  router.push('/customer/checkout')
+  router.push({
+    path: '/customer/checkout',
+    state: {
+      buyNow: {
+        variantId: selectedVariant.value.id,
+        productName: productDetail.value.tenSanPham,
+        maSanPhamChiTiet: selectedVariant.value.maSanPhamChiTiet,
+        mauSac: selectedVariant.value.tenMauSac,
+        kichCo: selectedVariant.value.tenKichCo,
+        giaBan: selectedVariant.value.giaBan,
+        giaSauGiam: selectedVariant.value.giaBanSauGiam,
+        image: activeImage.value || 'https://placehold.co/120x150',
+        stock: selectedVariant.value.soLuong,
+        soLuong: getValidQuantity(),
+      }
+    }
+  })
 }
 
 onMounted(() => {

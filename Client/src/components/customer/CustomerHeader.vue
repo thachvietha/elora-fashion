@@ -5,13 +5,15 @@ import { NIcon, NDropdown, NBadge, NInput, NAvatar } from 'naive-ui'
 import { ShoppingCart, Menu } from '@vicons/carbon'
 import { SearchOutline as Search, PersonOutline as User, LogOutOutline, PersonCircleOutline, CubeOutline, HeartOutline, LogInOutline } from '@vicons/ionicons5'
 import { useCustomerAuthStore } from '@/store/customerAuth'
+import { useCartStore } from '@/store/customer/useCart'
 import AuthModal from './AuthModal.vue'
 
 const router = useRouter()
 const authStore = useCustomerAuthStore()
 const showAuthModal = ref(false)
 const searchKeyword = ref('')
-const cartCount = ref(3)
+const cartStore = useCartStore()
+const cartCount = computed(() => cartStore.totalItemsCount)
 const isMenuOpen = ref(false)
 
 // Logo image
@@ -20,8 +22,8 @@ const logoImage = new URL('@/assets/logo_datn.png', import.meta.url).href
 const menuItems = [
   { label: 'Trang chủ', key: 'home', path: '/customer/home' },
   { label: 'Sản phẩm', key: 'products', path: '/customer/products' },
-  { label: 'Về chúng tôi', key: 'about', path: '/customer/about' },
-  { label: 'Liên hệ', key: 'contact', path: '/customer/contact' },
+  { label: 'Săn Voucher', key: 'vouchers', path: '/customer/vouchers' },
+  { label: 'Lịch sử đơn hàng', key: 'orders', path: '/customer/orders' },
 ]
 
 const renderIcon = (icon: any) => {
@@ -158,7 +160,7 @@ function navigateTo(path: string) {
             </div>
 
             <!-- Cart -->
-            <div class="action-btn" @click="navigateTo('/customer/cart')">
+            <div id="cart-icon-btn" class="action-btn" @click="navigateTo('/customer/cart')">
               <NBadge :value="cartCount" :max="99">
                 <NIcon :component="ShoppingCart" :size="24" />
               </NBadge>

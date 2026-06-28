@@ -17,7 +17,7 @@ import BetterVoucherModal from './modal/BetterVoucherModal.vue'
 import InvalidDggModal from './modal/InvalidDggModal.vue'
 import QrScannerModal from './modal/QrScannerModal.vue'
 import { tinhPhiVanChuyen, type ShippingFeeRequest } from '@/service/api/admin/phivanchuyen'
-import { DeleteOutlined, MinusOutlined, PlusOutlined } from '@vicons/antd'
+import { DeleteOutlined, MinusOutlined, PlusOutlined, InfoCircleFilled } from '@vicons/antd'
 
 const message = useMessage()
 const dialog = useDialog()
@@ -249,6 +249,7 @@ async function fetchGoiYPgg(id: string) {
     const hd = hoaDonChoList.value.find(h => h.id === id)
     const khachHangId = hd?.idKhachHang || ''
     const res = await getGoiYPgg(id, { khachHangId })
+    if (activeHoaDonId.value !== id) return
     phieuGiamGiaData.value = res.data
   } catch (error: any) {
     console.error(error)
@@ -311,6 +312,7 @@ watch(activeHoaDonId, async (newId) => {
 async function fetchGioHang(id: string) {
   try {
     const res = await getSanPhamGioHang(id, { page: gioHangPage.value, size: gioHangSize.value })
+    if (activeHoaDonId.value !== id) return
     gioHangList.value = res.items
     gioHangTotal.value = res.totalItems
     editingSoLuong.value = {}
@@ -527,6 +529,34 @@ function formatAddress(addressString: string | undefined | null): string {
   return addressString;
 }
 
+function extractAddressFields(addressString: string | undefined | null) {
+  let maTinhThanh = '';
+  let maPhuongXa = '';
+  let diaChiChiTiet = '';
+  if (!addressString) return { maTinhThanh, maPhuongXa, diaChiChiTiet };
+
+  try {
+    const obj = JSON.parse(addressString);
+    if (obj && obj.diaChiChiTiet) {
+      maTinhThanh = obj.maTinhThanh || '';
+      maPhuongXa = obj.maPhuongXa || '';
+      diaChiChiTiet = obj.diaChiChiTiet || '';
+      return { maTinhThanh, maPhuongXa, diaChiChiTiet };
+    }
+  } catch (e) {
+    // Nếu là string thông thường (khách hàng cũ) "diaChiChiTiet, phuongXa, tinhThanh"
+    const parts = addressString.split(',').map(s => s.trim());
+    if (parts.length >= 3) {
+      // Đối với Khách hàng cũ, Backend không trả về maTinhThanh, maPhuongXa
+      // Ta đành để trống hoặc parse từ obj nếu BE có thay đổi sau này
+      diaChiChiTiet = parts.slice(0, parts.length - 2).join(', ');
+    } else {
+      diaChiChiTiet = addressString;
+    }
+  }
+  return { maTinhThanh, maPhuongXa, diaChiChiTiet };
+}
+
 async function handleCustomerSelected(customer: any) {
   if (!activeHoaDonId.value) {
     message.warning('Vui lòng chọn hoặc tạo hóa đơn trước')
@@ -732,6 +762,8 @@ const handleVNPayConfirm = async () => {
       tCk = tongThanhToan.value;
     }
 
+    const addrData = extractAddressFields(recipientInfo.value?.diaChiKhachHang)
+    
     const requestData: ThanhToanHoaDonRequest = {
       phuongThucThanhToanId: selectedPtttId.value!,
       phiVanChuyen: (isDelivery.value && tongTienHang.value >= 5000000) ? null : (phiVanChuyen.value || 0),
@@ -740,7 +772,10 @@ const handleVNPayConfirm = async () => {
       loaiHoaDon: isDelivery.value ? 'GIAO_HANG' : 'TAI_QUAY',
       tienMat: isCaHai.value || isTienMatOnly.value ? tMat : null,
       tienCk: isCaHai.value || !isTienMatOnly.value ? tCk : null,
-      caHai: isCaHai.value
+      caHai: isCaHai.value,
+      maTinhThanh: addrData.maTinhThanh,
+      maPhuongXa: addrData.maPhuongXa,
+      diaChiChiTiet: addrData.diaChiChiTiet
     }
     await thanhToan(activeHoaDonId.value, requestData)
 
@@ -839,6 +874,7 @@ function handleXacNhanThanhToan() {
 
         let voucherError = ''
         let dggErrorData = null
+        let pggErrorVoucher = null
 
         const dggIds = gioHangList.value
           .flatMap(item => {
@@ -854,7 +890,20 @@ function handleXacNhanThanhToan() {
 
         if (currentPggId) {
           try {
-            await checkPgg(currentPggId)
+            const checkRes: any = await checkPgg(currentPggId)
+            if (checkRes && checkRes.data) {
+              const pggLatest = checkRes.data
+              if (pggLatest.giaTriGiamToiThieu != null && tongTienHang.value < pggLatest.giaTriGiamToiThieu) {
+                if (currentPgg && currentPgg.giaTriGiamToiThieu !== pggLatest.giaTriGiamToiThieu) {
+                  voucherError = `Điều kiện đơn tối thiểu của phiếu giảm giá đã bị thay đổi (từ ${fmt(currentPgg.giaTriGiamToiThieu)} lên ${fmt(pggLatest.giaTriGiamToiThieu)}), đơn hàng không còn đủ điều kiện!`
+                  pggErrorVoucher = pggLatest
+                } else {
+                  message.warning(`Đơn hàng không đủ điều kiện (chưa đạt mức tối thiểu ${fmt(pggLatest.giaTriGiamToiThieu)}) để áp dụng mã ${pggLatest.maPhieuGiamGia}. Vui lòng gỡ mã!`)
+                  loading.value = false
+                  return
+                }
+              }
+            }
           } catch (err: any) {
             voucherError = err.message || err.toString()
           }
@@ -886,9 +935,21 @@ function handleXacNhanThanhToan() {
           return
         }
 
-        if (voucherError || (latestBestPgg && currentPgg && latestBestPgg.id !== currentPgg.id)) {
-          // Có voucher lỗi hoặc có voucher tốt hơn -> Hiển thị modal
-          newBetterVoucher.value = latestBestPgg || null
+        const isSamePggButChanged = latestBestPgg && currentPgg && latestBestPgg.id === currentPgg.id && (
+          latestBestPgg.giaTriGiam !== currentPgg.giaTriGiam ||
+          latestBestPgg.loaiGiamGia !== currentPgg.loaiGiamGia ||
+          latestBestPgg.doiTuongApDung !== currentPgg.doiTuongApDung ||
+          latestBestPgg.giamToiDa !== currentPgg.giamToiDa ||
+          latestBestPgg.giaTriGiamToiThieu !== currentPgg.giaTriGiamToiThieu
+        );
+
+        if (!latestBestPgg && currentPgg && !voucherError) {
+          voucherError = 'Phiếu giảm giá hiện tại không còn đủ điều kiện áp dụng cho đơn hàng này!'
+        }
+
+        if (voucherError || (latestBestPgg && (!currentPgg || latestBestPgg.id !== currentPgg.id || isSamePggButChanged))) {
+          // Có voucher lỗi hoặc có voucher tốt hơn, hoặc voucher hiện tại bị thay đổi giá trị -> Hiển thị modal
+          newBetterVoucher.value = pggErrorVoucher || latestBestPgg || null
           currentVoucherBeforeCheck.value = currentPgg
           voucherErrorMessage.value = voucherError
           showBetterVoucherModal.value = true
@@ -897,12 +958,12 @@ function handleXacNhanThanhToan() {
         }
       } catch (e: any) {
         console.error('Lỗi khi kiểm tra PGG:', e)
-      } finally {
         loading.value = false
+        return
       }
 
       // Tiếp tục thanh toán với voucher hiện tại
-      processThanhToan(phieuGiamGiaData.value?.phieuGiamGiaThichHopResponse?.id || null, tienGiam.value)
+      return processThanhToan(phieuGiamGiaData.value?.phieuGiamGiaThichHopResponse?.id || null, tienGiam.value)
     }
   })
 }
@@ -921,15 +982,26 @@ async function processThanhToan(finalPggId: string | null, finalTienGiam: number
     tCk = tongThanhToan.value;
   }
 
+  const currentPgg = phieuGiamGiaData.value?.phieuGiamGiaThichHopResponse;
+  const addrData = extractAddressFields(recipientInfo.value?.diaChiKhachHang)
+  
   const requestData: ThanhToanHoaDonRequest = {
     phuongThucThanhToanId: selectedPtttId.value!,
     phiVanChuyen: (isDelivery.value && tongTienHang.value >= 5000000) ? null : (phiVanChuyen.value || 0),
     phieuGiamGiaId: finalPggId,
     soTienGiamGia: finalTienGiam,
+    giaTriGiam: currentPgg?.giaTriGiam || null,
+    giamToiDa: currentPgg?.giamToiDa || null,
+    giaTriGiamToiThieu: currentPgg?.giaTriGiamToiThieu || null,
+    loaiGiamGia: currentPgg?.loaiGiamGia || null,
+    doiTuongApDung: currentPgg?.doiTuongApDung || null,
     loaiHoaDon: isDelivery.value ? 'GIAO_HANG' : 'TAI_QUAY',
     tienMat: isCaHai.value || isTienMatOnly.value ? tMat : null,
     tienCk: isCaHai.value || !isTienMatOnly.value ? tCk : null,
-    caHai: isCaHai.value
+    caHai: isCaHai.value,
+    maTinhThanh: addrData.maTinhThanh,
+    maPhuongXa: addrData.maPhuongXa,
+    diaChiChiTiet: addrData.diaChiChiTiet
   }
 
   try {
@@ -971,9 +1043,9 @@ function onUseNewVoucher() {
     phieuGiamGiaData.value.phieuGiamGiaThichHopResponse = newBetterVoucher.value
   }
 
-  setTimeout(() => {
-    processThanhToan(newBetterVoucher.value?.id || null, tienGiam.value)
-  }, 50)
+  message.create('Giá trị đơn hàng đã thay đổi. Vui lòng kiểm tra lại số tiền trước khi thanh toán!', {
+    icon: () => h(NIcon, { color: PRIMARY }, { default: () => h(InfoCircleFilled) })
+  })
 }
 
 function onRemoveAndContinue() {
@@ -982,9 +1054,9 @@ function onRemoveAndContinue() {
     phieuGiamGiaData.value.phieuGiamGiaThichHopResponse = null
   }
 
-  setTimeout(() => {
-    processThanhToan(null, 0)
-  }, 50)
+  message.create('Giá trị đơn hàng đã thay đổi. Vui lòng kiểm tra lại số tiền trước khi thanh toán!', {
+    icon: () => h(NIcon, { color: PRIMARY }, { default: () => h(InfoCircleFilled) })
+  })
 }
 
 function onDggContinue() {
@@ -1019,13 +1091,18 @@ onMounted(() => {
       stompClient?.subscribe('/topic/vnpay-sync', (messageStr) => {
         try {
           const data = JSON.parse(messageStr.body);
-          if (data.action === 'SHOW' && activeHoaDon.value && data.orderCode === activeHoaDon.value.maHoaDon) {
-            showVNPayModal.value = true;
-          } else if (data.action === 'CLOSE' || data.action === 'SUCCESS') {
-            showVNPayModal.value = false;
-            if (data.action === 'SUCCESS') {
-              message.success('Thanh toán thành công!');
-              fetchHoaDonCho(true);
+          if (activeHoaDon.value && data.orderCode === activeHoaDon.value.maHoaDon) {
+            if (data.action === 'SHOW') {
+              showVNPayModal.value = true;
+            } else if (data.action === 'CLOSE' || data.action === 'SUCCESS') {
+              if (showVNPayModal.value) {
+                showVNPayModal.value = false;
+                if (data.action === 'SUCCESS') {
+                  message.success('Thanh toán thành công!');
+                  fetchHoaDonCho(true);
+                  resetSauThanhToan();
+                }
+              }
             }
           }
         } catch(e) {}
@@ -1076,7 +1153,6 @@ const showInvalidDggModal = ref(false)
       @continue="onDggContinue"
     />
     <BetterVoucherModal
-      v-if="currentVoucherBeforeCheck"
       v-model:show="showBetterVoucherModal"
       :current-voucher="currentVoucherBeforeCheck"
       :new-voucher="newBetterVoucher"
@@ -1460,7 +1536,7 @@ const showInvalidDggModal = ref(false)
 
               <div class="shift-guard-mutate">
                 <div class="text-xs text-gray-500 mb-2">Phương thức thanh toán:</div>
-                <div class="flex items-center gap-2 overflow-x-auto pb-2 scrollbar-hide w-full" style="flex-wrap: nowrap;">
+                <div class="flex items-center gap-2 pb-2 w-full" style="flex-wrap: wrap;">
                   <n-button
                     v-for="pt in ptttList"
                     :key="pt.id"
@@ -1506,8 +1582,8 @@ const showInvalidDggModal = ref(false)
                   class="shift-guard-mutate"
                   block
                   size="large"
-                  :disabled="isXacNhanDisabled"
-                  :style="isXacNhanDisabled
+                  :disabled="isXacNhanDisabled || loading"
+                  :style="isXacNhanDisabled || loading
                     ? 'background-color: #e5e7eb; border: none; color: #9ca3af; border-radius: 6px; font-weight: bold; height: 50px; font-size: 16px; cursor: not-allowed;'
                     : 'background-color: #A88148; border: none; color: white; border-radius: 6px; font-weight: bold; height: 50px; font-size: 16px; cursor: pointer;'"
                   @click="handleXacNhanThanhToan"
