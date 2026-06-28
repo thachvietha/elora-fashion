@@ -222,10 +222,10 @@ public class BanHangServiceImpl implements BanHangService {
         BigDecimal donGia = (dsGiamGia.isEmpty()
                 ? sanPhamChiTiet.getGiaBan()
                 : dsGiamGia.stream()
-                        .map(ChiTietDotGiamGia::getGiaSauGiam)
-                        .filter(Objects::nonNull)
-                        .reduce(BigDecimal.ZERO, BigDecimal::add)
-                        .divide(BigDecimal.valueOf(dsGiamGia.size()), 0, RoundingMode.HALF_UP))
+                .map(ChiTietDotGiamGia::getGiaSauGiam)
+                .filter(Objects::nonNull)
+                .reduce(BigDecimal.ZERO, BigDecimal::add)
+                .divide(BigDecimal.valueOf(dsGiamGia.size()), 0, RoundingMode.HALF_UP))
                 .setScale(2, RoundingMode.HALF_UP);
 
         Optional<HoaDonChiTiet> hoaDonChiTietOptional = hoaDonChiTietRepository
@@ -629,6 +629,7 @@ public class BanHangServiceImpl implements BanHangService {
 
         return null;
     }
+
     @Override
     @Transactional
     public ResponseObject<?> thanhToan(String hoaDonId, ThanhToanHoaDonRequest request) {
@@ -662,19 +663,20 @@ public class BanHangServiceImpl implements BanHangService {
             if (khachHang.getTrangThai().equals(EntityStatus.INACTIVE)) {
                 return new ResponseObject<>(null, HttpStatus.BAD_REQUEST, "Khách hàng đã ngưng hoạt động");
             }
-
-            Optional<DiaChi>diaChiOptional=diaChiRepository.findByKhachHangAndDiaChiMacDinh(khachHang,true);
-            if (!diaChiOptional.isPresent()) {
-                return new ResponseObject<>(null, HttpStatus.BAD_REQUEST, "Khách hàng chưa có địa chỉ mặc định ");
-            }
-            DiaChi diaChi = diaChiOptional.get();
-            if(diaChi.getTrangThai().equals(EntityStatus.INACTIVE)) {
-                return new ResponseObject<>(null, HttpStatus.BAD_REQUEST, "Địa chỉ mặc định đã ngưng hoạt động");
-            }
-            if(diaChi.getMaTinhThanh()!=request.getMaTinhThanh()
-                    && diaChi.getMaPhuongXa()!=request.getMaPhuongXa()
-                    && diaChi.getDiaChiChiTiet().toLowerCase()!=request.getDiaChiChiTiet().toLowerCase()) {
-                return new ResponseObject<>(null, HttpStatus.BAD_REQUEST, "Địa chỉ mặc định đã bị thay đổi ");
+            if (request.getLoaiHoaDon().equals(EntityLoaiHoaDon.GIAO_HANG)) {
+                Optional<DiaChi> diaChiOptional = diaChiRepository.findByKhachHangAndDiaChiMacDinh(khachHang, true);
+                if (!diaChiOptional.isPresent()) {
+                    return new ResponseObject<>(null, HttpStatus.BAD_REQUEST, "Khách hàng chưa có địa chỉ mặc định ");
+                }
+                DiaChi diaChi = diaChiOptional.get();
+                if (diaChi.getTrangThai().equals(EntityStatus.INACTIVE)) {
+                    return new ResponseObject<>(null, HttpStatus.BAD_REQUEST, "Địa chỉ mặc định đã ngưng hoạt động");
+                }
+                if (diaChi.getMaTinhThanh() != request.getMaTinhThanh()
+                        && diaChi.getMaPhuongXa() != request.getMaPhuongXa()
+                        && diaChi.getDiaChiChiTiet().toLowerCase() != request.getDiaChiChiTiet().toLowerCase()) {
+                    return new ResponseObject<>(null, HttpStatus.BAD_REQUEST, "Địa chỉ mặc định đã bị thay đổi ");
+                }
             }
         }
         if (request.getPhieuGiamGiaId() != null) {
@@ -861,20 +863,21 @@ public class BanHangServiceImpl implements BanHangService {
             if (khachHang.getTrangThai().equals(EntityStatus.INACTIVE)) {
                 return new ResponseObject<>(null, HttpStatus.BAD_REQUEST, "Khách hàng đã ngưng hoạt động");
             }
-            Optional<DiaChi>diaChiOptional=diaChiRepository.findByKhachHangAndDiaChiMacDinh(khachHang,true);
-            if (!diaChiOptional.isPresent()) {
-                return new ResponseObject<>(null, HttpStatus.BAD_REQUEST, "Khách hàng chưa có địa chỉ mặc định ");
+            if (request.getLoaiHoaDon().equals(EntityLoaiHoaDon.GIAO_HANG)) {
+                Optional<DiaChi> diaChiOptional = diaChiRepository.findByKhachHangAndDiaChiMacDinh(khachHang, true);
+                if (!diaChiOptional.isPresent()) {
+                    return new ResponseObject<>(null, HttpStatus.BAD_REQUEST, "Khách hàng chưa có địa chỉ mặc định ");
+                }
+                DiaChi diaChi = diaChiOptional.get();
+                if (diaChi.getTrangThai().equals(EntityStatus.INACTIVE)) {
+                    return new ResponseObject<>(null, HttpStatus.BAD_REQUEST, "Địa chỉ mặc định đã ngưng hoạt động");
+                }
+                if (diaChi.getMaTinhThanh() != request.getMaTinhThanh()
+                        && diaChi.getMaPhuongXa() != request.getMaPhuongXa()
+                        && diaChi.getDiaChiChiTiet().toLowerCase() != request.getDiaChiChiTiet().toLowerCase()) {
+                    return new ResponseObject<>(null, HttpStatus.BAD_REQUEST, "Địa chỉ mặc định đã bị thay đổi ");
+                }
             }
-            DiaChi diaChi = diaChiOptional.get();
-            if(diaChi.getTrangThai().equals(EntityStatus.INACTIVE)) {
-                return new ResponseObject<>(null, HttpStatus.BAD_REQUEST, "Địa chỉ mặc định đã ngưng hoạt động");
-            }
-            if(diaChi.getMaTinhThanh()!=request.getMaTinhThanh()
-                    && diaChi.getMaPhuongXa()!=request.getMaPhuongXa()
-                    && diaChi.getDiaChiChiTiet().toLowerCase()!=request.getDiaChiChiTiet().toLowerCase()) {
-                return new ResponseObject<>(null, HttpStatus.BAD_REQUEST, "Địa chỉ mặc định đã bị thay đổi ");
-            }
-
 
         }
         if (request.getPhieuGiamGiaId() != null) {
@@ -907,8 +910,7 @@ public class BanHangServiceImpl implements BanHangService {
                         return new ResponseObject<>(null, HttpStatus.BAD_REQUEST, "Phiếu giảm giá cá nhân đã bị hủy");
                     }
 
-                }
-                else {
+                } else {
                     if (phieuGiamGia.getSoLuong() != null) {
                         if (phieuGiamGia.getSoLuong() <= 0) {
                             return new ResponseObject<>(null, HttpStatus.BAD_REQUEST,
