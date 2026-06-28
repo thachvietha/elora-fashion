@@ -58,13 +58,9 @@ watch(
         userDismissedNhanCa.value = false
         showNhanCaModal.value = true
       }
-      return
-    }
-
-    if (state.status === 'DANG_LAM' && state.expired && state.shiftId) {
-      if (promptedCloseShiftId.value !== state.shiftId) {
-        promptedCloseShiftId.value = state.shiftId
-        showKetCaModal.value = true
+    } else {
+      if (showNhanCaModal.value) {
+        showNhanCaModal.value = false
       }
     }
   },
@@ -99,10 +95,7 @@ const buttonConfig = computed(() => {
   if (!shift) return { text: '', color: '#A88148', disabled: true }
 
   if (shift.trangThaiGiaoCa === 'DANG_LAM') {
-    if (giaoCaStore.isShiftExpired) {
-      return { text: 'Quá giờ! Kết ca', color: '#d03050', disabled: false }
-    }
-    return { text: 'Kết ca', color: '#18a058', disabled: false }
+    return { text: 'Ra sớm', color: '#18a058', disabled: false }
   }
 
   // CHUA_NHAN + user đã dismiss -> hiện nút Nhận ca
@@ -137,11 +130,10 @@ const tooltipText = computed(() => {
   const shift = giaoCaStore.currentShift
   if (!shift) return 'Bấm để nhận ca làm việc'
   if (shift.trangThaiGiaoCa === 'DANG_LAM') {
-    if (giaoCaStore.isShiftExpired) return 'Ca của bạn đã quá giờ. Hãy kết ca ngay!'
     const endTime = shift.thoiGianKetThucCaLichPhan
       ? dayjs(shift.thoiGianKetThucCaLichPhan).format('HH:mm')
       : ''
-    return endTime ? `Ca kết thúc lúc ${endTime}` : 'Bấm để kết thúc ca làm việc'
+    return endTime ? `Ca kết thúc lúc ${endTime}. Bấm để ra sớm` : 'Bấm để ra sớm'
   }
   if (giaoCaStore.isBeforeShiftTime) {
     const startTime = shift.thoiGianBatDauCaLichPhan
@@ -171,7 +163,7 @@ const tooltipText = computed(() => {
             borderRadius: '6px',
             borderColor: buttonConfig.disabled ? '#ccc' : buttonConfig.color,
             color: buttonConfig.disabled ? '#999' : buttonConfig.color,
-            animation: giaoCaStore.isShiftExpired ? 'pulse-border 1.5s infinite' : 'none'
+            animation: 'none'
           }"
           @click="handleGiaoCaClick"
         >
@@ -188,7 +180,7 @@ const tooltipText = computed(() => {
       @success="handleSuccess"
       @dismiss="handleNhanCaDismiss"
     />
-    <KetCaModal v-model:show="showKetCaModal" :forced="giaoCaStore.isShiftExpired" @success="handleSuccess" />
+    <KetCaModal v-model:show="showKetCaModal" :forced="false" @success="handleSuccess" />
   </div>
 </template>
 

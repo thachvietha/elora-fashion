@@ -55,9 +55,11 @@ import udpm.hn.server.infrastructure.constant.EntityTrangThaiHoaDon;
 import udpm.hn.server.infrastructure.constant.EntityTrangThaiLoaiGiaoDich;
 import udpm.hn.server.infrastructure.constant.EntityTrangThaiPhieuGiamGia;
 import udpm.hn.server.infrastructure.constant.EntityTrangThaiThanhToan;
+import udpm.hn.server.infrastructure.constant.EntityTrangThaiGiaoCa;
 import udpm.hn.server.infrastructure.pdf.PdfExportService;
 import udpm.hn.server.repository.ChiTietDotGiamGiaRepository;
 import udpm.hn.server.repository.DiaChiRepository;
+import udpm.hn.server.repository.GiaoCaRepository;
 import udpm.hn.server.repository.DotGiamGiaRepository;
 import udpm.hn.server.repository.HinhThucThanhToanRepository;
 import udpm.hn.server.repository.HoaDonChiTietRepository;
@@ -100,6 +102,7 @@ public class BanHangServiceImpl implements BanHangService {
     ChiTietDotGiamGiaRepository chiTietDotGiamGiaRepository;
     DotGiamGiaRepository dotGiamGiaRepository;
     PhieuGiamGiaKhachHangRepository phieuGiamGiaKhachHangRepository;
+    GiaoCaRepository giaoCaRepository;
 
     @Override
     public ResponseObject<?> taoHoaDonCho() {
@@ -599,6 +602,9 @@ public class BanHangServiceImpl implements BanHangService {
                 return new ResponseObject<>(null, HttpStatus.NOT_FOUND, "Nhân viên không tồn tại");
             }
             nhanVien = nhanVienOptional.get();
+
+            Optional<udpm.hn.server.entity.GiaoCa> activeGiaoCa = giaoCaRepository.findByNhanVien_IdAndTrangThaiGiaoCa(idUser, EntityTrangThaiGiaoCa.DANG_LAM);
+            activeGiaoCa.ifPresent(hoaDon::setGiaoCa);
         }
         Optional<PhuongThucThanhToan> phuongThucThanhToanOptional = phuongThucThanhToanRepository
                 .findById(request.getPhuongThucThanhToanId());

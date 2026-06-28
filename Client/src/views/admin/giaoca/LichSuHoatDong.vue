@@ -30,6 +30,7 @@ const model = reactive({
 const statusOptions = [
   { label: 'Đang làm', value: 'DANG_LAM' },
   { label: 'Đã kết ca', value: 'DA_KET_CA' },
+  { label: 'Không nhận ca', value: 'KHONG_NHAN_CA' },
 ]
 
 const data = ref<any[]>([])
@@ -154,6 +155,9 @@ const columns = [
       } else if (row.trangThai === 'DANG_LAM') {
         type = 'info'
         label = 'Đang làm'
+      } else if (row.trangThai === 'KHONG_NHAN_CA') {
+        type = 'error'
+        label = 'Không nhận ca'
       }
       return h(NTag, { type: type as any, round: true }, { default: () => label })
     }

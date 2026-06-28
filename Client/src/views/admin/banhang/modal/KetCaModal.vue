@@ -52,7 +52,8 @@ const loadGiaoCaInfo = async () => {
     const data = res?.data?.data || res?.data || res
     if (data) {
       giaoCaInfo.value = data
-      // Bỏ auto-fill để bắt buộc người dùng tự gõ
+      tienMatThucTe.value = data.tienMatHeThong || 0
+      tienChuyenKhoanThucTe.value = data.tongTienChuyenKhoan || 0
     }
   } catch (error) {
     message.error('Lỗi khi lấy thông tin ca hiện tại')

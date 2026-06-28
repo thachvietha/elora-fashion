@@ -13,6 +13,7 @@ public interface GiaoCaRepository extends JpaRepository<GiaoCa, String> {
     Optional<GiaoCa> findFirstByTrangThaiGiaoCaOrderByThoiGianKetThucCaDesc(EntityTrangThaiGiaoCa trangThaiGiaoCa);
     Optional<GiaoCa> findFirstByNhanVien_IdAndLichLamViec_IdOrderByNgayTaoDesc(String nhanVienId, String lichLamViecId);
     long countByTrangThaiGiaoCa(EntityTrangThaiGiaoCa trangThaiGiaoCa);
+    java.util.List<GiaoCa> findByTrangThaiGiaoCa(EntityTrangThaiGiaoCa trangThaiGiaoCa);
     @Query("SELECT gc FROM GiaoCa gc " +
            "LEFT JOIN gc.nhanVien nv " +
            "LEFT JOIN gc.lichLamViec llv " +

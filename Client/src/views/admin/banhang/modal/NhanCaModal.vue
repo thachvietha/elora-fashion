@@ -38,8 +38,8 @@ const parseCurrency = (input: string) => {
 
 watch(() => props.show, (newVal) => {
   if (newVal) {
-    tienMat.value = null
-    tienChuyenKhoan.value = null
+    tienMat.value = props.expectedAmount
+    tienChuyenKhoan.value = props.expectedAmountChuyenKhoan
 
     if (giaoCaStore.isAfterShiftTime) {
       message.error('Đã hết giờ nhận ca! Bạn không thể nhận ca sau khi hết giờ quy định.')
@@ -158,7 +158,7 @@ const handleSubmit = async () => {
           :value="tongTien"
           :show-button="false"
           :format="formatCurrency"
-          readonly
+          disabled
           style="width: 100%"
         >
           <template #suffix>
