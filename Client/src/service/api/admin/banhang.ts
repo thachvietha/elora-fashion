@@ -566,9 +566,8 @@ export interface ThanhToanHoaDonRequest {
   tienCk: number | null;
   caHai: boolean;
 
-       maTinhThanh: string;
-
-    maPhuongXa: string;
+    tinhThanh: string;
+    phuongXa: string;
     diaChiChiTiet: string;
     tongTienHangFrontend?: number | null;
 }

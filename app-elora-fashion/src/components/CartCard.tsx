@@ -158,8 +158,8 @@ export default function CartCard({ hoaDonId, refreshTrigger, onCartUpdated, show
     return cartItems.reduce((total, item) => total + item.thanhTien, 0);
   };
 
-  const formatPrice = (price: number) => {
-    return new Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND' }).format(price || 0);
+  const formatPrice = (price: any) => {
+    return new Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND' }).format(Number(price) || 0);
   };
 
   if (loading && cartItems.length === 0) {
@@ -218,11 +218,11 @@ export default function CartCard({ hoaDonId, refreshTrigger, onCartUpdated, show
               ) : (
                 <View style={[styles.itemImage, { backgroundColor: COLORS.border }]} />
               )}
-              {item.giaTriGiamGia != null && (
+              {item.giaTriGiamGia ? (
                 <View style={styles.discountBadge}>
                   <Text style={styles.discountText}>-{item.giaTriGiamGia}%</Text>
                 </View>
-              )}
+              ) : null}
             </View>
             
             <View style={styles.itemInfo}>
@@ -230,10 +230,10 @@ export default function CartCard({ hoaDonId, refreshTrigger, onCartUpdated, show
               <Text style={styles.itemVariant}>{item.maSanPhamChiTiet} | {item.tenMauSac} | {item.tenKichCo}</Text>
               
               <View style={styles.priceRow}>
-                {item.giaTriGiamGia != null ? (
+                {item.giaTriGiamGia ? (
                   <>
-                    <Text style={styles.currentPrice}>{formatPrice(item.donGia)}</Text>
                     <Text style={styles.oldPrice}>{formatPrice(item.giaBanTruocGiam)}</Text>
+                    <Text style={styles.currentPrice}>{formatPrice(item.donGia)}</Text>
                   </>
                 ) : (
                   <Text style={styles.currentPrice}>{formatPrice(item.donGia)}</Text>

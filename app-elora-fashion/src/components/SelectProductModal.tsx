@@ -108,8 +108,8 @@ export default function SelectProductModal({ visible, onClose, onSelectProduct }
     }, 50);
   };
 
-  const formatPrice = (price: number) => {
-    return new Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND' }).format(price);
+  const formatPrice = (price: any) => {
+    return new Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND' }).format(Number(price) || 0);
   };
 
   const CustomDropdown = ({ options, value, onChange, placeholder, zIndex }: any) => {
@@ -144,11 +144,18 @@ export default function SelectProductModal({ visible, onClose, onSelectProduct }
 
   const renderProductItem = ({ item }: { item: SanPhamChonGioHangResponse }) => (
     <View style={styles.productCard}>
-      {item.duongDanAnh ? (
-        <Image source={{ uri: item.duongDanAnh }} style={styles.productImage} />
-      ) : (
-        <View style={[styles.productImage, { backgroundColor: COLORS.border }]} />
-      )}
+      <View style={styles.itemImageContainer}>
+        {item.duongDanAnh ? (
+          <Image source={{ uri: item.duongDanAnh }} style={styles.productImage} />
+        ) : (
+          <View style={[styles.productImage, { backgroundColor: COLORS.border }]} />
+        )}
+        {item.giaTriGiamGia ? (
+          <View style={styles.discountBadge}>
+            <Text style={styles.discountText}>-{item.giaTriGiamGia}%</Text>
+          </View>
+        ) : null}
+      </View>
       <View style={styles.productInfo}>
         <Text style={styles.productName} numberOfLines={2}>{item.tenSanPham}</Text>
         <Text style={styles.productSku}>{item.maSanPhamChiTiet}</Text>
@@ -160,8 +167,8 @@ export default function SelectProductModal({ visible, onClose, onSelectProduct }
         <View style={styles.priceRow}>
           {item.giaBanSauGiam ? (
             <>
-              <Text style={styles.priceSale}>{formatPrice(item.giaBanSauGiam)}</Text>
               <Text style={styles.priceOriginal}>{formatPrice(item.giaBan)}</Text>
+              <Text style={styles.priceSale}>{formatPrice(item.giaBanSauGiam)}</Text>
             </>
           ) : (
             <Text style={styles.priceNormal}>{formatPrice(item.giaBan || 0)}</Text>
@@ -434,11 +441,29 @@ const styles = StyleSheet.create({
     borderColor: COLORS.border,
     alignItems: 'center',
   },
+  itemImageContainer: {
+    position: 'relative',
+    marginRight: 12,
+  },
   productImage: {
     width: 60,
     height: 60,
     borderRadius: 6,
-    marginRight: 12,
+  },
+  discountBadge: {
+    position: 'absolute',
+    top: -6,
+    right: -6,
+    backgroundColor: 'red',
+    paddingHorizontal: 4,
+    paddingVertical: 2,
+    borderRadius: 4,
+    zIndex: 1,
+  },
+  discountText: {
+    color: 'white',
+    fontSize: 10,
+    fontWeight: 'bold',
   },
   productInfo: {
     flex: 1,
@@ -482,7 +507,7 @@ const styles = StyleSheet.create({
     fontSize: 14,
     fontWeight: 'bold',
     color: 'red',
-    marginRight: 8,
+    marginLeft: 8,
   },
   priceOriginal: {
     fontSize: 12,
