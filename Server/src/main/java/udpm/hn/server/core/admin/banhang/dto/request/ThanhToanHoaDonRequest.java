@@ -37,4 +37,5 @@ public class ThanhToanHoaDonRequest {
     String maPhuongXa;
     String diaChiChiTiet;
 
+    BigDecimal tongTienHangFrontend;
 }
