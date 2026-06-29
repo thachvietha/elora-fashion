@@ -1,17 +1,24 @@
 import os
 
 import requests
+from dotenv import load_dotenv
 
 from services.product_service import build_featured_products_prompt
 from utils.helper import load_text_file
 
 
+load_dotenv()
+
 GEMINI_API_KEY = os.environ.get("GEMINI_API_KEY")
 GEMINI_MODEL = os.environ.get("GEMINI_MODEL", "gemini-2.5-flash")
-GEMINI_URL = (
-    "https://generativelanguage.googleapis.com/v1beta/models/"
-    f"{GEMINI_MODEL}:generateContent?key={GEMINI_API_KEY}"
-)
+GEMINI_FALLBACK_MODEL = os.environ.get("GEMINI_FALLBACK_MODEL", "gemini-3.1-flash-lite")
+
+
+def build_gemini_url(model):
+    return (
+        "https://generativelanguage.googleapis.com/v1beta/models/"
+        f"{model}:generateContent?key={GEMINI_API_KEY}"
+    )
 
 BLOCKED_RESPONSE = (
     "Xin lỗi bạn, tôi là Trợ lý AI hỗ trợ mua sắm dành cho khách hàng. "
@@ -203,11 +210,20 @@ def generate_chat_response(user_message, history):
 
         print(f"[Gemini] Calling model={GEMINI_MODEL}, msg='{user_message[:50]}'")
         response = requests.post(
-            GEMINI_URL,
+            build_gemini_url(GEMINI_MODEL),
             json=payload,
             headers={"Content-Type": "application/json"},
             timeout=30,
         )
+
+        if response.status_code == 429 and GEMINI_FALLBACK_MODEL and GEMINI_FALLBACK_MODEL != GEMINI_MODEL:
+            print(f"[Gemini] Quota hit for {GEMINI_MODEL}, retrying with {GEMINI_FALLBACK_MODEL}")
+            response = requests.post(
+                build_gemini_url(GEMINI_FALLBACK_MODEL),
+                json=payload,
+                headers={"Content-Type": "application/json"},
+                timeout=30,
+            )
 
         if response.status_code == 200:
             res_data = response.json()
@@ -222,8 +238,8 @@ def generate_chat_response(user_message, history):
         print(f"[Gemini] API error {response.status_code}: {response.text[:300]}")
         if response.status_code == 429:
             return (
-                "Hệ thống AI đang nhận quá nhiều yêu cầu cùng lúc (vượt quá 5 tin nhắn/phút). "
-                "Bạn vui lòng đợi khoảng 1 phút rồi chat tiếp nhé! Trong lúc chờ, bạn có thể tham khảo các sản phẩm của Elora Fashion."
+                "Hệ thống AI đang chạm giới hạn quota của model hiện tại. "
+                "Bạn vui lòng thử lại sau ít phút hoặc chuyển sang trò chuyện với nhân viên nhé."
             )
         if response.status_code == 503:
             return "Máy chủ AI của Google hiện đang quá tải (lỗi 503). Bạn vui lòng thử lại sau ít phút nhé!"

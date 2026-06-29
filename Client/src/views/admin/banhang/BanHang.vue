@@ -775,8 +775,25 @@ const handleVNPayConfirm = async () => {
       caHai: isCaHai.value,
       maTinhThanh: addrData.maTinhThanh,
       maPhuongXa: addrData.maPhuongXa,
-      diaChiChiTiet: addrData.diaChiChiTiet
+      diaChiChiTiet: addrData.diaChiChiTiet,
+      tongTienHangFrontend: tongTienHang.value
     }
+
+    try {
+      await checkThongTin(activeHoaDonId.value, requestData)
+    } catch (error: any) {
+      if (error.message === 'PRICE_CHANGED') {
+        showVNPayModal.value = false;
+        dggErrorDataRef.value = null;
+        voucherErrorMessage.value = 'Giá sản phẩm đã thay đổi do Đợt giảm giá đã thay đổi. Giỏ hàng sẽ được cập nhật lại!';
+        showInvalidDggModal.value = true;
+      } else {
+        message.error(error.message || 'Lỗi kiểm tra thông tin thanh toán')
+      }
+      loading.value = false
+      return
+    }
+
     await thanhToan(activeHoaDonId.value, requestData)
 
     message.success('Thanh toán thành công')
@@ -1001,14 +1018,21 @@ async function processThanhToan(finalPggId: string | null, finalTienGiam: number
     caHai: isCaHai.value,
     maTinhThanh: addrData.maTinhThanh,
     maPhuongXa: addrData.maPhuongXa,
-    diaChiChiTiet: addrData.diaChiChiTiet
+    diaChiChiTiet: addrData.diaChiChiTiet,
+    tongTienHangFrontend: tongTienHang.value
   }
 
   try {
     loading.value = true
     await checkThongTin(activeHoaDonId.value, requestData)
   } catch (error: any) {
-    message.error(error.message || 'Lỗi kiểm tra thông tin thanh toán')
+    if (error.message === 'PRICE_CHANGED') {
+      dggErrorDataRef.value = null;
+      voucherErrorMessage.value = 'Giá sản phẩm đã thay đổi do Đợt giảm giá đã thay đổi. Giỏ hàng sẽ được cập nhật lại!';
+      showInvalidDggModal.value = true;
+    } else {
+      message.error(error.message || 'Lỗi kiểm tra thông tin thanh toán')
+    }
     loading.value = false
     return
   }
@@ -1063,6 +1087,7 @@ function onDggContinue() {
   showInvalidDggModal.value = false
   // Lấy lại giỏ hàng để cập nhật lại giá nếu BE đã xoá dgg của sản phẩm (nếu có)
   if (activeHoaDonId.value) {
+    fetchHoaDonCho(false)
     fetchGioHang(activeHoaDonId.value)
   }
 }

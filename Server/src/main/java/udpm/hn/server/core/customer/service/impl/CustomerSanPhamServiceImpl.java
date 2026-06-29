@@ -18,6 +18,7 @@ import udpm.hn.server.entity.SanPham;
 import udpm.hn.server.repository.*;
 import udpm.hn.server.utils.Helper;
 
+import java.math.BigDecimal;
 import java.util.List;
 import java.util.stream.Collectors;
 
@@ -143,6 +144,26 @@ public class CustomerSanPhamServiceImpl implements CustomerSanPhamService {
                 customerSanPhamRepository.getSanPhamBanChay(safeLimit),
                 HttpStatus.OK,
                 "Lấy danh sách sản phẩm bán chạy thành công"
+        );
+    }
+
+    @Override
+    public ResponseObject<?> getSanPhamDangGiamGia(int limit) {
+        int safeLimit = (limit > 0 && limit <= 30) ? limit : 20;
+        return new ResponseObject<>(
+                customerSanPhamRepository.getSanPhamDangGiamGia(safeLimit),
+                HttpStatus.OK,
+                "Lấy danh sách sản phẩm đang giảm giá thành công"
+        );
+    }
+
+    @Override
+    public ResponseObject<?> getSanPhamChiTietTheoGia(BigDecimal minGia, BigDecimal maxGia, int limit) {
+        int safeLimit = (limit > 0 && limit <= 50) ? limit : 20;
+        return new ResponseObject<>(
+                customerSanPhamRepository.getSanPhamChiTietTheoGia(minGia, maxGia, safeLimit),
+                HttpStatus.OK,
+                "Lấy danh sách biến thể sản phẩm theo giá thành công"
         );
     }
 

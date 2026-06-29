@@ -4,11 +4,11 @@ from dotenv import load_dotenv
 from flask import Flask
 from flask_cors import CORS
 
-from routes.chat import chat_bp
-from routes.product import product_bp
-
 
 load_dotenv()
+
+from routes.chat import chat_bp
+from routes.product import product_bp
 
 
 def create_app():

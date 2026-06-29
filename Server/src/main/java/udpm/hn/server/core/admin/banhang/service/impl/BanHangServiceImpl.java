@@ -860,6 +860,13 @@ public class BanHangServiceImpl implements BanHangService {
             return new ResponseObject<>(null, HttpStatus.NOT_FOUND, "Hóa đơn không tồn tại");
         }
         HoaDon hoaDon = hoaDonOptional.get();
+
+        if (request.getTongTienHangFrontend() != null) {
+            if (hoaDon.getTongTienTruocGiam().compareTo(request.getTongTienHangFrontend()) != 0) {
+                return new ResponseObject<>(null, HttpStatus.CONFLICT, "PRICE_CHANGED");
+            }
+        }
+
         if (hoaDon.getKhachHang() != null) {
             Optional<KhachHang> khachHangOptional = khachHangRepository.findById(hoaDon.getKhachHang().getId());
             if (!khachHangOptional.isPresent()) {
