@@ -217,6 +217,7 @@ public class BanHangScheduler {
             }
 
             if (isUpdated) {
+                hoaDonChiTietRepository.flush();
                 BigDecimal tongTienMoi = adBanHangRepository.sumAllTotalAmount(hoaDon);
                 hoaDon.setTongTienTruocGiam(tongTienMoi);
                 adBanHangRepository.save(hoaDon);

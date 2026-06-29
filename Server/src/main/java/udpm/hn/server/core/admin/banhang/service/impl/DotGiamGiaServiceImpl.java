@@ -3,6 +3,9 @@ package udpm.hn.server.core.admin.banhang.service.impl;
 import lombok.AccessLevel;
 import lombok.RequiredArgsConstructor;
 import lombok.experimental.FieldDefaults;
+import lombok.extern.slf4j.Slf4j;
+
+
 import org.springframework.stereotype.Service;
 import udpm.hn.server.core.admin.banhang.mapper.BanHangMapper;
 import udpm.hn.server.core.admin.banhang.repository.ADBanHangRepository;
@@ -26,7 +29,7 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
-
+@Slf4j
 @Service
 @RequiredArgsConstructor
 @FieldDefaults(level = AccessLevel.PRIVATE, makeFinal = true)
@@ -53,11 +56,13 @@ public class DotGiamGiaServiceImpl implements DotGiamGiaGioHangService {
                         BigDecimal gia = trangThai
                                 ? chiTietDotGiamGia.getGiaSauGiam()
                                 : hoaDonChiTiet.getGiaBanTruocGiam();
-
+log.info("gia {}",gia);
                         hoaDonChiTiet.setDonGia(gia);
                         hoaDonChiTiet.setThanhTien(gia.multiply(BigDecimal.valueOf(hoaDonChiTiet.getSoLuong())));
-                        hoaDonChiTietRepository.save(hoaDonChiTiet);
-                        aDBanHangRepository.sumAllTotalAmount(hoaDonChiTiet.getHoaDon());
+                        hoaDonChiTietRepository.saveAndFlush(hoaDonChiTiet);
+                        HoaDon hd = hoaDonChiTiet.getHoaDon();
+                        hd.setTongTienTruocGiam(aDBanHangRepository.sumAllTotalAmount(hd));
+                        aDBanHangRepository.save(hd);
                     }
                 }
 
@@ -106,8 +111,10 @@ public class DotGiamGiaServiceImpl implements DotGiamGiaGioHangService {
                 hoaDonChiTietRepository.saveAll(danhSachHoaDonChiTiet);
 
                 // 4. Tính lại tổng tiền của các hóa đơn bị ảnh hưởng
+                hoaDonChiTietRepository.flush();
                 for (HoaDon hd : hoaDonCanUpdateTotal) {
-                    aDBanHangRepository.sumAllTotalAmount(hd);
+                    hd.setTongTienTruocGiam(aDBanHangRepository.sumAllTotalAmount(hd));
+                    aDBanHangRepository.save(hd);
                 }
             }
         }

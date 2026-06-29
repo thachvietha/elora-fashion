@@ -570,6 +570,7 @@ export interface ThanhToanHoaDonRequest {
 
     maPhuongXa: string;
     diaChiChiTiet: string;
+    tongTienHangFrontend?: number | null;
 }
 
 
