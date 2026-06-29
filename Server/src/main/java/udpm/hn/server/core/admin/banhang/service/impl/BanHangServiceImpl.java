@@ -672,9 +672,9 @@ public class BanHangServiceImpl implements BanHangService {
                 if (diaChi.getTrangThai().equals(EntityStatus.INACTIVE)) {
                     return new ResponseObject<>(null, HttpStatus.BAD_REQUEST, "Địa chỉ mặc định đã ngưng hoạt động");
                 }
-                if (diaChi.getMaTinhThanh() != request.getMaTinhThanh()
-                        && diaChi.getMaPhuongXa() != request.getMaPhuongXa()
-                        && diaChi.getDiaChiChiTiet().toLowerCase() != request.getDiaChiChiTiet().toLowerCase()) {
+                if (!diaChi.getTinhThanh().equals(request.getTinhThanh())
+                        && !diaChi.getPhuongXa().equals(request.getPhuongXa())
+                        && !diaChi.getDiaChiChiTiet().toLowerCase().equals(request.getDiaChiChiTiet().toLowerCase())) {
                     return new ResponseObject<>(null, HttpStatus.BAD_REQUEST, "Địa chỉ mặc định đã bị thay đổi ");
                 }
             }
@@ -879,9 +879,9 @@ public class BanHangServiceImpl implements BanHangService {
                 if (diaChi.getTrangThai().equals(EntityStatus.INACTIVE)) {
                     return new ResponseObject<>(null, HttpStatus.BAD_REQUEST, "Địa chỉ mặc định đã ngưng hoạt động");
                 }
-                if (diaChi.getMaTinhThanh() != request.getMaTinhThanh()
-                        && diaChi.getMaPhuongXa() != request.getMaPhuongXa()
-                        && diaChi.getDiaChiChiTiet().toLowerCase() != request.getDiaChiChiTiet().toLowerCase()) {
+               if (!diaChi.getTinhThanh().equals(request.getTinhThanh())
+                        && !diaChi.getPhuongXa().equals(request.getPhuongXa())
+                        && !diaChi.getDiaChiChiTiet().toLowerCase().equals(request.getDiaChiChiTiet().toLowerCase())) {
                     return new ResponseObject<>(null, HttpStatus.BAD_REQUEST, "Địa chỉ mặc định đã bị thay đổi ");
                 }
             }

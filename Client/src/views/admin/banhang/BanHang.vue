@@ -530,31 +530,31 @@ function formatAddress(addressString: string | undefined | null): string {
 }
 
 function extractAddressFields(addressString: string | undefined | null) {
-  let maTinhThanh = '';
-  let maPhuongXa = '';
+  let tinhThanh = '';
+  let phuongXa = '';
   let diaChiChiTiet = '';
-  if (!addressString) return { maTinhThanh, maPhuongXa, diaChiChiTiet };
+  if (!addressString) return { tinhThanh, phuongXa, diaChiChiTiet };
 
   try {
     const obj = JSON.parse(addressString);
     if (obj && obj.diaChiChiTiet) {
-      maTinhThanh = obj.maTinhThanh || '';
-      maPhuongXa = obj.maPhuongXa || '';
+      tinhThanh = obj.tinhThanh || '';
+      phuongXa = obj.phuongXa || '';
       diaChiChiTiet = obj.diaChiChiTiet || '';
-      return { maTinhThanh, maPhuongXa, diaChiChiTiet };
+      return { tinhThanh, phuongXa, diaChiChiTiet };
     }
   } catch (e) {
     // Nếu là string thông thường (khách hàng cũ) "diaChiChiTiet, phuongXa, tinhThanh"
     const parts = addressString.split(',').map(s => s.trim());
     if (parts.length >= 3) {
-      // Đối với Khách hàng cũ, Backend không trả về maTinhThanh, maPhuongXa
-      // Ta đành để trống hoặc parse từ obj nếu BE có thay đổi sau này
+      tinhThanh = parts[parts.length - 1];
+      phuongXa = parts[parts.length - 2];
       diaChiChiTiet = parts.slice(0, parts.length - 2).join(', ');
     } else {
       diaChiChiTiet = addressString;
     }
   }
-  return { maTinhThanh, maPhuongXa, diaChiChiTiet };
+  return { tinhThanh, phuongXa, diaChiChiTiet };
 }
 
 async function handleCustomerSelected(customer: any) {
@@ -773,8 +773,8 @@ const handleVNPayConfirm = async () => {
       tienMat: isCaHai.value || isTienMatOnly.value ? tMat : null,
       tienCk: isCaHai.value || !isTienMatOnly.value ? tCk : null,
       caHai: isCaHai.value,
-      maTinhThanh: addrData.maTinhThanh,
-      maPhuongXa: addrData.maPhuongXa,
+      tinhThanh: addrData.tinhThanh,
+      phuongXa: addrData.phuongXa,
       diaChiChiTiet: addrData.diaChiChiTiet,
       tongTienHangFrontend: tongTienHang.value
     }
@@ -1016,8 +1016,8 @@ async function processThanhToan(finalPggId: string | null, finalTienGiam: number
     tienMat: isCaHai.value || isTienMatOnly.value ? tMat : null,
     tienCk: isCaHai.value || !isTienMatOnly.value ? tCk : null,
     caHai: isCaHai.value,
-    maTinhThanh: addrData.maTinhThanh,
-    maPhuongXa: addrData.maPhuongXa,
+    tinhThanh: addrData.tinhThanh,
+    phuongXa: addrData.phuongXa,
     diaChiChiTiet: addrData.diaChiChiTiet,
     tongTienHangFrontend: tongTienHang.value
   }
