@@ -2,7 +2,7 @@ import { Platform } from 'react-native';
 
 const getBaseUrl = (port: string) => {
   if (Platform.OS === 'android') return `http://10.0.2.2:${port}`;
-  if (Platform.OS === 'ios') return `https://modern-friends-smash.loca.lt`; // Thay link loca.lt mới vào đây
+  if (Platform.OS === 'ios') return `https://moody-pandas-rescue.loca.lt`; // Thay link loca.lt mới vào đây
   return `http://localhost:${port}`; 
 };
 

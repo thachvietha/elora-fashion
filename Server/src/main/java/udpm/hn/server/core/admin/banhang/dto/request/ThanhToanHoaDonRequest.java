@@ -33,8 +33,8 @@ public class ThanhToanHoaDonRequest {
     BigDecimal tienCk;
     Boolean caHai;
 
-    String maTinhThanh;
-    String maPhuongXa;
+    String tinhThanh;
+    String phuongXa;
     String diaChiChiTiet;
 
     BigDecimal tongTienHangFrontend;
