@@ -5,6 +5,7 @@ import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
 import jakarta.persistence.Enumerated;
 import jakarta.persistence.JoinColumn;
+import jakarta.persistence.Lob;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
 import java.io.Serializable;
@@ -38,7 +39,8 @@ public class TinNhan extends PrimaryEntity implements Serializable {
   @Column(name = "nguoi_gui_id")
   String nguoiGuiId;
 
-  @Column(name = "noi_dung")
+  @Lob
+  @Column(name = "noi_dung", columnDefinition = "LONGTEXT")
   String noiDung;
 
   @Column(name = "trang_thai_tin_nhan")
