@@ -727,6 +727,10 @@ watch(selectedPtttId, () => {
   tienKhachDuaRaw.value = ''
 })
 
+const ptttListHienThi = computed(() =>
+  ptttList.value.filter(p => !p.tenPhuongThuc?.toLowerCase().includes('cod'))
+)
+
 const isTienMatOnly = computed(() => {
   const pttt = ptttList.value.find(p => p.id === selectedPtttId.value)
   return pttt && pttt.tenPhuongThuc?.toLowerCase() === 'tiền mặt'
@@ -1563,7 +1567,7 @@ const showInvalidDggModal = ref(false)
                 <div class="text-xs text-gray-500 mb-2">Phương thức thanh toán:</div>
                 <div class="flex items-center gap-2 pb-2 w-full" style="flex-wrap: wrap;">
                   <n-button
-                    v-for="pt in ptttList"
+                    v-for="pt in ptttListHienThi"
                     :key="pt.id"
                     :style="[
                       'border-radius: 6px; padding: 0 8px; height: 36px; white-space: nowrap; transition: all 0.3s ease; flex-shrink: 0;',

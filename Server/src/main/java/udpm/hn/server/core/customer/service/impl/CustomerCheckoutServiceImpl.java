@@ -257,7 +257,20 @@ public class CustomerCheckoutServiceImpl implements CustomerCheckoutService {
 
     @Override
     public ResponseObject<List<PhieuGiamGia>> getActiveVouchers() {
-        List<PhieuGiamGia> list = customerVoucherRepository.findActivePublicVouchers(LocalDateTime.now());
+        LocalDateTime now = LocalDateTime.now();
+        List<PhieuGiamGia> list = new ArrayList<>(customerVoucherRepository.findActivePublicVouchers(now));
+        try {
+            udpm.hn.server.infrastructure.security.user.UserPrincipal up =
+                (udpm.hn.server.infrastructure.security.user.UserPrincipal)
+                org.springframework.security.core.context.SecurityContextHolder
+                    .getContext().getAuthentication().getPrincipal();
+            boolean isCustomer = up.getAuthorities().stream()
+                    .anyMatch(a -> a.getAuthority().equals(udpm.hn.server.infrastructure.constant.Role.CUSTOMER.name()));
+            if (isCustomer && up.getId() != null) {
+                list.addAll(customerVoucherRepository.findActivePersonalVouchers(now, up.getId()));
+            }
+        } catch (Exception ignored) {}
+        list.sort(java.util.Comparator.comparing(PhieuGiamGia::getGiaTriGiamToiThieu));
         return new ResponseObject<>(list, HttpStatus.OK, "Lấy danh sách mã giảm giá thành công!");
     }
 }
