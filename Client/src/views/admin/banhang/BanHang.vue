@@ -277,8 +277,15 @@ const tienGiam = computed(() => {
 
 const phiVanChuyen = ref<number | null>(null)
 const tongThanhToan = computed(() => {
-  const sum = tongTienHang.value - tienGiam.value
-  return sum > 0 ? sum : 0
+  let sum = tongTienHang.value - tienGiam.value
+  if (sum < 0) sum = 0
+  
+  if (isDelivery.value) {
+    const phiShip = (tongTienHang.value >= 5000000) ? 0 : (phiVanChuyen.value || 0)
+    sum += phiShip
+  }
+  
+  return sum
 })
 
 watch(activeHoaDonId, async (newId) => {
