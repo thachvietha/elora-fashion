@@ -63,6 +63,8 @@ export interface ChiTietDonHangResponse {
   trangThaiHoaDon: TrangThaiDonHang | string
   ngayTao: number
   maPhieuGiamGia: string | null
+  loaiGiamGia: 'PHAN_TRAM' | 'TIEM' | null   // PHAN_TRAM = %, TIEM = tiền cố định
+  giaTriGiamGia: number | null                // giá trị giảm (vd: 10 = 10% hoặc 50000đ)
   loaiThanhToan: string | null   // TIEN_MAT | CHUYEN_KHOAN
   trangThaiThanhToan: string | null
   sanPhamList: ChiTietDonHangSanPham[]

@@ -168,9 +168,9 @@ public class CustomerCheckoutServiceImpl implements CustomerCheckoutService {
             hoaDon.setTongTienGiamGia(BigDecimal.ZERO);
         }
 
-        // Tính tiền sau giảm và tổng thanh toán
+        // Tính tiền sau giảm và tổng thanh toán (bao gồm phí vận chuyển)
         BigDecimal totalAmountAfterDiscount = totalAmountBeforeDiscount.subtract(voucherDiscountAmount);
-        hoaDon.setTongTienSauGiam(totalAmountAfterDiscount);
+        hoaDon.setTongTienSauGiam(totalAmountAfterDiscount.add(hoaDon.getPhiVanChuyen()));
 
         // Lưu Hóa Đơn và các Chi Tiết
         hoaDonRepository.save(hoaDon);

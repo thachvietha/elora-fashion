@@ -466,6 +466,11 @@ function editProductTotal(sp: { hoaDonChiTietId: string; donGia: number }) {
                 <div v-if="detail.maPhieuGiamGia" class="meta-chip">
                   <span class="meta-label">Mã giảm giá:</span>
                   <span class="voucher-code">{{ detail.maPhieuGiamGia }}</span>
+                  <span v-if="detail.giaTriGiamGia" class="voucher-discount-badge">
+                    {{ detail.loaiGiamGia === 'PHAN_TRAM'
+                       ? `-${detail.giaTriGiamGia}%`
+                       : `-${formatPrice(detail.giaTriGiamGia)}` }}
+                  </span>
                 </div>
 
                 <NDivider style="margin: 16px 0 12px" />
@@ -476,7 +481,15 @@ function editProductTotal(sp: { hoaDonChiTietId: string; donGia: number }) {
                     <span>{{ formatPrice(detail.tongTienTruocGiam) }}</span>
                   </div>
                   <div v-if="(detail.tongTienGiamGia ?? 0) > 0" class="total-row discount">
-                    <span>Giảm giá:</span>
+                    <span>
+                      Giảm giá<template v-if="detail.giaTriGiamGia">
+                        <span class="discount-percent">
+                          ({{ detail.loaiGiamGia === 'PHAN_TRAM'
+                             ? `${detail.giaTriGiamGia}%`
+                             : formatPrice(detail.giaTriGiamGia) }})
+                        </span>
+                      </template>:
+                    </span>
                     <span>-{{ formatPrice(detail.tongTienGiamGia) }}</span>
                   </div>
                   <div class="total-row">
@@ -740,9 +753,20 @@ function editProductTotal(sp: { hoaDonChiTietId: string; donGia: number }) {
 .meta-chip { display: flex; align-items: center; gap: 8px; font-size: 13px; color: #555; margin-bottom: 8px; }
 .meta-label { color: #999; min-width: 80px; }
 .voucher-code { font-weight: 700; color: #A88148; background: #fdf5e6; padding: 2px 8px; border-radius: 4px; font-size: 12px; }
+.voucher-discount-badge {
+  font-weight: 700;
+  font-size: 11px;
+  color: #16a34a;
+  background: #f0fdf4;
+  padding: 2px 8px;
+  border-radius: 4px;
+  border: 1px solid #bbf7d0;
+  white-space: nowrap;
+}
 .totals { display: flex; flex-direction: column; gap: 10px; }
 .total-row { display: flex; justify-content: space-between; font-size: 14px; color: #666; }
 .total-row.discount { color: #16a34a; }
+.discount-percent { font-weight: 700; font-size: 12px; }
 .total-row.grand { font-size: 16px; font-weight: 700; color: #1a1a1a; margin-top: 4px; }
 .grand-val { font-size: 22px; color: #A88148; }
 .security-note { display: flex; align-items: center; gap: 6px; font-size: 12px; color: #aaa; margin-top: 16px; justify-content: center; }

@@ -748,7 +748,14 @@ public class BanHangServiceImpl implements BanHangService {
         }
         hoaDon.setNhanVien(nhanVien);
         hoaDon.setLoaiHoaDon(request.getLoaiHoaDon());
-        hoaDon.setTongTienSauGiam(hoaDon.getTongTienTruocGiam().subtract(request.getSoTienGiamGia()));
+        BigDecimal phiVanChuyen = BigDecimal.ZERO;
+        if (request.getLoaiHoaDon() != null && request.getLoaiHoaDon().equals(udpm.hn.server.infrastructure.constant.EntityLoaiHoaDon.GIAO_HANG)) {
+            phiVanChuyen = request.getPhiVanChuyen() != null ? request.getPhiVanChuyen() : BigDecimal.ZERO;
+            hoaDon.setPhiVanChuyen(phiVanChuyen);
+        } else {
+            hoaDon.setPhiVanChuyen(BigDecimal.ZERO);
+        }
+        hoaDon.setTongTienSauGiam(hoaDon.getTongTienTruocGiam().subtract(request.getSoTienGiamGia()).add(phiVanChuyen));
         LocalDateTime now = LocalDateTime.now();
         if (request.getCaHai().equals(Boolean.FALSE)) {
             boolean tmCk = request.getTienMat() != null;

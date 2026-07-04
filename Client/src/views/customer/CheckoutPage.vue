@@ -18,7 +18,9 @@ import {
   NIcon,
   NGrid,
   NGi,
-  NSpin
+  NSpin,
+  NModal,
+  NCheckbox
 } from 'naive-ui'
 import {
   fetchTinhThanhPho,
@@ -31,7 +33,21 @@ import {
 } from '@/service/api/customer/checkout'
 import type { VoucherResponse } from '@/service/api/customer/checkout'
 import { getChiTietSanPham } from '@/service/api/customer/sanpham'
-import { ArrowBackOutline, ShieldCheckmarkOutline, AlertCircleOutline } from '@vicons/ionicons5'
+import {
+  getCustomerAddresses,
+  createCustomerAddress,
+  setCustomerDefaultAddress,
+  deleteCustomerAddress
+} from '@/service/api/customer/diachi'
+import {
+  ArrowBackOutline,
+  ShieldCheckmarkOutline,
+  AlertCircleOutline,
+  LocationOutline,
+  AddOutline,
+  TrashOutline,
+  CheckmarkOutline
+} from '@vicons/ionicons5'
 
 const router = useRouter()
 const cartStore = useCartStore()
@@ -148,10 +164,186 @@ onMounted(async () => {
       } catch (_) { /* skip */ }
     }))
   }
-
+  
   await loadTinhThanhPho()
   await loadVouchers()
+  if (authStore.isLogin) {
+    await loadSavedAddresses()
+  }
 })
+
+// Address Book State
+const showAddressModal = ref(false)
+const savedAddresses = ref<any[]>([])
+const selectedAddressId = ref<string | null>(null)
+const loadingAddresses = ref(false)
+const isSelectingSavedAddress = ref(false)
+
+const saveToAddressBook = ref(false)
+
+// New address inside modal state
+const showNewAddressForm = ref(false)
+const newAddressFormRef = ref<any>(null)
+const newAddressModel = ref({
+  maTinhThanh: null as string | null,
+  tinhThanh: '',
+  maPhuongXa: null as string | null,
+  phuongXa: '',
+  diaChiChiTiet: '',
+  diaChiMacDinh: false
+})
+const newAddressPhuongOptions = ref<any[]>([])
+
+const newAddressRules = {
+  maTinhThanh: [{ required: true, message: 'Vui lòng chọn Tỉnh/Thành phố', trigger: 'change' }],
+  maPhuongXa: [{ required: true, message: 'Vui lòng chọn Quận/Huyện/Xã', trigger: 'change' }],
+  diaChiChiTiet: [{ required: true, message: 'Vui lòng nhập địa chỉ chi tiết', trigger: 'blur' }]
+}
+
+// Watchers for new address modal form
+watch(
+  () => newAddressModel.value.maTinhThanh,
+  async (newVal) => {
+    if (!newVal) return
+    newAddressModel.value.maPhuongXa = null
+    newAddressModel.value.phuongXa = ''
+    const selectedTinh = tinhThanhPhoOptions.value.find(t => t.value === newVal)
+    if (selectedTinh) {
+      newAddressModel.value.tinhThanh = selectedTinh.label
+    }
+    try {
+      const res = await fetchPhuongXaQuanHuyen(newVal)
+      newAddressPhuongOptions.value = res.map((p: any) => ({
+        label: p.name,
+        value: String(p.code)
+      }))
+    } catch (error) {
+      console.error('Không thể tải phường xã:', error)
+    }
+  }
+)
+
+watch(
+  () => newAddressModel.value.maPhuongXa,
+  (newVal) => {
+    if (!newVal) return
+    const selectedPhuong = newAddressPhuongOptions.value.find(p => p.value === newVal)
+    if (selectedPhuong) {
+      newAddressModel.value.phuongXa = selectedPhuong.label
+    }
+  }
+)
+
+async function loadSavedAddresses() {
+  if (!authStore.isLogin) return
+  loadingAddresses.value = true
+  try {
+    const list = await getCustomerAddresses()
+    savedAddresses.value = list
+    // Tìm địa chỉ mặc định và điền vào form
+    const defaultAddr = list.find((a: any) => a.diaChiMacDinh)
+    if (defaultAddr) {
+      selectedAddressId.value = defaultAddr.id
+      await selectAddress(defaultAddr)
+    }
+  } catch (err: any) {
+    console.error('Không thể tải địa chỉ:', err)
+  } finally {
+    loadingAddresses.value = false
+  }
+}
+
+async function selectAddress(addr: any) {
+  isSelectingSavedAddress.value = true
+  try {
+    formModel.value.maTinhThanh = String(addr.maTinhThanh)
+    formModel.value.tinhThanh = addr.tinhThanh
+    
+    await loadPhuong(String(addr.maTinhThanh))
+    formModel.value.maPhuongXa = String(addr.maPhuongXa)
+    formModel.value.phuongXa = addr.phuongXa
+    formModel.value.diaChiChiTiet = addr.diaChiChiTiet
+    
+    // Tính lại phí ship ngay lập tức
+    await calculateShippingFee(addr.tinhThanh, addr.phuongXa)
+  } catch (error) {
+    console.error('Lỗi khi chọn địa chỉ:', error)
+  } finally {
+    isSelectingSavedAddress.value = false
+  }
+}
+
+function handleSelectAddress(addr: any) {
+  selectedAddressId.value = addr.id
+  selectAddress(addr)
+  showAddressModal.value = false
+  window.$message?.success('Đã áp dụng địa chỉ giao hàng!')
+}
+
+async function handleSetDefaultAddress(id: string) {
+  loadingAddresses.value = true
+  try {
+    await setCustomerDefaultAddress(id)
+    window.$message?.success('Đã đặt làm địa chỉ mặc định!')
+    await loadSavedAddresses()
+  } catch (err: any) {
+    window.$message?.error(err.message || 'Lỗi đặt địa chỉ mặc định')
+  } finally {
+    loadingAddresses.value = false
+  }
+}
+
+async function handleDeleteAddress(id: string) {
+  loadingAddresses.value = true
+  try {
+    await deleteCustomerAddress(id)
+    window.$message?.success('Đã xóa địa chỉ!')
+    if (selectedAddressId.value === id) {
+      selectedAddressId.value = null
+    }
+    await loadSavedAddresses()
+  } catch (err: any) {
+    window.$message?.error(err.message || 'Lỗi xóa địa chỉ')
+  } finally {
+    loadingAddresses.value = false
+  }
+}
+
+async function handleCreateAddress() {
+  try {
+    await newAddressFormRef.value?.validate()
+  } catch (err) {
+    return
+  }
+  
+  loadingAddresses.value = true
+  try {
+    await createCustomerAddress({
+      maTinhThanh: newAddressModel.value.maTinhThanh!,
+      tinhThanh: newAddressModel.value.tinhThanh,
+      maPhuongXa: newAddressModel.value.maPhuongXa!,
+      phuongXa: newAddressModel.value.phuongXa,
+      diaChiChiTiet: newAddressModel.value.diaChiChiTiet,
+      diaChiMacDinh: newAddressModel.value.diaChiMacDinh
+    })
+    window.$message?.success('Thêm địa chỉ thành công!')
+    showNewAddressForm.value = false
+    // reset form
+    newAddressModel.value = {
+      maTinhThanh: null,
+      tinhThanh: '',
+      maPhuongXa: null,
+      phuongXa: '',
+      diaChiChiTiet: '',
+      diaChiMacDinh: false
+    }
+    await loadSavedAddresses()
+  } catch (err: any) {
+    window.$message?.error(err.message || 'Lỗi thêm địa chỉ')
+  } finally {
+    loadingAddresses.value = false
+  }
+}
 
 // Load data
 async function loadTinhThanhPho() {
@@ -196,7 +388,7 @@ watch(
   () => formModel.value.maTinhThanh,
   async (newVal, oldVal) => {
     if (!newVal) return
-    if (oldVal && newVal !== oldVal) {
+    if (!isSelectingSavedAddress.value && oldVal && newVal !== oldVal) {
       formModel.value.maPhuongXa = null
       formModel.value.phuongXa = ''
       shippingFee.value = 0
@@ -313,6 +505,30 @@ async function handleCheckout() {
 
   submitLoading.value = true
   try {
+    if (authStore.isLogin && saveToAddressBook.value) {
+      try {
+        const duplicate = savedAddresses.value.find(
+          (a: any) =>
+            a.maTinhThanh === formModel.value.maTinhThanh &&
+            a.maPhuongXa === formModel.value.maPhuongXa &&
+            a.diaChiChiTiet.trim().toLowerCase() === formModel.value.diaChiChiTiet.trim().toLowerCase()
+        )
+        if (!duplicate) {
+          await createCustomerAddress({
+            maTinhThanh: formModel.value.maTinhThanh!,
+            tinhThanh: formModel.value.tinhThanh,
+            maPhuongXa: formModel.value.maPhuongXa!,
+            phuongXa: formModel.value.phuongXa,
+            diaChiChiTiet: formModel.value.diaChiChiTiet,
+            diaChiMacDinh: savedAddresses.value.length === 0
+          })
+          await loadSavedAddresses()
+        }
+      } catch (err: any) {
+        console.warn('Lưu địa chỉ tự động thất bại:', err.message)
+      }
+    }
+
     const reqData = {
       hoVaTen: formModel.value.hoVaTen,
       soDienThoai: formModel.value.soDienThoai,
@@ -403,6 +619,12 @@ function handleVNPayCancel() {
           <!-- Left: Shipping info form -->
           <div class="checkout-left-form">
             <NCard title="THÔNG TIN GIAO HÀNG" class="premium-card">
+              <template #header-extra v-if="authStore.isLogin">
+                <NButton size="small" type="warning" secondary @click="showAddressModal = true">
+                  <template #icon><NIcon><LocationOutline /></NIcon></template>
+                  Chọn địa chỉ đã lưu
+                </NButton>
+              </template>
               <NForm
                 ref="formRef"
                 :model="formModel"
@@ -457,6 +679,12 @@ function handleVNPayCancel() {
                     <NFormItem label="Số nhà, Tên đường (Địa chỉ cụ thể)" path="diaChiChiTiet">
                       <NInput v-model:value="formModel.diaChiChiTiet" placeholder="Nhập số nhà, số ngõ, tên đường..." />
                     </NFormItem>
+                  </NGi>
+
+                  <NGi :span="2" v-if="authStore.isLogin">
+                    <NCheckbox v-model:checked="saveToAddressBook" style="margin-bottom: 12px;">
+                      Lưu địa chỉ này vào sổ địa chỉ để sử dụng cho lần sau
+                    </NCheckbox>
                   </NGi>
 
                   <NGi :span="2">
@@ -642,6 +870,122 @@ function handleVNPayCancel() {
       @confirm-payment="handleVNPayConfirm"
       @cancel="handleVNPayCancel"
     />
+
+    <!-- Address Book Modal -->
+    <NModal
+      v-model:show="showAddressModal"
+      preset="card"
+      title="SỔ ĐỊA CHỈ GIAO HÀNG"
+      class="premium-address-modal"
+      style="max-width: 600px; border-radius: 12px;"
+    >
+      <NSpin :show="loadingAddresses">
+        <div class="address-book-list">
+          <div
+            v-for="addr in savedAddresses"
+            :key="addr.id"
+            class="address-book-item"
+            :class="{ active: selectedAddressId === addr.id }"
+          >
+            <div class="addr-details" @click="handleSelectAddress(addr)">
+              <div class="addr-header">
+                <NIcon :component="LocationOutline" class="addr-icon" />
+                <span class="addr-tag" v-if="addr.diaChiMacDinh">Mặc định</span>
+                <span class="addr-active-badge" v-if="selectedAddressId === addr.id">Đang chọn</span>
+              </div>
+              <div class="addr-line">{{ addr.diaChiChiTiet }}</div>
+              <div class="addr-area">{{ addr.phuongXa }}, {{ addr.tinhThanh }}</div>
+            </div>
+            <div class="addr-actions">
+              <NButton
+                v-if="!addr.diaChiMacDinh"
+                size="tiny"
+                type="warning"
+                secondary
+                @click.stop="handleSetDefaultAddress(addr.id)"
+              >
+                Đặt mặc định
+              </NButton>
+              <NButton
+                size="tiny"
+                type="error"
+                secondary
+                @click.stop="handleDeleteAddress(addr.id)"
+              >
+                Xóa
+              </NButton>
+            </div>
+          </div>
+          <div v-if="savedAddresses.length === 0" class="no-addresses">
+            <NIcon :component="AlertCircleOutline" size="24" />
+            <p>Bạn chưa lưu địa chỉ nào trong sổ địa chỉ.</p>
+          </div>
+        </div>
+
+        <div class="add-address-trigger" v-if="!showNewAddressForm">
+          <NButton block dashed type="warning" @click="showNewAddressForm = true">
+            <template #icon>
+              <NIcon><AddOutline /></NIcon>
+            </template>
+            Thêm địa chỉ giao hàng mới
+          </NButton>
+        </div>
+
+        <!-- New Address Form inside modal -->
+        <div v-else class="new-address-form-modal">
+          <h4 class="form-modal-title">Thêm địa chỉ mới</h4>
+          <NForm
+            ref="newAddressFormRef"
+            :model="newAddressModel"
+            :rules="newAddressRules"
+            label-placement="top"
+          >
+            <NGrid :cols="2" :x-gap="12" :y-gap="8">
+              <NGi>
+                <NFormItem label="Tỉnh / Thành phố" path="maTinhThanh">
+                  <NSelect
+                    v-model:value="newAddressModel.maTinhThanh"
+                    :options="tinhThanhPhoOptions"
+                    filterable
+                    :filter="filterVN"
+                    placeholder="Chọn Tỉnh/Thành"
+                  />
+                </NFormItem>
+              </NGi>
+              <NGi>
+                <NFormItem label="Quận/Huyện/Xã" path="maPhuongXa">
+                  <NSelect
+                    v-model:value="newAddressModel.maPhuongXa"
+                    :options="newAddressPhuongOptions"
+                    filterable
+                    :filter="filterVN"
+                    :disabled="!newAddressModel.maTinhThanh"
+                    placeholder="Chọn địa bàn"
+                  />
+                </NFormItem>
+              </NGi>
+              <NGi :span="2">
+                <NFormItem label="Số nhà, Tên đường (Địa chỉ cụ thể)" path="diaChiChiTiet">
+                  <NInput
+                    v-model:value="newAddressModel.diaChiChiTiet"
+                    placeholder="Ví dụ: Số 12, ngõ 34, đường Cầu Giấy..."
+                  />
+                </NFormItem>
+              </NGi>
+              <NGi :span="2">
+                <NCheckbox v-model:checked="newAddressModel.diaChiMacDinh">
+                  Đặt làm địa chỉ giao hàng mặc định
+                </NCheckbox>
+              </NGi>
+            </NGrid>
+          </NForm>
+          <div class="form-modal-actions">
+            <NButton size="small" @click="showNewAddressForm = false">Hủy bỏ</NButton>
+            <NButton size="small" type="warning" @click="handleCreateAddress">Lưu địa chỉ</NButton>
+          </div>
+        </div>
+      </NSpin>
+    </NModal>
   </CustomerLayout>
 </template>
 
@@ -963,5 +1307,133 @@ function handleVNPayCancel() {
 .price-changed-inline span {
   font-weight: 600;
   color: #d97706;
+}
+
+/* Address Book Modal styles */
+.address-book-list {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin-bottom: 20px;
+  max-height: 400px;
+  overflow-y: auto;
+  padding-right: 4px;
+}
+
+.address-book-item {
+  border: 1px solid #eaeaea;
+  border-radius: 8px;
+  padding: 14px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  background-color: #fff;
+}
+
+.address-book-item:hover {
+  border-color: #A98248;
+  background-color: #fdfaf2;
+}
+
+.address-book-item.active {
+  border-color: #A98248;
+  background-color: #fdfaf2;
+  box-shadow: 0 0 0 2px rgba(169, 130, 72, 0.15);
+}
+
+.addr-details {
+  flex-grow: 1;
+}
+
+.addr-header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 6px;
+  font-size: 14px;
+  font-weight: 600;
+  color: #333;
+}
+
+.addr-icon {
+  color: #A98248;
+  font-size: 16px;
+}
+
+.addr-tag {
+  background-color: #A98248;
+  color: #fff;
+  font-size: 10px;
+  padding: 2px 6px;
+  border-radius: 4px;
+  font-weight: 600;
+  text-transform: uppercase;
+}
+
+.addr-active-badge {
+  background-color: #27ae60;
+  color: #fff;
+  font-size: 10px;
+  padding: 2px 6px;
+  border-radius: 4px;
+  font-weight: 600;
+}
+
+.addr-line {
+  font-size: 14px;
+  font-weight: 500;
+  color: #2c3e50;
+  margin-bottom: 2px;
+}
+
+.addr-area {
+  font-size: 12px;
+  color: #7f8c8d;
+}
+
+.addr-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+.no-addresses {
+  text-align: center;
+  padding: 40px 20px;
+  color: #999;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+}
+
+.add-address-trigger {
+  margin-top: 15px;
+}
+
+.new-address-form-modal {
+  margin-top: 20px;
+  border-top: 1px dashed #eaeaea;
+  padding-top: 20px;
+}
+
+.form-modal-title {
+  font-size: 15px;
+  font-weight: 600;
+  color: #1a1a1a;
+  margin: 0 0 15px 0;
+  border-left: 3px solid #A98248;
+  padding-left: 8px;
+}
+
+.form-modal-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  margin-top: 15px;
 }
 </style>

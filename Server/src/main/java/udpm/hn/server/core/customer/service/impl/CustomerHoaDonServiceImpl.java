@@ -182,6 +182,9 @@ public class CustomerHoaDonServiceImpl implements CustomerHoaDonService {
         detail.setTongTienSauGiam(hd.getTongTienSauGiam());
         detail.setTrangThaiHoaDon(hd.getTrangThaiHoaDon() != null ? hd.getTrangThaiHoaDon().name() : null);
         detail.setMaPhieuGiamGia(hd.getPhieuGiamGia() != null ? hd.getPhieuGiamGia().getMaPhieuGiamGia() : null);
+        detail.setLoaiGiamGia(hd.getPhieuGiamGia() != null && hd.getPhieuGiamGia().getLoaiGiamGia() != null
+                ? hd.getPhieuGiamGia().getLoaiGiamGia().name() : null);
+        detail.setGiaTriGiamGia(hd.getPhieuGiamGia() != null ? hd.getPhieuGiamGia().getGiaTriGiam() : null);
         detail.setNgayTao(hd.getNgayTao());
         detail.setLoaiThanhToan(getLoaiThanhToan(hd));
         detail.setTrangThaiThanhToan(getTrangThaiThanhToan(hd));

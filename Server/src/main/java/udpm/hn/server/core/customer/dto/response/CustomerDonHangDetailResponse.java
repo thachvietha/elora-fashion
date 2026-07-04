@@ -26,6 +26,8 @@ public class CustomerDonHangDetailResponse {
     private BigDecimal tongTienSauGiam;
     private String trangThaiHoaDon;
     private String maPhieuGiamGia;
+    private String loaiGiamGia;        // PHAN_TRAM | TIEM
+    private BigDecimal giaTriGiamGia;  // giá trị giảm (% hoặc tiền)
     private Long ngayTao;
     private String loaiThanhToan;      // TIEN_MAT | CHUYEN_KHOAN
     private String trangThaiThanhToan; // PENDING | SUCCESS | FAILED | CANCELLED
