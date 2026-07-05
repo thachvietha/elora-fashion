@@ -601,6 +601,16 @@ async function handleGuestCustomer() {
 }
 
 watch(isDelivery, async (val) => {
+  if (!val) {
+    const codPttt = ptttList.value.find(pt => {
+      const name = pt.tenPhuongThuc?.toLowerCase() || '';
+      return name.includes('cod') || name.includes('thanh toán khi nhận hàng');
+    });
+    if (codPttt && selectedPtttId.value === codPttt.id) {
+      selectedPtttId.value = null;
+    }
+  }
+
   if (activeHoaDonId.value && customerId.value) {
      try {
        const res = await chonKhachHang(activeHoaDonId.value, { khachHangId: customerId.value, loaiHoaDon: val ? 'GIAO_HANG' : 'TAI_QUAY' })
@@ -712,6 +722,16 @@ async function fetchPTTT() {
     message.error(error.message || 'Lỗi khi tải phương thức thanh toán')
   }
 }
+
+const filteredPtttList = computed(() => {
+  if (isDelivery.value) {
+    return ptttList.value;
+  }
+  return ptttList.value.filter(pt => {
+    const name = pt.tenPhuongThuc?.toLowerCase() || '';
+    return !name.includes('cod') && !name.includes('thanh toán khi nhận hàng');
+  });
+});
 
 const selectedPtttId = ref<string | null>(null)
 const tienKhachDuaRaw = ref<string>('')
@@ -1570,7 +1590,7 @@ const showInvalidDggModal = ref(false)
                 <div class="text-xs text-gray-500 mb-2">Phương thức thanh toán:</div>
                 <div class="flex items-center gap-2 pb-2 w-full" style="flex-wrap: wrap;">
                   <n-button
-                    v-for="pt in ptttList"
+                    v-for="pt in filteredPtttList"
                     :key="pt.id"
                     :style="[
                       'border-radius: 6px; padding: 0 8px; height: 36px; white-space: nowrap; transition: all 0.3s ease; flex-shrink: 0;',
@@ -1580,6 +1600,7 @@ const showInvalidDggModal = ref(false)
                   >
                     <template #icon>
                       <n-image v-if="pt.anhDaiDien" :src="pt.anhDaiDien" width="20" height="20" object-fit="contain" preview-disabled />
+                      <icon-park-outline-bank-card v-else-if="pt.tenPhuongThuc?.toLowerCase().includes('tiền mặt & ck') || pt.tenPhuongThuc?.toLowerCase().includes('tiền mặt và chuyển khoản') || pt.tenPhuongThuc?.toLowerCase().includes('chuyển khoản')" style="font-size: 18px;" />
                       <icon-park-outline-wallet v-else style="font-size: 18px;" />
                     </template>
                     <span :style="selectedPtttId === pt.id ? 'font-weight: 600;' : ''">{{ pt.tenPhuongThuc }}</span>
