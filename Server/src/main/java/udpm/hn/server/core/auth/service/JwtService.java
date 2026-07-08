@@ -9,12 +9,14 @@ import io.jsonwebtoken.io.Decoders;
 import io.jsonwebtoken.security.Keys;
 import java.security.Key;
 import java.util.Date;
+import java.util.List;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import udpm.hn.server.entity.KhachHang;
 import udpm.hn.server.entity.NhanVien;
+import udpm.hn.server.infrastructure.constant.Role;
 
 @Service
 @RequiredArgsConstructor
@@ -33,9 +35,17 @@ public class JwtService {
   }
 
   public String generateToken(NhanVien nv) {
+    String role = nv.getVaiTro().getMaVaiTro();
     return Jwts.builder()
         .setSubject(nv.getEmail())
-        .claim("role", nv.getVaiTro().getMaVaiTro())
+        .claim("email", nv.getEmail())
+        .claim("userId", nv.getId())
+        .claim("userName", nv.getHoVaTen())
+        .claim("userCode", nv.getMaNhanVien())
+        .claim("fullName", nv.getHoVaTen())
+        .claim("rolesCode", List.of(role))
+        .claim("rolesName", List.of(role))
+        .claim("role", role)
         .claim("id", nv.getId())
         .setIssuedAt(new Date())
         .setExpiration(new Date(System.currentTimeMillis() + expiration))
@@ -46,9 +56,16 @@ public class JwtService {
   public String generateToken(KhachHang kh) {
     return Jwts.builder()
         .setSubject(kh.getEmail())
+        .claim("email", kh.getEmail())
+        .claim("userId", kh.getId())
+        .claim("userName", kh.getHoVaTen())
+        .claim("userCode", kh.getMaKhachHang())
+        .claim("fullName", kh.getHoVaTen())
+        .claim("rolesCode", List.of(Role.CUSTOMER.name()))
+        .claim("rolesName", List.of(Role.CUSTOMER.name()))
         .claim("username", kh.getTaiKhoan())
         .claim("type", "KHACH_HANG")
-        .claim("role", "CUSTOMER")
+        .claim("role", Role.CUSTOMER.name())
         .claim("id", kh.getId())
         .setIssuedAt(new Date())
         .setExpiration(new Date(System.currentTimeMillis() + expiration))

@@ -8,12 +8,11 @@ import {
   taoPhienChat,
   getPhienChatByKhachHang,
   getMessagesByPhienChat,
+  getPhienChatDetail,
   sendMessage,
   useChatSocket,
   getPhienChatAiByKhachHang,
-  taoPhienChatAi,
-  getMessagesByPhienChatAi,
-  sendAiMessage,
+  chuyenSangNhanVien,
   type TinNhanResponse
 } from '@/api/nhantin.api'
 
@@ -24,18 +23,48 @@ const primaryColor = computed(() => appStore.primaryColor || '#A88148')
 
 // Chat state
 const phienChatId = ref<string | null>(null)
-const phienChatAiId = ref<string | null>(null)
-const currentMode = ref<'AI' | 'NHAN_VIEN'>('AI')
+const conversationMode = ref<'AI' | 'NHAN_VIEN'>('AI')
 const messages = ref<TinNhanResponse[]>([])
 const inputMessage = ref('')
 const isCreatingSession = ref(false)
+const isTransferringToStaff = ref(false)
 const socketPhienChatId = ref<string | null>(null)
 const messagesEndRef = ref<HTMLElement | null>(null)
+const STAFF_HANDOFF_HINTS = [
+  'ket noi voi nhan vien',
+  'chuyen cuoc tro chuyen',
+  'nhan vien ho tro'
+]
+
+const normalizeMessageText = (text?: string) => {
+  return (text || '')
+    .toLowerCase()
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/đ/g, 'd')
+    .replace(/\s+/g, ' ')
+    .trim()
+}
+
+const shouldShowStaffHandoff = computed(() => {
+  if (conversationMode.value === 'NHAN_VIEN') return true
+  return messages.value.some((msg) => {
+    if (msg.loaiNguoiGui === 'KHACH_HANG') return false
+    const content = normalizeMessageText(msg.noiDung)
+    return STAFF_HANDOFF_HINTS.some((hint) => content.includes(hint))
+  })
+})
 
 // Socket setup
-const { connected, changePhienChat } = useChatSocket(socketPhienChatId, (msg) => {
+const { changePhienChat } = useChatSocket(socketPhienChatId, (msg) => {
   if (!messages.value.some((m) => m.id === msg.id)) {
     messages.value.push(msg)
+    if (
+      msg.nguoiGuiId === 'SYSTEM'
+      || (msg.loaiNguoiGui === 'NHAN_VIEN' && msg.noiDung?.toLowerCase().includes('chuyển'))
+    ) {
+      conversationMode.value = 'NHAN_VIEN'
+    }
     scrollToBottom()
   }
 })
@@ -49,49 +78,54 @@ const scrollToBottom = async () => {
 
 const loadSession = async () => {
   if (customerStore.isLogin && customerStore.userInfo?.id) {
-    // 1. Tải phiên chat Nhân viên
-    try {
-      const res: any = await getPhienChatByKhachHang(customerStore.userInfo.id)
-      const finalData = res?.data?.data || res?.data || res
-      if (finalData?.id) {
-        phienChatId.value = finalData.id
-      }
-    } catch (error) {
-      console.error('Không tải được phiên chat nhân viên', error)
-    }
-
-    // 2. Tải phiên chat AI
     try {
       const res: any = await getPhienChatAiByKhachHang(customerStore.userInfo.id)
       const finalData = res?.data?.data || res?.data || res
       if (finalData?.id) {
-        phienChatAiId.value = finalData.id
+        phienChatId.value = finalData.id
+        conversationMode.value = finalData.loaiPhienChat || 'AI'
       }
     } catch (error) {
       console.error('Không tải được phiên chat AI', error)
     }
+
+    if (!phienChatId.value) {
+      try {
+        const res: any = await getPhienChatByKhachHang(customerStore.userInfo.id)
+        const finalData = res?.data?.data || res?.data || res
+        if (finalData?.id) {
+          phienChatId.value = finalData.id
+          conversationMode.value = finalData.loaiPhienChat || 'NHAN_VIEN'
+        }
+      } catch (error) {
+        console.error('Không tải được phiên chat nhân viên', error)
+      }
+    }
   } else {
-    // Khách vãng lai
-    phienChatId.value = localStorage.getItem('guest_phienChatId')
-    phienChatAiId.value = localStorage.getItem('guest_phienChatAiId')
+    phienChatId.value = localStorage.getItem('guest_phienChatId') || localStorage.getItem('guest_phienChatAiId')
+    localStorage.removeItem('guest_phienChatAiId')
+    if (phienChatId.value) {
+      try {
+        const res: any = await getPhienChatDetail(phienChatId.value)
+        const finalData = res?.data?.data || res?.data || res
+        conversationMode.value = finalData?.loaiPhienChat || 'AI'
+      } catch (error) {
+        console.error('Không tải được chi tiết phiên chat', error)
+      }
+    }
   }
 
-  // Tải tin nhắn của chế độ mặc định (AI) và cập nhật WebSocket
   await loadMessages()
-  const activeSessionId = currentMode.value === 'AI' ? phienChatAiId.value : phienChatId.value
-  changePhienChat(activeSessionId, currentMode.value === 'AI')
+  changePhienChat(phienChatId.value)
 }
 
 const loadMessages = async () => {
-  const sessionId = currentMode.value === 'AI' ? phienChatAiId.value : phienChatId.value
-  if (!sessionId) {
+  if (!phienChatId.value) {
     messages.value = []
     return
   }
   try {
-    const res: any = currentMode.value === 'AI'
-      ? await getMessagesByPhienChatAi(sessionId)
-      : await getMessagesByPhienChat(sessionId)
+    const res: any = await getMessagesByPhienChat(phienChatId.value)
     const finalData = res?.data?.data || res?.data || res
     if (Array.isArray(finalData)) {
       messages.value = finalData
@@ -99,53 +133,23 @@ const loadMessages = async () => {
     }
   } catch (error) {
     console.error('Không tải được tin nhắn', error)
+    phienChatId.value = null
+    localStorage.removeItem('guest_phienChatId')
+    localStorage.removeItem('guest_phienChatAiId')
+    messages.value = []
   }
 }
 
-const switchMode = async (mode: 'AI' | 'NHAN_VIEN') => {
-  currentMode.value = mode
-  await loadMessages()
-  const activeSessionId = mode === 'AI' ? phienChatAiId.value : phienChatId.value
-  changePhienChat(activeSessionId, mode === 'AI')
-  scrollToBottom()
+const clearCurrentSession = () => {
+  phienChatId.value = null
+  localStorage.removeItem('guest_phienChatId')
+  localStorage.removeItem('guest_phienChatAiId')
+  messages.value = []
+  conversationMode.value = 'AI'
+  changePhienChat(null)
 }
 
-const startChatWithAI = async () => {
-  if (phienChatAiId.value) return phienChatAiId.value
-  isCreatingSession.value = true
-  try {
-    const payload = customerStore.isLogin && customerStore.userInfo
-      ? {
-          khachHangId: customerStore.userInfo.id,
-          tenKhachHang: customerStore.userInfo.hoVaTen,
-          anhKhachHang: customerStore.userInfo.anhDaiDien || '',
-          loaiPhienChat: 'AI'
-        }
-      : {
-          tenKhachHang: 'Khách vãng lai',
-          anhKhachHang: '',
-          loaiPhienChat: 'AI'
-        }
-    const res: any = await taoPhienChatAi(payload)
-    const finalData = res?.data?.data || res?.data || res
-    if (finalData?.id) {
-      phienChatAiId.value = finalData.id
-      if (!customerStore.isLogin) {
-        localStorage.setItem('guest_phienChatAiId', finalData.id)
-      }
-      changePhienChat(finalData.id, true)
-      await loadMessages()
-      return finalData.id
-    }
-  } catch (error) {
-    console.error('Lỗi tạo phiên chat AI', error)
-  } finally {
-    isCreatingSession.value = false
-  }
-  return null
-}
-
-const startChatWithStaff = async () => {
+const startChat = async () => {
   if (phienChatId.value) return phienChatId.value
   isCreatingSession.value = true
   try {
@@ -154,30 +158,65 @@ const startChatWithStaff = async () => {
           khachHangId: customerStore.userInfo.id,
           tenKhachHang: customerStore.userInfo.hoVaTen,
           anhKhachHang: customerStore.userInfo.anhDaiDien || '',
-          loaiPhienChat: 'NHAN_VIEN'
+          loaiPhienChat: 'AI'
         }
       : {
           tenKhachHang: 'Khách vãng lai',
           anhKhachHang: '',
-          loaiPhienChat: 'NHAN_VIEN'
+          loaiPhienChat: 'AI'
         }
     const res: any = await taoPhienChat(payload)
     const finalData = res?.data?.data || res?.data || res
     if (finalData?.id) {
       phienChatId.value = finalData.id
+      conversationMode.value = finalData.loaiPhienChat || 'AI'
       if (!customerStore.isLogin) {
         localStorage.setItem('guest_phienChatId', finalData.id)
       }
-      changePhienChat(finalData.id, false)
+      changePhienChat(finalData.id)
       await loadMessages()
       return finalData.id
     }
   } catch (error) {
-    console.error('Lỗi tạo phiên chat nhân viên', error)
+    console.error('Lỗi tạo phiên chat', error)
   } finally {
     isCreatingSession.value = false
   }
   return null
+}
+
+const handleTransferToStaff = async () => {
+  if (isTransferringToStaff.value || conversationMode.value === 'NHAN_VIEN') return
+  let activeSessionId = phienChatId.value
+  if (!activeSessionId) {
+    activeSessionId = await startChat()
+  }
+  if (!activeSessionId) return
+
+  isTransferringToStaff.value = true
+  try {
+    const res: any = await chuyenSangNhanVien(activeSessionId)
+    const finalData = res?.data?.data || res?.data || res
+    if (finalData?.success !== false) {
+      conversationMode.value = 'NHAN_VIEN'
+      await loadMessages()
+    }
+  } catch (error) {
+    console.error('Lỗi chuyển sang nhân viên', error)
+  } finally {
+    isTransferringToStaff.value = false
+  }
+}
+
+const handleReturnToAi = async () => {
+  if (conversationMode.value === 'AI' || isCreatingSession.value) return
+  phienChatId.value = null
+  localStorage.removeItem('guest_phienChatId')
+  localStorage.removeItem('guest_phienChatAiId')
+  messages.value = []
+  conversationMode.value = 'AI'
+  changePhienChat(null)
+  await startChat()
 }
 
 const handleSendMessage = async () => {
@@ -186,14 +225,9 @@ const handleSendMessage = async () => {
   const noiDung = inputMessage.value.trim()
   inputMessage.value = ''
 
-  let activeSessionId = currentMode.value === 'AI' ? phienChatAiId.value : phienChatId.value
-
+  let activeSessionId = phienChatId.value
   if (!activeSessionId) {
-    if (currentMode.value === 'AI') {
-      activeSessionId = await startChatWithAI()
-    } else {
-      activeSessionId = await startChatWithStaff()
-    }
+    activeSessionId = await startChat()
   }
   
   if (!activeSessionId) return
@@ -204,15 +238,12 @@ const handleSendMessage = async () => {
     noiDung: noiDung
   }
   
-  if (currentMode.value === 'AI') {
-    sendAiMessage(payload).then(() => {
-      loadMessages() 
-    }).catch(e => console.error(e))
-  } else {
-    sendMessage(payload).then(() => {
-      loadMessages() 
-    }).catch(e => console.error(e))
-  }
+  sendMessage(payload).then(() => {
+    loadMessages() 
+  }).catch((e) => {
+    console.error(e)
+    clearCurrentSession()
+  })
 }
 
 const selectFaq = (tag: string) => {
@@ -247,40 +278,20 @@ onMounted(() => {
       <div class="chat-header bg-primary">
         <div class="header-info">
           <n-avatar round :size="32" style="background-color: rgba(255,255,255,0.2)">
-            <n-icon v-if="currentMode === 'AI'"><FlashOutline /></n-icon>
+            <n-icon v-if="conversationMode === 'AI'"><FlashOutline /></n-icon>
             <n-icon v-else><PeopleOutline /></n-icon>
           </n-avatar>
           <div class="header-text">
             <div class="title">Hỗ trợ Khách hàng</div>
             <div class="subtitle">
-              <span class="dot" :style="{ backgroundColor: currentMode === 'AI' ? '#a7f3d0' : '#4ade80' }"></span>
-              {{ currentMode === 'AI' ? 'Trợ lý AI trực tuyến' : 'Phản hồi ngay lập tức' }}
+              <span class="dot" :style="{ backgroundColor: conversationMode === 'AI' ? '#a7f3d0' : '#4ade80' }"></span>
+              {{ conversationMode === 'AI' ? 'Trợ lý AI trực tuyến' : 'Đang chờ nhân viên hỗ trợ' }}
             </div>
           </div>
         </div>
         <n-button text style="color: white" @click="isOpen = false">
           <template #icon><n-icon><CloseOutline /></n-icon></template>
         </n-button>
-      </div>
-
-      <!-- Mode Selector (Tabs) -->
-      <div class="chat-tabs">
-        <div 
-          class="chat-tab" 
-          :class="{ active: currentMode === 'AI' }" 
-          @click="switchMode('AI')"
-        >
-          <n-icon class="tab-icon"><FlashOutline /></n-icon>
-          <span class="tab-text">Tư vấn AI</span>
-        </div>
-        <div 
-          class="chat-tab" 
-          :class="{ active: currentMode === 'NHAN_VIEN' }" 
-          @click="switchMode('NHAN_VIEN')"
-        >
-          <n-icon class="tab-icon"><PeopleOutline /></n-icon>
-          <span class="tab-text">Nhân viên</span>
-        </div>
       </div>
 
       <!-- Chat Body -->
@@ -292,15 +303,15 @@ onMounted(() => {
         <template v-else>
           <!-- Welcome Message if empty -->
           <div v-if="messages.length === 0" class="welcome-box">
-            <n-avatar round :size="48" :style="{ backgroundColor: currentMode === 'AI' ? primaryColor + '15' : '#fffbeb', color: currentMode === 'AI' ? primaryColor : '#d97706' }">
-              <n-icon v-if="currentMode === 'AI'"><FlashOutline /></n-icon>
+            <n-avatar round :size="48" :style="{ backgroundColor: conversationMode === 'AI' ? primaryColor + '15' : '#fffbeb', color: conversationMode === 'AI' ? primaryColor : '#d97706' }">
+              <n-icon v-if="conversationMode === 'AI'"><FlashOutline /></n-icon>
               <n-icon v-else><PeopleOutline /></n-icon>
             </n-avatar>
             <div class="welcome-title">
-              {{ currentMode === 'AI' ? 'Trợ lý AI Elora Fashion' : 'Trò chuyện với Nhân viên' }}
+              {{ conversationMode === 'AI' ? 'Trợ lý AI Elora Fashion' : 'Trò chuyện với Nhân viên' }}
             </div>
             <div class="welcome-subtitle">
-              {{ currentMode === 'AI' ? 'Tôi có thể tư vấn sản phẩm, tìm kiếm size, kiểm tra đổi trả... Hãy hỏi tôi nhé!' : 'Chào bạn! Gửi tin nhắn để bắt đầu cuộc trò chuyện. Nhân viên sẽ hỗ trợ bạn ngay lập tức.' }}
+              {{ conversationMode === 'AI' ? 'Tôi có thể tư vấn sản phẩm, tìm kiếm size, kiểm tra đổi trả... Hãy hỏi tôi nhé!' : 'Chào bạn! Phiên chat đã được chuyển tới nhân viên tư vấn.' }}
             </div>
           </div>
 
@@ -322,10 +333,27 @@ onMounted(() => {
               </div>
             </div>
             
-            <!-- Link switch helper in AI mode -->
-            <div v-if="currentMode === 'AI' && messages.length > 0" class="ai-helper-bar">
-              <span>Cần thêm thông tin chi tiết?</span>
-              <span class="link-switch" @click="switchMode('NHAN_VIEN')">Gặp nhân viên tư vấn</span>
+            <div v-if="shouldShowStaffHandoff" class="handoff-panel">
+              <button
+                v-if="conversationMode === 'NHAN_VIEN'"
+                class="handoff-button auto-button"
+                type="button"
+                :disabled="isCreatingSession"
+                @click="handleReturnToAi"
+              >
+                <n-icon><FlashOutline /></n-icon>
+                Hỗ trợ tự động
+              </button>
+              <button
+                class="handoff-button staff-button"
+                :class="{ active: conversationMode === 'NHAN_VIEN' }"
+                type="button"
+                :disabled="conversationMode === 'NHAN_VIEN' || isTransferringToStaff"
+                @click="handleTransferToStaff"
+              >
+                <n-icon><PeopleOutline /></n-icon>
+                {{ isTransferringToStaff ? 'Đang kết nối...' : conversationMode === 'NHAN_VIEN' ? 'Đang chờ nhân viên' : 'Gặp nhân viên' }}
+              </button>
             </div>
             
             <div ref="messagesEndRef"></div>
@@ -333,8 +361,7 @@ onMounted(() => {
         </template>
       </div>
 
-      <!-- FAQ tag helper (only when empty or in AI mode) -->
-      <div class="faq-section" v-if="currentMode === 'AI'">
+      <div class="faq-section" v-if="conversationMode === 'AI'">
         <div class="faq-header">
           <span class="faq-title">CÂU HỎI THƯỜNG GẶP</span>
         </div>
@@ -436,43 +463,6 @@ onMounted(() => {
   display: inline-block;
 }
 
-.chat-tabs {
-  display: flex;
-  background-color: #f3f4f6;
-  padding: 4px;
-  border-bottom: 1px solid #e5e7eb;
-}
-
-.chat-tab {
-  flex: 1;
-  display: flex;
-  justify-content: center;
-  align-items: center;
-  gap: 8px;
-  padding: 8px 12px;
-  cursor: pointer;
-  border-radius: 8px;
-  font-size: 13px;
-  font-weight: 500;
-  color: #6b7280;
-  transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
-}
-
-.chat-tab:hover {
-  color: #374151;
-  background-color: rgba(255, 255, 255, 0.5);
-}
-
-.chat-tab.active {
-  background-color: white;
-  color: v-bind('primaryColor');
-  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.06);
-}
-
-.tab-icon {
-  font-size: 16px;
-}
-
 .chat-body {
   flex: 1;
   padding: 16px;
@@ -542,29 +532,67 @@ onMounted(() => {
   border-bottom-left-radius: 4px;
 }
 
-.ai-helper-bar {
+.handoff-panel {
   display: flex;
   flex-direction: column;
-  align-items: center;
-  gap: 4px;
-  padding: 12px;
+  gap: 8px;
   margin: 16px 0 8px;
-  background-color: #f3f4f6;
-  border-radius: 8px;
-  font-size: 12px;
-  color: #4b5563;
-  text-align: center;
+  padding: 0 20px;
 }
 
-.link-switch {
-  color: v-bind('primaryColor');
+.handoff-button {
+  width: 100%;
+  height: 34px;
+  border-radius: 8px;
+  border: 1px solid #e5e7eb;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  font-size: 13px;
   font-weight: 600;
   cursor: pointer;
-  text-decoration: underline;
+  background: white;
+  transition: all 0.2s ease;
 }
 
-.link-switch:hover {
-  opacity: 0.8;
+.handoff-button:disabled {
+  cursor: not-allowed;
+  opacity: 0.7;
+}
+
+.handoff-button.auto-button {
+  color: #059669;
+  border-color: #a7f3d0;
+}
+
+.handoff-button.auto-button.active {
+  color: white;
+  background: #10b981;
+  border-color: #10b981;
+}
+
+.handoff-button.auto-button:not(:disabled):hover {
+  color: white;
+  background: #10b981;
+  border-color: #10b981;
+}
+
+.handoff-button.staff-button {
+  color: #b7791f;
+  border-color: #e5c07b;
+}
+
+.handoff-button.staff-button.active {
+  color: white;
+  background: v-bind('primaryColor');
+  border-color: v-bind('primaryColor');
+}
+
+.handoff-button.staff-button:not(:disabled):hover {
+  color: white;
+  background: v-bind('primaryColor');
+  border-color: v-bind('primaryColor');
 }
 
 .chat-footer {
