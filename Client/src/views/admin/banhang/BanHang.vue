@@ -277,8 +277,15 @@ const tienGiam = computed(() => {
 
 const phiVanChuyen = ref<number | null>(null)
 const tongThanhToan = computed(() => {
-  const sum = tongTienHang.value - tienGiam.value
-  return sum > 0 ? sum : 0
+  let sum = tongTienHang.value - tienGiam.value
+  if (sum < 0) sum = 0
+  
+  if (isDelivery.value) {
+    const phiShip = (tongTienHang.value >= 5000000) ? 0 : (phiVanChuyen.value || 0)
+    sum += phiShip
+  }
+  
+  return sum
 })
 
 watch(activeHoaDonId, async (newId) => {
@@ -530,31 +537,31 @@ function formatAddress(addressString: string | undefined | null): string {
 }
 
 function extractAddressFields(addressString: string | undefined | null) {
-  let maTinhThanh = '';
-  let maPhuongXa = '';
+  let tinhThanh = '';
+  let phuongXa = '';
   let diaChiChiTiet = '';
-  if (!addressString) return { maTinhThanh, maPhuongXa, diaChiChiTiet };
+  if (!addressString) return { tinhThanh, phuongXa, diaChiChiTiet };
 
   try {
     const obj = JSON.parse(addressString);
     if (obj && obj.diaChiChiTiet) {
-      maTinhThanh = obj.maTinhThanh || '';
-      maPhuongXa = obj.maPhuongXa || '';
+      tinhThanh = obj.tinhThanh || '';
+      phuongXa = obj.phuongXa || '';
       diaChiChiTiet = obj.diaChiChiTiet || '';
-      return { maTinhThanh, maPhuongXa, diaChiChiTiet };
+      return { tinhThanh, phuongXa, diaChiChiTiet };
     }
   } catch (e) {
     // Nếu là string thông thường (khách hàng cũ) "diaChiChiTiet, phuongXa, tinhThanh"
     const parts = addressString.split(',').map(s => s.trim());
     if (parts.length >= 3) {
-      // Đối với Khách hàng cũ, Backend không trả về maTinhThanh, maPhuongXa
-      // Ta đành để trống hoặc parse từ obj nếu BE có thay đổi sau này
+      tinhThanh = parts[parts.length - 1];
+      phuongXa = parts[parts.length - 2];
       diaChiChiTiet = parts.slice(0, parts.length - 2).join(', ');
     } else {
       diaChiChiTiet = addressString;
     }
   }
-  return { maTinhThanh, maPhuongXa, diaChiChiTiet };
+  return { tinhThanh, phuongXa, diaChiChiTiet };
 }
 
 async function handleCustomerSelected(customer: any) {
@@ -594,6 +601,16 @@ async function handleGuestCustomer() {
 }
 
 watch(isDelivery, async (val) => {
+  if (!val) {
+    const codPttt = ptttList.value.find(pt => {
+      const name = pt.tenPhuongThuc?.toLowerCase() || '';
+      return name.includes('cod') || name.includes('thanh toán khi nhận hàng');
+    });
+    if (codPttt && selectedPtttId.value === codPttt.id) {
+      selectedPtttId.value = null;
+    }
+  }
+
   if (activeHoaDonId.value && customerId.value) {
      try {
        const res = await chonKhachHang(activeHoaDonId.value, { khachHangId: customerId.value, loaiHoaDon: val ? 'GIAO_HANG' : 'TAI_QUAY' })
@@ -706,6 +723,16 @@ async function fetchPTTT() {
   }
 }
 
+const filteredPtttList = computed(() => {
+  if (isDelivery.value) {
+    return ptttList.value;
+  }
+  return ptttList.value.filter(pt => {
+    const name = pt.tenPhuongThuc?.toLowerCase() || '';
+    return !name.includes('cod') && !name.includes('thanh toán khi nhận hàng');
+  });
+});
+
 const selectedPtttId = ref<string | null>(null)
 const tienKhachDuaRaw = ref<string>('')
 
@@ -773,8 +800,8 @@ const handleVNPayConfirm = async () => {
       tienMat: isCaHai.value || isTienMatOnly.value ? tMat : null,
       tienCk: isCaHai.value || !isTienMatOnly.value ? tCk : null,
       caHai: isCaHai.value,
-      maTinhThanh: addrData.maTinhThanh,
-      maPhuongXa: addrData.maPhuongXa,
+      tinhThanh: addrData.tinhThanh,
+      phuongXa: addrData.phuongXa,
       diaChiChiTiet: addrData.diaChiChiTiet,
       tongTienHangFrontend: tongTienHang.value
     }
@@ -1016,8 +1043,8 @@ async function processThanhToan(finalPggId: string | null, finalTienGiam: number
     tienMat: isCaHai.value || isTienMatOnly.value ? tMat : null,
     tienCk: isCaHai.value || !isTienMatOnly.value ? tCk : null,
     caHai: isCaHai.value,
-    maTinhThanh: addrData.maTinhThanh,
-    maPhuongXa: addrData.maPhuongXa,
+    tinhThanh: addrData.tinhThanh,
+    phuongXa: addrData.phuongXa,
     diaChiChiTiet: addrData.diaChiChiTiet,
     tongTienHangFrontend: tongTienHang.value
   }
@@ -1563,7 +1590,7 @@ const showInvalidDggModal = ref(false)
                 <div class="text-xs text-gray-500 mb-2">Phương thức thanh toán:</div>
                 <div class="flex items-center gap-2 pb-2 w-full" style="flex-wrap: wrap;">
                   <n-button
-                    v-for="pt in ptttList"
+                    v-for="pt in filteredPtttList"
                     :key="pt.id"
                     :style="[
                       'border-radius: 6px; padding: 0 8px; height: 36px; white-space: nowrap; transition: all 0.3s ease; flex-shrink: 0;',
@@ -1573,6 +1600,7 @@ const showInvalidDggModal = ref(false)
                   >
                     <template #icon>
                       <n-image v-if="pt.anhDaiDien" :src="pt.anhDaiDien" width="20" height="20" object-fit="contain" preview-disabled />
+                      <icon-park-outline-bank-card v-else-if="pt.tenPhuongThuc?.toLowerCase().includes('tiền mặt & ck') || pt.tenPhuongThuc?.toLowerCase().includes('tiền mặt và chuyển khoản') || pt.tenPhuongThuc?.toLowerCase().includes('chuyển khoản')" style="font-size: 18px;" />
                       <icon-park-outline-wallet v-else style="font-size: 18px;" />
                     </template>
                     <span :style="selectedPtttId === pt.id ? 'font-weight: 600;' : ''">{{ pt.tenPhuongThuc }}</span>
