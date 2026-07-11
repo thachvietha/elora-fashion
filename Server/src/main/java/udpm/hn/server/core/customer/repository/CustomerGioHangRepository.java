@@ -1,18 +1,19 @@
 package udpm.hn.server.core.customer.repository;
 
+import java.math.BigDecimal;
+import java.util.Optional;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 import udpm.hn.server.entity.SanPhamChiTiet;
 
-import java.math.BigDecimal;
-import java.util.Optional;
-
 @Repository
 public interface CustomerGioHangRepository extends JpaRepository<SanPhamChiTiet, String> {
 
-    @Query(value = """
+  @Query(
+      value =
+          """
         SELECT
             spct.so_luong AS soLuong,
             spct.gia_ban AS giaBan,
@@ -29,12 +30,15 @@ public interface CustomerGioHangRepository extends JpaRepository<SanPhamChiTiet,
                                    AND CURRENT_TIMESTAMP BETWEEN dgg.ngay_bat_dau AND dgg.ngay_ket_thuc
         WHERE spct.id = :variantId
         LIMIT 1
-    """, nativeQuery = true)
-    Optional<VariantStockInfo> getStockAndPriceByVariantId(@Param("variantId") String variantId);
+    """,
+      nativeQuery = true)
+  Optional<VariantStockInfo> getStockAndPriceByVariantId(@Param("variantId") String variantId);
 
-    interface VariantStockInfo {
-        Long getSoLuong();
-        BigDecimal getGiaBan();
-        BigDecimal getGiaBanSauGiam();
-    }
+  interface VariantStockInfo {
+    Long getSoLuong();
+
+    BigDecimal getGiaBan();
+
+    BigDecimal getGiaBanSauGiam();
+  }
 }

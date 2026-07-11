@@ -16,8 +16,6 @@ import udpm.hn.server.core.admin.banhang.repository.ADBanHangRepository;
 import udpm.hn.server.entity.HinhThucThanhToan;
 import udpm.hn.server.entity.HoaDon;
 import udpm.hn.server.entity.HoaDonChiTiet;
-import udpm.hn.server.entity.LichSuHoaDon;
-import udpm.hn.server.infrastructure.constant.EntityTrangThaiHoaDon;
 import udpm.hn.server.infrastructure.constant.EntityTrangThaiThanhToan;
 import udpm.hn.server.infrastructure.email.AccountEmailService;
 import udpm.hn.server.infrastructure.vnpay.config.VNPayConfig;
@@ -32,14 +30,14 @@ import udpm.hn.server.repository.PhuongThucThanhToanRepository;
 @Service
 @RequiredArgsConstructor
 public class VNPayService {
-private final ADBanHangRepository adBanHangRepository;
+  private final ADBanHangRepository adBanHangRepository;
   private final VNPayConfig vnPayConfig;
   private final HoaDonRepository hoaDonRepository;
   private final PhuongThucThanhToanRepository phuongThucThanhToanRepository;
   private final HinhThucThanhToanRepository hinhThucThanhToanRepository;
   private final HoaDonChiTietRepository hoaDonChiTietRepository;
-//  private final SuatDatSanRepository suatDatSanRepository;
-//  private final ADChiTietDichVuHoaDonExtendRepository chiTietDichVuRepository;
+  //  private final SuatDatSanRepository suatDatSanRepository;
+  //  private final ADChiTietDichVuHoaDonExtendRepository chiTietDichVuRepository;
   private final AccountEmailService accountEmailService;
   private final LichSuHoaDonRepository lichSuHoaDonRepository;
 
@@ -355,7 +353,6 @@ private final ADBanHangRepository adBanHangRepository;
       thanhToan.setThoiGianThanhToan(thoiGianThanhToan);
       hinhThucThanhToanRepository.save(thanhToan);
       List<HoaDonChiTiet> chiTietPhieuDatLichList = hoaDonChiTietRepository.findByHoaDon(hoaDon);
-
 
     } catch (Exception e) {
       log.error("❌ Update payment failed - txnRef: {}", txnRef, e);

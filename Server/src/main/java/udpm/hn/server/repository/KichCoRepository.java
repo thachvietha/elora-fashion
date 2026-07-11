@@ -5,5 +5,4 @@ import org.springframework.stereotype.Repository;
 import udpm.hn.server.entity.KichCo;
 
 @Repository
-public interface KichCoRepository extends JpaRepository<KichCo, String> {
-}
+public interface KichCoRepository extends JpaRepository<KichCo, String> {}

@@ -49,8 +49,6 @@ public class NhanVienController {
     return Helper.createResponseEntity(adNhanVienService.detailNhanVien(id));
   }
 
-
-
   @PostMapping("/add-nhan-vien")
   public ResponseEntity<?> addNhanVien(@RequestBody AddAndUpdateNhanVienRequest request) {
     return Helper.createResponseEntity(adNhanVienService.addNhanVien(request));

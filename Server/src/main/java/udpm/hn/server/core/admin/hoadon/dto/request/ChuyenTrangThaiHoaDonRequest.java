@@ -10,5 +10,5 @@ import lombok.Setter;
 @Setter
 @Getter
 public class ChuyenTrangThaiHoaDonRequest {
-  private    String ghiChu;
+  private String ghiChu;
 }

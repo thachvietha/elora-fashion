@@ -10,9 +10,9 @@ import lombok.Setter;
 @NoArgsConstructor
 @AllArgsConstructor
 public class CustomerLichSuHoaDonResponse {
-    private String hanhDong;
-    private String ghiChu;
-    private Long thoiGian;          // epoch millis
-    private String tenNguoiThucHien;
-    private String loaiNguoiThucHien; // KHACH_HANG | NHAN_VIEN | HE_THONG
+  private String hanhDong;
+  private String ghiChu;
+  private Long thoiGian; // epoch millis
+  private String tenNguoiThucHien;
+  private String loaiNguoiThucHien; // KHACH_HANG | NHAN_VIEN | HE_THONG
 }

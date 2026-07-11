@@ -45,7 +45,8 @@ public class ThuongHieuController {
   }
 
   @PutMapping("/{id}")
-  public ResponseEntity<?> updateThuongHieu(@PathVariable String id, @RequestBody AddThuongHieuRequest request) {
+  public ResponseEntity<?> updateThuongHieu(
+      @PathVariable String id, @RequestBody AddThuongHieuRequest request) {
     return Helper.createResponseEntity(thuongHieuService.updateThuongHieu(id, request));
   }
 
@@ -62,7 +63,9 @@ public class ThuongHieuController {
     }
     return ResponseEntity.ok()
         .header(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=Danh_sach_thuong_hieu.xlsx")
-        .contentType(MediaType.parseMediaType("application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"))
+        .contentType(
+            MediaType.parseMediaType(
+                "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"))
         .body(response.getData());
   }
 }

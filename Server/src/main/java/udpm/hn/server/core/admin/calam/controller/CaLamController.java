@@ -23,25 +23,26 @@ import udpm.hn.server.utils.Helper;
 @RequestMapping(MappingConstants.API_ADMIN_CA_LAM)
 @FieldDefaults(level = AccessLevel.PRIVATE, makeFinal = true)
 public class CaLamController {
-    CaLamService caLamService;
+  CaLamService caLamService;
 
-    @GetMapping()
-    public ResponseEntity<?> getAllCaLam(SearchCaLamRequest request) {
-        return Helper.createResponseEntity(caLamService.getAllCaLam(request));
-    }
+  @GetMapping()
+  public ResponseEntity<?> getAllCaLam(SearchCaLamRequest request) {
+    return Helper.createResponseEntity(caLamService.getAllCaLam(request));
+  }
 
-    @PostMapping()
-    public ResponseEntity<?> addCaLam(@RequestBody AddAndUpdateCaLamRequest request) {
-        return Helper.createResponseEntity(caLamService.addCaLam(request));
-    }
+  @PostMapping()
+  public ResponseEntity<?> addCaLam(@RequestBody AddAndUpdateCaLamRequest request) {
+    return Helper.createResponseEntity(caLamService.addCaLam(request));
+  }
 
-    @PutMapping("/{id}")
-    public ResponseEntity<?> updateCaLam(@RequestBody AddAndUpdateCaLamRequest request, @PathVariable String id) {
-        return Helper.createResponseEntity(caLamService.updateCaLam(request, id));
-    }
+  @PutMapping("/{id}")
+  public ResponseEntity<?> updateCaLam(
+      @RequestBody AddAndUpdateCaLamRequest request, @PathVariable String id) {
+    return Helper.createResponseEntity(caLamService.updateCaLam(request, id));
+  }
 
-    @PatchMapping("/{id}")
-    public ResponseEntity<?> changeStatusCaLam(@PathVariable String id) {
-        return Helper.createResponseEntity(caLamService.changeStatusCaLam(id));
-    }
+  @PatchMapping("/{id}")
+  public ResponseEntity<?> changeStatusCaLam(@PathVariable String id) {
+    return Helper.createResponseEntity(caLamService.changeStatusCaLam(id));
+  }
 }

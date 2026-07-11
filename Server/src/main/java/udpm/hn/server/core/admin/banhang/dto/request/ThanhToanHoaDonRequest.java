@@ -1,5 +1,6 @@
 package udpm.hn.server.core.admin.banhang.dto.request;
 
+import java.math.BigDecimal;
 import lombok.AccessLevel;
 import lombok.AllArgsConstructor;
 import lombok.Getter;
@@ -10,32 +11,29 @@ import udpm.hn.server.infrastructure.constant.EntityDoiTuongApDung;
 import udpm.hn.server.infrastructure.constant.EntityLoaiGiamGia;
 import udpm.hn.server.infrastructure.constant.EntityLoaiHoaDon;
 
-import java.math.BigDecimal;
-import java.util.List;
-
 @NoArgsConstructor
 @AllArgsConstructor
 @Setter
 @Getter
 @FieldDefaults(level = AccessLevel.PRIVATE)
 public class ThanhToanHoaDonRequest {
-    String phuongThucThanhToanId;
-    BigDecimal phiVanChuyen;
-    String phieuGiamGiaId;
-    BigDecimal soTienGiamGia;
-     BigDecimal giaTriGiam;
-     BigDecimal giamToiDa;
-     BigDecimal giaTriGiamToiThieu;
-     EntityLoaiGiamGia loaiGiamGia;
-    EntityDoiTuongApDung doiTuongApDung;
-    EntityLoaiHoaDon loaiHoaDon;
-    BigDecimal tienMat;
-    BigDecimal tienCk;
-    Boolean caHai;
+  String phuongThucThanhToanId;
+  BigDecimal phiVanChuyen;
+  String phieuGiamGiaId;
+  BigDecimal soTienGiamGia;
+  BigDecimal giaTriGiam;
+  BigDecimal giamToiDa;
+  BigDecimal giaTriGiamToiThieu;
+  EntityLoaiGiamGia loaiGiamGia;
+  EntityDoiTuongApDung doiTuongApDung;
+  EntityLoaiHoaDon loaiHoaDon;
+  BigDecimal tienMat;
+  BigDecimal tienCk;
+  Boolean caHai;
 
-    String tinhThanh;
-    String phuongXa;
-    String diaChiChiTiet;
+  String tinhThanh;
+  String phuongXa;
+  String diaChiChiTiet;
 
-    BigDecimal tongTienHangFrontend;
+  BigDecimal tongTienHangFrontend;
 }

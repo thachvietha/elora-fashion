@@ -66,13 +66,15 @@ public class KhachHangAuthController {
   @GetMapping("/profile")
   public ResponseEntity<?> getProfile(Principal principal) {
     if (principal == null) {
-      return ResponseEntity.status(org.springframework.http.HttpStatus.UNAUTHORIZED).body("Chưa đăng nhập");
+      return ResponseEntity.status(org.springframework.http.HttpStatus.UNAUTHORIZED)
+          .body("Chưa đăng nhập");
     }
     udpm.hn.server.infrastructure.security.user.UserPrincipal userPrincipal =
         (udpm.hn.server.infrastructure.security.user.UserPrincipal)
             ((org.springframework.security.core.Authentication) principal).getPrincipal();
     // Thử lấy email, nếu không có thì lấy ID để tìm kiếm
-    String identifier = userPrincipal.getEmail() != null ? userPrincipal.getEmail() : userPrincipal.getId();
+    String identifier =
+        userPrincipal.getEmail() != null ? userPrincipal.getEmail() : userPrincipal.getId();
     ResponseObject<KhachHangProfileResponse> response = service.getProfile(identifier);
     return ResponseEntity.status(response.getStatus()).body(response);
   }
@@ -81,12 +83,14 @@ public class KhachHangAuthController {
   public ResponseEntity<?> updateProfile(
       Principal principal, @RequestBody UpdateProfileRequest request) {
     if (principal == null) {
-      return ResponseEntity.status(org.springframework.http.HttpStatus.UNAUTHORIZED).body("Chưa đăng nhập");
+      return ResponseEntity.status(org.springframework.http.HttpStatus.UNAUTHORIZED)
+          .body("Chưa đăng nhập");
     }
     udpm.hn.server.infrastructure.security.user.UserPrincipal userPrincipal =
         (udpm.hn.server.infrastructure.security.user.UserPrincipal)
             ((org.springframework.security.core.Authentication) principal).getPrincipal();
-    String identifier = userPrincipal.getEmail() != null ? userPrincipal.getEmail() : userPrincipal.getId();
+    String identifier =
+        userPrincipal.getEmail() != null ? userPrincipal.getEmail() : userPrincipal.getId();
     ResponseObject<String> response = service.updateProfile(identifier, request);
     return ResponseEntity.status(response.getStatus()).body(response);
   }
@@ -95,12 +99,14 @@ public class KhachHangAuthController {
   public ResponseEntity<?> changePassword(
       java.security.Principal principal, @RequestBody ChangePasswordRequest request) {
     if (principal == null) {
-      return ResponseEntity.status(org.springframework.http.HttpStatus.UNAUTHORIZED).body("Chưa đăng nhập");
+      return ResponseEntity.status(org.springframework.http.HttpStatus.UNAUTHORIZED)
+          .body("Chưa đăng nhập");
     }
     udpm.hn.server.infrastructure.security.user.UserPrincipal userPrincipal =
         (udpm.hn.server.infrastructure.security.user.UserPrincipal)
             ((org.springframework.security.core.Authentication) principal).getPrincipal();
-    String identifier = userPrincipal.getEmail() != null ? userPrincipal.getEmail() : userPrincipal.getId();
+    String identifier =
+        userPrincipal.getEmail() != null ? userPrincipal.getEmail() : userPrincipal.getId();
     ResponseObject<String> response = service.changePassword(identifier, request);
     return ResponseEntity.status(response.getStatus()).body(response);
   }

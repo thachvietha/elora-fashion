@@ -3,20 +3,21 @@ package udpm.hn.server.core.admin.hoadon.dto.response;
 import java.math.BigDecimal;
 
 public interface SanPhamHoaDonChiTietResponse {
-    Long getOrderNumber();
+  Long getOrderNumber();
 
-    String getMaSanPham();
+  String getMaSanPham();
 
-    String getTenSanPham();
+  String getTenSanPham();
 
-    String getTenMauSac();
+  String getTenMauSac();
 
-    String getTenKichCo();
+  String getTenKichCo();
 
-    Integer getSoLuong();
+  Integer getSoLuong();
 
-    BigDecimal getDonGia();
+  BigDecimal getDonGia();
 
-    BigDecimal getThanhTien();
-    BigDecimal getMaxDonGia();
+  BigDecimal getThanhTien();
+
+  BigDecimal getMaxDonGia();
 }

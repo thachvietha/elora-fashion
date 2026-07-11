@@ -2,10 +2,11 @@ package udpm.hn.server.entity;
 
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
-import jakarta.persistence.EntityListeners;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
+import java.io.Serializable;
+import java.math.BigDecimal;
 import lombok.AccessLevel;
 import lombok.AllArgsConstructor;
 import lombok.Data;
@@ -16,10 +17,6 @@ import lombok.experimental.FieldDefaults;
 import org.hibernate.annotations.DynamicUpdate;
 import udpm.hn.server.entity.base.PrimaryEntity;
 
-
-import java.io.Serializable;
-import java.math.BigDecimal;
-
 @Getter
 @Setter
 @Entity
@@ -29,20 +26,17 @@ import java.math.BigDecimal;
 @Table(name = "chi_tiet_dot_giam_gia")
 @FieldDefaults(level = AccessLevel.PRIVATE)
 @Data
-//@EntityListeners(CreateMaCaLamListener.class)
+// @EntityListeners(CreateMaCaLamListener.class)
 public class ChiTietDotGiamGia extends PrimaryEntity implements Serializable {
 
+  @Column(name = "gia_ban_sau_giam")
+  BigDecimal giaSauGiam;
 
-    @Column(name = "gia_ban_sau_giam")
-    BigDecimal giaSauGiam;
+  @JoinColumn(name = "dot_giam_gia_id")
+  @ManyToOne
+  DotGiamGia dotGiamGia;
 
-
-    @JoinColumn(name = "dot_giam_gia_id")
-    @ManyToOne
-    DotGiamGia dotGiamGia;
-
-    @JoinColumn(name = "san_pham_chi_tiet_id")
-    @ManyToOne
-    SanPhamChiTiet sanPhamChiTiet;
+  @JoinColumn(name = "san_pham_chi_tiet_id")
+  @ManyToOne
+  SanPhamChiTiet sanPhamChiTiet;
 }
-

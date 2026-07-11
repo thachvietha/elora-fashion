@@ -8,7 +8,7 @@ import lombok.*;
 @AllArgsConstructor
 @Data
 public class KichCoDTO {
-    private String size;
-    private long soLuong;
-    private int pct;
+  private String size;
+  private long soLuong;
+  private int pct;
 }

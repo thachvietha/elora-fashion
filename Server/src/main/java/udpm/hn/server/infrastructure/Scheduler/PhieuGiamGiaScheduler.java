@@ -167,8 +167,7 @@ public class PhieuGiamGiaScheduler {
     for (PhieuGiamGia phieu : danhSach) {
       if (phieu.getDoiTuongApDung() == EntityDoiTuongApDung.CA_NHAN) {
         log.info(
-            "[SCHEDULER] Bỏ qua tự động hết lượt phiếu cá nhân: {}",
-            phieu.getMaPhieuGiamGia());
+            "[SCHEDULER] Bỏ qua tự động hết lượt phiếu cá nhân: {}", phieu.getMaPhieuGiamGia());
         continue;
       }
       phieu.setTrangThaiPhieuGiamGia(EntityTrangThaiPhieuGiamGia.HET_LUOT);

@@ -1,8 +1,7 @@
 package udpm.hn.server.core.admin.thongke.dto;
 
-import lombok.*;
-
 import java.util.List;
+import lombok.*;
 
 @Data
 @Getter
@@ -10,6 +9,6 @@ import java.util.List;
 @NoArgsConstructor
 @AllArgsConstructor
 public class DoanhThuDTO {
-    private List<String> labels;
-    private List<Long> values;
+  private List<String> labels;
+  private List<Long> values;
 }

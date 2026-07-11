@@ -3,10 +3,10 @@ package udpm.hn.server.core.admin.xuatxu.controller;
 import lombok.AccessLevel;
 import lombok.RequiredArgsConstructor;
 import lombok.experimental.FieldDefaults;
-import org.springframework.http.ResponseEntity;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
+import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -45,7 +45,8 @@ public class XuatXuController {
   }
 
   @PutMapping("/{id}")
-  public ResponseEntity<?> updateXuatXu(@PathVariable String id, @RequestBody AddXuatXuRequest request) {
+  public ResponseEntity<?> updateXuatXu(
+      @PathVariable String id, @RequestBody AddXuatXuRequest request) {
     return Helper.createResponseEntity(xuatXuService.updateXuatXu(id, request));
   }
 
@@ -62,7 +63,9 @@ public class XuatXuController {
     }
     return ResponseEntity.ok()
         .header(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=Danh_sach_xuat_xu.xlsx")
-        .contentType(MediaType.parseMediaType("application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"))
+        .contentType(
+            MediaType.parseMediaType(
+                "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"))
         .body(response.getData());
   }
 }

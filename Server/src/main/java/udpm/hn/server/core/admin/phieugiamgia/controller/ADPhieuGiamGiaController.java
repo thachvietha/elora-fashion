@@ -68,8 +68,7 @@ public class ADPhieuGiamGiaController {
   }
 
   @PostMapping("/search")
-  public ResponseEntity<?> search(
-      @RequestBody ADSearchPhieuGiamGiaRequest request) {
+  public ResponseEntity<?> search(@RequestBody ADSearchPhieuGiamGiaRequest request) {
     return ResponseEntity.ok(service.search(request));
   }
 

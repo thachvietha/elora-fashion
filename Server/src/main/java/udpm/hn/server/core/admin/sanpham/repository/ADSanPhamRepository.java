@@ -127,8 +127,7 @@ public interface ADSanPhamRepository extends SanPhamRepository {
           """,
       nativeQuery = true)
   Long countByFiltersAndTrangThai(
-      SearchSanPhamRequest request,
-      @Param("trangThai") Integer trangThai);
+      SearchSanPhamRequest request, @Param("trangThai") Integer trangThai);
 
   @Query(
       value =

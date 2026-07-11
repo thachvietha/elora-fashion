@@ -193,15 +193,61 @@ public class TokenProvider {
 
   public String getUserIdFormToken(String token) {
     Claims claims = getClaimsToken(token);
-    return claims.get("userId", String.class);
+    
+    // Try NEW format first (userId)
+    String userId = claims.get("userId", String.class);
+    if (userId != null) {
+      log.debug("Using NEW token format with 'userId' claim");
+      return userId;
+    }
+    
+    // Fallback to OLD format (id) for backward compatibility with JwtService tokens
+    userId = claims.get("id", String.class);
+    if (userId != null) {
+      log.info("✅ BACKWARD COMPATIBILITY: Using legacy JwtService token format with 'id' claim");
+      return userId;
+    }
+    
+    log.error("❌ Token does not contain 'userId' or 'id' claim. Claims: {}", claims);
+    throw new RuntimeException("Token does not contain userId or id claim");
   }
 
   public String getEmailFormToken(String token) {
     Claims claims = getClaimsToken(token);
-    return claims.get("email", String.class);
+    
+    // Try NEW format first (email)
+    String email = claims.get("email", String.class);
+    if (email != null) {
+      log.debug("Using NEW token format with 'email' claim");
+      return email;
+    }
+    
+    // Fallback to OLD format (sub) for backward compatibility with JwtService tokens
+    email = claims.getSubject(); // JwtService uses "sub" claim for email
+    if (email != null) {
+      log.info("✅ BACKWARD COMPATIBILITY: Using legacy JwtService token format with 'sub' claim for email");
+      return email;
+    }
+    
+    log.error("❌ Token does not contain 'email' or 'sub' claim. Claims: {}", claims);
+    throw new RuntimeException("Token does not contain email or sub claim");
   }
 
   private Claims getClaimsToken(String token) {
+    // Try BASE64 decoded key first (JwtService compatibility)
+    try {
+      byte[] keyBytes = java.util.Base64.getDecoder().decode(tokenSecret);
+      return Jwts.parserBuilder()
+          .setSigningKey(Keys.hmacShaKeyFor(keyBytes))
+          .build()
+          .parseClaimsJws(token)
+          .getBody();
+    } catch (IllegalArgumentException e) {
+      // If BASE64 decode fails, use raw bytes (original TokenProvider behavior)
+      log.debug("JWT_SECRET is not BASE64, using raw bytes");
+    }
+    
+    // Fallback to raw bytes
     return Jwts.parserBuilder()
         .setSigningKey(Keys.hmacShaKeyFor(tokenSecret.getBytes()))
         .build()
@@ -210,22 +256,41 @@ public class TokenProvider {
   }
 
   public boolean validateToken(String authToken) {
+    // Try BASE64 decoded key first (JwtService compatibility)
     try {
+      byte[] keyBytes = java.util.Base64.getDecoder().decode(tokenSecret);
       Jwts.parserBuilder()
-          .setSigningKey(Keys.hmacShaKeyFor(tokenSecret.getBytes()))
+          .setSigningKey(Keys.hmacShaKeyFor(keyBytes))
           .build()
           .parseClaimsJws(authToken);
       return true;
+    } catch (IllegalArgumentException baseEx) {
+      // If BASE64 decode fails, try raw bytes
+      try {
+        Jwts.parserBuilder()
+            .setSigningKey(Keys.hmacShaKeyFor(tokenSecret.getBytes()))
+            .build()
+            .parseClaimsJws(authToken);
+        return true;
+      } catch (SignatureException ex) {
+        log.error("Invalid JWT signature: {}", ex.getMessage());
+      } catch (MalformedJwtException ex) {
+        log.error("Invalid JWT token: {}", ex.getMessage());
+      } catch (ExpiredJwtException ex) {
+        log.error("Expired JWT token: {}", ex.getMessage());
+      } catch (UnsupportedJwtException ex) {
+        log.error("Unsupported JWT token: {}", ex.getMessage());
+      } catch (IllegalArgumentException ex) {
+        log.error("JWT claims string is empty: {}", ex.getMessage());
+      }
     } catch (SignatureException ex) {
-      log.debug("Invalid JWT signature");
+      log.error("Invalid JWT signature (BASE64): {}", ex.getMessage());
     } catch (MalformedJwtException ex) {
-      log.debug("Invalid JWT token");
+      log.error("Invalid JWT token (BASE64): {}", ex.getMessage());
     } catch (ExpiredJwtException ex) {
-      log.debug("Expired JWT token");
+      log.error("Expired JWT token (BASE64): {}", ex.getMessage());
     } catch (UnsupportedJwtException ex) {
-      log.debug("Unsupported JWT token");
-    } catch (IllegalArgumentException ex) {
-      log.debug("JWT claims string is empty.");
+      log.error("Unsupported JWT token (BASE64): {}", ex.getMessage());
     }
     return false;
   }

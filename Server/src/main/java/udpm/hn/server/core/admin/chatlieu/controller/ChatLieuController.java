@@ -45,7 +45,8 @@ public class ChatLieuController {
   }
 
   @PutMapping("/{id}")
-  public ResponseEntity<?> updateChatLieu(@PathVariable String id, @RequestBody AddChatLieuRequest request) {
+  public ResponseEntity<?> updateChatLieu(
+      @PathVariable String id, @RequestBody AddChatLieuRequest request) {
     return Helper.createResponseEntity(chatLieuService.updateChatLieu(id, request));
   }
 
@@ -62,7 +63,9 @@ public class ChatLieuController {
     }
     return ResponseEntity.ok()
         .header(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=Danh_sach_chat_lieu.xlsx")
-        .contentType(MediaType.parseMediaType("application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"))
+        .contentType(
+            MediaType.parseMediaType(
+                "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"))
         .body(response.getData());
   }
 }

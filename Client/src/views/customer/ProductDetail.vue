@@ -12,6 +12,7 @@ import {
 import { ShoppingCart, CheckmarkOutline } from '@vicons/carbon'
 import { HeartOutline as Heart } from '@vicons/ionicons5'
 import CustomerLayout from '@/components/customer/CustomerLayout.vue'
+import ReviewSection from '@/components/customer/review/ReviewSection.vue'
 import {
   getChiTietSanPham,
   type CustomerSanPhamDetailResponse,
@@ -403,6 +404,11 @@ onMounted(() => {
             </div>
           </div>
 
+          <!-- Review Section -->
+          <div v-if="productDetail" class="review-section-container">
+            <ReviewSection :san-pham-id="productDetail.id" />
+          </div>
+
           <!-- Empty State -->
           <div v-else-if="!loading" class="empty-detail">
             <NEmpty description="Không tìm thấy chi tiết sản phẩm">
@@ -788,6 +794,12 @@ onMounted(() => {
 .empty-detail {
   padding: 80px 0;
   text-align: center;
+}
+
+/* Review Section */
+.review-section-container {
+  margin-top: 64px;
+  grid-column: 1 / -1;
 }
 
 /* Responsive */

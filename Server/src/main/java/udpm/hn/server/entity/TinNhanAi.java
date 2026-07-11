@@ -8,6 +8,7 @@ import jakarta.persistence.JoinColumn;
 import jakarta.persistence.Lob;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
+import java.io.Serializable;
 import lombok.AccessLevel;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
@@ -18,8 +19,6 @@ import lombok.experimental.FieldDefaults;
 import org.hibernate.annotations.DynamicUpdate;
 import udpm.hn.server.entity.base.PrimaryEntity;
 import udpm.hn.server.infrastructure.constant.EntityLoaiNguoiGui;
-
-import java.io.Serializable;
 
 @Getter
 @Setter
@@ -32,15 +31,15 @@ import java.io.Serializable;
 @FieldDefaults(level = AccessLevel.PRIVATE)
 public class TinNhanAi extends PrimaryEntity implements Serializable {
 
-    @Enumerated(EnumType.STRING)
-    @Column(name = "loai_nguoi_gui")
-    EntityLoaiNguoiGui loaiNguoiGui;
+  @Enumerated(EnumType.STRING)
+  @Column(name = "loai_nguoi_gui")
+  EntityLoaiNguoiGui loaiNguoiGui;
 
-    @Lob
-    @Column(name = "noi_dung", columnDefinition = "LONGTEXT")
-    String noiDung;
+  @Lob
+  @Column(name = "noi_dung", columnDefinition = "LONGTEXT")
+  String noiDung;
 
-    @JoinColumn(name = "phien_chat_ai_id")
-    @ManyToOne
-    PhienChatAi phienChatAi;
+  @JoinColumn(name = "phien_chat_ai_id")
+  @ManyToOne
+  PhienChatAi phienChatAi;
 }

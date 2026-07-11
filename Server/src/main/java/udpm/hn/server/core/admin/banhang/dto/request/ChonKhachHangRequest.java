@@ -14,6 +14,6 @@ import udpm.hn.server.infrastructure.constant.EntityLoaiHoaDon;
 @Getter
 @FieldDefaults(level = AccessLevel.PRIVATE)
 public class ChonKhachHangRequest {
-    String khachHangId;
-    EntityLoaiHoaDon loaiHoaDon;
+  String khachHangId;
+  EntityLoaiHoaDon loaiHoaDon;
 }

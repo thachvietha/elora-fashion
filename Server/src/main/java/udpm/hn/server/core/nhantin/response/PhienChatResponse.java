@@ -9,27 +9,38 @@ import udpm.hn.server.infrastructure.constant.EntityLoaiPhienChat;
 @Setter
 @NoArgsConstructor
 public class PhienChatResponse {
-    private String id;
-    private String tenKhachHang;
-    private String anhKhachHang;
-    private Long lanCuoiHoatDong;
-    private long soTinNhanChuaDoc;
-    private EntityLoaiPhienChat loaiPhienChat;
+  private String id;
+  private String tenKhachHang;
+  private String anhKhachHang;
+  private Long lanCuoiHoatDong;
+  private long soTinNhanChuaDoc;
+  private EntityLoaiPhienChat loaiPhienChat;
 
-    public PhienChatResponse(String id, String tenKhachHang, String anhKhachHang, Long lanCuoiHoatDong, long soTinNhanChuaDoc) {
-        this.id = id;
-        this.tenKhachHang = tenKhachHang;
-        this.anhKhachHang = anhKhachHang;
-        this.lanCuoiHoatDong = lanCuoiHoatDong;
-        this.soTinNhanChuaDoc = soTinNhanChuaDoc;
-    }
+  public PhienChatResponse(
+      String id,
+      String tenKhachHang,
+      String anhKhachHang,
+      Long lanCuoiHoatDong,
+      long soTinNhanChuaDoc) {
+    this.id = id;
+    this.tenKhachHang = tenKhachHang;
+    this.anhKhachHang = anhKhachHang;
+    this.lanCuoiHoatDong = lanCuoiHoatDong;
+    this.soTinNhanChuaDoc = soTinNhanChuaDoc;
+  }
 
-    public PhienChatResponse(String id, String tenKhachHang, String anhKhachHang, Long lanCuoiHoatDong, long soTinNhanChuaDoc, EntityLoaiPhienChat loaiPhienChat) {
-        this.id = id;
-        this.tenKhachHang = tenKhachHang;
-        this.anhKhachHang = anhKhachHang;
-        this.lanCuoiHoatDong = lanCuoiHoatDong;
-        this.soTinNhanChuaDoc = soTinNhanChuaDoc;
-        this.loaiPhienChat = loaiPhienChat;
-    }
+  public PhienChatResponse(
+      String id,
+      String tenKhachHang,
+      String anhKhachHang,
+      Long lanCuoiHoatDong,
+      long soTinNhanChuaDoc,
+      EntityLoaiPhienChat loaiPhienChat) {
+    this.id = id;
+    this.tenKhachHang = tenKhachHang;
+    this.anhKhachHang = anhKhachHang;
+    this.lanCuoiHoatDong = lanCuoiHoatDong;
+    this.soTinNhanChuaDoc = soTinNhanChuaDoc;
+    this.loaiPhienChat = loaiPhienChat;
+  }
 }

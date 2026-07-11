@@ -1,6 +1,5 @@
 package udpm.hn.server.core.admin.banhang.dto.request;
 
-import jakarta.persistence.Column;
 import lombok.AccessLevel;
 import lombok.AllArgsConstructor;
 import lombok.Getter;
@@ -15,13 +14,13 @@ import lombok.experimental.FieldDefaults;
 @FieldDefaults(level = AccessLevel.PRIVATE)
 public class UpdateThongTinNguoiNhanRequest {
 
-    String hoVaTenKhachHang;
+  String hoVaTenKhachHang;
 
-    String soDienThoaiKhachHang;
+  String soDienThoaiKhachHang;
 
-    String emailKhachHang;
-    String ghiChu;
-    String diaChiKhachHang;
+  String emailKhachHang;
+  String ghiChu;
+  String diaChiKhachHang;
 
-    String diaChiId;
+  String diaChiId;
 }

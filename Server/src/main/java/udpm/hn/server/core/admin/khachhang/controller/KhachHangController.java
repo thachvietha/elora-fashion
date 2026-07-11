@@ -68,6 +68,7 @@ public class KhachHangController {
                 "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"))
         .body(response.getData());
   }
+
   @PostMapping("/add-khach-hang")
   public ResponseEntity<?> addKhachHang(
       @Valid @RequestBody ADAddAndUpdateKhachHangRequest request) {
@@ -139,9 +140,9 @@ public class KhachHangController {
       return ResponseEntity.badRequest().body("Import thất bại: " + e.getMessage());
     }
   }
+
   @PutMapping("/set-dia-chi-mac-dinh/{id}")
   public ResponseEntity<?> setDiaChiMacDinh(@PathVariable String id) {
     return Helper.createResponseEntity(adDiaChiService.setDiaChiMacDinh(id));
   }
-
 }

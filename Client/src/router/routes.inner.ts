@@ -207,6 +207,15 @@ export const routes: RouteRecordRaw[] = [
   //   },
   // },
   {
+    path: '/danh-gia',
+    name: 'danhGia',
+    component: () => import('@/views/admin/danhgia/DanhGia.vue'),
+    meta: {
+      title: 'Đánh giá sản phẩm',
+      icon: 'icon-park-outline:star',
+    },
+  },
+  {
     path: '/not-found',
     name: 'not-found',
     component: () => import('@/views/build-in/not-found/index.vue'),

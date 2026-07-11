@@ -7,11 +7,21 @@ import udpm.hn.server.core.customer.dto.request.CustomerSuaSanPhamDonHangRequest
 import udpm.hn.server.core.customer.dto.request.CustomerSuaThongTinGiaoHangRequest;
 
 public interface CustomerHoaDonService {
-    ResponseObject<?> getDonHangList(CustomerSearchDonHangRequest request, String email, String khachHangId);
-    ResponseObject<?> getDonHangDetail(String id, String email, String khachHangId);
-    ResponseObject<?> huyDonHang(String id, String ghiChu, String email, String khachHangId);
-    ResponseObject<?> getSoLuongTheoTrangThai(String email, String khachHangId);
-    ResponseObject<?> suaThongTinGiaoHang(String id, CustomerSuaThongTinGiaoHangRequest req, String email, String khachHangId);
-    ResponseObject<?> suaSanPhamDonHang(String id, CustomerSuaSanPhamDonHangRequest req, String email, String khachHangId);
-    ResponseObject<?> taoLaiUrlThanhToan(String id, String email, String khachHangId, HttpServletRequest request);
+  ResponseObject<?> getDonHangList(
+      CustomerSearchDonHangRequest request, String email, String khachHangId);
+
+  ResponseObject<?> getDonHangDetail(String id, String email, String khachHangId);
+
+  ResponseObject<?> huyDonHang(String id, String ghiChu, String email, String khachHangId);
+
+  ResponseObject<?> getSoLuongTheoTrangThai(String email, String khachHangId);
+
+  ResponseObject<?> suaThongTinGiaoHang(
+      String id, CustomerSuaThongTinGiaoHangRequest req, String email, String khachHangId);
+
+  ResponseObject<?> suaSanPhamDonHang(
+      String id, CustomerSuaSanPhamDonHangRequest req, String email, String khachHangId);
+
+  ResponseObject<?> taoLaiUrlThanhToan(
+      String id, String email, String khachHangId, HttpServletRequest request);
 }

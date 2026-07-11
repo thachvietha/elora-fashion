@@ -1,5 +1,8 @@
 package udpm.hn.server.core.admin.banhang.repository;
 
+import java.math.BigDecimal;
+import java.time.LocalDateTime;
+import java.util.List;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.Query;
@@ -17,16 +20,14 @@ import udpm.hn.server.infrastructure.constant.EntityStatus;
 import udpm.hn.server.infrastructure.constant.EntityTrangThaiHoaDon;
 import udpm.hn.server.repository.HoaDonRepository;
 
-import java.math.BigDecimal;
-import java.time.LocalDateTime;
-import java.util.List;
-
 public interface ADBanHangRepository extends HoaDonRepository {
-  Long countByTrangThaiHoaDonAndTrangThai(EntityTrangThaiHoaDon trangThaiHoaDon, EntityStatus entityStatus);
+  Long countByTrangThaiHoaDonAndTrangThai(
+      EntityTrangThaiHoaDon trangThaiHoaDon, EntityStatus entityStatus);
 
   List<HoaDon> findByTrangThaiHoaDon(EntityTrangThaiHoaDon trangThaiHoaDon);
 
-  List<HoaDon> findByTrangThaiHoaDonAndTrangThai(EntityTrangThaiHoaDon trangThaiHoaDon, EntityStatus trangThai);
+  List<HoaDon> findByTrangThaiHoaDonAndTrangThai(
+      EntityTrangThaiHoaDon trangThaiHoaDon, EntityStatus trangThai);
 
   // @Query(value = """
   // SELECT
@@ -147,7 +148,9 @@ public interface ADBanHangRepository extends HoaDonRepository {
   // """, nativeQuery = true)
   // Page<ChonSanPhamResponse> getAllChonSanPhamChoGioHang(Pageable pageable,
   // SearchSanPhamBanHangRequest request);
-  @Query(value = """
+  @Query(
+      value =
+          """
         SELECT
            ROW_NUMBER() OVER ( ORDER BY MAX(ctdgg.ngay_tao) DESC ,spct.ngay_tao DESC) AS orderNumber,
            spct.id,
@@ -203,7 +206,9 @@ public interface ADBanHangRepository extends HoaDonRepository {
            ms.ten_mau_sac,
            kc.ten_kich_co
         ORDER BY MAX(ctdgg.ngay_tao) DESC, spct.ngay_tao DESC
-      """, countQuery = """
+      """,
+      countQuery =
+          """
         SELECT COUNT(DISTINCT spct.id)
         FROM san_pham_chi_tiet spct
         JOIN san_pham sp       ON sp.id  = spct.san_pham_id
@@ -226,10 +231,13 @@ public interface ADBanHangRepository extends HoaDonRepository {
           AND (:#{#request.kichCoId}   IS NULL OR kc.id        = :#{#request.kichCoId})
           AND (:#{#request.donGiaFrom} IS NULL OR spct.gia_ban >= :#{#request.donGiaFrom})
           AND (:#{#request.donGiaTo}   IS NULL OR spct.gia_ban <= :#{#request.donGiaTo})
-      """, nativeQuery = true)
-  Page<ChonSanPhamResponse> getAllChonSanPhamChoGioHang(Pageable pageable, SearchSanPhamBanHangRequest request);
+      """,
+      nativeQuery = true)
+  Page<ChonSanPhamResponse> getAllChonSanPhamChoGioHang(
+      Pageable pageable, SearchSanPhamBanHangRequest request);
 
-  @Query("""
+  @Query(
+      """
           select new udpm.hn.server.core.admin.banhang.dto.response.DanhSachSanPhamGioHangResponse(
                  ROW_NUMBER() OVER (ORDER BY hdct.ngayTao DESC),
               hdct.id,
@@ -273,15 +281,13 @@ public interface ADBanHangRepository extends HoaDonRepository {
           order by hdct.ngayTao desc
       """)
   Page<DanhSachSanPhamGioHangResponse> getDanhSachSanPhamGioHang(
-      Pageable pageable,
-      @Param("id") String id,
-      SearchSanPhamGioHangRequest request);
+      Pageable pageable, @Param("id") String id, SearchSanPhamGioHangRequest request);
 
   @Query("SELECT SUM(hdct.thanhTien) FROM HoaDonChiTiet  hdct where hdct.hoaDon=:hoaDon")
   BigDecimal sumAllTotalAmount(HoaDon hoaDon);
 
-
-  @Query("""
+  @Query(
+      """
   SELECT DISTINCT new udpm.hn.server.core.admin.banhang.dto.response.PhieuGiamGiaThichHopResponse(
       pgg.id,
       pgg.maPhieuGiamGia,
@@ -318,11 +324,12 @@ public interface ADBanHangRepository extends HoaDonRepository {
     )
   """)
   List<PhieuGiamGiaThichHopResponse> findPhieuHopLe(
-          @Param("tongTien") BigDecimal tongTien,
-          @Param("thoiGianHienTai") LocalDateTime thoiGianHienTai,
-          @Param("request") GoiYPggRequest request);
+      @Param("tongTien") BigDecimal tongTien,
+      @Param("thoiGianHienTai") LocalDateTime thoiGianHienTai,
+      @Param("request") GoiYPggRequest request);
 
-  @Query("""
+  @Query(
+      """
   SELECT DISTINCT new udpm.hn.server.core.admin.banhang.dto.response.PhieuGiamGiaGoiYResponse(
       pgg.id,
       pgg.maPhieuGiamGia,
@@ -360,11 +367,12 @@ public interface ADBanHangRepository extends HoaDonRepository {
   ORDER BY pgg.giaTriGiamToiThieu ASC
   """)
   List<PhieuGiamGiaGoiYResponse> findPhieuGoiY(
-          @Param("tongTien") BigDecimal tongTien,
-          @Param("thoiGianHienTai") LocalDateTime thoiGianHienTai,
-          @Param("request") GoiYPggRequest request);
+      @Param("tongTien") BigDecimal tongTien,
+      @Param("thoiGianHienTai") LocalDateTime thoiGianHienTai,
+      @Param("request") GoiYPggRequest request);
 
-  @Query("""
+  @Query(
+      """
       SELECT new udpm.hn.server.core.admin.banhang.dto.response.PhuongThucThanhToanResponse(
         pttt.id,
           pttt.tenPhuongThuc,

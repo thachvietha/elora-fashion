@@ -15,21 +15,21 @@ import udpm.hn.server.utils.Helper;
 
 @Service
 @RequiredArgsConstructor
-@FieldDefaults(level = AccessLevel.PRIVATE,makeFinal = true)
+@FieldDefaults(level = AccessLevel.PRIVATE, makeFinal = true)
 public class CustomerBanHangServiceImpl implements CustomerBanHangService {
 
-    CustomerBanHangRepository customerBanHangRepository;
+  CustomerBanHangRepository customerBanHangRepository;
 
-    @Override
-    public ResponseObject<?> getAllSanPham(SearchSanPhamBanHangOnlineRequest request) {
-        if (request.getPage() <= 0) {
-            request.setPage(1);
-        }
-
-        Pageable pageable = Helper.createPageable(request, "ngay_tao");
-        return new ResponseObject<>(
-                PageableObject.of(customerBanHangRepository.getAllSanPhamOnline(pageable, request)),
-                HttpStatus.OK,
-                "Lấy thành công danh sách  sanr pham thành công");
+  @Override
+  public ResponseObject<?> getAllSanPham(SearchSanPhamBanHangOnlineRequest request) {
+    if (request.getPage() <= 0) {
+      request.setPage(1);
     }
+
+    Pageable pageable = Helper.createPageable(request, "ngay_tao");
+    return new ResponseObject<>(
+        PageableObject.of(customerBanHangRepository.getAllSanPhamOnline(pageable, request)),
+        HttpStatus.OK,
+        "Lấy thành công danh sách  sanr pham thành công");
+  }
 }

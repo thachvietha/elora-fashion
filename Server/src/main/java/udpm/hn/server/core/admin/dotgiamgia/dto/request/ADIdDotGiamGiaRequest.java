@@ -15,6 +15,6 @@ import lombok.experimental.FieldDefaults;
 @FieldDefaults(level = AccessLevel.PRIVATE)
 public class ADIdDotGiamGiaRequest {
 
-    @NotBlank(message = "Id đợt giảm giá không được để trống")
-    String id;
+  @NotBlank(message = "Id đợt giảm giá không được để trống")
+  String id;
 }

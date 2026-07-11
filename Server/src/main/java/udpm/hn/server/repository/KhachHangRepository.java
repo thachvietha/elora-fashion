@@ -7,7 +7,6 @@ import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
-import udpm.hn.server.core.admin.khachhang.dto.response.KhachHangSimpleResponse;
 import udpm.hn.server.core.admin.phieugiamgia.dto.response.ADKhachHangPhieuResponse;
 import udpm.hn.server.entity.KhachHang;
 
@@ -17,7 +16,7 @@ public interface KhachHangRepository extends JpaRepository<KhachHang, String> {
   Optional<KhachHang> findByEmail(String email);
 
   @Query(
-          """
+      """
             SELECT new udpm.hn.server.core.admin.phieugiamgia.dto.response.ADKhachHangPhieuResponse(
                 kh.id,
                 kh.maKhachHang,
@@ -43,12 +42,13 @@ public interface KhachHangRepository extends JpaRepository<KhachHang, String> {
             ORDER BY kh.ngayTao DESC
         """)
   Page<ADKhachHangPhieuResponse> searchKhachHangForPhieu(
-          @Param("keyword") String keyword, Pageable pageable);
+      @Param("keyword") String keyword, Pageable pageable);
 
   Optional<KhachHang> findByProviderId(String providerId);
 
-
-  @Query(value = "SELECT ma_khach_hang FROM khach_hang WHERE ma_khach_hang REGEXP '^KH[0-9]+$' ORDER BY CAST(SUBSTRING(ma_khach_hang, 3) AS UNSIGNED) DESC LIMIT 1", nativeQuery = true)
+  @Query(
+      value =
+          "SELECT ma_khach_hang FROM khach_hang WHERE ma_khach_hang REGEXP '^KH[0-9]+$' ORDER BY CAST(SUBSTRING(ma_khach_hang, 3) AS UNSIGNED) DESC LIMIT 1",
+      nativeQuery = true)
   String findLastMaKhachHang();
-
 }

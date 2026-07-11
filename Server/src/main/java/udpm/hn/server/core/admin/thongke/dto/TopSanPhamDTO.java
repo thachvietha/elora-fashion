@@ -8,8 +8,8 @@ import lombok.*;
 @AllArgsConstructor
 @Data
 public class TopSanPhamDTO {
-    private String ten;
-    private String sku;
-    private long soLuong;
-    private long doanhThu;
+  private String ten;
+  private String sku;
+  private long soLuong;
+  private long doanhThu;
 }

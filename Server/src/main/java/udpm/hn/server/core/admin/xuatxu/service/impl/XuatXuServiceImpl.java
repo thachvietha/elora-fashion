@@ -6,12 +6,12 @@ import java.util.Optional;
 import lombok.AccessLevel;
 import lombok.RequiredArgsConstructor;
 import lombok.experimental.FieldDefaults;
-import org.springframework.data.domain.Pageable;
-import org.springframework.http.HttpStatus;
-import org.springframework.stereotype.Service;
 import org.apache.poi.ss.usermodel.Row;
 import org.apache.poi.ss.usermodel.Sheet;
 import org.apache.poi.xssf.usermodel.XSSFWorkbook;
+import org.springframework.data.domain.Pageable;
+import org.springframework.http.HttpStatus;
+import org.springframework.stereotype.Service;
 import udpm.hn.server.core.admin.xuatxu.dto.request.AddXuatXuRequest;
 import udpm.hn.server.core.admin.xuatxu.dto.request.SearchXuatXuRequest;
 import udpm.hn.server.core.admin.xuatxu.dto.response.XuatXuResponse;
@@ -106,7 +106,9 @@ public class XuatXuServiceImpl implements XuatXuService {
 
     XuatXu xuatXu = xuatXuOptional.get();
     xuatXu.setTrangThai(
-        EntityStatus.ACTIVE.equals(xuatXu.getTrangThai()) ? EntityStatus.INACTIVE : EntityStatus.ACTIVE);
+        EntityStatus.ACTIVE.equals(xuatXu.getTrangThai())
+            ? EntityStatus.INACTIVE
+            : EntityStatus.ACTIVE);
     xuatXuRepository.save(xuatXu);
 
     return new ResponseObject<>(null, HttpStatus.OK, "Đổi trạng thái xuất xứ thành công");
@@ -128,7 +130,9 @@ public class XuatXuServiceImpl implements XuatXuService {
         ByteArrayOutputStream out = new ByteArrayOutputStream()) {
       Sheet sheet = workbook.createSheet("Xuat xu");
       Row header = sheet.createRow(0);
-      String[] headers = {"STT", "Mã xuất xứ", "Tên xuất xứ", "Trạng thái", "Ngày tạo", "Người tạo"};
+      String[] headers = {
+        "STT", "Mã xuất xứ", "Tên xuất xứ", "Trạng thái", "Ngày tạo", "Người tạo"
+      };
       for (int i = 0; i < headers.length; i++) {
         header.createCell(i).setCellValue(headers[i]);
       }
@@ -140,8 +144,20 @@ public class XuatXuServiceImpl implements XuatXuService {
         row.createCell(0).setCellValue(i + 1);
         row.createCell(1).setCellValue(item.getMaXuatXu());
         row.createCell(2).setCellValue(item.getTenXuatXu());
-        row.createCell(3).setCellValue(EntityStatus.ACTIVE.ordinal() == item.getTrangThai() ? "Hoạt động" : "Ngừng hoạt động");
-        row.createCell(4).setCellValue(item.getNgayTao() == null ? "" : Helper.formatDate(java.time.Instant.ofEpochMilli(item.getNgayTao()).atZone(java.time.ZoneId.systemDefault()).toLocalDate(), "dd/MM/yyyy"));
+        row.createCell(3)
+            .setCellValue(
+                EntityStatus.ACTIVE.ordinal() == item.getTrangThai()
+                    ? "Hoạt động"
+                    : "Ngừng hoạt động");
+        row.createCell(4)
+            .setCellValue(
+                item.getNgayTao() == null
+                    ? ""
+                    : Helper.formatDate(
+                        java.time.Instant.ofEpochMilli(item.getNgayTao())
+                            .atZone(java.time.ZoneId.systemDefault())
+                            .toLocalDate(),
+                        "dd/MM/yyyy"));
         row.createCell(5).setCellValue(item.getNguoiTao() == null ? "" : item.getNguoiTao());
       }
 

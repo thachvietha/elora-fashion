@@ -15,12 +15,12 @@ import udpm.hn.server.utils.Helper;
 @RestController
 @RequiredArgsConstructor
 @RequestMapping(MappingConstants.API_CUSTOMER_TRANG_CHU)
-@FieldDefaults(level = AccessLevel.PRIVATE,makeFinal = true)
+@FieldDefaults(level = AccessLevel.PRIVATE, makeFinal = true)
 public class CustomerBanHangController {
-    CustomerBanHangService customerBanHangService;
+  CustomerBanHangService customerBanHangService;
 
-    @GetMapping
-    public ResponseEntity<?>getAllSanPhamOnline(SearchSanPhamBanHangOnlineRequest request){
-        return Helper.createResponseEntity(customerBanHangService.getAllSanPham(request));
-    }
+  @GetMapping
+  public ResponseEntity<?> getAllSanPhamOnline(SearchSanPhamBanHangOnlineRequest request) {
+    return Helper.createResponseEntity(customerBanHangService.getAllSanPham(request));
+  }
 }

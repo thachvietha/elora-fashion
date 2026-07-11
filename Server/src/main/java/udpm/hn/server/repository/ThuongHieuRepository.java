@@ -5,5 +5,4 @@ import org.springframework.stereotype.Repository;
 import udpm.hn.server.entity.ThuongHieu;
 
 @Repository
-public interface ThuongHieuRepository extends JpaRepository<ThuongHieu,String> {
-}
+public interface ThuongHieuRepository extends JpaRepository<ThuongHieu, String> {}

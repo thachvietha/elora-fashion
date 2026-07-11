@@ -36,32 +36,34 @@ public class AuthLoginController {
 
   @org.springframework.web.bind.annotation.PutMapping("/change-password")
   public ResponseEntity<?> changePassword(
-      java.security.Principal principal, 
+      java.security.Principal principal,
       @RequestBody udpm.hn.server.core.auth.dto.ChangePasswordRequest request) {
-    
+
     if (principal == null) {
-      return ResponseEntity.status(org.springframework.http.HttpStatus.UNAUTHORIZED).body("Chưa đăng nhập");
+      return ResponseEntity.status(org.springframework.http.HttpStatus.UNAUTHORIZED)
+          .body("Chưa đăng nhập");
     }
-    
+
     String email = principal.getName();
     return ResponseEntity.ok(authService.changePassword(email, request));
   }
 
   @org.springframework.web.bind.annotation.GetMapping("/profile")
-  public ResponseEntity<?> getProfile(
-      java.security.Principal principal) {
+  public ResponseEntity<?> getProfile(java.security.Principal principal) {
     if (principal == null) {
-      return ResponseEntity.status(org.springframework.http.HttpStatus.UNAUTHORIZED).body("Chưa đăng nhập");
+      return ResponseEntity.status(org.springframework.http.HttpStatus.UNAUTHORIZED)
+          .body("Chưa đăng nhập");
     }
     return ResponseEntity.ok(authService.getProfile(principal.getName()));
   }
 
   @org.springframework.web.bind.annotation.PutMapping("/profile")
   public ResponseEntity<?> updateProfile(
-      java.security.Principal principal, 
+      java.security.Principal principal,
       @RequestBody udpm.hn.server.core.auth.dto.UpdateNhanVienProfileRequest request) {
     if (principal == null) {
-      return ResponseEntity.status(org.springframework.http.HttpStatus.UNAUTHORIZED).body("Chưa đăng nhập");
+      return ResponseEntity.status(org.springframework.http.HttpStatus.UNAUTHORIZED)
+          .body("Chưa đăng nhập");
     }
     return ResponseEntity.ok(authService.updateProfile(principal.getName(), request));
   }

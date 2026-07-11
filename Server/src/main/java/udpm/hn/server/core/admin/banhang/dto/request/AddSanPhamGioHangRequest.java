@@ -6,9 +6,6 @@ import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
 import lombok.experimental.FieldDefaults;
-import udpm.hn.server.core.common.base.PageableRequest;
-
-import java.math.BigDecimal;
 
 @NoArgsConstructor
 @AllArgsConstructor
@@ -16,8 +13,7 @@ import java.math.BigDecimal;
 @Getter
 @FieldDefaults(level = AccessLevel.PRIVATE)
 public class AddSanPhamGioHangRequest {
-    String sanPhamChiTietId;
-Long soLuong;
-Boolean themOrQuet;
-
+  String sanPhamChiTietId;
+  Long soLuong;
+  Boolean themOrQuet;
 }
