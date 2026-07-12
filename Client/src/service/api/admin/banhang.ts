@@ -556,10 +556,20 @@ export interface ThanhToanHoaDonRequest {
   phiVanChuyen: number | null;
   phieuGiamGiaId: string | null;
   soTienGiamGia: number;
+  giaTriGiam?: number | null;
+  giamToiDa?: number | null;
+  giaTriGiamToiThieu?: number | null;
+  loaiGiamGia?: string | null;
+  doiTuongApDung?: string | null;
   loaiHoaDon: 'TAI_QUAY' | 'GIAO_HANG';
   tienMat: number | null;
   tienCk: number | null;
   caHai: boolean;
+
+       maTinhThanh: string;
+
+    maPhuongXa: string;
+    diaChiChiTiet: string;
 }
 
 
