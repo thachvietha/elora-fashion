@@ -499,7 +499,7 @@ function editProductTotal(sp: { hoaDonChiTietId: string; donGia: number }) {
                   <NDivider style="margin: 12px 0" />
                   <div class="total-row grand">
                     <span>Tổng thanh toán:</span>
-                    <strong class="grand-val">{{ formatPrice(detail.tongTienSauGiam) }}</strong>
+                    <strong class="grand-val">{{ formatPrice(detail.tongTienSauGiam + (detail.phiVanChuyen || 0)) }}</strong>
                   </div>
                 </div>
 

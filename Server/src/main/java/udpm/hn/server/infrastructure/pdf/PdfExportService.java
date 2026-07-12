@@ -270,14 +270,10 @@ public class PdfExportService {
             false);
       }
 
-      addMoneyRow(
-          doc,
-          font,
-          fontBold,
-          pageWidth,
-          "Tổng cộng:",
-          formatMoney(data.getTongTienSauGiam()),
-          true);
+      BigDecimal tongCong =
+          data.getTongTienSauGiam()
+              .add(data.getPhiVanChuyen() != null ? data.getPhiVanChuyen() : BigDecimal.ZERO);
+      addMoneyRow(doc, font, fontBold, pageWidth, "Tổng cộng:", formatMoney(tongCong), true);
 
       addDivider(doc, pageWidth);
 

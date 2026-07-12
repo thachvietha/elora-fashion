@@ -112,7 +112,7 @@ public interface ADKhachHangRepository extends KhachHangRepository {
               + "    hd.loai_hoa_don, "
               + "    hd.tong_tien_truoc_giam, "
               + "    hd.tong_tien_giam_gia AS soTienGiamGia, "
-              + "    hd.tong_tien_sau_giam AS thanhTien,"
+              + "    (hd.tong_tien_sau_giam + COALESCE(hd.phi_van_chuyen, 0)) AS thanhTien,"
               + "    hd.trang_thai_hoa_don, "
               + "    FROM_UNIXTIME(hd.ngay_tao / 1000) AS ngayXuatHoaDon "
               + "FROM hoa_don hd "

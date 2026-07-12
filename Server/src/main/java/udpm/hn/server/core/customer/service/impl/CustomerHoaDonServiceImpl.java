@@ -137,8 +137,7 @@ public class CustomerHoaDonServiceImpl implements CustomerHoaDonService {
 
     hd.setTongTienTruocGiam(tongTruocGiam);
     hd.setTongTienGiamGia(giam.compareTo(BigDecimal.ZERO) < 0 ? BigDecimal.ZERO : giam);
-    hd.setTongTienSauGiam(
-        tongSauGiam.add(hd.getPhiVanChuyen() != null ? hd.getPhiVanChuyen() : BigDecimal.ZERO));
+    hd.setTongTienSauGiam(tongSauGiam);
     customerHoaDonRepository.save(hd);
   }
 
@@ -397,9 +396,12 @@ public class CustomerHoaDonServiceImpl implements CustomerHoaDonService {
     gd.setThoiGianThanhToan(null);
     hinhThucThanhToanRepository.save(gd);
 
+    BigDecimal soTienThanhToanLai =
+        hd.getTongTienSauGiam()
+            .add(hd.getPhiVanChuyen() != null ? hd.getPhiVanChuyen() : BigDecimal.ZERO);
     String paymentUrl =
         vnPayService.createPaymentUrl(
-            hd.getTongTienSauGiam().longValue(),
+            soTienThanhToanLai.longValue(),
             "Thanh toan lai don hang " + hd.getMaHoaDon(),
             hd.getId(),
             "",

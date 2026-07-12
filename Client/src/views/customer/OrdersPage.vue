@@ -261,7 +261,7 @@ function canCancel(status: string) {
                 </span>
                 <span class="meta-divider">·</span>
                 <span class="meta-item price">
-                  {{ formatPrice(order.tongTienSauGiam) }}
+                  {{ formatPrice(order.tongTienSauGiam + (order.phiVanChuyen || 0)) }}
                 </span>
               </div>
               <div class="card-contact">

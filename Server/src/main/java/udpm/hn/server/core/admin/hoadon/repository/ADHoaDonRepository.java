@@ -30,7 +30,7 @@ public interface ADHoaDonRepository extends HoaDonRepository {
                 hd.so_dien_thoai_khach_hang,
                 nv.ho_va_ten,
                 hd.loai_hoa_don,
-                hd.tong_tien_sau_giam,
+                (hd.tong_tien_sau_giam + COALESCE(hd.phi_van_chuyen, 0)) AS tong_tien_sau_giam,
                 hd.trang_thai_hoa_don,
                 hd.ngay_tao
             FROM hoa_don hd
@@ -76,7 +76,7 @@ public interface ADHoaDonRepository extends HoaDonRepository {
                 hd.so_dien_thoai_khach_hang,
                 nv.ho_va_ten,
                 hd.loai_hoa_don,
-                hd.tong_tien_sau_giam,
+                (hd.tong_tien_sau_giam + COALESCE(hd.phi_van_chuyen, 0)) AS tong_tien_sau_giam,
                 hd.trang_thai_hoa_don,
                 hd.ngay_tao
             FROM hoa_don hd
@@ -118,7 +118,7 @@ public interface ADHoaDonRepository extends HoaDonRepository {
                             hd.so_dien_thoai_khach_hang,
                             nv.ho_va_ten,
                             hd.loai_hoa_don,
-                            hd.tong_tien_sau_giam,
+                            (hd.tong_tien_sau_giam + COALESCE(hd.phi_van_chuyen, 0)) AS tong_tien_sau_giam,
                             hd.trang_thai_hoa_don,
                             hd.ngay_tao
                         FROM hoa_don hd

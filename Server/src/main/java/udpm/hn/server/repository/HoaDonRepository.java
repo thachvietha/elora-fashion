@@ -14,7 +14,7 @@ public interface HoaDonRepository extends JpaRepository<HoaDon, String> {
           "WHERE hd.giaoCaId = :giaoCaId AND pt.tenPhuongThuc LIKE %:tenPhuongThuc% AND ht.trangThaiThanhToan = 'SUCCESS'")
   BigDecimal sumTienThanhToanByGiaoCaIdAndTenPhuongThuc(@Param("giaoCaId") String giaoCaId, @Param("tenPhuongThuc") String tenPhuongThuc);
 
-  @Query("SELECT COALESCE(SUM(hd.tongTienSauGiam), 0) FROM HoaDon hd WHERE hd.giaoCaId = :giaoCaId AND hd.trangThaiHoaDon = :trangThai")
+  @Query("SELECT COALESCE(SUM(hd.tongTienSauGiam + COALESCE(hd.phiVanChuyen, 0)), 0) FROM HoaDon hd WHERE hd.giaoCaId = :giaoCaId AND hd.trangThaiHoaDon = :trangThai")
   BigDecimal sumTongTienHoanByGiaoCaId(@Param("giaoCaId") String giaoCaId, @Param("trangThai") udpm.hn.server.infrastructure.constant.EntityTrangThaiHoaDon trangThai);
 
   @Query("SELECT COUNT(hd) FROM HoaDon hd WHERE hd.giaoCaId = :giaoCaId AND hd.trangThaiHoaDon = :trangThai")

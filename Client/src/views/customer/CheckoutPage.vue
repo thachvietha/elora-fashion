@@ -374,10 +374,6 @@ async function loadVouchers() {
   try {
     const data = await getCheckoutVouchers()
     listVouchers.value = data.filter(v => checkoutSubtotal.value >= v.giaTriGiamToiThieu)
-    const best = getBestVoucher(listVouchers.value)
-    if (best && !selectedVoucherId.value) {
-      applyVoucher(best)
-    }
   } catch (error) {
     console.error('Lỗi tải voucher', error)
   }

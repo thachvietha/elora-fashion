@@ -5,6 +5,7 @@ import static udpm.hn.server.utils.Helper.setBorders;
 
 import jakarta.transaction.Transactional;
 import java.io.ByteArrayOutputStream;
+import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
@@ -632,7 +633,10 @@ public class HoaDonServiceImpl implements HoaDonService {
     HinhThucThanhToan hinhThucThanhToan = new HinhThucThanhToan();
     hinhThucThanhToan.setHoaDon(hoaDon);
 
-    hinhThucThanhToan.setSoTien(hoaDon.getTongTienSauGiam());
+    hinhThucThanhToan.setSoTien(
+        hoaDon
+            .getTongTienSauGiam()
+            .add(hoaDon.getPhiVanChuyen() != null ? hoaDon.getPhiVanChuyen() : BigDecimal.ZERO));
     hinhThucThanhToan.setThoiGianThanhToan(LocalDateTime.now());
     hinhThucThanhToan.setPhuongThucThanhToan(hinhThucThanhToans.get(0).getPhuongThucThanhToan());
     hinhThucThanhToanRepository.save(hinhThucThanhToan);

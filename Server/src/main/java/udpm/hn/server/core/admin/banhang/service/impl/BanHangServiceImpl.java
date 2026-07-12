@@ -812,7 +812,7 @@ public class BanHangServiceImpl implements BanHangService {
       hoaDon.setPhiVanChuyen(BigDecimal.ZERO);
     }
     hoaDon.setTongTienSauGiam(
-        hoaDon.getTongTienTruocGiam().subtract(request.getSoTienGiamGia()).add(phiVanChuyen));
+        hoaDon.getTongTienTruocGiam().subtract(request.getSoTienGiamGia()));
     LocalDateTime now = LocalDateTime.now();
     if (request.getCaHai().equals(Boolean.FALSE)) {
       boolean tmCk = request.getTienMat() != null;
