@@ -161,14 +161,24 @@ async function handleUpdate() {
 
 
 async function handleChangeStatus(row: KhoaResponse) {
-  try {
-    const res = await changeStatusKhoa(row.id)
-    window.$message.success(res.message || 'Đổi trạng thái khoá thành công')
-    fetchData(currentPage.value)
-  } catch (error: any) {
-    window.$message.error(error.message || 'Không thể đổi trạng thái khoá')
-  }
+  const currentStatusText = row.trangThai === 0 ? 'Ngừng hoạt động' : 'Hoạt động'
+  window.$dialog?.warning({
+    title: 'Xác nhận thay đổi trạng thái',
+    content: `Bạn có chắc chắn muốn đổi trạng thái khóa "${row.tenKhoa}" sang "${currentStatusText}"?`,
+    positiveText: 'Xác nhận',
+    negativeText: 'Hủy',
+    onPositiveClick: async () => {
+      try {
+        const res = await changeStatusKhoa(row.id)
+        window.$message.success(res.message || 'Đổi trạng thái khóa thành công')
+        fetchData(currentPage.value)
+      } catch (error: any) {
+        window.$message.error(error.message || 'Không thể đổi trạng thái khóa')
+      }
+    },
+  })
 }
+
 
 const columns: DataTableColumns<KhoaResponse> = [
   {

@@ -177,14 +177,24 @@ async function handleExportExcel() {
 }
 
 async function handleChangeStatus(row: SanPhamResponse) {
-  try {
-    const res = await changeStatusSanPham(row.id)
-    window.$message.success(res.message || 'Đổi trạng thái sản phẩm thành công')
-    fetchData(currentPage.value)
-  } catch (error: any) {
-    window.$message.error(error.message || 'Không thể đổi trạng thái sản phẩm')
-  }
+  const currentStatusText = row.trangThai === 0 ? 'Ngừng kinh doanh' : 'Kinh doanh'
+  window.$dialog?.warning({
+    title: 'Xác nhận thay đổi trạng thái',
+    content: `Bạn có chắc chắn muốn đổi trạng thái sản phẩm "${row.tenSanPham}" sang "${currentStatusText}"?`,
+    positiveText: 'Xác nhận',
+    negativeText: 'Hủy',
+    onPositiveClick: async () => {
+      try {
+        const res = await changeStatusSanPham(row.id)
+        window.$message.success(res.message || 'Đổi trạng thái sản phẩm thành công')
+        fetchData(currentPage.value)
+      } catch (error: any) {
+        window.$message.error(error.message || 'Không thể đổi trạng thái sản phẩm')
+      }
+    },
+  })
 }
+
 
 function handleAddDetail() {
   router.push('/san-pham/them-chi-tiet')

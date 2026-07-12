@@ -164,14 +164,24 @@ async function handleUpdate() {
 
 
 async function handleChangeStatus(row: HoaTietResponse) {
-  try {
-    const res = await changeStatusHoaTiet(row.id)
-    window.$message.success(res.message || 'Đổi trạng thái hoạ tiết thành công')
-    fetchData(currentPage.value)
-  } catch (error: any) {
-    window.$message.error(error.message || 'Không thể đổi trạng thái hoạ tiết')
-  }
+  const currentStatusText = row.trangThai === 0 ? 'Ngừng hoạt động' : 'Hoạt động'
+  window.$dialog?.warning({
+    title: 'Xác nhận thay đổi trạng thái',
+    content: `Bạn có chắc chắn muốn đổi trạng thái họa tiết "${row.tenHoaTiet}" sang "${currentStatusText}"?`,
+    positiveText: 'Xác nhận',
+    negativeText: 'Hủy',
+    onPositiveClick: async () => {
+      try {
+        const res = await changeStatusHoaTiet(row.id)
+        window.$message.success(res.message || 'Đổi trạng thái họa tiết thành công')
+        fetchData(currentPage.value)
+      } catch (error: any) {
+        window.$message.error(error.message || 'Không thể đổi trạng thái họa tiết')
+      }
+    },
+  })
 }
+
 
 const columns = [
   {

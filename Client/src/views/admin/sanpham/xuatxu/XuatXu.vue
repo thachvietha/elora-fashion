@@ -159,14 +159,24 @@ function buildExportParams() {
 
 
 async function handleChangeStatus(row: XuatXuResponse) {
-  try {
-    const res = await changeStatusXuatXu(row.id)
-    window.$message.success(res.message || 'Đổi trạng thái xuất xứ thành công')
-    fetchData(currentPage.value)
-  } catch (error: any) {
-    window.$message.error(error.message || 'Không thể đổi trạng thái xuất xứ')
-  }
+  const currentStatusText = row.trangThai === 0 ? 'Ngừng hoạt động' : 'Hoạt động'
+  window.$dialog?.warning({
+    title: 'Xác nhận thay đổi trạng thái',
+    content: `Bạn có chắc chắn muốn đổi trạng thái xuất xứ "${row.tenXuatXu}" sang "${currentStatusText}"?`,
+    positiveText: 'Xác nhận',
+    negativeText: 'Hủy',
+    onPositiveClick: async () => {
+      try {
+        const res = await changeStatusXuatXu(row.id)
+        window.$message.success(res.message || 'Đổi trạng thái xuất xứ thành công')
+        fetchData(currentPage.value)
+      } catch (error: any) {
+        window.$message.error(error.message || 'Không thể đổi trạng thái xuất xứ')
+      }
+    },
+  })
 }
+
 
 const columns = [
   { title: 'STT', key: 'orderNumber', align: 'center', titleAlign: 'center', width: 80, render: (row: XuatXuResponse) => row.orderNumber },

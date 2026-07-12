@@ -151,14 +151,24 @@ async function handleUpdate() {
 }
 
 async function handleChangeStatus(row: TayAoResponse) {
-  try {
-    const res = await changeStatusTayAo(row.id)
-    window.$message.success(res.message || 'Đổi trạng thái tay áo thành công')
-    fetchData(currentPage.value)
-  } catch (error: any) {
-    window.$message.error(error.message || 'Không thể đổi trạng thái tay áo')
-  }
+  const currentStatusText = row.trangThai === 0 ? 'Ngừng hoạt động' : 'Hoạt động'
+  window.$dialog?.warning({
+    title: 'Xác nhận thay đổi trạng thái',
+    content: `Bạn có chắc chắn muốn đổi trạng thái tay áo "${row.tenTayAo}" sang "${currentStatusText}"?`,
+    positiveText: 'Xác nhận',
+    negativeText: 'Hủy',
+    onPositiveClick: async () => {
+      try {
+        const res = await changeStatusTayAo(row.id)
+        window.$message.success(res.message || 'Đổi trạng thái tay áo thành công')
+        fetchData(currentPage.value)
+      } catch (error: any) {
+        window.$message.error(error.message || 'Không thể đổi trạng thái tay áo')
+      }
+    },
+  })
 }
+
 
 const columns = [
   { title: 'STT', key: 'orderNumber', align: 'center', titleAlign: 'center', width: 80, render: (row: TayAoResponse) => row.orderNumber },
