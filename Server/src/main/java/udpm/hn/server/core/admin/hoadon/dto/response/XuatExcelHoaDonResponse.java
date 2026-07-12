@@ -1,28 +1,24 @@
 package udpm.hn.server.core.admin.hoadon.dto.response;
 
-import udpm.hn.server.core.common.base.IsIdentify;
-
 import java.math.BigDecimal;
 
-public interface XuatExcelHoaDonResponse  {
+public interface XuatExcelHoaDonResponse {
 
-    Integer getOrderNumber();
+  Integer getOrderNumber();
 
-    String getMaHoaDon();
+  String getMaHoaDon();
 
-    String getHoVaTen();
+  String getHoVaTen();
 
-    String getHoVaTenKhachHang();
+  String getHoVaTenKhachHang();
 
-    String getSoDienThoaiKhachHang();
+  String getSoDienThoaiKhachHang();
 
+  String getLoaiHoaDon();
 
-    String getLoaiHoaDon();
+  BigDecimal getTongTienSauGiam();
 
+  String getTrangThaiHoaDon();
 
-    BigDecimal getTongTienSauGiam();
-
-    String getTrangThaiHoaDon();
-
-    Long getNgayTao();
+  Long getNgayTao();
 }

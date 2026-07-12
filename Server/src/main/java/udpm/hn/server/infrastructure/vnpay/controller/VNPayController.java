@@ -7,14 +7,13 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
+import udpm.hn.server.entity.HoaDon;
+import udpm.hn.server.infrastructure.constant.EntityLoaiHoaDon;
 import udpm.hn.server.infrastructure.constant.MappingConstants;
 import udpm.hn.server.infrastructure.vnpay.config.VNPayConfig;
 import udpm.hn.server.infrastructure.vnpay.service.VNPayService;
 import udpm.hn.server.infrastructure.vnpay.util.VNPayUtil;
-
 import udpm.hn.server.repository.HoaDonRepository;
-import udpm.hn.server.entity.HoaDon;
-import udpm.hn.server.infrastructure.constant.EntityLoaiHoaDon;
 
 @Slf4j
 @RestController
@@ -88,7 +87,8 @@ public class VNPayController {
     }
 
     String feUrl =
-        "http://localhost:9980" + redirectPath
+        "http://localhost:9980"
+            + redirectPath
             + "?code="
             + responseCode
             + "&txnRef="

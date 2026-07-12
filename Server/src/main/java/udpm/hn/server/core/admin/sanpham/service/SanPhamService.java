@@ -40,4 +40,8 @@ public interface SanPhamService {
   ResponseObject<?> getSoLuongTrangThaiBienThe(SearchSanPhamChiTietRequest request);
 
   ResponseObject<?> getSoLuongTrangThaiToanBoBienThe(SearchSanPhamChiTietRequest request);
+
+  ResponseObject<?> getMaxGiaBanBySanPhamId(String sanPhamId);
+
+  ResponseObject<?> getMaxGiaBan();
 }

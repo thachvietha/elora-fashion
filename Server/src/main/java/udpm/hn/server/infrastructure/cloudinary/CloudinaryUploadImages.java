@@ -15,7 +15,8 @@ public class CloudinaryUploadImages {
 
   public String uploadImage(MultipartFile file) {
     try {
-      Map uploadResult = cloudinary.uploader().upload(file.getBytes(), ObjectUtils.asMap("folder", "chat_images"));
+      Map uploadResult =
+          cloudinary.uploader().upload(file.getBytes(), ObjectUtils.asMap("folder", "chat_images"));
       return (String) uploadResult.get("url");
     } catch (Exception e) {
       e.printStackTrace();

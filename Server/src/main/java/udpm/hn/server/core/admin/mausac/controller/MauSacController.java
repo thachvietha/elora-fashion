@@ -42,7 +42,8 @@ public class MauSacController {
   }
 
   @PutMapping("/{id}")
-  public ResponseEntity<?> updateMauSac(@PathVariable String id, @RequestBody AddMauSacRequest request) {
+  public ResponseEntity<?> updateMauSac(
+      @PathVariable String id, @RequestBody AddMauSacRequest request) {
     return Helper.createResponseEntity(mauSacService.updateMauSac(id, request));
   }
 

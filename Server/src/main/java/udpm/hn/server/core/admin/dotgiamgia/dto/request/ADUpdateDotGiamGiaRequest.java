@@ -1,19 +1,18 @@
 package udpm.hn.server.core.admin.dotgiamgia.dto.request;
 
+import com.fasterxml.jackson.annotation.JsonFormat;
 import jakarta.validation.constraints.DecimalMin;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
+import java.math.BigDecimal;
+import java.time.LocalDateTime;
+import java.util.List;
 import lombok.AccessLevel;
 import lombok.AllArgsConstructor;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
 import lombok.experimental.FieldDefaults;
-
-import com.fasterxml.jackson.annotation.JsonFormat;
-import java.math.BigDecimal;
-import java.time.LocalDateTime;
-import java.util.List;
 
 @Getter
 @Setter
@@ -22,27 +21,27 @@ import java.util.List;
 @FieldDefaults(level = AccessLevel.PRIVATE)
 public class ADUpdateDotGiamGiaRequest {
 
-    @NotBlank(message = "Id đợt giảm giá không được để trống")
-    String id;
+  @NotBlank(message = "Id đợt giảm giá không được để trống")
+  String id;
 
-    @NotBlank(message = "Tên đợt giảm giá không được để trống")
-    String tenDotGiamGia;
+  @NotBlank(message = "Tên đợt giảm giá không được để trống")
+  String tenDotGiamGia;
 
-    String maDotGiamGia;
+  String maDotGiamGia;
 
-    @NotNull(message = "Giá trị giảm giá không được để trống")
-    @DecimalMin(value = "0.01", message = "Giá trị giảm phải > 0")
-    BigDecimal giaTriGiamGia;
+  @NotNull(message = "Giá trị giảm giá không được để trống")
+  @DecimalMin(value = "0.01", message = "Giá trị giảm phải > 0")
+  BigDecimal giaTriGiamGia;
 
-    @NotNull(message = "Ngày bắt đầu không được để trống")
-    @JsonFormat(pattern = "yyyy-MM-dd HH:mm:ss")
-    LocalDateTime ngayBatDau;
+  @NotNull(message = "Ngày bắt đầu không được để trống")
+  @JsonFormat(pattern = "yyyy-MM-dd HH:mm:ss")
+  LocalDateTime ngayBatDau;
 
-    @NotNull(message = "Ngày kết thúc không được để trống")
-    @JsonFormat(pattern = "yyyy-MM-dd HH:mm:ss")
-    LocalDateTime ngayKetThuc;
+  @NotNull(message = "Ngày kết thúc không được để trống")
+  @JsonFormat(pattern = "yyyy-MM-dd HH:mm:ss")
+  LocalDateTime ngayKetThuc;
 
-    String moTa;
+  String moTa;
 
-    List<String> sanPhamChiTietIds;
+  List<String> sanPhamChiTietIds;
 }

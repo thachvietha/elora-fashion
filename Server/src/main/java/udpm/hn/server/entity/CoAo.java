@@ -2,8 +2,8 @@ package udpm.hn.server.entity;
 
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
-import jakarta.persistence.EntityListeners;
 import jakarta.persistence.Table;
+import java.io.Serializable;
 import lombok.AccessLevel;
 import lombok.AllArgsConstructor;
 import lombok.Getter;
@@ -13,8 +13,6 @@ import lombok.experimental.FieldDefaults;
 import org.hibernate.annotations.DynamicUpdate;
 import udpm.hn.server.entity.base.PrimaryEntity;
 
-import java.io.Serializable;
-
 @Getter
 @Setter
 @Entity
@@ -23,11 +21,12 @@ import java.io.Serializable;
 @DynamicUpdate
 @Table(name = "co_ao")
 @FieldDefaults(level = AccessLevel.PRIVATE)
-//@EntityListeners(CreateMaCoAoListener.class)
+// @EntityListeners(CreateMaCoAoListener.class)
 public class CoAo extends PrimaryEntity implements Serializable {
 
-    @Column(name = "ma_co_ao")
-    String maCoAo;
-    @Column(name = "ten_co_ao")
-    String tenCoAo;
-  }
+  @Column(name = "ma_co_ao")
+  String maCoAo;
+
+  @Column(name = "ten_co_ao")
+  String tenCoAo;
+}

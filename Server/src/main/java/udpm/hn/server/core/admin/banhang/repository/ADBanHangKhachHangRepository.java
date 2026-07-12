@@ -12,11 +12,13 @@ import udpm.hn.server.core.admin.banhang.dto.response.KhachHangBanHangResponse;
 import udpm.hn.server.repository.KhachHangRepository;
 
 public interface ADBanHangKhachHangRepository extends KhachHangRepository {
-    boolean existsKhachHangByEmailIgnoreCase(String email);
+  boolean existsKhachHangByEmailIgnoreCase(String email);
 
-    boolean existsKhachHangBySoDienThoai(String sdt);
-    @Query(
-            value = """
+  boolean existsKhachHangBySoDienThoai(String sdt);
+
+  @Query(
+      value =
+          """
             SELECT
                 ROW_NUMBER() OVER (ORDER BY kh.ngay_tao DESC) AS orderNumber,
                 kh.id,
@@ -31,7 +33,7 @@ public interface ADBanHangKhachHangRepository extends KhachHangRepository {
                 dc.phuong_xa,
                 dc.dia_chi_mac_dinh
             FROM khach_hang kh
-           
+
             LEFT JOIN dia_chi dc ON dc.khach_hang_id = kh.id AND dc.dia_chi_mac_dinh = 1
             WHERE kh.trang_thai = 0
             AND (
@@ -41,7 +43,8 @@ public interface ADBanHangKhachHangRepository extends KhachHangRepository {
             )
             ORDER BY kh.ngay_tao DESC
             """,
-            countQuery = """
+      countQuery =
+          """
             SELECT count(DISTINCT kh.id)
             FROM khach_hang kh
             LEFT JOIN dia_chi dc ON dc.khach_hang_id = kh.id AND dc.dia_chi_mac_dinh = 1
@@ -52,15 +55,15 @@ public interface ADBanHangKhachHangRepository extends KhachHangRepository {
                 OR kh.so_dien_thoai LIKE CONCAT('%', :#{#request.tenOrSdt}, '%')
             )
             """,
-            nativeQuery = true)
-    Page<KhachHangBanHangResponse> getAllKhachHangBanHang(Pageable pageable, SearchKhachHangBanHangRequest request);
+      nativeQuery = true)
+  Page<KhachHangBanHangResponse> getAllKhachHangBanHang(
+      Pageable pageable, SearchKhachHangBanHangRequest request);
 
-
-    @Query(
-            value =
-                    """
+  @Query(
+      value =
+          """
                       SELECT
-                
+
                           dc.id,
                           dc.dia_chi_chi_tiet,
                           dc.ma_tinh_thanh,
@@ -68,31 +71,31 @@ public interface ADBanHangKhachHangRepository extends KhachHangRepository {
                           dc.ma_phuong_xa,
                           dc.phuong_xa,
                           dc.dia_chi_mac_dinh
-                    
+
                       FROM dia_chi dc
                       join khach_hang kh on kh.id=dc.khach_hang_id
                       WHERE dc.khach_hang_id =:id
                       ORDER BY dc.dia_chi_mac_dinh DESC, dc.ngay_tao DESC
                       """,
-            countQuery =
-                    """
+      countQuery =
+          """
                               SELECT COUNT(*)
                                    FROM dia_chi dc
                       join khach_hang kh on kh.id=dc.khach_hang_id
                       WHERE dc.khach_hang_id =:id
                       ORDER BY dc.dia_chi_mac_dinh DESC, dc.ngay_tao DESC
                               """,
-            nativeQuery = true)
-    Page<ADDiaChiKhachHangBanHangResponse> getAllDiaChiKhachHangBanHang(
-            Pageable pageable, SearchChinhSuaThongTinRequest request, @Param("id") String id);
+      nativeQuery = true)
+  Page<ADDiaChiKhachHangBanHangResponse> getAllDiaChiKhachHangBanHang(
+      Pageable pageable, SearchChinhSuaThongTinRequest request, @Param("id") String id);
 
-    @Modifying
-    @Query(
-            """
+  @Modifying
+  @Query(
+      """
                       UPDATE DiaChi dc
                       SET dc.diaChiMacDinh = false
                       WHERE dc.khachHang.id is null  or dc.khachHang.id=:id
                       AND dc.diaChiMacDinh = true
                   """)
-    void resetDiaChiMacDinhBanHang(@Param("id") String id);
+  void resetDiaChiMacDinhBanHang(@Param("id") String id);
 }

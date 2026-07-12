@@ -5,6 +5,7 @@ import udpm.hn.server.core.customer.dto.request.GioHangValidateRequest;
 import udpm.hn.server.core.customer.dto.response.GioHangValidateResponse;
 
 public interface CustomerGioHangService {
-    ResponseObject<GioHangValidateResponse> validateCart(GioHangValidateRequest request);
-    ResponseObject<?> getVariantStock(String variantId);
+  ResponseObject<GioHangValidateResponse> validateCart(GioHangValidateRequest request);
+
+  ResponseObject<?> getVariantStock(String variantId);
 }

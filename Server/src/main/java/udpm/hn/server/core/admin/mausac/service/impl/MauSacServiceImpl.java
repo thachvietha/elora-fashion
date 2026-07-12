@@ -104,7 +104,9 @@ public class MauSacServiceImpl implements MauSacService {
     }
     MauSac mauSac = mauSacOptional.get();
     mauSac.setTrangThai(
-        EntityStatus.ACTIVE.equals(mauSac.getTrangThai()) ? EntityStatus.INACTIVE : EntityStatus.ACTIVE);
+        EntityStatus.ACTIVE.equals(mauSac.getTrangThai())
+            ? EntityStatus.INACTIVE
+            : EntityStatus.ACTIVE);
     mauSacRepository.save(mauSac);
     return new ResponseObject<>(null, HttpStatus.OK, "Đổi trạng thái màu sắc thành công");
   }

@@ -7,9 +7,9 @@ import lombok.Setter;
 @Getter
 @Setter
 public class ForceCloseRequest {
-    
-    @NotBlank(message = "giaoCaId không được để trống")
-    private String giaoCaId;
-    
-    private String lyDo;
+
+  @NotBlank(message = "giaoCaId không được để trống")
+  private String giaoCaId;
+
+  private String lyDo;
 }

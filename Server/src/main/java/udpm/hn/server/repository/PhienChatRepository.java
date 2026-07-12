@@ -1,5 +1,7 @@
 package udpm.hn.server.repository;
 
+import java.util.List;
+import java.util.Optional;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
@@ -9,13 +11,11 @@ import udpm.hn.server.entity.PhienChat;
 import udpm.hn.server.infrastructure.constant.EntityLoaiPhienChat;
 import udpm.hn.server.infrastructure.constant.EntityTrangThaiPhienChat;
 
-import java.util.List;
-import java.util.Optional;
-
 @Repository
 public interface PhienChatRepository extends JpaRepository<PhienChat, String> {
 
-    @Query("""
+  @Query(
+      """
             SELECT new udpm.hn.server.core.nhantin.response.PhienChatResponse(
                 pc.id,
                 pc.tenKhachHang,
@@ -29,30 +29,28 @@ public interface PhienChatRepository extends JpaRepository<PhienChat, String> {
             AND pc.trangThaiPhienChat <> udpm.hn.server.infrastructure.constant.EntityTrangThaiPhienChat.DA_DONG
             ORDER BY pc.lanCuoiHoatDong DESC
             """)
-    List<PhienChatResponse> getPhienChatForNhanVien(@Param("nhanVienId") String nhanVienId);
+  List<PhienChatResponse> getPhienChatForNhanVien(@Param("nhanVienId") String nhanVienId);
 
-    Optional<PhienChat> findByKhachHangIdAndTrangThaiPhienChat(String khachHangId, EntityTrangThaiPhienChat trangThai);
+  Optional<PhienChat> findByKhachHangIdAndTrangThaiPhienChat(
+      String khachHangId, EntityTrangThaiPhienChat trangThai);
 
-    Optional<PhienChat> findByKhachHangIdAndLoaiPhienChatAndTrangThaiPhienChat(
-            String khachHangId,
-            EntityLoaiPhienChat loaiPhienChat,
-            EntityTrangThaiPhienChat trangThai
-    );
+  Optional<PhienChat> findByKhachHangIdAndLoaiPhienChatAndTrangThaiPhienChat(
+      String khachHangId,
+      EntityLoaiPhienChat loaiPhienChat,
+      EntityTrangThaiPhienChat trangThai);
 
-    Optional<PhienChat> findFirstByKhachHangIdAndLoaiPhienChatOrderByLanCuoiHoatDongDesc(
-            String khachHangId,
-            EntityLoaiPhienChat loaiPhienChat
-    );
+  Optional<PhienChat> findFirstByKhachHangIdAndLoaiPhienChatOrderByLanCuoiHoatDongDesc(
+      String khachHangId, EntityLoaiPhienChat loaiPhienChat);
 
-    Optional<PhienChat> findFirstByKhachHangIdAndLoaiPhienChatAndTrangThaiPhienChatInOrderByLanCuoiHoatDongDesc(
-            String khachHangId,
-            EntityLoaiPhienChat loaiPhienChat,
-            List<EntityTrangThaiPhienChat> trangThaiPhienChats
-    );
+  Optional<PhienChat> findFirstByKhachHangIdAndLoaiPhienChatAndTrangThaiPhienChatInOrderByLanCuoiHoatDongDesc(
+      String khachHangId,
+      EntityLoaiPhienChat loaiPhienChat,
+      List<EntityTrangThaiPhienChat> trangThaiPhienChats);
 
-    List<PhienChat> findByTrangThaiPhienChatIn(List<EntityTrangThaiPhienChat> trangThaiPhienChats);
+  List<PhienChat> findByTrangThaiPhienChatIn(List<EntityTrangThaiPhienChat> trangThaiPhienChats);
 
-    @Query("""
+  @Query(
+      """
             SELECT new udpm.hn.server.core.nhantin.response.PhienChatResponse(
                 pc.id,
                 pc.tenKhachHang,
@@ -69,9 +67,10 @@ public interface PhienChatRepository extends JpaRepository<PhienChat, String> {
             AND (SELECT COUNT(tn) FROM TinNhan tn WHERE tn.phienChat.id = pc.id) > 0
             ORDER BY pc.lanCuoiHoatDong DESC
             """)
-    List<PhienChatResponse> getDanhSachPhienChatChuaNhan();
+  List<PhienChatResponse> getDanhSachPhienChatChuaNhan();
 
-    @Query("""
+  @Query(
+      """
             SELECT new udpm.hn.server.core.nhantin.response.PhienChatResponse(
                 pc.id,
                 pc.tenKhachHang,
@@ -86,5 +85,5 @@ public interface PhienChatRepository extends JpaRepository<PhienChat, String> {
             AND (SELECT COUNT(tn) FROM TinNhan tn WHERE tn.phienChat.id = pc.id) > 0
             ORDER BY pc.lanCuoiHoatDong DESC
             """)
-    List<PhienChatResponse> getDanhSachPhienChatChuaNhanTuNhanVien();
+  List<PhienChatResponse> getDanhSachPhienChatChuaNhanTuNhanVien();
 }

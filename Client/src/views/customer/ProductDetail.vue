@@ -12,6 +12,7 @@ import {
 import { ShoppingCart, CheckmarkOutline } from '@vicons/carbon'
 import { HeartOutline as Heart } from '@vicons/ionicons5'
 import CustomerLayout from '@/components/customer/CustomerLayout.vue'
+import ReviewSection from '@/components/customer/review/ReviewSection.vue'
 import {
   getChiTietSanPham,
   type CustomerSanPhamDetailResponse,
@@ -179,12 +180,15 @@ function handleAddToCart(e: MouseEvent) {
 
   const cartItem = {
     variantId: selectedVariant.value.id,
+    sanPhamId: productDetail.value.id,
     productName: productDetail.value.tenSanPham,
     maSanPhamChiTiet: selectedVariant.value.maSanPhamChiTiet,
     mauSac: selectedVariant.value.tenMauSac,
     kichCo: selectedVariant.value.tenKichCo,
     giaBan: selectedVariant.value.giaBan,
     giaSauGiam: selectedVariant.value.giaBanSauGiam,
+    giaBanKhiThem: selectedVariant.value.giaBan,
+    giaSauGiamKhiThem: selectedVariant.value.giaBanSauGiam,
     image: activeImage.value || 'https://placehold.co/120x150',
     stock: selectedVariant.value.soLuong,
   }
@@ -398,6 +402,11 @@ onMounted(() => {
                 </p>
               </div>
             </div>
+          </div>
+
+          <!-- Review Section -->
+          <div v-if="productDetail" class="review-section-container">
+            <ReviewSection :san-pham-id="productDetail.id" />
           </div>
 
           <!-- Empty State -->
@@ -785,6 +794,12 @@ onMounted(() => {
 .empty-detail {
   padding: 80px 0;
   text-align: center;
+}
+
+/* Review Section */
+.review-section-container {
+  margin-top: 64px;
+  grid-column: 1 / -1;
 }
 
 /* Responsive */

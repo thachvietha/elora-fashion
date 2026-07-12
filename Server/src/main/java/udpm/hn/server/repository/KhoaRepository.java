@@ -5,5 +5,4 @@ import org.springframework.stereotype.Repository;
 import udpm.hn.server.entity.Khoa;
 
 @Repository
-public interface KhoaRepository extends JpaRepository<Khoa, String> {
-}
+public interface KhoaRepository extends JpaRepository<Khoa, String> {}

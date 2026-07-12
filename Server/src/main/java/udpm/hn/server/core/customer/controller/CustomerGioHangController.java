@@ -15,15 +15,15 @@ import udpm.hn.server.utils.Helper;
 @FieldDefaults(level = AccessLevel.PRIVATE, makeFinal = true)
 public class CustomerGioHangController {
 
-    CustomerGioHangService customerGioHangService;
+  CustomerGioHangService customerGioHangService;
 
-    @PostMapping("/validate")
-    public ResponseEntity<?> validateCart(@RequestBody GioHangValidateRequest request) {
-        return Helper.createResponseEntity(customerGioHangService.validateCart(request));
-    }
+  @PostMapping("/validate")
+  public ResponseEntity<?> validateCart(@RequestBody GioHangValidateRequest request) {
+    return Helper.createResponseEntity(customerGioHangService.validateCart(request));
+  }
 
-    @GetMapping("/stock/{variantId}")
-    public ResponseEntity<?> getVariantStock(@PathVariable String variantId) {
-        return Helper.createResponseEntity(customerGioHangService.getVariantStock(variantId));
-    }
+  @GetMapping("/stock/{variantId}")
+  public ResponseEntity<?> getVariantStock(@PathVariable String variantId) {
+    return Helper.createResponseEntity(customerGioHangService.getVariantStock(variantId));
+  }
 }

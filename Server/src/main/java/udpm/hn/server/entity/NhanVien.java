@@ -13,7 +13,6 @@ import org.hibernate.annotations.DynamicUpdate;
 import udpm.hn.server.entity.base.PrimaryEntity;
 import udpm.hn.server.infrastructure.constant.AuthProvider;
 import udpm.hn.server.infrastructure.constant.EntityGioiTinh;
-import udpm.hn.server.infrastructure.listener.CreateMaKHEntityListener;
 import udpm.hn.server.infrastructure.listener.CreateMaNhanVienEntityListener;
 
 @Getter
@@ -22,7 +21,6 @@ import udpm.hn.server.infrastructure.listener.CreateMaNhanVienEntityListener;
 @NoArgsConstructor
 @AllArgsConstructor
 @DynamicUpdate
-
 @FieldDefaults(level = AccessLevel.PRIVATE)
 @EntityListeners(CreateMaNhanVienEntityListener.class)
 @Table(name = "nhan_vien")

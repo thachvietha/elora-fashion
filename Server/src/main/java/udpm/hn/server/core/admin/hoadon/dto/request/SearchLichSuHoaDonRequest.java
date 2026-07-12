@@ -10,6 +10,6 @@ import udpm.hn.server.core.common.base.PageableRequest;
 @Getter
 @FieldDefaults(level = AccessLevel.PRIVATE)
 public class SearchLichSuHoaDonRequest extends PageableRequest {
-    String maOrTen;
-    String hanhDong;
+  String maOrTen;
+  String hanhDong;
 }

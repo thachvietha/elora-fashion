@@ -81,7 +81,6 @@ public class ADDiaChiServiceImpl implements ADDiaChiService {
     diaChi.setDiaChiMacDinh(request.getDiaChiMacDinh());
     DiaChi savedDiaChi = adDiaChiRepository.save(diaChi);
     return new ResponseObject<>(savedDiaChi.getId(), HttpStatus.CREATED, "Tạo địa chỉ thành công");
-
   }
 
   @Override
@@ -144,6 +143,7 @@ public class ADDiaChiServiceImpl implements ADDiaChiService {
     adDiaChiRepository.save(diaChi);
     return new ResponseObject<>(null, HttpStatus.OK, "Cập nhật địa chỉ thành công");
   }
+
   @Transactional
   @Override
   public ResponseObject<?> setDiaChiMacDinh(String id) {
@@ -156,7 +156,8 @@ public class ADDiaChiServiceImpl implements ADDiaChiService {
     String idKhachHang = diaChi.getKhachHang() != null ? diaChi.getKhachHang().getId() : null;
 
     if (idKhachHang == null) {
-      return new ResponseObject<>(null, HttpStatus.BAD_REQUEST, "Địa chỉ không thuộc khách hàng nào");
+      return new ResponseObject<>(
+          null, HttpStatus.BAD_REQUEST, "Địa chỉ không thuộc khách hàng nào");
     }
 
     // Bỏ mặc định tất cả địa chỉ của khách hàng này

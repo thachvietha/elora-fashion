@@ -4,6 +4,7 @@ import jakarta.persistence.Entity;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
+import java.io.Serializable;
 import lombok.AccessLevel;
 import lombok.AllArgsConstructor;
 import lombok.Getter;
@@ -12,8 +13,6 @@ import lombok.Setter;
 import lombok.experimental.FieldDefaults;
 import org.hibernate.annotations.DynamicUpdate;
 import udpm.hn.server.entity.base.PrimaryEntity;
-
-import java.io.Serializable;
 
 @Getter
 @Setter
@@ -25,12 +24,11 @@ import java.io.Serializable;
 @FieldDefaults(level = AccessLevel.PRIVATE)
 public class LichLamViecNhanVien extends PrimaryEntity implements Serializable {
 
-    @JoinColumn(name = "nhan_vien_id")
-    @ManyToOne
-    NhanVien nhanVien;
+  @JoinColumn(name = "nhan_vien_id")
+  @ManyToOne
+  NhanVien nhanVien;
 
-    @JoinColumn(name = "lich_lam_viec_id")
-    @ManyToOne
-    LichLamViec lichLamViec;
-
+  @JoinColumn(name = "lich_lam_viec_id")
+  @ManyToOne
+  LichLamViec lichLamViec;
 }

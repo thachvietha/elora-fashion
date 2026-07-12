@@ -1,28 +1,35 @@
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import CustomerLayout from '@/components/customer/CustomerLayout.vue'
 import { NButton, NCard, NIcon, NResult } from 'naive-ui'
-import { CheckmarkCircle, CloseCircle, ArrowBack, List } from '@vicons/ionicons5'
+import { CheckmarkCircle, CloseCircle, ArrowBack, List, RefreshOutline } from '@vicons/ionicons5'
+import { taoLaiUrlThanhToan } from '@/service/api/customer/donhang'
 
 const route = useRoute()
 const router = useRouter()
 
-const isSuccess = computed(() => {
-  return route.query.code === '00'
-})
+const isSuccess = computed(() => route.query.code === '00')
+const orderCode = computed(() => (route.query.txnRef as string) || '')
+const amount = computed(() => Number(route.query.amount || 0))
 
-const orderCode = computed(() => {
-  return route.query.txnRef || ''
-})
-
-const amount = computed(() => {
-  const amt = Number(route.query.amount || 0)
-  return amt
-})
+const retryLoading = ref(false)
 
 function formatPrice(val: number) {
   return new Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND' }).format(val)
+}
+
+async function handleRetryPayment() {
+  if (!orderCode.value) return
+  retryLoading.value = true
+  try {
+    const data = await taoLaiUrlThanhToan(orderCode.value)
+    window.location.href = data.paymentUrl
+  } catch (e: any) {
+    window.$message?.error(e.message || 'Không thể tạo lại URL thanh toán')
+  } finally {
+    retryLoading.value = false
+  }
 }
 
 function goToProducts() {
@@ -30,7 +37,7 @@ function goToProducts() {
 }
 
 function goToOrders() {
-  router.push('/customer/orders')
+  router.push('/customer/donhang')
 }
 </script>
 
@@ -81,8 +88,24 @@ function goToOrders() {
           </NResult>
 
           <div class="order-details-box failed">
-            <p>Nếu bạn muốn tiếp tục thanh toán hoặc thay đổi phương thức giao hàng sang COD, xin vui lòng kiểm tra lại giỏ hàng hoặc lịch sử đơn hàng của mình.</p>
+            <div class="detail-row">
+              <span class="label">Mã hóa đơn:</span>
+              <span class="val highlight">{{ orderCode }}</span>
+            </div>
+            <p style="margin-top:12px;color:#666;font-size:13px;line-height:1.6">
+              Đơn hàng vẫn được lưu lại. Bạn có thể thử thanh toán lại hoặc liên hệ nhân viên để chuyển sang COD.
+            </p>
           </div>
+
+          <NButton
+            class="btn-retry"
+            size="large"
+            :loading="retryLoading"
+            @click="handleRetryPayment"
+          >
+            <template #icon><NIcon><RefreshOutline /></NIcon></template>
+            Thử thanh toán lại
+          </NButton>
         </div>
 
         <div class="result-actions">
@@ -226,5 +249,18 @@ function goToOrders() {
 
 .btn-outline:hover {
   background: #fdfbf7;
+}
+
+.btn-retry {
+  background-color: #e8632a;
+  color: #fff;
+  border: none;
+  font-weight: 700;
+  width: 100%;
+  margin-bottom: 16px;
+}
+
+.btn-retry:hover {
+  background-color: #c94f1e;
 }
 </style>

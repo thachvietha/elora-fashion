@@ -12,5 +12,6 @@ public interface ADDiaChiService {
   ResponseObject<?> changeStatusDiaChiKhachHang(String id);
 
   ResponseObject<?> updateDiaChiKhachHang(ADAddAndUpdateDiaChiKhachHangRequest request, String id);
+
   ResponseObject<?> setDiaChiMacDinh(String id);
 }

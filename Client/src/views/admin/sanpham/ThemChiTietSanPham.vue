@@ -1062,8 +1062,8 @@ onMounted(() => {
                 <div :style="{ backgroundColor: mauSacList.find((m) => m.id === items[0].mauSacId)?.maMauHex || '#ccc', width: '16px', height: '16px', borderRadius: '50%', border: '1px solid #e5e7eb' }"></div>
               </span>
               <NSpace>
-                <NButton size="small" @click="openBulkEdit(items[0].mauSacId)">Khởi phục</NButton>
-                <NButton size="small" type="error" @click="openBulkEdit(items[0].mauSacId)">
+                <NButton size="small" @click="openBulkEdit(items[0].mauSacId)">Khôi phục</NButton>
+                <NButton size="small" color="#A88148" @click="openBulkEdit(items[0].mauSacId)">
                   Sửa nhanh ({{ getSelectedCountInColor(items[0].mauSacId) }})
                 </NButton>
               </NSpace>
@@ -1093,7 +1093,6 @@ onMounted(() => {
                     v-model:value="item.giaBan"
                     :min="0"
                     :max="1000000000"
-                    :precision="0"
                     :format="formatMoneyInput"
                     :parse="parseMoneyInput"
                     size="small"
@@ -1271,7 +1270,6 @@ onMounted(() => {
             v-model:value="bulkEditData.giaBan"
             :min="0"
             :max="1000000000"
-            :precision="0"
             :format="formatMoneyInput"
             :parse="parseMoneyInput"
             style="width: 100%"

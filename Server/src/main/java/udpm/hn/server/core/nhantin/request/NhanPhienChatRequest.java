@@ -6,6 +6,6 @@ import lombok.Setter;
 @Getter
 @Setter
 public class NhanPhienChatRequest {
-    private String phienChatId;
-    private String nhanVienId;
+  private String phienChatId;
+  private String nhanVienId;
 }

@@ -22,42 +22,44 @@ import udpm.hn.server.utils.Helper;
 @FieldDefaults(level = AccessLevel.PRIVATE, makeFinal = true)
 public class LichLamController {
 
-    LichLamService lichLamService;
+  LichLamService lichLamService;
 
-    @GetMapping
-    public ResponseEntity<?> getLichLam(
-            @RequestParam(name = "startDate") String startDate,
-            @RequestParam(name = "endDate") String endDate) {
-        return Helper.createResponseEntity(lichLamService.getLichLam(startDate, endDate));
-    }
+  @GetMapping
+  public ResponseEntity<?> getLichLam(
+      @RequestParam(name = "startDate") String startDate,
+      @RequestParam(name = "endDate") String endDate) {
+    return Helper.createResponseEntity(lichLamService.getLichLam(startDate, endDate));
+  }
 
-    @PostMapping
-    public ResponseEntity<?> saveLichLam(@RequestBody SaveLichLamRequest request) {
-        return Helper.createResponseEntity(lichLamService.saveLichLam(request));
-    }
+  @PostMapping
+  public ResponseEntity<?> saveLichLam(@RequestBody SaveLichLamRequest request) {
+    return Helper.createResponseEntity(lichLamService.saveLichLam(request));
+  }
 
-    @PostMapping("/sao-chep")
-    public ResponseEntity<?> copyPreviousWeek(@RequestBody CopyWeekRequest request) {
-        return Helper.createResponseEntity(lichLamService.copyPreviousWeek(request));
-    }
+  @PostMapping("/sao-chep")
+  public ResponseEntity<?> copyPreviousWeek(@RequestBody CopyWeekRequest request) {
+    return Helper.createResponseEntity(lichLamService.copyPreviousWeek(request));
+  }
 
-    @PostMapping("/sao-chep-thang")
-    public ResponseEntity<?> copyPreviousMonth(@RequestBody CopyMonthRequest request) {
-        return Helper.createResponseEntity(lichLamService.copyPreviousMonth(request));
-    }
+  @PostMapping("/sao-chep-thang")
+  public ResponseEntity<?> copyPreviousMonth(@RequestBody CopyMonthRequest request) {
+    return Helper.createResponseEntity(lichLamService.copyPreviousMonth(request));
+  }
 
-    @GetMapping("/template")
-    public ResponseEntity<ByteArrayResource> downloadTemplate() {
-        ByteArrayResource resource = lichLamService.downloadTemplate();
-        return ResponseEntity.ok()
-                .header(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=template_lich_lam_viec.xlsx")
-                .contentType(MediaType.parseMediaType("application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"))
-                .contentLength(resource.contentLength())
-                .body(resource);
-    }
+  @GetMapping("/template")
+  public ResponseEntity<ByteArrayResource> downloadTemplate() {
+    ByteArrayResource resource = lichLamService.downloadTemplate();
+    return ResponseEntity.ok()
+        .header(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=template_lich_lam_viec.xlsx")
+        .contentType(
+            MediaType.parseMediaType(
+                "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"))
+        .contentLength(resource.contentLength())
+        .body(resource);
+  }
 
-    @PostMapping("/import")
-    public ResponseEntity<?> importLichLam(@RequestParam("file") MultipartFile file) {
-        return Helper.createResponseEntity(lichLamService.importLichLam(file));
-    }
+  @PostMapping("/import")
+  public ResponseEntity<?> importLichLam(@RequestParam("file") MultipartFile file) {
+    return Helper.createResponseEntity(lichLamService.importLichLam(file));
+  }
 }

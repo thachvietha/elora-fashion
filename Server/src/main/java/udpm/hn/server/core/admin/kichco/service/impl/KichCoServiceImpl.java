@@ -29,8 +29,7 @@ import udpm.hn.server.utils.Helper;
 @FieldDefaults(level = AccessLevel.PRIVATE, makeFinal = true)
 public class KichCoServiceImpl implements KichCoService {
 
-  private static final Set<String> STANDARD_SIZES =
-      Set.of("XS", "S", "M", "L", "XL", "XXL");
+  private static final Set<String> STANDARD_SIZES = Set.of("XS", "S", "M", "L", "XL", "XXL");
 
   ADKichCoRepository kichCoRepository;
 
@@ -38,13 +37,16 @@ public class KichCoServiceImpl implements KichCoService {
   public ResponseObject<?> getAllKichCo(SearchKichCoRequest request) {
     if (request.getPage() <= 0) request.setPage(1);
     Pageable pageable = Helper.createPageable(request, "ngay_tao");
-    return new ResponseObject<>(PageableObject.of(kichCoRepository.getAllKichCo(request, pageable)),
-        HttpStatus.OK, "Lấy danh sách kích cỡ thành công");
+    return new ResponseObject<>(
+        PageableObject.of(kichCoRepository.getAllKichCo(request, pageable)),
+        HttpStatus.OK,
+        "Lấy danh sách kích cỡ thành công");
   }
 
   @Override
   public ResponseObject<?> getDetailKichCo(String id) {
-    return kichCoRepository.getDetailById(id)
+    return kichCoRepository
+        .getDetailById(id)
         .map(data -> new ResponseObject<>(data, HttpStatus.OK, "Lấy chi tiết kích cỡ thành công"))
         .orElseGet(() -> new ResponseObject<>(null, HttpStatus.NOT_FOUND, "Kích cỡ không tồn tại"));
   }
@@ -93,17 +95,23 @@ public class KichCoServiceImpl implements KichCoService {
       return new ResponseObject<>(null, HttpStatus.NOT_FOUND, "Kích cỡ không tồn tại");
     }
     KichCo kichCo = kichCoOptional.get();
-    kichCo.setTrangThai(EntityStatus.ACTIVE.equals(kichCo.getTrangThai()) ? EntityStatus.INACTIVE : EntityStatus.ACTIVE);
+    kichCo.setTrangThai(
+        EntityStatus.ACTIVE.equals(kichCo.getTrangThai())
+            ? EntityStatus.INACTIVE
+            : EntityStatus.ACTIVE);
     kichCoRepository.save(kichCo);
     return new ResponseObject<>(null, HttpStatus.OK, "Đổi trạng thái kích cỡ thành công");
   }
 
   @Override
   public ResponseObject<byte[]> exportExcelKichCo(SearchKichCoRequest request) {
-    try (XSSFWorkbook workbook = new XSSFWorkbook(); ByteArrayOutputStream out = new ByteArrayOutputStream()) {
+    try (XSSFWorkbook workbook = new XSSFWorkbook();
+        ByteArrayOutputStream out = new ByteArrayOutputStream()) {
       Sheet sheet = workbook.createSheet("Kich co");
       Row header = sheet.createRow(0);
-      String[] headers = {"STT", "Mã kích cỡ", "Tên kích cỡ", "Trạng thái", "Ngày tạo", "Người tạo"};
+      String[] headers = {
+        "STT", "Mã kích cỡ", "Tên kích cỡ", "Trạng thái", "Ngày tạo", "Người tạo"
+      };
       for (int i = 0; i < headers.length; i++) header.createCell(i).setCellValue(headers[i]);
       List<KichCoResponse> data = kichCoRepository.getAllKichCoForExport(request);
       for (int i = 0; i < data.size(); i++) {
@@ -112,8 +120,20 @@ public class KichCoServiceImpl implements KichCoService {
         row.createCell(0).setCellValue(i + 1);
         row.createCell(1).setCellValue(item.getMaKichCo());
         row.createCell(2).setCellValue(item.getTenKichCo());
-        row.createCell(3).setCellValue(EntityStatus.ACTIVE.ordinal() == item.getTrangThai() ? "Hoạt động" : "Ngừng hoạt động");
-        row.createCell(4).setCellValue(item.getNgayTao() == null ? "" : Helper.formatDate(java.time.Instant.ofEpochMilli(item.getNgayTao()).atZone(java.time.ZoneId.systemDefault()).toLocalDate(), "dd/MM/yyyy"));
+        row.createCell(3)
+            .setCellValue(
+                EntityStatus.ACTIVE.ordinal() == item.getTrangThai()
+                    ? "Hoạt động"
+                    : "Ngừng hoạt động");
+        row.createCell(4)
+            .setCellValue(
+                item.getNgayTao() == null
+                    ? ""
+                    : Helper.formatDate(
+                        java.time.Instant.ofEpochMilli(item.getNgayTao())
+                            .atZone(java.time.ZoneId.systemDefault())
+                            .toLocalDate(),
+                        "dd/MM/yyyy"));
         row.createCell(5).setCellValue(item.getNguoiTao() == null ? "" : item.getNguoiTao());
       }
       for (int i = 0; i < headers.length; i++) sheet.autoSizeColumn(i);

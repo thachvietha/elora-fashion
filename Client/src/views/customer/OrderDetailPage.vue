@@ -1,8 +1,8 @@
 <script setup lang="ts">
-import { ref, onMounted } from 'vue'
+import { ref, computed, onMounted } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import CustomerLayout from '@/components/customer/CustomerLayout.vue'
-import { NButton, NIcon, NSpin, NDivider, NTag } from 'naive-ui'
+import { NButton, NIcon, NSpin, NDivider, NTag, NInputNumber } from 'naive-ui'
 import {
   ArrowBackOutline,
   ReceiptOutline,
@@ -18,10 +18,19 @@ import {
   CloseCircleOutline,
   AlertCircleOutline,
   ShieldCheckmarkOutline,
+  CreateOutline,
+  SaveOutline,
+  CloseOutline,
+  TimeOutline,
+  BusinessOutline,
+  SettingsOutline,
 } from '@vicons/ionicons5'
 import {
   getChiTietDonHang,
   huyDonHang,
+  suaThongTinGiaoHang,
+  suaSanPhamDonHang,
+  taoLaiUrlThanhToan,
   type ChiTietDonHangResponse,
 } from '@/service/api/customer/donhang'
 
@@ -31,16 +40,51 @@ const router = useRouter()
 const loading = ref(true)
 const detail = ref<ChiTietDonHangResponse | null>(null)
 
+// ─── Cancel ──────────────────────────────────────────────────────────────────
 const showCancelConfirm = ref(false)
 const cancelNote = ref('')
 const cancelLoading = ref(false)
 
+// ─── Edit delivery ────────────────────────────────────────────────────────────
+const editingDelivery = ref(false)
+const deliveryForm = ref({ hoVaTen: '', soDienThoai: '', diaChi: '', ghiChu: '' })
+const deliverySaving = ref(false)
+
+// ─── Edit products ────────────────────────────────────────────────────────────
+const editingProducts = ref(false)
+const productEditQty = ref<Record<string, number>>({}) // hoaDonChiTietId → soLuongMoi
+const productSaving = ref(false)
+
 const ORDER_STEPS = ['CHO_XAC_NHAN', 'DA_XAC_NHAN', 'DANG_GIAO_HANG', 'DA_GIAO_HANG', 'DA_HOAN_THANH']
 
 function isStepDone(currentStatus: string, step: string): boolean {
-  const ci = ORDER_STEPS.indexOf(currentStatus)
-  const si = ORDER_STEPS.indexOf(step)
-  return si <= ci
+  return ORDER_STEPS.indexOf(step) <= ORDER_STEPS.indexOf(currentStatus)
+}
+
+const canEditOrder = computed(() =>
+  detail.value?.trangThaiHoaDon === 'CHO_XAC_NHAN' &&
+  detail.value?.loaiThanhToan === 'TIEN_MAT'
+)
+
+const canRetryPayment = computed(() =>
+  detail.value?.loaiThanhToan === 'CHUYEN_KHOAN' &&
+  (detail.value?.trangThaiThanhToan === 'FAILED' || detail.value?.trangThaiThanhToan === 'CANCELLED') &&
+  detail.value?.trangThaiHoaDon !== 'DA_HUY'
+)
+
+const retryLoading = ref(false)
+
+async function handleRetryPayment() {
+  if (!detail.value) return
+  retryLoading.value = true
+  try {
+    const data = await taoLaiUrlThanhToan(detail.value.id)
+    window.location.href = data.paymentUrl
+  } catch (e: any) {
+    window.$message?.error(e.message || 'Không thể tạo lại URL thanh toán')
+  } finally {
+    retryLoading.value = false
+  }
 }
 
 onMounted(async () => {
@@ -55,6 +99,12 @@ onMounted(async () => {
   }
 })
 
+async function reload() {
+  if (!detail.value) return
+  detail.value = await getChiTietDonHang(detail.value.id)
+}
+
+// ─── Cancel handlers ──────────────────────────────────────────────────────────
 async function confirmCancel() {
   if (!cancelNote.value.trim()) {
     window.$message?.warning('Vui lòng nhập lý do hủy đơn')
@@ -66,7 +116,7 @@ async function confirmCancel() {
     await huyDonHang(detail.value.id, cancelNote.value)
     window.$message?.success('Đã hủy đơn hàng thành công')
     showCancelConfirm.value = false
-    detail.value = await getChiTietDonHang(detail.value.id)
+    await reload()
   } catch (e: any) {
     window.$message?.error(e.message || 'Không thể hủy đơn hàng')
   } finally {
@@ -74,6 +124,69 @@ async function confirmCancel() {
   }
 }
 
+// ─── Delivery handlers ────────────────────────────────────────────────────────
+function startEditDelivery() {
+  if (!detail.value) return
+  deliveryForm.value = {
+    hoVaTen: detail.value.hoVaTenKhachHang,
+    soDienThoai: detail.value.soDienThoaiKhachHang,
+    diaChi: detail.value.diaChiKhachHang,
+    ghiChu: detail.value.ghiChu ?? '',
+  }
+  editingDelivery.value = true
+}
+
+async function saveDelivery() {
+  if (!detail.value) return
+  deliverySaving.value = true
+  try {
+    await suaThongTinGiaoHang(detail.value.id, deliveryForm.value)
+    window.$message?.success('Cập nhật thông tin giao hàng thành công')
+    editingDelivery.value = false
+    await reload()
+  } catch (e: any) {
+    window.$message?.error(e.message || 'Không thể cập nhật')
+  } finally {
+    deliverySaving.value = false
+  }
+}
+
+// ─── Product edit handlers ────────────────────────────────────────────────────
+function startEditProducts() {
+  if (!detail.value) return
+  const map: Record<string, number> = {}
+  detail.value.sanPhamList.forEach(sp => {
+    map[sp.hoaDonChiTietId] = sp.soLuong
+  })
+  productEditQty.value = map
+  editingProducts.value = true
+}
+
+async function saveProducts() {
+  if (!detail.value) return
+  const items = Object.entries(productEditQty.value).map(([id, qty]) => ({
+    hoaDonChiTietId: id,
+    soLuongMoi: qty,
+  }))
+  const validCount = items.filter(i => i.soLuongMoi >= 1).length
+  if (validCount < 1) {
+    window.$message?.error('Đơn hàng phải còn ít nhất 1 sản phẩm')
+    return
+  }
+  productSaving.value = true
+  try {
+    await suaSanPhamDonHang(detail.value.id, { items })
+    window.$message?.success('Cập nhật sản phẩm thành công')
+    editingProducts.value = false
+    await reload()
+  } catch (e: any) {
+    window.$message?.error(e.message || 'Không thể cập nhật')
+  } finally {
+    productSaving.value = false
+  }
+}
+
+// ─── Formatters ───────────────────────────────────────────────────────────────
 function formatPrice(val: number) {
   return new Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND' }).format(val ?? 0)
 }
@@ -85,20 +198,24 @@ function formatDate(ts: number) {
     ' ' + d.toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' })
 }
 
-interface StatusInfo { label: string; color: 'default' | 'info' | 'warning' | 'success' | 'error' | 'primary'; icon: any; bg: string; fg: string }
+interface StatusInfo { label: string; color: 'default' | 'info' | 'warning' | 'success' | 'error' | 'primary'; icon: any }
 function getStatusInfo(status: string): StatusInfo {
   const map: Record<string, StatusInfo> = {
-    CHO_XAC_NHAN:   { label: 'Chờ xác nhận',   color: 'warning', icon: HourglassOutline,       bg: '#fff8e1', fg: '#e6a817' },
-    DA_XAC_NHAN:    { label: 'Đã xác nhận',     color: 'info',    icon: CheckmarkCircleOutline, bg: '#e3f2fd', fg: '#1976d2' },
-    DANG_GIAO_HANG: { label: 'Đang vận chuyển', color: 'primary', icon: CarOutline,             bg: '#e8f5e9', fg: '#388e3c' },
-    DA_GIAO_HANG:   { label: 'Đã giao hàng',    color: 'success', icon: BagCheckOutline,        bg: '#e8f5e9', fg: '#388e3c' },
-    DA_HOAN_THANH:  { label: 'Hoàn thành',      color: 'success', icon: CheckmarkCircleOutline, bg: '#f0fdf4', fg: '#16a34a' },
-    DA_HUY:         { label: 'Đã hủy',          color: 'error',   icon: CloseCircleOutline,     bg: '#fef2f2', fg: '#dc2626' },
+    CHO_XAC_NHAN:   { label: 'Chờ xác nhận',   color: 'warning', icon: HourglassOutline },
+    DA_XAC_NHAN:    { label: 'Đã xác nhận',     color: 'info',    icon: CheckmarkCircleOutline },
+    DANG_GIAO_HANG: { label: 'Đang vận chuyển', color: 'primary', icon: CarOutline },
+    DA_GIAO_HANG:   { label: 'Đã giao hàng',    color: 'success', icon: BagCheckOutline },
+    DA_HOAN_THANH:  { label: 'Hoàn thành',      color: 'success', icon: CheckmarkCircleOutline },
+    DA_HUY:         { label: 'Đã hủy',          color: 'error',   icon: CloseCircleOutline },
   }
-  return map[status] || { label: status, color: 'default', icon: AlertCircleOutline, bg: '#f5f5f5', fg: '#666' }
+  return map[status] || { label: status, color: 'default', icon: AlertCircleOutline }
 }
 
 function canCancel(status: string) { return status === 'CHO_XAC_NHAN' }
+
+function editProductTotal(sp: { hoaDonChiTietId: string; donGia: number }) {
+  return formatPrice((productEditQty.value[sp.hoaDonChiTietId] ?? 0) * sp.donGia)
+}
 </script>
 
 <template>
@@ -121,83 +238,127 @@ function canCancel(status: string) { return status === 'CHO_XAC_NHAN' }
               <NIcon :component="ReceiptOutline" class="title-icon" />
               <span class="order-code-text">{{ detail.maHoaDon }}</span>
             </div>
-            <NTag :type="getStatusInfo(detail.trangThaiHoaDon).color" round size="large" class="status-badge">
-              <template #icon>
-                <NIcon :component="getStatusInfo(detail.trangThaiHoaDon).icon" />
-              </template>
-              {{ getStatusInfo(detail.trangThaiHoaDon).label }}
-            </NTag>
+            <div class="head-right">
+              <NTag v-if="detail.loaiThanhToan" size="small" :bordered="false" class="payment-tag">
+                {{ detail.loaiThanhToan === 'TIEN_MAT' ? '💵 Tiền mặt' : '🏦 Chuyển khoản' }}
+              </NTag>
+              <NTag :type="getStatusInfo(detail.trangThaiHoaDon).color" round size="large" class="status-badge">
+                <template #icon><NIcon :component="getStatusInfo(detail.trangThaiHoaDon).icon" /></template>
+                {{ getStatusInfo(detail.trangThaiHoaDon).label }}
+              </NTag>
+            </div>
           </div>
 
           <!-- Status progress bar -->
-          <div class="status-progress" v-if="detail.trangThaiHoaDon !== 'DA_HUY'">
-            <div
-              v-for="(step, i) in ORDER_STEPS"
-              :key="step"
-              class="step-wrap"
-            >
+          <div v-if="detail.trangThaiHoaDon !== 'DA_HUY'" class="status-progress">
+            <div v-for="(step, i) in ORDER_STEPS" :key="step" class="step-wrap">
               <div class="step-dot" :class="{ done: isStepDone(detail.trangThaiHoaDon, step), active: detail.trangThaiHoaDon === step }">
                 <NIcon :component="getStatusInfo(step).icon" :size="14" />
               </div>
               <div class="step-label">{{ getStatusInfo(step).label }}</div>
-              <div v-if="i < 4" class="step-line" :class="{ done: isStepDone(detail.trangThaiHoaDon, step) && detail.trangThaiHoaDon !== step }" />
+              <div v-if="i < ORDER_STEPS.length - 1" class="step-line" :class="{ done: isStepDone(detail.trangThaiHoaDon, step) && detail.trangThaiHoaDon !== step }" />
             </div>
           </div>
 
           <div class="content-grid">
             <!-- LEFT COLUMN -->
             <div class="left-col">
-              <!-- Delivery info -->
+
+              <!-- ── Delivery info card ── -->
               <div class="card">
-                <h3 class="card-title">Thông tin giao hàng</h3>
-                <div class="info-list">
+                <div class="card-title-row">
+                  <h3 class="card-title">Thông tin giao hàng</h3>
+                  <NButton
+                    v-if="canEditOrder && !editingDelivery"
+                    size="tiny" text
+                    class="btn-edit-link"
+                    @click="startEditDelivery"
+                  >
+                    <template #icon><NIcon><CreateOutline /></NIcon></template>
+                    Chỉnh sửa
+                  </NButton>
+                </div>
+
+                <!-- View mode -->
+                <div v-if="!editingDelivery" class="info-list">
                   <div class="info-row">
                     <NIcon :component="PersonOutline" class="info-icon" />
-                    <div>
-                      <div class="info-label">Người nhận</div>
-                      <div class="info-value">{{ detail.hoVaTenKhachHang }}</div>
-                    </div>
+                    <div><div class="info-label">Người nhận</div><div class="info-value">{{ detail.hoVaTenKhachHang }}</div></div>
                   </div>
                   <div class="info-row">
                     <NIcon :component="CallOutline" class="info-icon" />
-                    <div>
-                      <div class="info-label">Điện thoại</div>
-                      <div class="info-value">{{ detail.soDienThoaiKhachHang }}</div>
-                    </div>
+                    <div><div class="info-label">Điện thoại</div><div class="info-value">{{ detail.soDienThoaiKhachHang }}</div></div>
                   </div>
                   <div class="info-row">
                     <NIcon :component="MailOutline" class="info-icon" />
-                    <div>
-                      <div class="info-label">Email</div>
-                      <div class="info-value">{{ detail.emailKhachHang }}</div>
-                    </div>
+                    <div><div class="info-label">Email</div><div class="info-value">{{ detail.emailKhachHang }}</div></div>
                   </div>
                   <div class="info-row">
                     <NIcon :component="LocationOutline" class="info-icon" />
-                    <div>
-                      <div class="info-label">Địa chỉ</div>
-                      <div class="info-value">{{ detail.diaChiKhachHang }}</div>
-                    </div>
+                    <div><div class="info-label">Địa chỉ</div><div class="info-value">{{ detail.diaChiKhachHang }}</div></div>
                   </div>
                   <div v-if="detail.ghiChu" class="info-row">
                     <NIcon :component="ChatbubbleOutline" class="info-icon" />
-                    <div>
-                      <div class="info-label">Ghi chú</div>
-                      <div class="info-value">{{ detail.ghiChu }}</div>
-                    </div>
+                    <div><div class="info-label">Ghi chú</div><div class="info-value">{{ detail.ghiChu }}</div></div>
+                  </div>
+                </div>
+
+                <!-- Edit mode -->
+                <div v-else class="edit-delivery-form">
+                  <div class="form-field">
+                    <label class="form-label">Người nhận</label>
+                    <input v-model="deliveryForm.hoVaTen" class="form-input" placeholder="Họ và tên" />
+                  </div>
+                  <div class="form-field">
+                    <label class="form-label">Số điện thoại</label>
+                    <input v-model="deliveryForm.soDienThoai" class="form-input" placeholder="0xxxxxxxxx" />
+                  </div>
+                  <div class="form-field">
+                    <label class="form-label">Địa chỉ</label>
+                    <input v-model="deliveryForm.diaChi" class="form-input" placeholder="Địa chỉ giao hàng" />
+                  </div>
+                  <div class="form-field">
+                    <label class="form-label">Ghi chú</label>
+                    <input v-model="deliveryForm.ghiChu" class="form-input" placeholder="Ghi chú thêm (tuỳ chọn)" />
+                  </div>
+                  <div class="edit-actions">
+                    <NButton size="small" @click="editingDelivery = false">
+                      <template #icon><NIcon><CloseOutline /></NIcon></template>
+                      Huỷ
+                    </NButton>
+                    <NButton size="small" class="btn-save" :loading="deliverySaving" @click="saveDelivery">
+                      <template #icon><NIcon><SaveOutline /></NIcon></template>
+                      Lưu thay đổi
+                    </NButton>
                   </div>
                 </div>
               </div>
 
-              <!-- Products -->
+              <!-- ── Products card ── -->
               <div class="card">
-                <h3 class="card-title">Sản phẩm đã đặt</h3>
-                <div class="product-list">
-                  <div
-                    v-for="(sp, idx) in detail.sanPhamList"
-                    :key="idx"
-                    class="product-row"
-                  >
+                <div class="card-title-row">
+                  <h3 class="card-title">Sản phẩm đã đặt</h3>
+                  <div v-if="canEditOrder">
+                    <NButton v-if="!editingProducts" size="tiny" text class="btn-edit-link" @click="startEditProducts">
+                      <template #icon><NIcon><CreateOutline /></NIcon></template>
+                      Chỉnh sửa
+                    </NButton>
+                    <div v-else class="edit-actions">
+                      <NButton size="small" @click="editingProducts = false">
+                        <template #icon><NIcon><CloseOutline /></NIcon></template>
+                        Huỷ
+                      </NButton>
+                      <NButton size="small" class="btn-save" :loading="productSaving" @click="saveProducts">
+                        <template #icon><NIcon><SaveOutline /></NIcon></template>
+                        Lưu
+                      </NButton>
+                    </div>
+                  </div>
+                </div>
+
+                <!-- View mode -->
+                <div v-if="!editingProducts" class="product-list">
+                  <div v-for="(sp, idx) in detail.sanPhamList" :key="idx" class="product-row">
                     <div class="product-img">
                       <img v-if="sp.anhSanPham" :src="sp.anhSanPham" :alt="sp.tenSanPham" />
                       <NIcon v-else :component="BagCheckOutline" :size="26" style="color:#ccc" />
@@ -213,12 +374,89 @@ function canCancel(status: string) { return status === 'CHO_XAC_NHAN' }
                     Không có thông tin sản phẩm
                   </div>
                 </div>
+
+                <!-- Edit mode -->
+                <div v-else class="product-list">
+                  <div v-for="sp in detail.sanPhamList" :key="sp.hoaDonChiTietId" class="product-row"
+                       :class="{ 'row-deleted': productEditQty[sp.hoaDonChiTietId] === 0 }">
+                    <div class="product-img" :style="productEditQty[sp.hoaDonChiTietId] === 0 ? 'opacity:0.35' : ''">
+                      <img v-if="sp.anhSanPham" :src="sp.anhSanPham" :alt="sp.tenSanPham" />
+                      <NIcon v-else :component="BagCheckOutline" :size="26" style="color:#ccc" />
+                    </div>
+                    <div class="product-meta" :style="productEditQty[sp.hoaDonChiTietId] === 0 ? 'opacity:0.35;text-decoration:line-through' : ''">
+                      <div class="product-name">{{ sp.tenSanPham }}</div>
+                      <div class="product-specs">{{ sp.tenMauSac }} · Size {{ sp.tenKichCo }}</div>
+                      <div class="product-unit-price">{{ formatPrice(sp.donGia) }} / cái</div>
+                    </div>
+                    <div class="edit-qty-col">
+                      <NInputNumber
+                        v-model:value="productEditQty[sp.hoaDonChiTietId]"
+                        :min="0"
+                        :max="sp.soLuong + sp.soLuongTonKho"
+                        size="small"
+                        style="width:90px"
+                      />
+                      <div class="product-total" style="margin-top:4px">{{ editProductTotal(sp) }}</div>
+                    </div>
+                  </div>
+                  <div class="edit-hint">
+                    <NIcon :component="AlertCircleOutline" :size="13" style="color:#aaa" />
+                    <span>Đặt số lượng = 0 để xóa sản phẩm khỏi đơn. Phải còn ít nhất 1 sản phẩm.</span>
+                  </div>
+                </div>
+              </div>
+
+              <!-- ── Timeline lịch sử ── -->
+              <div v-if="detail.lichSuList && detail.lichSuList.length > 0" class="card">
+                <div class="card-title-row">
+                  <h3 class="card-title">Lịch sử đơn hàng</h3>
+                </div>
+                <div class="timeline">
+                  <div
+                    v-for="(ls, idx) in detail.lichSuList"
+                    :key="idx"
+                    class="timeline-item"
+                  >
+                    <div class="tl-dot-wrap">
+                      <div class="tl-dot">
+                        <NIcon
+                          :component="ls.loaiNguoiThucHien === 'NHAN_VIEN' ? BusinessOutline
+                                    : ls.loaiNguoiThucHien === 'HE_THONG'  ? SettingsOutline
+                                    : PersonOutline"
+                          :size="12"
+                        />
+                      </div>
+                      <div v-if="idx < detail.lichSuList.length - 1" class="tl-line" />
+                    </div>
+                    <div class="tl-content">
+                      <div class="tl-action">{{ ls.hanhDong }}</div>
+                      <div class="tl-meta">
+                        <span class="tl-time">
+                          <NIcon :component="TimeOutline" :size="11" />
+                          {{ formatDate(ls.thoiGian ?? 0) }}
+                        </span>
+                        <span class="tl-actor">
+                          · {{ ls.tenNguoiThucHien ||
+                               (ls.loaiNguoiThucHien === 'HE_THONG' ? 'Hệ thống'
+                               : ls.loaiNguoiThucHien === 'KHACH_HANG' ? 'Khách hàng'
+                               : 'Nhân viên') }}
+                          <span v-if="ls.tenNguoiThucHien" class="tl-role">
+                            ({{ ls.loaiNguoiThucHien === 'NHAN_VIEN' ? 'Nhân viên'
+                               : ls.loaiNguoiThucHien === 'HE_THONG' ? 'Hệ thống'
+                               : ls.loaiNguoiThucHien === 'KHACH_HANG' ? 'Khách hàng'
+                               : 'Nhân viên' }})
+                          </span>
+                        </span>
+                      </div>
+                      <div v-if="ls.ghiChu" class="tl-note">{{ ls.ghiChu }}</div>
+                    </div>
+                  </div>
+                </div>
               </div>
             </div>
 
             <!-- RIGHT COLUMN -->
             <div class="right-col">
-              <!-- Summary -->
               <div class="card summary-sticky">
                 <h3 class="card-title">Tổng kết đơn hàng</h3>
                 <div class="meta-chip">
@@ -228,6 +466,11 @@ function canCancel(status: string) { return status === 'CHO_XAC_NHAN' }
                 <div v-if="detail.maPhieuGiamGia" class="meta-chip">
                   <span class="meta-label">Mã giảm giá:</span>
                   <span class="voucher-code">{{ detail.maPhieuGiamGia }}</span>
+                  <span v-if="detail.giaTriGiamGia" class="voucher-discount-badge">
+                    {{ detail.loaiGiamGia === 'PHAN_TRAM'
+                       ? `-${detail.giaTriGiamGia}%`
+                       : `-${formatPrice(detail.giaTriGiamGia)}` }}
+                  </span>
                 </div>
 
                 <NDivider style="margin: 16px 0 12px" />
@@ -238,7 +481,15 @@ function canCancel(status: string) { return status === 'CHO_XAC_NHAN' }
                     <span>{{ formatPrice(detail.tongTienTruocGiam) }}</span>
                   </div>
                   <div v-if="(detail.tongTienGiamGia ?? 0) > 0" class="total-row discount">
-                    <span>Giảm giá:</span>
+                    <span>
+                      Giảm giá<template v-if="detail.giaTriGiamGia">
+                        <span class="discount-percent">
+                          ({{ detail.loaiGiamGia === 'PHAN_TRAM'
+                             ? `${detail.giaTriGiamGia}%`
+                             : formatPrice(detail.giaTriGiamGia) }})
+                        </span>
+                      </template>:
+                    </span>
                     <span>-{{ formatPrice(detail.tongTienGiamGia) }}</span>
                   </div>
                   <div class="total-row">
@@ -255,6 +506,16 @@ function canCancel(status: string) { return status === 'CHO_XAC_NHAN' }
                 <div class="security-note">
                   <NIcon :component="ShieldCheckmarkOutline" />
                   <span>Cam kết hàng chính hãng 100%</span>
+                </div>
+
+                <!-- Retry VNPay -->
+                <div v-if="canRetryPayment" class="retry-section">
+                  <NDivider style="margin: 16px 0" />
+                  <NButton class="btn-retry-payment" block :loading="retryLoading" @click="handleRetryPayment">
+                    <template #icon><NIcon><AlertCircleOutline /></NIcon></template>
+                    Thanh toán lại qua VNPay
+                  </NButton>
+                  <p class="retry-hint">Đơn hàng chưa được thanh toán. Nhấn để thử lại.</p>
                 </div>
 
                 <!-- Cancel -->
@@ -294,7 +555,6 @@ function canCancel(status: string) { return status === 'CHO_XAC_NHAN' }
   </CustomerLayout>
 </template>
 
-
 <style scoped>
 .detail-page {
   max-width: 1100px;
@@ -305,7 +565,6 @@ function canCancel(status: string) { return status === 'CHO_XAC_NHAN' }
 
 .back-nav { margin-bottom: 24px; }
 
-/* Page head */
 .page-head {
   display: flex;
   align-items: center;
@@ -315,19 +574,19 @@ function canCancel(status: string) { return status === 'CHO_XAC_NHAN' }
   margin-bottom: 28px;
 }
 
-.order-title {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-}
-
+.order-title { display: flex; align-items: center; gap: 10px; }
 .title-icon { color: #A88148; font-size: 22px; }
+.order-code-text { font-size: 22px; font-weight: 700; color: #1a1a1a; letter-spacing: 0.5px; }
 
-.order-code-text {
-  font-size: 22px;
-  font-weight: 700;
-  color: #1a1a1a;
-  letter-spacing: 0.5px;
+.head-right { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+
+.payment-tag {
+  background: #f5f5f5;
+  color: #555;
+  font-size: 12px;
+  font-weight: 600;
+  border-radius: 20px;
+  padding: 2px 10px;
 }
 
 .status-badge { font-weight: 600; font-size: 14px; }
@@ -337,10 +596,9 @@ function canCancel(status: string) { return status === 'CHO_XAC_NHAN' }
   display: flex;
   align-items: flex-start;
   justify-content: center;
-  gap: 0;
   margin-bottom: 36px;
   overflow-x: auto;
-  padding: 20px 0 8px;
+  padding: 20px 16px 16px;
   background: #fafaf8;
   border-radius: 12px;
   border: 1px solid #f0ece4;
@@ -351,8 +609,8 @@ function canCancel(status: string) { return status === 'CHO_XAC_NHAN' }
   flex-direction: column;
   align-items: center;
   position: relative;
-  min-width: 80px;
   flex: 1;
+  min-width: 80px;
 }
 
 .step-dot {
@@ -364,34 +622,16 @@ function canCancel(status: string) { return status === 'CHO_XAC_NHAN' }
   display: flex;
   align-items: center;
   justify-content: center;
-  font-size: 13px;
   border: 2px solid #e9e9e9;
   transition: all 0.3s;
   z-index: 1;
   position: relative;
 }
 
-.step-dot.done {
-  background: #A88148;
-  border-color: #A88148;
-  color: #fff;
-}
+.step-dot.done { background: #A88148; border-color: #A88148; color: #fff; }
+.step-dot.active { background: #fff; border-color: #A88148; color: #A88148; box-shadow: 0 0 0 4px rgba(168,129,72,0.15); }
 
-.step-dot.active {
-  background: #fff;
-  border-color: #A88148;
-  color: #A88148;
-  box-shadow: 0 0 0 4px rgba(168,129,72,0.15);
-}
-
-.step-label {
-  font-size: 11px;
-  color: #888;
-  text-align: center;
-  margin-top: 6px;
-  max-width: 80px;
-  line-height: 1.3;
-}
+.step-label { font-size: 11px; color: #888; text-align: center; margin-top: 6px; max-width: 80px; line-height: 1.3; }
 
 .step-line {
   position: absolute;
@@ -402,28 +642,22 @@ function canCancel(status: string) { return status === 'CHO_XAC_NHAN' }
   background: #e9e9e9;
   z-index: 0;
 }
-
 .step-line.done { background: #A88148; }
 
-/* Grid layout */
-.content-grid {
-  display: grid;
-  grid-template-columns: 1fr 360px;
-  gap: 24px;
-  align-items: start;
-}
-
-@media (max-width: 900px) {
-  .content-grid { grid-template-columns: 1fr; }
-}
+/* Grid */
+.content-grid { display: grid; grid-template-columns: 1fr 360px; gap: 24px; align-items: start; }
+@media (max-width: 900px) { .content-grid { grid-template-columns: 1fr; } }
 
 /* Card */
-.card {
-  background: #fff;
-  border: 1px solid #eee;
-  border-radius: 12px;
-  padding: 24px;
+.card { background: #fff; border: 1px solid #eee; border-radius: 12px; padding: 24px; margin-bottom: 20px; }
+
+.card-title-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
   margin-bottom: 20px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid #f5ece0;
 }
 
 .card-title {
@@ -432,25 +666,38 @@ function canCancel(status: string) { return status === 'CHO_XAC_NHAN' }
   text-transform: uppercase;
   letter-spacing: 1px;
   color: #A88148;
-  margin: 0 0 20px;
-  padding-bottom: 12px;
-  border-bottom: 1px solid #f5ece0;
+  margin: 0;
 }
+
+.btn-edit-link { color: #A88148; font-size: 12px; }
 
 /* Info list */
 .info-list { display: flex; flex-direction: column; gap: 16px; }
-
-.info-row {
-  display: flex;
-  align-items: flex-start;
-  gap: 14px;
-}
-
+.info-row { display: flex; align-items: flex-start; gap: 14px; }
 .info-icon { color: #A88148; font-size: 18px; flex-shrink: 0; margin-top: 2px; }
-
 .info-label { font-size: 12px; color: #999; margin-bottom: 2px; }
-
 .info-value { font-size: 14px; color: #1a1a1a; font-weight: 500; }
+
+/* Edit delivery form */
+.edit-delivery-form { display: flex; flex-direction: column; gap: 14px; }
+.form-field { display: flex; flex-direction: column; gap: 5px; }
+.form-label { font-size: 12px; color: #888; font-weight: 500; }
+.form-input {
+  border: 1px solid #e0e0e0;
+  border-radius: 8px;
+  padding: 9px 12px;
+  font-size: 14px;
+  font-family: inherit;
+  outline: none;
+  transition: border-color 0.2s;
+  color: #1a1a1a;
+}
+.form-input:focus { border-color: #A88148; }
+
+.edit-actions { display: flex; gap: 8px; justify-content: flex-end; margin-top: 4px; }
+
+.btn-save { background: #A88148; color: #fff; border: none; }
+.btn-save:hover { background: #8f6c38; }
 
 /* Products */
 .product-list { display: flex; flex-direction: column; gap: 16px; }
@@ -461,9 +708,10 @@ function canCancel(status: string) { return status === 'CHO_XAC_NHAN' }
   gap: 14px;
   padding-bottom: 16px;
   border-bottom: 1px solid #f5f5f5;
+  transition: opacity 0.2s;
 }
-
 .product-row:last-child { border-bottom: none; padding-bottom: 0; }
+.row-deleted { opacity: 0.5; }
 
 .product-img {
   width: 64px;
@@ -477,131 +725,136 @@ function canCancel(status: string) { return status === 'CHO_XAC_NHAN' }
   overflow: hidden;
   border: 1px solid #eee;
 }
-
 .product-img img { width: 100%; height: 100%; object-fit: cover; }
 
 .product-meta { flex: 1; min-width: 0; }
-
-.product-name {
-  font-size: 14px;
-  font-weight: 600;
-  color: #1a1a1a;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
+.product-name { font-size: 14px; font-weight: 600; color: #1a1a1a; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .product-specs { font-size: 12px; color: #888; margin: 4px 0; }
-
 .product-unit-price { font-size: 12px; color: #aaa; }
 
-.product-total {
-  font-size: 15px;
-  font-weight: 700;
-  color: #A88148;
-  white-space: nowrap;
-  flex-shrink: 0;
+.product-total { font-size: 15px; font-weight: 700; color: #A88148; white-space: nowrap; flex-shrink: 0; }
+
+.edit-qty-col { display: flex; flex-direction: column; align-items: flex-end; gap: 4px; flex-shrink: 0; }
+
+.edit-hint {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+  font-size: 12px;
+  color: #aaa;
+  padding: 10px 0 0;
+  line-height: 1.5;
 }
 
 .no-products { text-align: center; color: #aaa; font-size: 14px; padding: 16px 0; }
 
 /* Summary */
 .summary-sticky { position: sticky; top: 100px; }
-
-.meta-chip {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  font-size: 13px;
-  color: #555;
-  margin-bottom: 8px;
-}
-
+.meta-chip { display: flex; align-items: center; gap: 8px; font-size: 13px; color: #555; margin-bottom: 8px; }
 .meta-label { color: #999; min-width: 80px; }
-
-.voucher-code {
+.voucher-code { font-weight: 700; color: #A88148; background: #fdf5e6; padding: 2px 8px; border-radius: 4px; font-size: 12px; }
+.voucher-discount-badge {
   font-weight: 700;
-  color: #A88148;
-  background: #fdf5e6;
+  font-size: 11px;
+  color: #16a34a;
+  background: #f0fdf4;
   padding: 2px 8px;
   border-radius: 4px;
-  font-size: 12px;
+  border: 1px solid #bbf7d0;
+  white-space: nowrap;
 }
-
 .totals { display: flex; flex-direction: column; gap: 10px; }
-
-.total-row {
-  display: flex;
-  justify-content: space-between;
-  font-size: 14px;
-  color: #666;
-}
-
+.total-row { display: flex; justify-content: space-between; font-size: 14px; color: #666; }
 .total-row.discount { color: #16a34a; }
+.discount-percent { font-weight: 700; font-size: 12px; }
+.total-row.grand { font-size: 16px; font-weight: 700; color: #1a1a1a; margin-top: 4px; }
+.grand-val { font-size: 22px; color: #A88148; }
+.security-note { display: flex; align-items: center; gap: 6px; font-size: 12px; color: #aaa; margin-top: 16px; justify-content: center; }
 
-.total-row.grand {
-  font-size: 16px;
-  font-weight: 700;
-  color: #1a1a1a;
-  margin-top: 4px;
+/* Retry payment */
+.btn-retry-payment {
+  background: #1a56db;
+  color: #fff;
+  border: none;
+  width: 100%;
+  font-weight: 600;
+}
+.btn-retry-payment:hover { background: #1645b8; }
+.retry-hint { font-size: 12px; color: #888; text-align: center; margin-top: 8px; }
+
+/* Cancel */
+.btn-open-cancel { color: #e8632a; border-color: #e8632a; width: 100%; }
+.cancel-form { display: flex; flex-direction: column; gap: 12px; }
+.cancel-warn { display: flex; align-items: center; gap: 8px; padding: 10px 12px; background: #fff5f0; border-radius: 8px; font-size: 13px; color: #c0411a; }
+.cancel-textarea { width: 100%; border: 1px solid #e0e0e0; border-radius: 8px; padding: 10px 12px; font-size: 13px; resize: none; font-family: inherit; outline: none; box-sizing: border-box; transition: border-color 0.2s; }
+.cancel-textarea:focus { border-color: #A88148; }
+.cancel-btns { display: flex; gap: 8px; justify-content: flex-end; }
+.btn-confirm-cancel { background: #e8632a; color: #fff; border: none; }
+.btn-confirm-cancel:hover { background: #c94f1e; }
+
+/* Timeline */
+.timeline { display: flex; flex-direction: column; gap: 0; }
+
+.timeline-item { display: flex; gap: 12px; }
+
+.tl-dot-wrap {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  flex-shrink: 0;
+  width: 28px;
 }
 
-.grand-val { font-size: 22px; color: #A88148; }
-
-.security-note {
+.tl-dot {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: #f5ece0;
+  border: 2px solid #A88148;
+  color: #A88148;
   display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.tl-line {
+  width: 2px;
+  flex: 1;
+  min-height: 16px;
+  background: #f0ece4;
+  margin: 4px 0;
+}
+
+.tl-content {
+  flex: 1;
+  padding-bottom: 20px;
+}
+
+.tl-action { font-size: 14px; font-weight: 600; color: #1a1a1a; margin-bottom: 4px; }
+
+.tl-meta {
+  display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 6px;
   font-size: 12px;
-  color: #aaa;
-  margin-top: 16px;
-  justify-content: center;
+  color: #999;
+  margin-bottom: 4px;
 }
 
-/* Cancel */
-.cancel-section { }
+.tl-time { display: flex; align-items: center; gap: 3px; }
+.tl-actor { color: #666; }
+.tl-role { color: #aaa; font-size: 11px; }
 
-.btn-open-cancel {
-  color: #e8632a;
-  border-color: #e8632a;
-  width: 100%;
+.tl-note {
+  font-size: 12px;
+  color: #888;
+  background: #fafafa;
+  border-left: 3px solid #e0e0e0;
+  padding: 5px 10px;
+  border-radius: 0 4px 4px 0;
+  white-space: pre-line;
+  line-height: 1.6;
 }
-
-.cancel-form { display: flex; flex-direction: column; gap: 12px; }
-
-.cancel-warn {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  padding: 10px 12px;
-  background: #fff5f0;
-  border-radius: 8px;
-  font-size: 13px;
-  color: #c0411a;
-}
-
-.cancel-textarea {
-  width: 100%;
-  border: 1px solid #e0e0e0;
-  border-radius: 8px;
-  padding: 10px 12px;
-  font-size: 13px;
-  resize: none;
-  font-family: inherit;
-  outline: none;
-  box-sizing: border-box;
-  transition: border-color 0.2s;
-}
-
-.cancel-textarea:focus { border-color: #A88148; }
-
-.cancel-btns { display: flex; gap: 8px; justify-content: flex-end; }
-
-.btn-confirm-cancel {
-  background: #e8632a;
-  color: #fff;
-  border: none;
-}
-
-.btn-confirm-cancel:hover { background: #c94f1e; }
 </style>

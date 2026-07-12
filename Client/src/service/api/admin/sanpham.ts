@@ -25,6 +25,8 @@ export interface SanPhamResponse {
   xuatXuId: string
   tenXuatXu: string
   soLuongTon: number
+  minGiaBan?: number
+  maxGiaBan?: number
   giaTriGiamGia?: number
   tenDotGiamGia?: string
   trangThai: number
@@ -425,6 +427,30 @@ export async function hienThiSoLuongTrangThaiBienThe(sanPhamId: string, params?:
     return res.data.data
   } catch (error: any) {
     throw new Error(error.response?.data?.message || 'Không thể tải số lượng trạng thái biến thể')
+  }
+}
+
+export async function getMaxGiaBanBySanPhamId(sanPhamId: string): Promise<number> {
+  try {
+    const res = (await request({
+      url: `${API_ADMIN_SAN_PHAM}/${sanPhamId}/chi-tiet/gia-max`,
+      method: 'GET',
+    })) as AxiosResponse<DefaultResponse<number>>
+    return res.data.data || 0
+  } catch {
+    return 0
+  }
+}
+
+export async function getMaxGiaBan(): Promise<number> {
+  try {
+    const res = (await request({
+      url: `${API_ADMIN_SAN_PHAM}/toan-bo-chi-tiet/gia-max`,
+      method: 'GET',
+    })) as AxiosResponse<DefaultResponse<number>>
+    return res.data.data || 0
+  } catch {
+    return 0
   }
 }
 

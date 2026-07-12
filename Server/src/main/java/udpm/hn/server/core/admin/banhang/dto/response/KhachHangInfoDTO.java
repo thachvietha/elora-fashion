@@ -7,7 +7,6 @@ import lombok.NoArgsConstructor;
 import lombok.Setter;
 import lombok.ToString;
 import lombok.experimental.FieldDefaults;
-import org.springframework.data.domain.Page;
 import udpm.hn.server.core.common.base.PageableObject;
 
 @Getter
@@ -22,7 +21,7 @@ public class KhachHangInfoDTO {
   String soDienThoaiKhachHang;
   String emailKhachHang;
   String idKhachHang;
-String ghiChu;
+  String ghiChu;
 
   PageableObject<ADDiaChiKhachHangBanHangResponse> diaChiList;
 }

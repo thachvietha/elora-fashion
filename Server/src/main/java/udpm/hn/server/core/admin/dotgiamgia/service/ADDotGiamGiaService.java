@@ -1,45 +1,51 @@
 package udpm.hn.server.core.admin.dotgiamgia.service;
 
+import java.util.List;
 import udpm.hn.server.core.admin.dotgiamgia.dto.request.ADAddChiTietDotGiamGiaRequest;
 import udpm.hn.server.core.admin.dotgiamgia.dto.request.ADCreateDotGiamGiaRequest;
 import udpm.hn.server.core.admin.dotgiamgia.dto.request.ADSearchDotGiamGiaRequest;
 import udpm.hn.server.core.admin.dotgiamgia.dto.request.ADUpdateDotGiamGiaRequest;
-import udpm.hn.server.core.admin.dotgiamgia.dto.response.ADDotGiamGiaDetailResponse;
 import udpm.hn.server.core.common.base.ResponseObject;
 import udpm.hn.server.entity.SanPhamChiTiet;
-import java.util.List;
 
 public interface ADDotGiamGiaService {
 
-    ResponseObject<?> layTatCa(ADSearchDotGiamGiaRequest request);
+  ResponseObject<?> layTatCa(ADSearchDotGiamGiaRequest request);
 
-    ResponseObject<?> timTheoId(String id);
+  ResponseObject<?> timTheoId(String id);
 
-    ResponseObject<?> taoDotGiamGia(ADCreateDotGiamGiaRequest request);
+  ResponseObject<?> taoDotGiamGia(ADCreateDotGiamGiaRequest request);
 
-    ResponseObject<?> capNhatDotGiamGia(String id, ADUpdateDotGiamGiaRequest request);
+  ResponseObject<?> capNhatDotGiamGia(String id, ADUpdateDotGiamGiaRequest request);
 
-    ResponseObject<?> xoaMemDotGiamGia(String id);
+  ResponseObject<?> xoaMemDotGiamGia(String id);
 
-    ResponseObject<?> thayDoiTrangThai(String id, udpm.hn.server.infrastructure.constant.EntityStatus status);
+  ResponseObject<?> thayDoiTrangThai(
+      String id, udpm.hn.server.infrastructure.constant.EntityStatus status);
 
-    ResponseObject<?> themChiTietDotGiamGia(String dotGiamGiaId, ADAddChiTietDotGiamGiaRequest request);
+  ResponseObject<?> themChiTietDotGiamGia(
+      String dotGiamGiaId, ADAddChiTietDotGiamGiaRequest request);
 
-    ResponseObject<?> xoaMemChiTietDotGiamGia(String chiTietId);
+  ResponseObject<?> xoaMemChiTietDotGiamGia(String chiTietId);
 
-    ResponseObject<?> capNhatChiTietDotGiamGia(String chiTietId, ADAddChiTietDotGiamGiaRequest request);
+  ResponseObject<?> capNhatChiTietDotGiamGia(
+      String chiTietId, ADAddChiTietDotGiamGiaRequest request);
 
-    void xoaMemTatCaDotGiamGiaHetHan();
+  void xoaMemTatCaDotGiamGiaHetHan();
 
-    void tuDongCapNhatTrangThai();
+  void tuDongCapNhatTrangThai();
 
-    List<SanPhamChiTiet> layDanhSachSanPhamChiTiet();
+  List<SanPhamChiTiet> layDanhSachSanPhamChiTiet();
 
-    ResponseObject<?> getDanhSachSanPham(udpm.hn.server.core.admin.dotgiamgia.dto.request.ADSearchSanPhamTrongDotGiamGiaRequest request);
+  ResponseObject<?> getDanhSachSanPham(
+      udpm.hn.server.core.admin.dotgiamgia.dto.request.ADSearchSanPhamTrongDotGiamGiaRequest
+          request);
 
-    ResponseObject<?> getDanhSachSanPhamChiTiet(udpm.hn.server.core.admin.dotgiamgia.dto.request.ADSearchSanPhamChiTietTrongDotGiamGiaRequest request);
+  ResponseObject<?> getDanhSachSanPhamChiTiet(
+      udpm.hn.server.core.admin.dotgiamgia.dto.request.ADSearchSanPhamChiTietTrongDotGiamGiaRequest
+          request);
 
-    ResponseObject<?> layDanhSachMauSac();
+  ResponseObject<?> layDanhSachMauSac();
 
-    ResponseObject<?> layDanhSachKichCo();
+  ResponseObject<?> layDanhSachKichCo();
 }

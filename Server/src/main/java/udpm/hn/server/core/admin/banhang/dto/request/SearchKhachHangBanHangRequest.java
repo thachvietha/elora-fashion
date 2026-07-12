@@ -13,6 +13,6 @@ import udpm.hn.server.core.common.base.PageableRequest;
 @Setter
 @Getter
 @FieldDefaults(level = AccessLevel.PRIVATE)
-public class SearchKhachHangBanHangRequest  extends PageableRequest {
-    String tenOrSdt;
+public class SearchKhachHangBanHangRequest extends PageableRequest {
+  String tenOrSdt;
 }

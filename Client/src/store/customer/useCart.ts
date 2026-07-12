@@ -1,16 +1,19 @@
 import { defineStore } from 'pinia'
 
 export interface CartItem {
-  variantId: string        // id of SanPhamChiTiet
-  productName: string      // tenSanPham
+  variantId: string
+  sanPhamId: string        // parent product id — used for price refresh
+  productName: string
   maSanPhamChiTiet: string
-  mauSac: string           // tenMauSac
-  kichCo: string           // tenKichCo
-  giaBan: number           // original price (price before discount)
-  giaSauGiam: number | null // discounted price if any
-  soLuong: number          // quantity selected by user
-  image: string            // main image URL
-  stock: number            // current stock of this variant
+  mauSac: string
+  kichCo: string
+  giaBan: number           // current price (updated on refresh)
+  giaSauGiam: number | null
+  giaBanKhiThem: number    // price snapshot at time of add-to-cart
+  giaSauGiamKhiThem: number | null
+  soLuong: number
+  image: string
+  stock: number
 }
 
 export const useCartStore = defineStore('customer-cart', {
@@ -50,7 +53,12 @@ export const useCartStore = defineStore('customer-cart', {
         if (quantity > item.stock) {
           quantity = item.stock
         }
-        this.items.push({ ...item, soLuong: quantity })
+        this.items.push({
+          ...item,
+          soLuong: quantity,
+          giaBanKhiThem: item.giaBanKhiThem ?? item.giaBan,
+          giaSauGiamKhiThem: item.giaSauGiamKhiThem !== undefined ? item.giaSauGiamKhiThem : item.giaSauGiam,
+        })
         window.$message?.success('Thêm sản phẩm vào giỏ hàng thành công')
       }
     },

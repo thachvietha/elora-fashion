@@ -1,6 +1,7 @@
 package udpm.hn.server.core.admin.dotgiamgia.dto.request;
 
 import com.fasterxml.jackson.annotation.JsonFormat;
+import java.time.LocalDateTime;
 import lombok.AccessLevel;
 import lombok.AllArgsConstructor;
 import lombok.Getter;
@@ -10,8 +11,6 @@ import lombok.experimental.FieldDefaults;
 import udpm.hn.server.core.common.base.PageableRequest;
 import udpm.hn.server.infrastructure.constant.EntityTrangThaiDotGiamGia;
 
-import java.time.LocalDateTime;
-
 @Getter
 @Setter
 @NoArgsConstructor
@@ -19,13 +18,13 @@ import java.time.LocalDateTime;
 @FieldDefaults(level = AccessLevel.PRIVATE)
 public class ADSearchDotGiamGiaRequest extends PageableRequest {
 
-    String keyword;
+  String keyword;
 
-    @JsonFormat(pattern = "yyyy-MM-dd HH:mm:ss")
-    LocalDateTime ngayBatDau;
+  @JsonFormat(pattern = "yyyy-MM-dd HH:mm:ss")
+  LocalDateTime ngayBatDau;
 
-    @JsonFormat(pattern = "yyyy-MM-dd HH:mm:ss")
-    LocalDateTime ngayKetThuc;
+  @JsonFormat(pattern = "yyyy-MM-dd HH:mm:ss")
+  LocalDateTime ngayKetThuc;
 
-    EntityTrangThaiDotGiamGia trangThai;
+  EntityTrangThaiDotGiamGia trangThai;
 }

@@ -13,7 +13,7 @@ import lombok.experimental.FieldDefaults;
 @Getter
 @FieldDefaults(level = AccessLevel.PRIVATE)
 public class TangGiamSoLuongSanPhamRequest {
-    Long soLuong;
-    Boolean isManualEdit;
-    Boolean addOrSub;
+  Long soLuong;
+  Boolean isManualEdit;
+  Boolean addOrSub;
 }

@@ -11,15 +11,16 @@ import udpm.hn.server.repository.LichSuHoaDonRepository;
 
 @Service
 @RequiredArgsConstructor
-@FieldDefaults(level = AccessLevel.PRIVATE,makeFinal = true)
+@FieldDefaults(level = AccessLevel.PRIVATE, makeFinal = true)
 public class LichSuHoaDonServiceImpl implements LichSuHoaDonService {
-    LichSuHoaDonRepository lichSuHoaDonRepository;
-    @Override
-    public void luuLichSuHoaDon(HoaDon hoaDon, String hanhDong, String ghiChu) {
-        LichSuHoaDon lichSu = new LichSuHoaDon();
-        lichSu.setHoaDon(hoaDon);
-        lichSu.setHanhDong(hanhDong);
-        lichSu.setGhiChu(ghiChu);
-        lichSuHoaDonRepository.save(lichSu);
-    }
+  LichSuHoaDonRepository lichSuHoaDonRepository;
+
+  @Override
+  public void luuLichSuHoaDon(HoaDon hoaDon, String hanhDong, String ghiChu) {
+    LichSuHoaDon lichSu = new LichSuHoaDon();
+    lichSu.setHoaDon(hoaDon);
+    lichSu.setHanhDong(hanhDong);
+    lichSu.setGhiChu(ghiChu);
+    lichSuHoaDonRepository.save(lichSu);
+  }
 }

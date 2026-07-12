@@ -10,6 +10,6 @@ import lombok.Setter;
 @NoArgsConstructor
 @AllArgsConstructor
 public class PhuongThucThanhToanDTO {
-    private long tienMat;
-    private long chuyenKhoan;
+  private long tienMat;
+  private long chuyenKhoan;
 }

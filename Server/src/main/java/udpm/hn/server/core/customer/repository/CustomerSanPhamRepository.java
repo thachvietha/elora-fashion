@@ -1,5 +1,7 @@
 package udpm.hn.server.core.customer.repository;
 
+import java.math.BigDecimal;
+import java.util.List;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.Query;
@@ -7,17 +9,16 @@ import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 import udpm.hn.server.core.customer.dto.request.SearchSanPhamFilterRequest;
 import udpm.hn.server.core.customer.dto.response.CustomerSanPhamChiTietOnlineResponse;
-import udpm.hn.server.core.customer.dto.response.HienThiSanPhamOnlineResponse;
 import udpm.hn.server.core.customer.dto.response.CustomerSanPhamChiTietResponse;
+import udpm.hn.server.core.customer.dto.response.HienThiSanPhamOnlineResponse;
 import udpm.hn.server.repository.SanPhamRepository;
-
-import java.math.BigDecimal;
-import java.util.List;
 
 @Repository
 public interface CustomerSanPhamRepository extends SanPhamRepository {
 
-    @Query(value = """
+  @Query(
+      value =
+          """
         SELECT
            ROW_NUMBER() OVER (ORDER BY sp.ngay_tao DESC) AS orderNumber,
            sp.id AS id,
@@ -90,7 +91,9 @@ public interface CustomerSanPhamRepository extends SanPhamRepository {
                    END
                ) <= :maxGia)
         ORDER BY sp.ngay_tao DESC
-       """, countQuery = """
+       """,
+      countQuery =
+          """
         SELECT COUNT(*) FROM (
             SELECT sp.id
             FROM san_pham sp
@@ -129,15 +132,17 @@ public interface CustomerSanPhamRepository extends SanPhamRepository {
                        END
                    ) <= :maxGia)
         ) AS count_tmp
-       """, nativeQuery = true)
-    Page<HienThiSanPhamOnlineResponse> searchSanPhamOnline(
-            Pageable pageable,
-            @Param("request") SearchSanPhamFilterRequest request,
-            @Param("minGia") BigDecimal minGia,
-            @Param("maxGia") BigDecimal maxGia
-    );
+       """,
+      nativeQuery = true)
+  Page<HienThiSanPhamOnlineResponse> searchSanPhamOnline(
+      Pageable pageable,
+      @Param("request") SearchSanPhamFilterRequest request,
+      @Param("minGia") BigDecimal minGia,
+      @Param("maxGia") BigDecimal maxGia);
 
-    @Query(value = """
+  @Query(
+      value =
+          """
         SELECT
             spct.id AS id,
             spct.ma_san_pham_chi_tiet AS maSanPhamChiTiet,
@@ -162,18 +167,25 @@ public interface CustomerSanPhamRepository extends SanPhamRepository {
                                              AND dgg.trang_thai_dot_giam_gia = 'ONGOING'
                                              AND CURRENT_TIMESTAMP BETWEEN dgg.ngay_bat_dau AND dgg.ngay_ket_thuc
         WHERE spct.san_pham_id = :sanPhamId
-    """, nativeQuery = true)
-    List<CustomerSanPhamChiTietResponse> getChiTietVariantsBySanPhamId(@Param("sanPhamId") String sanPhamId);
+    """,
+      nativeQuery = true)
+  List<CustomerSanPhamChiTietResponse> getChiTietVariantsBySanPhamId(
+      @Param("sanPhamId") String sanPhamId);
 
-    @Query(value = """
+  @Query(
+      value =
+          """
         SELECT DISTINCT ha.duong_dan_anh
         FROM hinh_anh ha
         JOIN san_pham_chi_tiet spct ON ha.san_pham_chi_tiet_id = spct.id
         WHERE spct.san_pham_id = :sanPhamId
-    """, nativeQuery = true)
-    List<String> getImagesBySanPhamId(@Param("sanPhamId") String sanPhamId);
+    """,
+      nativeQuery = true)
+  List<String> getImagesBySanPhamId(@Param("sanPhamId") String sanPhamId);
 
-    @Query(value = """
+  @Query(
+      value =
+          """
         SELECT
             ranked.id          AS id,
             ranked.maSanPham   AS maSanPham,
@@ -232,10 +244,13 @@ public interface CustomerSanPhamRepository extends SanPhamRepository {
         ) ranked
         ORDER BY ranked.tongDaBan DESC
         LIMIT :limit
-    """, nativeQuery = true)
-    List<HienThiSanPhamOnlineResponse> getSanPhamBanChay(@Param("limit") int limit);
+    """,
+      nativeQuery = true)
+  List<HienThiSanPhamOnlineResponse> getSanPhamBanChay(@Param("limit") int limit);
 
-    @Query(value = """
+  @Query(
+      value =
+          """
         SELECT
             ranked.id          AS id,
             ranked.maSanPham   AS maSanPham,
@@ -288,10 +303,13 @@ public interface CustomerSanPhamRepository extends SanPhamRepository {
         ) ranked
         ORDER BY ranked.giaTriGiamGia DESC, ranked.rn ASC
         LIMIT :limit
-    """, nativeQuery = true)
-    List<HienThiSanPhamOnlineResponse> getSanPhamDangGiamGia(@Param("limit") int limit);
+    """,
+      nativeQuery = true)
+  List<HienThiSanPhamOnlineResponse> getSanPhamDangGiamGia(@Param("limit") int limit);
 
-    @Query(value = """
+  @Query(
+      value =
+          """
         SELECT
             ROW_NUMBER() OVER (ORDER BY filtered.giaBanSauGiam ASC, filtered.tenSanPham ASC) AS orderNumber,
             filtered.id AS id,
@@ -353,14 +371,16 @@ public interface CustomerSanPhamRepository extends SanPhamRepository {
           AND (:maxGia IS NULL OR filtered.giaBanSauGiam <= :maxGia)
         ORDER BY filtered.giaBanSauGiam ASC, filtered.tenSanPham ASC
         LIMIT :limit
-    """, nativeQuery = true)
-    List<CustomerSanPhamChiTietOnlineResponse> getSanPhamChiTietTheoGia(
-            @Param("minGia") BigDecimal minGia,
-            @Param("maxGia") BigDecimal maxGia,
-            @Param("limit") int limit
-    );
+    """,
+      nativeQuery = true)
+  List<CustomerSanPhamChiTietOnlineResponse> getSanPhamChiTietTheoGia(
+      @Param("minGia") BigDecimal minGia,
+      @Param("maxGia") BigDecimal maxGia,
+      @Param("limit") int limit);
 
-    @Query(value = """
+  @Query(
+      value =
+          """
         SELECT
             dgg.id AS id,
             dgg.ma_dot_giam_gia AS maDotGiamGia,
@@ -386,18 +406,27 @@ public interface CustomerSanPhamRepository extends SanPhamRepository {
         GROUP BY dgg.id
         ORDER BY dgg.ngay_ket_thuc ASC
         LIMIT 5
-    """, nativeQuery = true)
-    List<DotGiamGiaProjection> getActiveDotGiamGia();
+    """,
+      nativeQuery = true)
+  List<DotGiamGiaProjection> getActiveDotGiamGia();
 
-    interface DotGiamGiaProjection {
-        String getId();
-        String getMaDotGiamGia();
-        String getTenDotGiamGia();
-        java.math.BigDecimal getGiaTriGiamGia();
-        java.time.LocalDateTime getNgayBatDau();
-        java.time.LocalDateTime getNgayKetThuc();
-        String getMoTa();
-        Integer getSoLuongSanPham();
-        String getDuongDanAnh();
-    }
+  interface DotGiamGiaProjection {
+    String getId();
+
+    String getMaDotGiamGia();
+
+    String getTenDotGiamGia();
+
+    java.math.BigDecimal getGiaTriGiamGia();
+
+    java.time.LocalDateTime getNgayBatDau();
+
+    java.time.LocalDateTime getNgayKetThuc();
+
+    String getMoTa();
+
+    Integer getSoLuongSanPham();
+
+    String getDuongDanAnh();
+  }
 }

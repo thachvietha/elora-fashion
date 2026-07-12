@@ -9,5 +9,5 @@ import udpm.hn.server.core.common.base.PageableRequest;
 @NoArgsConstructor
 @AllArgsConstructor
 public class SearchSanPhamBanHangOnlineRequest extends PageableRequest {
-String tenOrMa;
+  String tenOrMa;
 }

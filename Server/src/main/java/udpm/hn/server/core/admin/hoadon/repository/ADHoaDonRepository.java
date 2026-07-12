@@ -1,5 +1,6 @@
 package udpm.hn.server.core.admin.hoadon.repository;
 
+import java.util.List;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.Query;
@@ -16,11 +17,11 @@ import udpm.hn.server.core.admin.hoadon.dto.response.SanPhamHoaDonChiTietRespons
 import udpm.hn.server.core.admin.hoadon.dto.response.XuatExcelHoaDonResponse;
 import udpm.hn.server.repository.HoaDonRepository;
 
-import java.util.List;
-
 public interface ADHoaDonRepository extends HoaDonRepository {
 
-    @Query(value = """
+  @Query(
+      value =
+          """
                     SELECT
                 ROW_NUMBER() OVER (ORDER BY hd.ngay_tao ASC) AS orderNumber,
                 hd.id,
@@ -42,7 +43,9 @@ public interface ADHoaDonRepository extends HoaDonRepository {
                 AND (:#{#request.trangThaiHoaDon} IS NULL OR hd.trang_thai_hoa_don = :#{#request.trangThaiHoaDon})
              AND (:#{#request.daHoanPhi} IS NULL OR hd.da_hoan_phi = :#{#request.daHoanPhi})
             ORDER BY hd.ngay_tao ASC
-            """, countQuery = """
+            """,
+      countQuery =
+          """
                     SELECT
                count(*)
                     FROM hoa_don hd
@@ -58,10 +61,13 @@ public interface ADHoaDonRepository extends HoaDonRepository {
                 AND (:#{#request.trangThaiHoaDon} IS NULL OR hd.trang_thai_hoa_don = :#{#request.trangThaiHoaDon})
                      AND (:#{#request.daHoanPhi} IS NULL OR hd.da_hoan_phi = :#{#request.daHoanPhi})
                     ORDER BY hd.ngay_tao ASC
-            """, nativeQuery = true)
-    Page<HoaDonResponse> getAllHoaDon(Pageable pageable, SearchHoaDonRequest request);
+            """,
+      nativeQuery = true)
+  Page<HoaDonResponse> getAllHoaDon(Pageable pageable, SearchHoaDonRequest request);
 
-    @Query(value = """
+  @Query(
+      value =
+          """
                     SELECT
                 ROW_NUMBER() OVER (ORDER BY hd.ngay_tao DESC) AS orderNumber,
                 hd.id,
@@ -76,7 +82,7 @@ public interface ADHoaDonRepository extends HoaDonRepository {
             FROM hoa_don hd
 
            LEFT JOIN nhan_vien nv ON nv.id = hd.nhan_vien_id
-            WHERE hd.trang_thai=0 and hd.trang_thai_hoa_don != 'TAO_MOI' 
+            WHERE hd.trang_thai=0 and hd.trang_thai_hoa_don != 'TAO_MOI'
                 AND (:#{#request.maHoaDon} IS NULL OR :#{#request.maHoaDon} = '' OR hd.ma_hoa_don LIKE CONCAT('%', :#{#request.maHoaDon}, '%'))
                 AND (:#{#request.ngayBatDau} IS NULL OR hd.ngay_tao >= :#{#request.ngayBatDau})
                 AND (:#{#request.ngayKetThuc} IS NULL OR hd.ngay_tao <= :#{#request.ngayKetThuc})
@@ -84,21 +90,26 @@ public interface ADHoaDonRepository extends HoaDonRepository {
                 AND (:#{#request.trangThaiHoaDon} IS NULL OR :#{#request.trangThaiHoaDon} = '' OR hd.trang_thai_hoa_don = :#{#request.trangThaiHoaDon})
                 AND (:#{#request.daHoanPhi} IS NULL OR :#{#request.daHoanPhi} = '' OR hd.da_hoan_phi = :#{#request.daHoanPhi})
             ORDER BY hd.ngay_tao DESC
-            """, countQuery = """
+            """,
+      countQuery =
+          """
                     SELECT count(*)
                     FROM hoa_don hd
                    LEFT JOIN nhan_vien nv ON nv.id = hd.nhan_vien_id
-                    WHERE hd.trang_thai=0 and hd.trang_thai_hoa_don != 'TAO_MOI' 
+                    WHERE hd.trang_thai=0 and hd.trang_thai_hoa_don != 'TAO_MOI'
                 AND (:#{#request.maHoaDon} IS NULL OR :#{#request.maHoaDon} = '' OR hd.ma_hoa_don LIKE CONCAT('%', :#{#request.maHoaDon}, '%'))
                 AND (:#{#request.ngayBatDau} IS NULL OR hd.ngay_tao >= :#{#request.ngayBatDau})
                 AND (:#{#request.ngayKetThuc} IS NULL OR hd.ngay_tao <= :#{#request.ngayKetThuc})
                 AND (:#{#request.loaiHoaDon} IS NULL OR :#{#request.loaiHoaDon} = '' OR hd.loai_hoa_don = :#{#request.loaiHoaDon})
                 AND (:#{#request.trangThaiHoaDon} IS NULL OR :#{#request.trangThaiHoaDon} = '' OR hd.trang_thai_hoa_don = :#{#request.trangThaiHoaDon})
                 AND (:#{#request.daHoanPhi} IS NULL OR :#{#request.daHoanPhi} = '' OR hd.da_hoan_phi = :#{#request.daHoanPhi})
-            """, nativeQuery = true)
-    Page<HoaDonResponse> getAllHoaDonV2(Pageable pageable, SearchHoaDonRequest request);
+            """,
+      nativeQuery = true)
+  Page<HoaDonResponse> getAllHoaDonV2(Pageable pageable, SearchHoaDonRequest request);
 
-    @Query(value = """
+  @Query(
+      value =
+          """
                  SELECT
                             ROW_NUMBER() OVER (ORDER BY hd.ngay_tao DESC) AS orderNumber,
 
@@ -119,10 +130,13 @@ public interface ADHoaDonRepository extends HoaDonRepository {
                             AND (:#{#request.trangThaiHoaDon} IS NULL OR hd.trang_thai_hoa_don = :#{#request.trangThaiHoaDon})
                              AND (:#{#request.daHoanPhi} IS NULL OR hd.da_hoan_phi = :#{#request.daHoanPhi})
                         ORDER BY hd.ngay_tao DESC
-            """, nativeQuery = true)
-    List<XuatExcelHoaDonResponse> xuatExcelHoaDon(SearchHoaDonXuatExcelRequest request);
+            """,
+      nativeQuery = true)
+  List<XuatExcelHoaDonResponse> xuatExcelHoaDon(SearchHoaDonXuatExcelRequest request);
 
-@Query(value = """
+  @Query(
+      value =
+          """
 SELECT
     ROW_NUMBER() OVER (ORDER BY hdct.ngay_tao DESC) AS orderNumber,
     sp.ma_san_pham,
@@ -170,7 +184,9 @@ WHERE hd.id = :id
     )
 ORDER BY hdct.ngay_tao DESC
 
-""",countQuery = """
+""",
+      countQuery =
+          """
   SELECT
          count(*)
             FROM hoa_don_chi_tiet hdct
@@ -202,10 +218,14 @@ ORDER BY hdct.ngay_tao DESC
         OR hdct.don_gia <= :#{#request.donGiaTo}
     )
                   order by hdct.ngay_tao desc
-""",nativeQuery = true)
-    Page<SanPhamHoaDonChiTietResponse>getSanPhamCtHoaDon(Pageable pageable,SanPhamHoaDonChiTietRequest request,@Param("id") String id);
+""",
+      nativeQuery = true)
+  Page<SanPhamHoaDonChiTietResponse> getSanPhamCtHoaDon(
+      Pageable pageable, SanPhamHoaDonChiTietRequest request, @Param("id") String id);
 
-    @Query(value = """
+  @Query(
+      value =
+          """
               SELECT
                      ROW_NUMBER() OVER (ORDER BY lshd.ngay_tao DESC) AS orderNumber,
                      lshd.id,
@@ -215,7 +235,7 @@ ORDER BY hdct.ngay_tao DESC
                   lshd.thoi_gian_hanh_dong
                         FROM lich_su_hoa_don lshd
                         join hoa_don hd on hd.id =lshd.hoa_don_id
-            			where hd.id=:id 
+            			where hd.id=:id
                          AND (
                                   :#{#request.maOrTen} IS NULL
                                   OR lshd.nguoi_tao  LIKE CONCAT('%', :#{#request.maOrTen}, '%')
@@ -224,15 +244,17 @@ ORDER BY hdct.ngay_tao DESC
                                   :#{#request.hanhDong} IS NULL
                                   OR lshd.hanh_dong  LIKE CONCAT('%', :#{#request.hanhDong}, '%')
                               )
-                                
+
                               order by lshd.ngay_tao desc
 
-            """,countQuery = """
+            """,
+      countQuery =
+          """
   SELECT
        count(*)
             FROM lich_su_hoa_don lshd
             join hoa_don hd on hd.id =lshd.hoa_don_id
-			where hd.id=:id 
+			where hd.id=:id
              AND (
                       :#{#request.maOrTen} IS NULL
                       OR lshd.nguoi_tao  LIKE CONCAT('%', :#{#request.maOrTen}, '%')
@@ -241,12 +263,16 @@ ORDER BY hdct.ngay_tao DESC
                       :#{#request.hanhDong} IS NULL
                       OR lshd.hanh_dong  LIKE CONCAT('%', :#{#request.hanhDong}, '%')
                   )
-                    
-                  order by lshd.ngay_tao desc
-""",nativeQuery = true)
-    Page<LichSuThaoTacHoaDonResponse>getLichSuThaoTacHoaDon(Pageable pageable, SearchLichSuHoaDonRequest request, @Param("id") String id);
 
-    @Query(value = """
+                  order by lshd.ngay_tao desc
+""",
+      nativeQuery = true)
+  Page<LichSuThaoTacHoaDonResponse> getLichSuThaoTacHoaDon(
+      Pageable pageable, SearchLichSuHoaDonRequest request, @Param("id") String id);
+
+  @Query(
+      value =
+          """
     SELECT
         (SELECT COUNT(*) FROM hoa_don hd
          WHERE hd.trang_thai_hoa_don = 'CHO_XAC_NHAN' AND hd.trang_thai = 0
@@ -310,6 +336,7 @@ ORDER BY hdct.ngay_tao DESC
            AND (:#{#request.ngayKetThuc} IS NULL OR hd.ngay_tao <= :#{#request.ngayKetThuc})
            AND (:#{#request.loaiHoaDon}  IS NULL OR hd.loai_hoa_don = :#{#request.loaiHoaDon})
         ) AS soLuongDaHoanPhi
-""", nativeQuery = true)
-    HienThiSoLuongDonResponse getHienThiSoLuong(SearchHoaDonSoLuongRequest request);
+""",
+      nativeQuery = true)
+  HienThiSoLuongDonResponse getHienThiSoLuong(SearchHoaDonSoLuongRequest request);
 }

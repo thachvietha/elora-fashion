@@ -2,8 +2,8 @@ package udpm.hn.server.entity;
 
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
-import jakarta.persistence.EntityListeners;
 import jakarta.persistence.Table;
+import java.io.Serializable;
 import lombok.AccessLevel;
 import lombok.AllArgsConstructor;
 import lombok.Getter;
@@ -13,8 +13,6 @@ import lombok.experimental.FieldDefaults;
 import org.hibernate.annotations.DynamicUpdate;
 import udpm.hn.server.entity.base.PrimaryEntity;
 
-import java.io.Serializable;
-
 @Getter
 @Setter
 @Entity
@@ -23,13 +21,15 @@ import java.io.Serializable;
 @DynamicUpdate
 @Table(name = "mau_sac")
 @FieldDefaults(level = AccessLevel.PRIVATE)
-//@EntityListeners(CreateMaHoaTietListener.class)
+// @EntityListeners(CreateMaHoaTietListener.class)
 public class MauSac extends PrimaryEntity implements Serializable {
 
-    @Column(name = "ma_mau_sac")
-    String maMauSac;
-    @Column(name = "ten_mau_sac")
-    String tenMauSac;
-    @Column(name = "ma_mau_hex")
-    String maMauHex;
-  }
+  @Column(name = "ma_mau_sac")
+  String maMauSac;
+
+  @Column(name = "ten_mau_sac")
+  String tenMauSac;
+
+  @Column(name = "ma_mau_hex")
+  String maMauHex;
+}

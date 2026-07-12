@@ -13,5 +13,5 @@ import lombok.experimental.FieldDefaults;
 @Getter
 @FieldDefaults(level = AccessLevel.PRIVATE)
 public class GoiYPggRequest {
-    String khachHangId;
+  String khachHangId;
 }

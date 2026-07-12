@@ -47,8 +47,11 @@ public class ThuongHieuServiceImpl implements ThuongHieuService {
   public ResponseObject<?> getDetailThuongHieu(String id) {
     return thuongHieuRepository
         .getDetailById(id)
-        .map(data -> new ResponseObject<>(data, HttpStatus.OK, "Lấy chi tiết thương hiệu thành công"))
-        .orElseGet(() -> new ResponseObject<>(null, HttpStatus.NOT_FOUND, "Thương hiệu không tồn tại"));
+        .map(
+            data ->
+                new ResponseObject<>(data, HttpStatus.OK, "Lấy chi tiết thương hiệu thành công"))
+        .orElseGet(
+            () -> new ResponseObject<>(null, HttpStatus.NOT_FOUND, "Thương hiệu không tồn tại"));
   }
 
   @Override
@@ -82,7 +85,8 @@ public class ThuongHieuServiceImpl implements ThuongHieuService {
       return new ResponseObject<>(null, HttpStatus.BAD_REQUEST, validationError.get());
     }
     ThuongHieu thuongHieu = thuongHieuOptional.get();
-    if (thuongHieuRepository.existsByTenThuongHieuIgnoreCaseAndIdNot(tenThuongHieu, thuongHieu.getId())) {
+    if (thuongHieuRepository.existsByTenThuongHieuIgnoreCaseAndIdNot(
+        tenThuongHieu, thuongHieu.getId())) {
       return new ResponseObject<>(null, HttpStatus.BAD_REQUEST, "Tên thương hiệu đã tồn tại");
     }
     thuongHieu.setTenThuongHieu(tenThuongHieu);
@@ -97,7 +101,10 @@ public class ThuongHieuServiceImpl implements ThuongHieuService {
       return new ResponseObject<>(null, HttpStatus.NOT_FOUND, "Thương hiệu không tồn tại");
     }
     ThuongHieu thuongHieu = thuongHieuOptional.get();
-    thuongHieu.setTrangThai(EntityStatus.ACTIVE.equals(thuongHieu.getTrangThai()) ? EntityStatus.INACTIVE : EntityStatus.ACTIVE);
+    thuongHieu.setTrangThai(
+        EntityStatus.ACTIVE.equals(thuongHieu.getTrangThai())
+            ? EntityStatus.INACTIVE
+            : EntityStatus.ACTIVE);
     thuongHieuRepository.save(thuongHieu);
     return new ResponseObject<>(null, HttpStatus.OK, "Đổi trạng thái thương hiệu thành công");
   }
@@ -108,7 +115,9 @@ public class ThuongHieuServiceImpl implements ThuongHieuService {
         ByteArrayOutputStream out = new ByteArrayOutputStream()) {
       Sheet sheet = workbook.createSheet("Thuong hieu");
       Row header = sheet.createRow(0);
-      String[] headers = {"STT", "Mã thương hiệu", "Tên thương hiệu", "Trạng thái", "Ngày tạo", "Người tạo"};
+      String[] headers = {
+        "STT", "Mã thương hiệu", "Tên thương hiệu", "Trạng thái", "Ngày tạo", "Người tạo"
+      };
       for (int i = 0; i < headers.length; i++) {
         header.createCell(i).setCellValue(headers[i]);
       }
@@ -119,8 +128,20 @@ public class ThuongHieuServiceImpl implements ThuongHieuService {
         row.createCell(0).setCellValue(i + 1);
         row.createCell(1).setCellValue(item.getMaThuongHieu());
         row.createCell(2).setCellValue(item.getTenThuongHieu());
-        row.createCell(3).setCellValue(EntityStatus.ACTIVE.ordinal() == item.getTrangThai() ? "Hoạt động" : "Ngừng hoạt động");
-        row.createCell(4).setCellValue(item.getNgayTao() == null ? "" : Helper.formatDate(java.time.Instant.ofEpochMilli(item.getNgayTao()).atZone(java.time.ZoneId.systemDefault()).toLocalDate(), "dd/MM/yyyy"));
+        row.createCell(3)
+            .setCellValue(
+                EntityStatus.ACTIVE.ordinal() == item.getTrangThai()
+                    ? "Hoạt động"
+                    : "Ngừng hoạt động");
+        row.createCell(4)
+            .setCellValue(
+                item.getNgayTao() == null
+                    ? ""
+                    : Helper.formatDate(
+                        java.time.Instant.ofEpochMilli(item.getNgayTao())
+                            .atZone(java.time.ZoneId.systemDefault())
+                            .toLocalDate(),
+                        "dd/MM/yyyy"));
         row.createCell(5).setCellValue(item.getNguoiTao() == null ? "" : item.getNguoiTao());
       }
       for (int i = 0; i < headers.length; i++) {
@@ -134,7 +155,8 @@ public class ThuongHieuServiceImpl implements ThuongHieuService {
   }
 
   private String generateMaThuongHieu() {
-    int sequence = Optional.ofNullable(thuongHieuRepository.getNextMaThuongHieuSequence()).orElse(1);
+    int sequence =
+        Optional.ofNullable(thuongHieuRepository.getNextMaThuongHieuSequence()).orElse(1);
     String maThuongHieu = "TH" + sequence;
     while (thuongHieuRepository.existsByMaThuongHieu(maThuongHieu)) {
       sequence++;

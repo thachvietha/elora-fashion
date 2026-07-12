@@ -12,13 +12,11 @@ import udpm.hn.server.core.common.base.PageableRequest;
 @Getter
 public class SearchLichLamRequest extends PageableRequest {
 
+  private String tuNgay; // format: YYYY-MM-DD
 
-    private String tuNgay;   // format: YYYY-MM-DD
+  private String denNgay; // format: YYYY-MM-DD
 
-    private String denNgay;  // format: YYYY-MM-DD
+  private String caLamId;
 
-    private String caLamId;
-
-    private String maOrTenNhanVien;
-
+  private String maOrTenNhanVien;
 }

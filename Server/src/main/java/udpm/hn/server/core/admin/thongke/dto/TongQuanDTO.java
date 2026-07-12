@@ -8,19 +8,18 @@ import lombok.*;
 @AllArgsConstructor
 @Data
 public class TongQuanDTO {
-        // Card tổng quan
-        private long tongDon;
-        private long tongDoanhThu;
-        private long doanhThuDuKien;
-        private long tongDoanhSo;
+  // Card tổng quan
+  private long tongDon;
+  private long tongDoanhThu;
+  private long doanhThuDuKien;
+  private long tongDoanhSo;
 
-        private long homNayDoanhThu;
-        private long homNayDon;
-        private long tuanNayDoanhThu;
-        private long tuanNayDon;
-        private long thangNayDoanhThu;
-        private long thangNayDon;
-        private long namNayDoanhThu;
-        private long namNayDon;
-
+  private long homNayDoanhThu;
+  private long homNayDon;
+  private long tuanNayDoanhThu;
+  private long tuanNayDon;
+  private long thangNayDoanhThu;
+  private long thangNayDon;
+  private long namNayDoanhThu;
+  private long namNayDon;
 }

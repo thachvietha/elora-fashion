@@ -3,16 +3,15 @@ package udpm.hn.server.core.customer.repository;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.Query;
-import udpm.hn.server.core.admin.banhang.dto.request.SearchSanPhamBanHangRequest;
-import udpm.hn.server.core.admin.banhang.dto.response.ChonSanPhamResponse;
-import udpm.hn.server.core.admin.sanpham.dto.response.SanPhamResponse;
 import udpm.hn.server.core.customer.dto.request.SearchSanPhamBanHangOnlineRequest;
 import udpm.hn.server.core.customer.dto.response.HienThiSanPhamOnlineResponse;
 import udpm.hn.server.repository.HoaDonRepository;
 
 public interface CustomerBanHangRepository extends HoaDonRepository {
 
-    @Query(value = """
+  @Query(
+      value =
+          """
         SELECT
            ROW_NUMBER() OVER (ORDER BY MAX(ctdgg.ngay_tao) DESC, sp.ngay_tao DESC) AS orderNumber,
            sp.id AS id,
@@ -65,7 +64,9 @@ public interface CustomerBanHangRepository extends HoaDonRepository {
            sp.trang_thai,
            sp.ngay_tao
         ORDER BY MAX(ctdgg.ngay_tao) DESC, sp.ngay_tao DESC
-      """, countQuery = """
+      """,
+      countQuery =
+          """
         SELECT COUNT(DISTINCT sp.id)
         FROM san_pham sp
         WHERE sp.trang_thai = 0
@@ -75,6 +76,8 @@ public interface CustomerBanHangRepository extends HoaDonRepository {
               OR LOWER(sp.ten_san_pham) LIKE LOWER(CONCAT('%', :#{#request.tenOrMa}, '%'))
               OR LOWER(sp.ma_san_pham) LIKE LOWER(CONCAT('%', :#{#request.tenOrMa}, '%'))
           )
-      """, nativeQuery = true)
-    Page<HienThiSanPhamOnlineResponse> getAllSanPhamOnline(Pageable pageable, SearchSanPhamBanHangOnlineRequest request);
+      """,
+      nativeQuery = true)
+  Page<HienThiSanPhamOnlineResponse> getAllSanPhamOnline(
+      Pageable pageable, SearchSanPhamBanHangOnlineRequest request);
 }

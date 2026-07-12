@@ -5,5 +5,4 @@ import org.springframework.stereotype.Repository;
 import udpm.hn.server.entity.ChatLieu;
 
 @Repository
-public interface ChatLieuRepository extends JpaRepository<ChatLieu, String> {
-}
+public interface ChatLieuRepository extends JpaRepository<ChatLieu, String> {}

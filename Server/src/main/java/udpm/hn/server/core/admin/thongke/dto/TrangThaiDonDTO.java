@@ -8,7 +8,7 @@ import lombok.*;
 @AllArgsConstructor
 @Data
 public class TrangThaiDonDTO {
-    private String trangThai;
-    private long count;
-    private int pct;
+  private String trangThai;
+  private long count;
+  private int pct;
 }
