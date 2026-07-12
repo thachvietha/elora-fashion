@@ -117,4 +117,15 @@ export const thongKeService = {
     return res.data.data;
   },
 
+// ==================== Xuất Excel báo cáo thống kê (Backend - Apache POI) ====================
+  // Gọi API backend, nhận về file .xlsx dạng binary (blob), đã style sẵn (màu nâu,
+  // border, freeze pane) đồng bộ với các file xuất Excel khác trong hệ thống
+  // (Danh sách hóa đơn, Lịch làm việc). KHÔNG build file ở phía client nữa.
+  async xuatExcelThongKe(tuNgay: string, denNgay: string): Promise<Blob> {
+    const res = await request.get(`${API_PREFIX}/xuat-excel`, {
+      params: { tuNgay, denNgay },
+      responseType: 'blob',
+    });
+    return res.data as Blob;
+  },
 };

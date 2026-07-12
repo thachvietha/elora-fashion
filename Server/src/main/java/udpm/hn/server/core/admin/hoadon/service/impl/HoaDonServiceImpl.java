@@ -553,24 +553,24 @@ public class HoaDonServiceImpl implements HoaDonService {
     }
   }
 
-  @Override
-  public ResponseObject<?> chuyenTTTuDaGiaoHangSangDaHoanThanh(
-      String id, ChuyenTrangThaiHoaDonRequest request) {
-    Optional<HoaDon> hoaDonOptional = aDHoaDonRepository.findById(id);
-    if (!hoaDonOptional.isPresent()) {
-      return new ResponseObject<>(null, HttpStatus.NOT_FOUND, "Không tìm thấy hóa đơn ");
+    @Override
+    public ResponseObject<?> chuyenTTTuDaGiaoHangSangDaHoanThanh(String id, ChuyenTrangThaiHoaDonRequest request) {
+        Optional<HoaDon> hoaDonOptional = aDHoaDonRepository.findById(id);
+        if (!hoaDonOptional.isPresent()) {
+            return new ResponseObject<>(null, HttpStatus.NOT_FOUND, "Không tìm thấy hóa đơn ");
+
+        }
+        HoaDon hoaDon = hoaDonOptional.get();
+        if (hoaDon.getTrangThaiHoaDon().equals(EntityTrangThaiHoaDon.DA_GIAO_HANG)) {
+            String mes = "Chuyển trạng thái";
+            hoaDon.setTrangThaiHoaDon(EntityTrangThaiHoaDon.DA_HOAN_THANH);
+          hoaDon.setThoiGianHoanThanh(LocalDateTime.now());
+            lichSuHoaDonService.luuLichSuHoaDon(hoaDon,mes,Helper.normalizeSpace(request.getGhiChu()));
+            return new ResponseObject<>(null, HttpStatus.OK, mes);
+        } else {
+            return new ResponseObject<>(null, HttpStatus.OK, "Không đúng trạng thái hóa đơn để chuyển trạng thái");
+        }
     }
-    HoaDon hoaDon = hoaDonOptional.get();
-    if (hoaDon.getTrangThaiHoaDon().equals(EntityTrangThaiHoaDon.DA_GIAO_HANG)) {
-      String mes = "Chuyển trạng thái";
-      hoaDon.setTrangThaiHoaDon(EntityTrangThaiHoaDon.DA_HOAN_THANH);
-      lichSuHoaDonService.luuLichSuHoaDon(hoaDon, mes, Helper.normalizeSpace(request.getGhiChu()));
-      return new ResponseObject<>(null, HttpStatus.OK, mes);
-    } else {
-      return new ResponseObject<>(
-          null, HttpStatus.OK, "Không đúng trạng thái hóa đơn để chuyển trạng thái");
-    }
-  }
 
   @Override
   public ResponseObject<?> chuyenTTChoXacNhanSangHuy(
