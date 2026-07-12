@@ -673,7 +673,7 @@ const handleHoanTien = () => {
               <NDivider class="!my-4" />
               <div class="flex justify-between items-center">
                 <span class="font-bold text-base uppercase" :style="`color:${PRIMARY}`">TỔNG TIỀN</span>
-                <span class="font-bold text-lg" :style="`color:${PRIMARY}`">{{ formatCurrency(hoaDonDetail.tongTienSauGiam + (hoaDonDetail.phiVanChuyen || 0)) }}</span>
+                <span class="font-bold text-lg" :style="`color:${PRIMARY}`">{{ formatCurrency(hoaDonDetail.tongTienSauGiam) }}</span>
               </div>
             </div>
           </div>
