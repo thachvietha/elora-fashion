@@ -21,6 +21,7 @@ import org.hibernate.annotations.DynamicUpdate;
 import udpm.hn.server.entity.base.PrimaryEntity;
 import udpm.hn.server.infrastructure.constant.EntityDaHoanPhi;
 import udpm.hn.server.infrastructure.constant.EntityLoaiHoaDon;
+import udpm.hn.server.infrastructure.constant.EntityProperties;
 import udpm.hn.server.infrastructure.constant.EntityTrangThaiHoaDon;
 import udpm.hn.server.infrastructure.listener.CreateHoanPhiListener;
 
@@ -54,9 +55,8 @@ public class HoaDon extends PrimaryEntity implements Serializable {
   @Enumerated(EnumType.STRING)
   EntityLoaiHoaDon loaiHoaDon;
 
-  @JoinColumn(name = "giao_ca_id")
-  @ManyToOne
-  GiaoCa giaoCa;
+  @Column(name = "giao_ca_id", length = EntityProperties.LENGTH_ID)
+  String giaoCaId;
 
   @Column(name = "phi_van_chuyen")
   BigDecimal phiVanChuyen;

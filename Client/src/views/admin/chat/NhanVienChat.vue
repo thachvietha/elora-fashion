@@ -347,6 +347,7 @@ let staffSubscription: any = null
 let unassignedSubscription: any = null
 let unassignedTiepNhanSubscription: any = null
 let statusSubscription: any = null
+let clearSubscription: any = null
 
 function subscribeToStaffNotifications() {
   const nhanVienId = getNhanVienId()
@@ -419,6 +420,18 @@ function subscribeToStaffNotifications() {
       }
     },
   )
+
+  if (clearSubscription) {
+    clearSubscription.unsubscribe()
+  }
+  clearSubscription = stompClient.subscribe(`/topic/phien-chat-clear`, () => {
+    chatContacts.value = []
+    pendingChats.value = []
+    tiepNhanChats.value = []
+    selectedChatId.value = null
+    messages.value = []
+    window.$message?.info('Ca làm đã kết thúc, danh sách phiên chat đã được làm mới.')
+  })
 }
 
 function subscribeToPhienChat() {
@@ -476,6 +489,15 @@ function subscribeToPhienChat() {
                   m.trangThai = 'DA_XEM'
                 }
               })
+            }
+          }
+          else if (data.type === 'SHIFT_CLOSED') {
+            chatContacts.value = chatContacts.value.filter(c => c.id !== data.phienChatId)
+            pendingChats.value = pendingChats.value.filter(c => c.id !== data.phienChatId)
+            tiepNhanChats.value = tiepNhanChats.value.filter(c => c.id !== data.phienChatId)
+            if (selectedChatId.value === data.phienChatId) {
+              selectedChatId.value = null
+              messages.value = []
             }
           }
         }

@@ -136,7 +136,6 @@ export function useChatSocket(
   onMessage: (msg: TinNhanResponse) => void
 ) {
   const connected = ref(false)
-  const isAi = ref(false)
   let subscription: any = null
 
   const client = new Client({
@@ -163,9 +162,7 @@ export function useChatSocket(
       subscription = null
     }
     if (phienChatId.value && client.connected) {
-      const topicPath = isAi.value
-        ? `/topic/phien-chat-ai/${phienChatId.value}`
-        : `/topic/phien-chat/${phienChatId.value}`
+      const topicPath = `/topic/phien-chat/${phienChatId.value}`
       subscription = client.subscribe(topicPath, (msg) => {
         try {
           const data: TinNhanResponse = JSON.parse(msg.body)
@@ -187,7 +184,7 @@ export function useChatSocket(
   }
 
   function changePhienChat(newId: string | null, isAiMode: boolean = false) {
-    isAi.value = isAiMode
+    void isAiMode
     phienChatId.value = newId
     subscribeTopic()
   }

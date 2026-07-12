@@ -4,8 +4,11 @@ import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.LocalTime;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
+import java.util.stream.Collectors;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.messaging.simp.SimpMessagingTemplate;
@@ -20,14 +23,19 @@ import udpm.hn.server.entity.GiaoCa;
 import udpm.hn.server.entity.LichLamViec;
 import udpm.hn.server.entity.LichLamViecNhanVien;
 import udpm.hn.server.entity.NhanVien;
+import udpm.hn.server.entity.PhanCongChat;
+import udpm.hn.server.entity.PhienChat;
 import udpm.hn.server.exception.AppException;
 import udpm.hn.server.infrastructure.constant.EntityTrangThaiGiaoCa;
 import udpm.hn.server.infrastructure.constant.EntityTrangThaiHoaDon;
+import udpm.hn.server.infrastructure.constant.EntityTrangThaiPhienChat;
 import udpm.hn.server.repository.GiaoCaRepository;
 import udpm.hn.server.repository.HoaDonRepository;
 import udpm.hn.server.repository.LichLamViecNhanVienRepository;
 import udpm.hn.server.repository.LichLamViecRepository;
 import udpm.hn.server.repository.NhanVienRepository;
+import udpm.hn.server.repository.PhanCongChatRepository;
+import udpm.hn.server.repository.PhienChatRepository;
 
 @Service
 @RequiredArgsConstructor
@@ -39,6 +47,8 @@ public class GiaoCaServiceImpl implements GiaoCaService {
   private final HoaDonRepository hoaDonRepository;
   private final LichLamViecRepository lichLamViecRepository;
   private final LichLamViecNhanVienRepository lichLamViecNhanVienRepository;
+  private final PhienChatRepository phienChatRepository;
+  private final PhanCongChatRepository phanCongChatRepository;
   private final SimpMessagingTemplate messagingTemplate;
 
   @Override
@@ -282,6 +292,7 @@ public class GiaoCaServiceImpl implements GiaoCaService {
     giaoCa.setSoTienHoan(tienHoan);
 
     giaoCaRepository.save(giaoCa);
+    clearOpenChatSessionsAtShiftEnd(giaoCa.getThoiGianKetThucCa());
 
     GiaoCaResponse response = new GiaoCaResponse();
     mapToResponse(giaoCa, response);
@@ -323,6 +334,7 @@ public class GiaoCaServiceImpl implements GiaoCaService {
     giaoCa.setForceCloseReason(request.getLyDo());
 
     giaoCaRepository.save(giaoCa);
+    clearOpenChatSessionsAtShiftEnd(giaoCa.getThoiGianKetThucCa());
     if (giaoCa.getNhanVien() != null) {
       publishShiftChange(giaoCa.getNhanVien().getId(), null);
     }
@@ -480,6 +492,7 @@ public class GiaoCaServiceImpl implements GiaoCaService {
     giaoCa.setForceCloseReason("Hệ thống tự động kết ca do hết giờ.");
 
     giaoCaRepository.save(giaoCa);
+    clearOpenChatSessionsAtShiftEnd(closedAt);
     if (giaoCa.getNhanVien() != null) {
       GiaoCaResponse response = new GiaoCaResponse();
       mapToResponse(giaoCa, response);
@@ -632,5 +645,38 @@ public class GiaoCaServiceImpl implements GiaoCaService {
             lich.getId());
       }
     }
+  }
+
+  private void clearOpenChatSessionsAtShiftEnd(LocalDateTime closedAt) {
+    List<PhienChat> openChats = phienChatRepository.findByTrangThaiPhienChatIn(List.of(
+        EntityTrangThaiPhienChat.DANG_HOAT_DONG,
+        EntityTrangThaiPhienChat.DANG_CHO
+    ));
+    if (openChats.isEmpty()) {
+      return;
+    }
+
+    long lastActivity = System.currentTimeMillis();
+    for (PhienChat phienChat : openChats) {
+      phienChat.setTrangThaiPhienChat(EntityTrangThaiPhienChat.DA_DONG);
+      phienChat.setThoiGianKetThuc(closedAt);
+      phienChat.setLanCuoiHoatDong(lastActivity);
+    }
+    phienChatRepository.saveAll(openChats);
+
+    List<String> phienChatIds = openChats.stream().map(PhienChat::getId).collect(Collectors.toList());
+    List<PhanCongChat> assignments = phanCongChatRepository.findByPhienChatIdIn(phienChatIds);
+    if (!assignments.isEmpty()) {
+      phanCongChatRepository.deleteAll(assignments);
+    }
+
+    for (String phienChatId : phienChatIds) {
+      Map<String, Object> notification = new HashMap<>();
+      notification.put("type", "SHIFT_CLOSED");
+      notification.put("phienChatId", phienChatId);
+      notification.put("trangThaiPhienChat", EntityTrangThaiPhienChat.DA_DONG);
+      messagingTemplate.convertAndSend("/topic/phien-chat/" + phienChatId + "/status", notification);
+    }
+    messagingTemplate.convertAndSend("/topic/phien-chat-clear", Map.of("type", "SHIFT_CLOSED", "closedCount", openChats.size()));
   }
 }

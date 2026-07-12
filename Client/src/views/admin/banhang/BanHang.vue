@@ -104,9 +104,9 @@ const columns = computed(() => [
     align: 'center',
     render: (row: DanhSachSanPhamGioHangResponse) => {
       const isPriceChanged = row.giaTriGiamGia != null ? row.giaBan !== row.giaBanTruocGiam : row.donGia !== row.giaBan;
-      const content = h('div', { 
+      const content = h('div', {
         class: 'flex items-center justify-center gap-1 shift-guard-mutate',
-        style: isPriceChanged ? 'pointer-events: none;' : '' 
+        style: isPriceChanged ? 'pointer-events: none;' : ''
       }, [
         h(NButton, {
           size: 'tiny',
@@ -175,7 +175,7 @@ const columns = computed(() => [
           const isTang = row.giaBan > row.giaBanTruocGiam
           const color = isTang ? '#16a34a' : '#dc2626'
           const label = isTang ? '▲ Giá đã tăng' : '▼ Giá đã giảm'
-          
+
           row2 = h('div', { style: 'text-align: center; margin-top: 4px;' }, [
             h('span', { style: `font-size: 13px; font-weight: 600; color: ${color}; margin-right: 6px;` }, label),
             h('span', { style: 'font-size: 13px; color: #000;' }, [
@@ -186,7 +186,7 @@ const columns = computed(() => [
           ])
         }
 
-        return h('div', { style: 'display: flex; flex-direction: column; align-items: center; justify-content: center; line-height: 1.4;' }, 
+        return h('div', { style: 'display: flex; flex-direction: column; align-items: center; justify-content: center; line-height: 1.4;' },
           row2 ? [row1, row2] : [row1]
         )
       }
@@ -194,14 +194,14 @@ const columns = computed(() => [
       // KHÔNG THUỘC ĐỢT GIẢM GIÁ
       // Row 1: Giá hiện tại (donGia)
       const row1 = h('div', { style: 'font-size: 14px;' }, fmt(row.donGia))
-      
+
       // Row 2: Giá đã giảm/tăng từ donGia đến giaBan
       let row2 = null
       if (row.donGia !== row.giaBan) {
         const isTang = row.giaBan > row.donGia
         const color = isTang ? '#16a34a' : '#dc2626'
         const label = isTang ? '▲ Giá đã tăng' : '▼ Giá đã giảm'
-        
+
         row2 = h('div', { style: 'text-align: center; margin-top: 4px;' }, [
           h('span', { style: `font-size: 13px; font-weight: 600; color: ${color}; margin-right: 6px;` }, label),
           h('span', { style: 'font-size: 13px; color: #000;' }, [
@@ -212,7 +212,7 @@ const columns = computed(() => [
         ])
       }
 
-      return h('div', { style: 'display: flex; flex-direction: column; align-items: center; justify-content: center; line-height: 1.4;' }, 
+      return h('div', { style: 'display: flex; flex-direction: column; align-items: center; justify-content: center; line-height: 1.4;' },
         row2 ? [row1, row2] : [row1]
       )
     }
@@ -277,8 +277,15 @@ const tienGiam = computed(() => {
 
 const phiVanChuyen = ref<number | null>(null)
 const tongThanhToan = computed(() => {
-  const sum = tongTienHang.value - tienGiam.value
-  return sum > 0 ? sum : 0
+  let sum = tongTienHang.value - tienGiam.value
+  if (sum < 0) sum = 0
+
+  if (isDelivery.value) {
+    const phiShip = (tongTienHang.value >= 5000000) ? 0 : (phiVanChuyen.value || 0)
+    sum += phiShip
+  }
+
+  return sum
 })
 
 watch(activeHoaDonId, async (newId) => {
@@ -594,6 +601,16 @@ async function handleGuestCustomer() {
 }
 
 watch(isDelivery, async (val) => {
+  if (!val) {
+    const codPttt = ptttList.value.find(pt => {
+      const name = pt.tenPhuongThuc?.toLowerCase() || '';
+      return name.includes('cod') || name.includes('thanh toán khi nhận hàng');
+    });
+    if (codPttt && selectedPtttId.value === codPttt.id) {
+      selectedPtttId.value = null;
+    }
+  }
+
   if (activeHoaDonId.value && customerId.value) {
      try {
        const res = await chonKhachHang(activeHoaDonId.value, { khachHangId: customerId.value, loaiHoaDon: val ? 'GIAO_HANG' : 'TAI_QUAY' })
@@ -706,6 +723,16 @@ async function fetchPTTT() {
   }
 }
 
+const filteredPtttList = computed(() => {
+  if (isDelivery.value) {
+    return ptttList.value;
+  }
+  return ptttList.value.filter(pt => {
+    const name = pt.tenPhuongThuc?.toLowerCase() || '';
+    return !name.includes('cod') && !name.includes('thanh toán khi nhận hàng');
+  });
+});
+
 const selectedPtttId = ref<string | null>(null)
 const tienKhachDuaRaw = ref<string>('')
 
@@ -726,10 +753,6 @@ const handleTienKhachDuaUpdate = (val: string) => {
 watch(selectedPtttId, () => {
   tienKhachDuaRaw.value = ''
 })
-
-const ptttListHienThi = computed(() =>
-  ptttList.value.filter(p => !p.tenPhuongThuc?.toLowerCase().includes('cod'))
-)
 
 const isTienMatOnly = computed(() => {
   const pttt = ptttList.value.find(p => p.id === selectedPtttId.value)
@@ -767,7 +790,7 @@ const handleVNPayConfirm = async () => {
     }
 
     const addrData = extractAddressFields(recipientInfo.value?.diaChiKhachHang)
-    
+
     const requestData: ThanhToanHoaDonRequest = {
       phuongThucThanhToanId: selectedPtttId.value!,
       phiVanChuyen: (isDelivery.value && tongTienHang.value >= 5000000) ? null : (phiVanChuyen.value || 0),
@@ -1005,7 +1028,7 @@ async function processThanhToan(finalPggId: string | null, finalTienGiam: number
 
   const currentPgg = phieuGiamGiaData.value?.phieuGiamGiaThichHopResponse;
   const addrData = extractAddressFields(recipientInfo.value?.diaChiKhachHang)
-  
+
   const requestData: ThanhToanHoaDonRequest = {
     phuongThucThanhToanId: selectedPtttId.value!,
     phiVanChuyen: (isDelivery.value && tongTienHang.value >= 5000000) ? null : (phiVanChuyen.value || 0),
@@ -1167,8 +1190,8 @@ const showInvalidDggModal = ref(false)
       :delivery-type="isDelivery ? 'Giao hàng' : 'Tại quầy'"
       :shipping-fee="isDelivery ? (phiVanChuyen || 0) : 0"
       :discount-voucher="phieuGiamGiaData?.phieuGiamGiaThichHopResponse?.maPhieuGiamGia || ''"
-      :discount-description="phieuGiamGiaData?.phieuGiamGiaThichHopResponse ? 
-        `${phieuGiamGiaData.phieuGiamGiaThichHopResponse.loaiGiamGia === 'PHAN_TRAM' ? phieuGiamGiaData.phieuGiamGiaThichHopResponse.giaTriGiam + '%' : (phieuGiamGiaData.phieuGiamGiaThichHopResponse.giaTriGiam.toLocaleString('vi-VN') + ' đ')} - ${phieuGiamGiaData.phieuGiamGiaThichHopResponse.doiTuongApDung === 'CA_NHAN' ? 'Cá nhân' : 'Công khai'}` 
+      :discount-description="phieuGiamGiaData?.phieuGiamGiaThichHopResponse ?
+        `${phieuGiamGiaData.phieuGiamGiaThichHopResponse.loaiGiamGia === 'PHAN_TRAM' ? phieuGiamGiaData.phieuGiamGiaThichHopResponse.giaTriGiam + '%' : (phieuGiamGiaData.phieuGiamGiaThichHopResponse.giaTriGiam.toLocaleString('vi-VN') + ' đ')} - ${phieuGiamGiaData.phieuGiamGiaThichHopResponse.doiTuongApDung === 'CA_NHAN' ? 'Cá nhân' : 'Công khai'}`
         : ''"
       :discount-amount="tienGiam"
       :total-before-discount="tongTienHang"
@@ -1567,7 +1590,7 @@ const showInvalidDggModal = ref(false)
                 <div class="text-xs text-gray-500 mb-2">Phương thức thanh toán:</div>
                 <div class="flex items-center gap-2 pb-2 w-full" style="flex-wrap: wrap;">
                   <n-button
-                    v-for="pt in ptttListHienThi"
+                    v-for="pt in filteredPtttList"
                     :key="pt.id"
                     :style="[
                       'border-radius: 6px; padding: 0 8px; height: 36px; white-space: nowrap; transition: all 0.3s ease; flex-shrink: 0;',
@@ -1577,6 +1600,7 @@ const showInvalidDggModal = ref(false)
                   >
                     <template #icon>
                       <n-image v-if="pt.anhDaiDien" :src="pt.anhDaiDien" width="20" height="20" object-fit="contain" preview-disabled />
+                      <icon-park-outline-bank-card v-else-if="pt.tenPhuongThuc?.toLowerCase().includes('tiền mặt & ck') || pt.tenPhuongThuc?.toLowerCase().includes('tiền mặt và chuyển khoản') || pt.tenPhuongThuc?.toLowerCase().includes('chuyển khoản')" style="font-size: 18px;" />
                       <icon-park-outline-wallet v-else style="font-size: 18px;" />
                     </template>
                     <span :style="selectedPtttId === pt.id ? 'font-weight: 600;' : ''">{{ pt.tenPhuongThuc }}</span>

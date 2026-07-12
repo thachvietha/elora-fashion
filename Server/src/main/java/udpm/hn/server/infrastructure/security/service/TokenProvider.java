@@ -7,10 +7,12 @@ import io.jsonwebtoken.ExpiredJwtException;
 import io.jsonwebtoken.Jwts;
 import io.jsonwebtoken.MalformedJwtException;
 import io.jsonwebtoken.UnsupportedJwtException;
+import io.jsonwebtoken.io.Decoders;
 import io.jsonwebtoken.security.Keys;
 import io.jsonwebtoken.security.SignatureException;
 import jakarta.servlet.http.Cookie;
 import jakarta.servlet.http.HttpServletRequest;
+import java.security.Key;
 import java.util.Date;
 import java.util.HashMap;
 import java.util.List;
@@ -49,6 +51,11 @@ public class TokenProvider {
   @Autowired private KhachHangRepository khachHangRepository;
 
   @Autowired private HttpServletRequest request;
+
+  private Key getSignKey() {
+    byte[] keyBytes = Decoders.BASE64.decode(tokenSecret);
+    return Keys.hmacShaKeyFor(keyBytes);
+  }
 
   public String createToken(Authentication authentication)
       throws BadRequestException, JsonProcessingException {
@@ -103,12 +110,12 @@ public class TokenProvider {
 
     String token =
         Jwts.builder()
-            .setSubject(subject)
             .setClaims(claims)
+            .setSubject(subject)
             .setIssuedAt(new Date(System.currentTimeMillis()))
             .setExpiration(new Date(System.currentTimeMillis() + tokenExpirationMs))
             .setIssuer("udpm.hn")
-            .signWith(Keys.hmacShaKeyFor(tokenSecret.getBytes()))
+            .signWith(getSignKey())
             .compact();
 
     log.info("Created token: {}", token);
@@ -118,12 +125,12 @@ public class TokenProvider {
   public String generateToken(Map<String, Object> claims) throws JsonProcessingException {
     String subject = new ObjectMapper().writeValueAsString(claims);
     return Jwts.builder()
-        .setSubject(subject)
         .setClaims(claims)
+        .setSubject(subject)
         .setIssuedAt(new Date(System.currentTimeMillis()))
         .setExpiration(new Date(System.currentTimeMillis() + tokenExpirationMs))
         .setIssuer("udpm.hn")
-        .signWith(Keys.hmacShaKeyFor(tokenSecret.getBytes()))
+        .signWith(getSignKey())
         .compact();
   }
 
@@ -214,7 +221,6 @@ public class TokenProvider {
 
   public String getEmailFormToken(String token) {
     Claims claims = getClaimsToken(token);
-    
     // Try NEW format first (email)
     String email = claims.get("email", String.class);
     if (email != null) {
@@ -249,7 +255,7 @@ public class TokenProvider {
     
     // Fallback to raw bytes
     return Jwts.parserBuilder()
-        .setSigningKey(Keys.hmacShaKeyFor(tokenSecret.getBytes()))
+        .setSigningKey(getSignKey())
         .build()
         .parseClaimsJws(token)
         .getBody();
@@ -260,7 +266,7 @@ public class TokenProvider {
     try {
       byte[] keyBytes = java.util.Base64.getDecoder().decode(tokenSecret);
       Jwts.parserBuilder()
-          .setSigningKey(Keys.hmacShaKeyFor(keyBytes))
+          .setSigningKey(getSignKey())
           .build()
           .parseClaimsJws(authToken);
       return true;
@@ -304,12 +310,12 @@ public class TokenProvider {
     String subject = new ObjectMapper().writeValueAsString(tokenInfoResponse);
     Map<String, Object> claims = getBodyClaims(tokenInfoResponse);
     return Jwts.builder()
-        .setSubject(subject)
         .setClaims(claims)
+        .setSubject(subject)
         .setIssuedAt(new Date(System.currentTimeMillis()))
         .setExpiration(new Date(System.currentTimeMillis() + tokenExpirationMs))
         .setIssuer("udpm.hn")
-        .signWith(Keys.hmacShaKeyFor(tokenSecret.getBytes()))
+        .signWith(getSignKey())
         .compact();
   }
 }

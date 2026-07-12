@@ -10,21 +10,13 @@ import udpm.hn.server.entity.HoaDon;
 @Repository
 public interface HoaDonRepository extends JpaRepository<HoaDon, String> {
 
-  @Query(
-      "SELECT COALESCE(SUM(ht.soTien), 0) FROM HinhThucThanhToan ht JOIN ht.hoaDon hd JOIN ht.phuongThucThanhToan pt "
-          + "WHERE hd.giaoCa.id = :giaoCaId AND pt.tenPhuongThuc LIKE %:tenPhuongThuc% AND ht.trangThaiThanhToan = 'SUCCESS'")
-  BigDecimal sumTienThanhToanByGiaoCaIdAndTenPhuongThuc(
-      @Param("giaoCaId") String giaoCaId, @Param("tenPhuongThuc") String tenPhuongThuc);
+  @Query("SELECT COALESCE(SUM(ht.soTien), 0) FROM HinhThucThanhToan ht JOIN ht.hoaDon hd JOIN ht.phuongThucThanhToan pt " +
+          "WHERE hd.giaoCaId = :giaoCaId AND pt.tenPhuongThuc LIKE %:tenPhuongThuc% AND ht.trangThaiThanhToan = 'SUCCESS'")
+  BigDecimal sumTienThanhToanByGiaoCaIdAndTenPhuongThuc(@Param("giaoCaId") String giaoCaId, @Param("tenPhuongThuc") String tenPhuongThuc);
 
-  @Query(
-      "SELECT COALESCE(SUM(hd.tongTienSauGiam), 0) FROM HoaDon hd WHERE hd.giaoCa.id = :giaoCaId AND hd.trangThaiHoaDon = :trangThai")
-  BigDecimal sumTongTienHoanByGiaoCaId(
-      @Param("giaoCaId") String giaoCaId,
-      @Param("trangThai") udpm.hn.server.infrastructure.constant.EntityTrangThaiHoaDon trangThai);
+  @Query("SELECT COALESCE(SUM(hd.tongTienSauGiam), 0) FROM HoaDon hd WHERE hd.giaoCaId = :giaoCaId AND hd.trangThaiHoaDon = :trangThai")
+  BigDecimal sumTongTienHoanByGiaoCaId(@Param("giaoCaId") String giaoCaId, @Param("trangThai") udpm.hn.server.infrastructure.constant.EntityTrangThaiHoaDon trangThai);
 
-  @Query(
-      "SELECT COUNT(hd) FROM HoaDon hd WHERE hd.giaoCa.id = :giaoCaId AND hd.trangThaiHoaDon = :trangThai")
-  long countPendingBillsByGiaoCaId(
-      @Param("giaoCaId") String giaoCaId,
-      @Param("trangThai") udpm.hn.server.infrastructure.constant.EntityTrangThaiHoaDon trangThai);
+  @Query("SELECT COUNT(hd) FROM HoaDon hd WHERE hd.giaoCaId = :giaoCaId AND hd.trangThaiHoaDon = :trangThai")
+  long countPendingBillsByGiaoCaId(@Param("giaoCaId") String giaoCaId, @Param("trangThai") udpm.hn.server.infrastructure.constant.EntityTrangThaiHoaDon trangThai);
 }

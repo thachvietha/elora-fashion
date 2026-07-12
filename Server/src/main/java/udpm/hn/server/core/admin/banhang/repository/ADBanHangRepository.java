@@ -188,7 +188,7 @@ public interface ADBanHangRepository extends HoaDonRepository {
           AND (
               :#{#request.tenOrMa} IS NULL
               OR sp.ten_san_pham LIKE CONCAT('%', :#{#request.tenOrMa}, '%')
-              OR sp.ma_san_pham  LIKE CONCAT('%', :#{#request.tenOrMa}, '%')
+             OR spct.ma_san_pham_chi_tiet  LIKE CONCAT('%', :#{#request.tenOrMa}, '%')
           )
           AND (:#{#request.mauSacId}   IS NULL OR ms.id        = :#{#request.mauSacId})
           AND (:#{#request.kichCoId}   IS NULL OR kc.id        = :#{#request.kichCoId})
@@ -225,7 +225,7 @@ public interface ADBanHangRepository extends HoaDonRepository {
           AND (
               :#{#request.tenOrMa} IS NULL
               OR sp.ten_san_pham LIKE CONCAT('%', :#{#request.tenOrMa}, '%')
-              OR sp.ma_san_pham  LIKE CONCAT('%', :#{#request.tenOrMa}, '%')
+              OR spct.ma_san_pham_chi_tiet  LIKE CONCAT('%', :#{#request.tenOrMa}, '%')
           )
           AND (:#{#request.mauSacId}   IS NULL OR ms.id        = :#{#request.mauSacId})
           AND (:#{#request.kichCoId}   IS NULL OR kc.id        = :#{#request.kichCoId})

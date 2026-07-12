@@ -105,6 +105,14 @@ watch(
     }
   }
 )
+
+let searchTimeout: ReturnType<typeof setTimeout> | undefined;
+watch(searchKey, () => {
+  clearTimeout(searchTimeout);
+  searchTimeout = setTimeout(() => {
+    handleSearch();
+  }, 300);
+});
 </script>
 
 <template>
