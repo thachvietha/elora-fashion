@@ -12,4 +12,5 @@ public interface ThongKeService {
     ResponseObject<?> getTopSanPham(LocalDate tuNgay, LocalDate denNgay);
     ResponseObject<?> getKichCo(LocalDate tuNgay, LocalDate denNgay);
     ResponseObject<?> getPhuongThucThanhToan(LocalDate tuNgay, LocalDate denNgay);
+    ResponseObject<byte[]> xuatExcelThongKe(LocalDate tuNgay, LocalDate denNgay);
 }

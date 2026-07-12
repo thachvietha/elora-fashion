@@ -165,14 +165,14 @@ const columns: DataTableColumns<KhachHangResponse> = [
     render: (row) => {
       const map: Record<string, { label: string; type: 'success' | 'error' }> = {
         '0': { label: 'Hoạt động', type: 'success' },
-        '1': { label: 'Ngưng HĐ', type: 'error' },
+        '1': { label: 'Ngưng hoạt động', type: 'error' },
       }
       const s = map[String(row.trangThai)] || { label: '-', type: 'info' as any }
       return h(NTag, { type: s.type, size: 'small', round: true }, { default: () => s.label })
     },
   },
   {
-    title: 'Thao tác', align: 'center', width: 175, fixed: 'right', key: 'actions',
+    title: 'Thao tác', align: 'center', width: 190, fixed: 'right', key: 'actions',
     render: (row: KhachHangResponse) =>
       h(NSpace, { justify: 'center', align: 'center', size: 'small' }, () => [
 

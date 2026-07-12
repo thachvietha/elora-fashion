@@ -2,6 +2,8 @@ package udpm.hn.server.core.admin.thongke.controller;
 
 import lombok.RequiredArgsConstructor;
 import org.springframework.format.annotation.DateTimeFormat;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 import udpm.hn.server.core.admin.thongke.service.ThongKeService;
@@ -56,5 +58,14 @@ public class ThongKeController {
             @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate denNgay) {
         return ResponseEntity.ok(thongKeService.getPhuongThucThanhToan(tuNgay, denNgay));
     }
-
+    @GetMapping("/xuat-excel")
+    public ResponseEntity<byte[]> xuatExcelThongKe(
+            @RequestParam LocalDate tuNgay,
+            @RequestParam LocalDate denNgay) {
+        ResponseObject<byte[]> res = thongKeService.xuatExcelThongKe(tuNgay, denNgay);
+        return ResponseEntity.ok()
+                .header(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=BaoCaoThongKe.xlsx")
+                .contentType(MediaType.parseMediaType("application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"))
+                .body(res.getData());
+    }
 }

@@ -40,7 +40,6 @@ public class HoaDon extends PrimaryEntity implements Serializable {
     @Column(name = "ma_hoa_don")
     String maHoaDon;
 
-
     @Column(name = "ho_va_ten_khach_hang")
     String hoVaTenKhachHang;
     @Column(name = "so_dien_thoai_khach_hang")

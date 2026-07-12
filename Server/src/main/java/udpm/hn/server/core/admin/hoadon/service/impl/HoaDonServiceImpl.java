@@ -549,6 +549,7 @@ public class HoaDonServiceImpl implements HoaDonService {
         if (hoaDon.getTrangThaiHoaDon().equals(EntityTrangThaiHoaDon.DA_GIAO_HANG)) {
             String mes = "Chuyển trạng thái";
             hoaDon.setTrangThaiHoaDon(EntityTrangThaiHoaDon.DA_HOAN_THANH);
+          hoaDon.setThoiGianHoanThanh(LocalDateTime.now());
             lichSuHoaDonService.luuLichSuHoaDon(hoaDon,mes,Helper.normalizeSpace(request.getGhiChu()));
             return new ResponseObject<>(null, HttpStatus.OK, mes);
         } else {
