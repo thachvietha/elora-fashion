@@ -12,6 +12,7 @@ import udpm.hn.server.core.admin.hoadon.repository.ADHoaDonRepository;
 import udpm.hn.server.entity.HoaDon;
 import udpm.hn.server.entity.LichSuHoaDon;
 import udpm.hn.server.infrastructure.constant.EntityLoaiHoaDon;
+import udpm.hn.server.infrastructure.constant.EntityLoaiNguoiThucHien;
 import udpm.hn.server.infrastructure.constant.EntityTrangThaiHoaDon;
 import udpm.hn.server.repository.LichSuHoaDonRepository;
 
@@ -49,6 +50,8 @@ public class HoaDonScheduler {
       lichSu.setHoaDon(hd);
       lichSu.setHanhDong("Đã hoàn thành");
       lichSu.setGhiChu("Hóa đơn đã giao hàng được 3 ngày mà không có khiếu nại");
+      lichSu.setTenNguoiThucHien("Hệ thống tự động");
+      lichSu.setLoaiNguoiThucHien(EntityLoaiNguoiThucHien.HE_THONG);
       lichSuHoaDonRepository.save(lichSu);
     }
   }

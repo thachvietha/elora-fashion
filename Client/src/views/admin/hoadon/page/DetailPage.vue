@@ -615,8 +615,6 @@ const handleSavedInfo = () => {
                   <div v-if="hoaDonDetail.trangThaiHoaDon === step.key && getThoiGianHanhDongItem(step)"
                     class="text-[10px] text-gray-400 mt-0.5 whitespace-nowrap">
                     {{ formatStepTime(getThoiGianHanhDongItem(step)?.thoiGianHanhDong as string) }}
-                    <span v-if="getThoiGianHanhDongItem(step)?.tenNguoiThucHien"> - {{
-                      getThoiGianHanhDongItem(step)?.tenNguoiThucHien }}</span>
                   </div>
                 </div>
               </div>
@@ -646,8 +644,6 @@ const handleSavedInfo = () => {
                     class="text-[10px] text-center leading-tight transition-all duration-300 whitespace-nowrap"
                     :style="`color:${PRIMARY}99;`">
                     {{ formatStepTime(getThoiGianHanhDongItem(step)?.thoiGianHanhDong as string) }}
-                    <div v-if="getThoiGianHanhDongItem(step)?.tenNguoiThucHien" class="text-[9px] mt-0.5">{{
-                      getThoiGianHanhDongItem(step)?.tenNguoiThucHien }}</div>
                   </div>
                 </div>
               </div>
