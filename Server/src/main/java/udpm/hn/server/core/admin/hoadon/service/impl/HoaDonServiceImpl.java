@@ -1,9 +1,12 @@
 package udpm.hn.server.core.admin.hoadon.service.impl;
 
 import udpm.hn.server.core.admin.banhang.repository.ADBanHangKhachHangRepository;
+import udpm.hn.server.core.admin.banhang.repository.ADBanHangRepository;
 import udpm.hn.server.core.admin.hoadon.dto.request.UpdateThongTinHoaDonNguoiNhanRequest;
 import udpm.hn.server.entity.DiaChi;
+import udpm.hn.server.entity.KhachHang;
 import udpm.hn.server.infrastructure.constant.EntityDaDoiDiaChi;
+import udpm.hn.server.infrastructure.constant.EntityStatus;
 import udpm.hn.server.repository.DiaChiRepository;
 import static udpm.hn.server.utils.Helper.createColorStyle;
 import static udpm.hn.server.utils.Helper.setBorders;
@@ -73,12 +76,17 @@ import udpm.hn.server.repository.MauSacRepository;
 import udpm.hn.server.repository.SanPhamChiTietRepository;
 import udpm.hn.server.utils.Helper;
 import udpm.hn.server.infrastructure.email.EmailService;
+import udpm.hn.server.repository.ChiTietDotGiamGiaRepository;
+import udpm.hn.server.entity.ChiTietDotGiamGia;
+import java.math.RoundingMode;
+import java.util.Objects;
+import udpm.hn.server.infrastructure.constant.EntityTrangThaiDotGiamGia;
 
 @Service
 @RequiredArgsConstructor
 @FieldDefaults(level = AccessLevel.PRIVATE, makeFinal = true)
 public class HoaDonServiceImpl implements HoaDonService {
-
+  ADBanHangRepository adBanHangRepository;
   ADHoaDonRepository aDHoaDonRepository;
   HoaDonMapper hoaDonMapper;
   HinhThucThanhToanRepository hinhThucThanhToanRepository;
@@ -92,6 +100,7 @@ public class HoaDonServiceImpl implements HoaDonService {
   DiaChiRepository diaChiRepository;
   ADBanHangKhachHangRepository adBanHangKhachHangRepository;
   EmailService emailService;
+  ChiTietDotGiamGiaRepository chiTietDotGiamGiaRepository;
 
   @Override
   public ResponseObject<?> getAllHoaDon(SearchHoaDonRequest request) {
@@ -775,6 +784,119 @@ public class HoaDonServiceImpl implements HoaDonService {
 
     aDHoaDonRepository.save(hoaDon);
     return new ResponseObject<>(null, HttpStatus.OK, "Cập nhật thông tin người nhận thành công");
+  }
+
+  @Override
+  @Transactional
+  public ResponseObject<?> muaLai(String id) {
+    HoaDon oldHd = aDHoaDonRepository.findById(id)
+        .orElseThrow(() -> new AppException(HttpStatus.NOT_FOUND, "Không tìm thấy hóa đơn"));
+    HoaDon newHd = new HoaDon();
+    newHd.setTrangThaiHoaDon(EntityTrangThaiHoaDon.TAO_MOI);
+    if(oldHd.getLoaiHoaDon().equals(EntityLoaiHoaDon.TRUC_TUYEN)){
+      newHd.setLoaiHoaDon(EntityLoaiHoaDon.GIAO_HANG);
+    }
+    else {
+      newHd.setLoaiHoaDon(oldHd.getLoaiHoaDon());
+    }
+    if (oldHd.getKhachHang() != null) {
+      KhachHang kh = oldHd.getKhachHang();
+      if (kh.getTrangThai().equals(EntityStatus.INACTIVE)) {
+        throw new AppException(HttpStatus.CONFLICT, "Khách hàng đã ngưng hoạt động");
+      }
+      newHd.setKhachHang(kh);
+      
+      if (newHd.getLoaiHoaDon().equals(EntityLoaiHoaDon.TAI_QUAY)) {
+        newHd.setHoVaTenKhachHang(oldHd.getHoVaTenKhachHang() != null && !oldHd.getHoVaTenKhachHang().trim().isEmpty() ? oldHd.getHoVaTenKhachHang() : kh.getHoVaTen());
+        newHd.setSoDienThoaiKhachHang(oldHd.getSoDienThoaiKhachHang() != null && !oldHd.getSoDienThoaiKhachHang().trim().isEmpty() ? oldHd.getSoDienThoaiKhachHang() : kh.getSoDienThoai());
+        newHd.setDiaChiKhachHang(null);
+        newHd.setEmailKhachHang(null);
+      } else if (newHd.getLoaiHoaDon().equals(EntityLoaiHoaDon.GIAO_HANG)) {
+        Optional<DiaChi> diaChiOptional = diaChiRepository.findByKhachHangAndDiaChiMacDinh(kh, true);
+        if (diaChiOptional.isPresent()) {
+          DiaChi diaChi = diaChiOptional.get();
+          newHd.setDiaChiKhachHang(
+              diaChi.getDiaChiChiTiet() + ", " + diaChi.getPhuongXa() + ", " + diaChi.getTinhThanh());
+        } else {
+          newHd.setDiaChiKhachHang(oldHd.getDiaChiKhachHang());
+        }
+        newHd.setHoVaTenKhachHang(oldHd.getHoVaTenKhachHang() != null && !oldHd.getHoVaTenKhachHang().trim().isEmpty() ? oldHd.getHoVaTenKhachHang() : kh.getHoVaTen());
+        newHd.setSoDienThoaiKhachHang(oldHd.getSoDienThoaiKhachHang() != null && !oldHd.getSoDienThoaiKhachHang().trim().isEmpty() ? oldHd.getSoDienThoaiKhachHang() : kh.getSoDienThoai());
+        newHd.setEmailKhachHang(kh.getEmail());
+      }
+    } else {
+      if (newHd.getLoaiHoaDon().equals(EntityLoaiHoaDon.TAI_QUAY)) {
+        newHd.setHoVaTenKhachHang(oldHd.getHoVaTenKhachHang());
+        newHd.setSoDienThoaiKhachHang(oldHd.getSoDienThoaiKhachHang());
+        newHd.setDiaChiKhachHang(null);
+        newHd.setEmailKhachHang(null);
+      } else {
+        newHd.setHoVaTenKhachHang(oldHd.getHoVaTenKhachHang());
+        newHd.setSoDienThoaiKhachHang(oldHd.getSoDienThoaiKhachHang());
+        newHd.setDiaChiKhachHang(oldHd.getDiaChiKhachHang());
+        newHd.setEmailKhachHang(oldHd.getEmailKhachHang());
+      }
+    }
+    newHd.setPhieuGiamGia(null);
+    aDHoaDonRepository.save(newHd);
+    lichSuHoaDonService.luuLichSuHoaDon(newHd, "Tạo hóa đơn chờ", "Mua lại từ đơn hàng " + oldHd.getMaHoaDon());
+
+    List<HoaDonChiTiet> oldDetails = hoaDonChiTietRepository.findByHoaDon(oldHd);
+    BigDecimal tongTien = BigDecimal.ZERO;
+
+    for (HoaDonChiTiet oldDetail : oldDetails) {
+      SanPhamChiTiet spct = oldDetail.getSanPhamChiTiet();
+      if (spct.getSanPham().getTrangThai().equals(EntityStatus.INACTIVE)) {
+        throw new AppException(HttpStatus.CONFLICT, "Sản phẩm " + spct.getSanPham().getTenSanPham() + " đã ngưng hoạt động");
+      }
+      if (spct.getSoLuong() <= 0) {
+        throw new AppException(HttpStatus.BAD_REQUEST, "Sản phẩm " + spct.getSanPham().getTenSanPham() + " trong kho đã hết");
+      }
+      if (spct.getSoLuong() < oldDetail.getSoLuong()) {
+        throw new AppException(
+            HttpStatus.BAD_REQUEST,
+            "Sản phẩm " + spct.getSanPham().getTenSanPham() + " trong kho không đủ, chỉ còn " + spct.getSoLuong());
+      }
+      long soLuongToAdd = oldDetail.getSoLuong();
+
+      List<ChiTietDotGiamGia> dsGiamGia = chiTietDotGiamGiaRepository
+          .findAllByDotGiamGia_TrangThaiDotGiamGiaAndSanPhamChiTiet(
+              EntityTrangThaiDotGiamGia.ONGOING, spct);
+
+      BigDecimal donGia = (dsGiamGia.isEmpty()
+          ? spct.getGiaBan()
+          : dsGiamGia.stream()
+              .map(ChiTietDotGiamGia::getGiaSauGiam)
+              .filter(Objects::nonNull)
+              .reduce(BigDecimal.ZERO, BigDecimal::add)
+              .divide(BigDecimal.valueOf(dsGiamGia.size()), 0, RoundingMode.HALF_UP))
+          .setScale(2, RoundingMode.HALF_UP);
+
+      BigDecimal thanhTien = donGia.multiply(BigDecimal.valueOf(soLuongToAdd));
+      tongTien = tongTien.add(thanhTien);
+
+      HoaDonChiTiet newDetail = new HoaDonChiTiet();
+      newDetail.setHoaDon(newHd);
+      newDetail.setSanPhamChiTiet(spct);
+      newDetail.setSoLuong(soLuongToAdd);
+      newDetail.setDonGia(donGia);
+      newDetail.setGiaBanTruocGiam(spct.getGiaBan());
+      newDetail.setThanhTien(thanhTien);
+      hoaDonChiTietRepository.save(newDetail);
+
+      spct.setSoLuong(spct.getSoLuong() - (int)soLuongToAdd);
+      sanPhamChiTietRepository.save(spct);
+      
+      lichSuHoaDonService.luuLichSuHoaDon(
+          newHd,
+          "Thêm sản phẩm",
+          "Thêm sản phẩm " + spct.getSanPham().getTenSanPham() + " " + spct.getMaSanPhamChiTiet() + " vào giỏ hàng");
+    }
+
+    newHd.setTongTienTruocGiam(tongTien);
+    aDHoaDonRepository.save(newHd);
+
+    return new ResponseObject<>(newHd.getId(), HttpStatus.CREATED, "Mua lại thành công");
   }
 
 }

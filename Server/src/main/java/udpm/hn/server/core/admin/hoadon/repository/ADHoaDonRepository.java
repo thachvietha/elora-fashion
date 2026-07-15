@@ -19,6 +19,13 @@ import udpm.hn.server.repository.HoaDonRepository;
 
 public interface ADHoaDonRepository extends HoaDonRepository {
 
+  @Query("SELECT hd FROM HoaDon hd WHERE hd.trangThaiHoaDon = :trangThai " +
+         "AND hd.loaiHoaDon IN :loaiHoaDons AND hd.ngayCapNhat <= :ngayCapNhat")
+  List<udpm.hn.server.entity.HoaDon> findHoaDonToAutoComplete(
+      @Param("trangThai") udpm.hn.server.infrastructure.constant.EntityTrangThaiHoaDon trangThai,
+      @Param("loaiHoaDons") List<udpm.hn.server.infrastructure.constant.EntityLoaiHoaDon> loaiHoaDons,
+      @Param("ngayCapNhat") Long ngayCapNhat);
+
   @Query(
       value =
           """

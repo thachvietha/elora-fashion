@@ -594,7 +594,6 @@ public class BanHangServiceImpl implements BanHangService {
     hoaDon.setSoDienThoaiKhachHang(Helper.normalizeSpace(request.getSoDienThoaiKhachHang()));
     hoaDon.setEmailKhachHang(Helper.normalizeSpace(request.getEmailKhachHang()));
     hoaDon.setGhiChu(Helper.normalizeSpace(request.getGhiChu()));
-
     aDBanHangRepository.save(hoaDon);
     return new ResponseObject<>(null, HttpStatus.OK, "Cập nhật thông tin người  nhận thành công ");
   }
