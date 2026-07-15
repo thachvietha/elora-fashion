@@ -756,7 +756,8 @@ const handleHoanTien = () => {
               </div>
               <div class="text-right">
                 <div class="font-bold text-sm" :style="`color:${PRIMARY}`">{{ formatCurrency(ls.soTien) }}</div>
-                <div class="text-gray-400 text-xs mt-1">{{ new Date(ls.thoiGianThanhToan).toLocaleString('vi-VN') }}</div>
+                <div v-if="ls.thoiGianThanhToan" class="text-gray-400 text-xs mt-1">{{ new Date(ls.thoiGianThanhToan).toLocaleString('vi-VN') }}</div>
+                <div v-else class="text-gray-400 text-xs mt-1 italic">Chưa thanh toán</div>
               </div>
             </div>
           </div>

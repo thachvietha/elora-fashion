@@ -328,8 +328,6 @@ public class CustomerHoaDonServiceImpl implements CustomerHoaDonService {
 
       if (slMoi <= 0) {
         SanPhamChiTiet spct = ct.getSanPhamChiTiet();
-        spct.setSoLuong(spct.getSoLuong() + slCu);
-        sanPhamChiTietRepository.save(spct);
         hoaDonChiTietRepository.delete(ct);
         logLines.add("Xóa: " + spct.getMaSanPhamChiTiet() + " (SL: " + slCu + ")");
       } else if (slMoi != slCu) {
@@ -342,8 +340,6 @@ public class CustomerHoaDonServiceImpl implements CustomerHoaDonService {
 
         ct.setSoLuong(slMoi);
         ct.setThanhTien(ct.getDonGia().multiply(BigDecimal.valueOf(slMoi)));
-        spct.setSoLuong(spct.getSoLuong() - diff);
-        sanPhamChiTietRepository.save(spct);
         hoaDonChiTietRepository.save(ct);
         logLines.add(spct.getMaSanPhamChiTiet() + ": " + slCu + " → " + slMoi);
       }

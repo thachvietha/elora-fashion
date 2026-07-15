@@ -73,10 +73,13 @@ public class CustomerCheckoutServiceImpl implements CustomerCheckoutService {
         request.getPhiVanChuyen() != null ? request.getPhiVanChuyen() : BigDecimal.ZERO);
 
     // Thiết lập chuỗi địa chỉ
+    String phuongXa =
+        request.getPhuongXa() != null && !request.getPhuongXa().isBlank()
+            ? request.getPhuongXa()
+            : "";
     String fullAddress =
         request.getDiaChiChiTiet()
-            + ", "
-            + request.getPhuongXa()
+            + (phuongXa.isEmpty() ? "" : ", " + phuongXa)
             + ", "
             + request.getQuanHuyen()
             + ", "
@@ -86,7 +89,6 @@ public class CustomerCheckoutServiceImpl implements CustomerCheckoutService {
     // 2. Tính tiền các sản phẩm chi tiết
     BigDecimal totalAmountBeforeDiscount = BigDecimal.ZERO;
     List<HoaDonChiTiet> hoaDonChiTiets = new ArrayList<>();
-    Map<SanPhamChiTiet, Long> stockUpdates = new HashMap<>();
 
     for (CustomerCheckoutRequest.Item itemReq : request.getItems()) {
       SanPhamChiTiet spct =
@@ -131,9 +133,6 @@ public class CustomerCheckoutServiceImpl implements CustomerCheckoutService {
       hdct.setThanhTien(thanhTien);
 
       hoaDonChiTiets.add(hdct);
-
-      // Lưu thông tin trừ kho
-      stockUpdates.put(spct, spct.getSoLuong() - itemReq.getQuantity());
     }
 
     hoaDon.setTongTienTruocGiam(totalAmountBeforeDiscount);
@@ -202,18 +201,11 @@ public class CustomerCheckoutServiceImpl implements CustomerCheckoutService {
     hoaDonRepository.save(hoaDon);
     hoaDonChiTietRepository.saveAll(hoaDonChiTiets);
 
-    // Thực hiện trừ kho sản phẩm
-    for (Map.Entry<SanPhamChiTiet, Long> entry : stockUpdates.entrySet()) {
-      SanPhamChiTiet spct = entry.getKey();
-      spct.setSoLuong(entry.getValue());
-      sanPhamChiTietRepository.save(spct);
-    }
-
     // 4. Lưu Lịch sử hoá đơn
     LichSuHoaDon lichSu = new LichSuHoaDon();
     lichSu.setHoaDon(hoaDon);
     lichSu.setThoiGianHanhDong(LocalDateTime.now());
-    lichSu.setHanhDong("Đặt hàng trực tuyến thành công");
+    lichSu.setHanhDong("Chuyển trạng thái: Đặt hàng trực tuyến thành công, chờ xác nhận");
     lichSu.setTenNguoiThucHien(request.getHoVaTen());
     lichSu.setLoaiNguoiThucHien(
         udpm.hn.server.infrastructure.constant.EntityLoaiNguoiThucHien.KHACH_HANG);
@@ -270,11 +262,10 @@ public class CustomerCheckoutServiceImpl implements CustomerCheckoutService {
 
       HinhThucThanhToan httt = new HinhThucThanhToan();
       httt.setPhuongThucThanhToan(pttt);
-      httt.setThoiGianThanhToan(LocalDateTime.now());
       httt.setSoTien(totalAmountAfterDiscount.add(hoaDon.getPhiVanChuyen()));
       httt.setHoaDon(hoaDon);
       httt.setHinhThucThucTe(EntityHinhThucThucTe.TIEN_MAT);
-      httt.setTrangThaiThanhToan(EntityTrangThaiThanhToan.SUCCESS);
+      httt.setTrangThaiThanhToan(EntityTrangThaiThanhToan.PENDING);
       hinhThucThanhToanRepository.save(httt);
     }
 
