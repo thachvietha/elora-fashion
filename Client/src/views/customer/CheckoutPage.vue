@@ -532,9 +532,9 @@ async function handleCheckout() {
       ghiChu: formModel.value.ghiChu,
       tinhThanh: formModel.value.tinhThanh,
       tinhThanhCode: formModel.value.maTinhThanh || '',
-      quanHuyen: formModel.value.phuongXa, // mapped directly
+      quanHuyen: formModel.value.phuongXa, // tên quận/huyện
       quanHuyenCode: formModel.value.maPhuongXa || '',
-      phuongXa: formModel.value.phuongXa,
+      phuongXa: '',
       phuongXaCode: formModel.value.maPhuongXa || '',
       diaChiChiTiet: formModel.value.diaChiChiTiet,
       paymentMethod: formModel.value.paymentMethod,
@@ -567,7 +567,7 @@ async function handleCheckout() {
         path: '/customer/checkout/result',
         query: {
           code: '00',
-          txnRef: response.orderId,
+          txnRef: response.orderCode,
           amount: String(response.totalAmount),
           isValid: 'true'
         }
@@ -585,7 +585,7 @@ function handleVNPayConfirm() {
     path: '/customer/checkout/result',
     query: {
       code: '00',
-      txnRef: vnpayModalData.value.orderId,
+      txnRef: vnpayModalData.value.orderCode,
       amount: String(vnpayModalData.value.totalAmount),
       isValid: 'true'
     }
