@@ -4,11 +4,13 @@ import udpm.hn.server.infrastructure.constant.EntityLoaiNguoiThucHien;
 import java.time.LocalDateTime;
 
 public interface LichSuTrangThaiHoaDonResponse {
-  
-    String getHanhDong();
 
+    String getHanhDong();
 
     LocalDateTime getThoiGianHanhDong();
 
+    String getTenNguoiThucHien();
+
+    EntityLoaiNguoiThucHien getLoaiNguoiThucHien();
 
 }

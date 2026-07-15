@@ -18,7 +18,9 @@ public interface LichSuHoaDonRepository extends JpaRepository<LichSuHoaDon, Stri
 @Query(
       "SELECT "
           + "l.hanhDong AS hanhDong, "
-          + "l.thoiGianHanhDong AS thoiGianHanhDong "
+          + "l.thoiGianHanhDong AS thoiGianHanhDong, "
+          + "l.tenNguoiThucHien AS tenNguoiThucHien, "
+          + "l.loaiNguoiThucHien AS loaiNguoiThucHien "
           + "FROM LichSuHoaDon l "
           + "WHERE l.hoaDon = :hoaDon "
           + "AND l.hanhDong IN ('Chờ xác nhận', 'Đã xác nhận', 'Chờ giao hàng', 'Đang giao hàng', 'Đã giao hàng', 'Đã hoàn thành', 'Đã hủy') "

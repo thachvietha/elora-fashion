@@ -475,6 +475,7 @@ public class HoaDonServiceImpl implements HoaDonService {
   }
 
   @Override
+  @Transactional
   public ResponseObject<?> chuyenTTTuChoXacNhanSangDaXacNhan(
       String id, ChuyenTrangThaiHoaDonRequest request) {
     Optional<HoaDon> hoaDonOptional = aDHoaDonRepository.findById(id);
@@ -485,6 +486,17 @@ public class HoaDonServiceImpl implements HoaDonService {
     if (hoaDon.getTrangThaiHoaDon().equals(EntityTrangThaiHoaDon.CHO_XAC_NHAN)) {
       String mes = "Đã xác nhận";
       hoaDon.setTrangThaiHoaDon(EntityTrangThaiHoaDon.DA_XAC_NHAN);
+      List<HoaDonChiTiet> chiTietList = hoaDonChiTietRepository.findByHoaDon(hoaDon);
+      for (HoaDonChiTiet hdct : chiTietList) {
+        SanPhamChiTiet spct = hdct.getSanPhamChiTiet();
+        long soLuongMoi = spct.getSoLuong() - hdct.getSoLuong();
+        if (soLuongMoi < 0) {
+          throw new AppException(HttpStatus.BAD_REQUEST,
+              "Sản phẩm " + spct.getSanPham().getTenSanPham() + " không đủ số lượng trong kho!");
+        }
+        spct.setSoLuong(soLuongMoi);
+        sanPhamChiTietRepository.save(spct);
+      }
       lichSuHoaDonService.luuLichSuHoaDon(hoaDon, mes, Helper.normalizeSpace(request.getGhiChu()));
       return new ResponseObject<>(null, HttpStatus.OK, mes);
     } else {
@@ -550,7 +562,8 @@ public class HoaDonServiceImpl implements HoaDonService {
               "Không tìm thấy hình thức thanh toán cho hóa đơn này");
         }
         HinhThucThanhToan hinhThucThanhToan = hinhThucThanhToanOptional.get();
-        if (hinhThucThanhToan.getPhuongThucThanhToan().getMaPhuongThuc().contains("PAY_COD")) {
+        if (hinhThucThanhToan.getPhuongThucThanhToan().getMaPhuongThuc() != null
+            && hinhThucThanhToan.getPhuongThucThanhToan().getMaPhuongThuc().contains("PAY_COD")) {
           hinhThucThanhToan.setTrangThaiThanhToan(EntityTrangThaiThanhToan.SUCCESS);
           hinhThucThanhToan.setThoiGianThanhToan(LocalDateTime.now());
           hinhThucThanhToanRepository.save(hinhThucThanhToan);

@@ -205,7 +205,7 @@ public class CustomerCheckoutServiceImpl implements CustomerCheckoutService {
     LichSuHoaDon lichSu = new LichSuHoaDon();
     lichSu.setHoaDon(hoaDon);
     lichSu.setThoiGianHanhDong(LocalDateTime.now());
-    lichSu.setHanhDong("Chuyển trạng thái: Đặt hàng trực tuyến thành công, chờ xác nhận");
+    lichSu.setHanhDong("Chờ xác nhận");
     lichSu.setTenNguoiThucHien(request.getHoVaTen());
     lichSu.setLoaiNguoiThucHien(
         udpm.hn.server.infrastructure.constant.EntityLoaiNguoiThucHien.KHACH_HANG);
@@ -222,6 +222,7 @@ public class CustomerCheckoutServiceImpl implements CustomerCheckoutService {
               .orElseGet(
                   () -> {
                     PhuongThucThanhToan newPttt = new PhuongThucThanhToan();
+                    newPttt.setMaPhuongThuc("PAY_VNPAY");
                     newPttt.setTenPhuongThuc("VNPAY");
                     newPttt.setAnhDaiDien("");
                     return phuongThucThanhToanRepository.save(newPttt);
@@ -255,6 +256,7 @@ public class CustomerCheckoutServiceImpl implements CustomerCheckoutService {
               .orElseGet(
                   () -> {
                     PhuongThucThanhToan newPttt = new PhuongThucThanhToan();
+                    newPttt.setMaPhuongThuc("PAY_COD");
                     newPttt.setTenPhuongThuc("COD");
                     newPttt.setAnhDaiDien("");
                     return phuongThucThanhToanRepository.save(newPttt);
