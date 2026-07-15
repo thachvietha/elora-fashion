@@ -1,9 +1,11 @@
 import { Platform } from 'react-native';
 
 const getBaseUrl = (port: string) => {
-  if (Platform.OS === 'android') return `http://10.0.2.2:${port}`;
-  if (Platform.OS === 'ios') return `https://moody-pandas-rescue.loca.lt`; // Thay link loca.lt mới vào đây
-  return `http://localhost:${port}`; 
+  if (Platform.OS === 'web') {
+    return `http://localhost:${port}`; // Web trên máy tính thì dùng luôn localhost cho khỏi bị lỗi CORS
+  }
+  // Điện thoại (iOS/Android) thì dùng Ngrok
+  return `https://survive-conducive-cupid.ngrok-free.dev`; 
 };
 
 export const VITE_BASE_URL_SERVER = process.env.EXPO_PUBLIC_BASE_URL_SERVER || getBaseUrl('8386');
