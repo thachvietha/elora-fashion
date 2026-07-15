@@ -51,4 +51,6 @@ public interface HoaDonService {
 
   ResponseObject<?> hienThiSoLuongDon(SearchHoaDonSoLuongRequest request);
 ResponseObject<?>thayDoiThongTinNhanHang1Lan(String hoaDonId, UpdateThongTinHoaDonNguoiNhanRequest request);
+
+  ResponseObject<?> muaLai(String id);
 }

@@ -22,6 +22,12 @@ import { DeleteOutlined, MinusOutlined, PlusOutlined, InfoCircleFilled } from '@
 const message = useMessage()
 const dialog = useDialog()
 
+import { useGiaoCaStore } from '@/store'
+import { useRouter, useRoute } from 'vue-router'
+
+const router = useRouter()
+const route = useRoute()
+
 import { Client } from '@stomp/stompjs'
 import SockJS from 'sockjs-client'
 import { VITE_BASE_URL_SERVER } from '@/constants/url'
@@ -288,18 +294,7 @@ const tongThanhToan = computed(() => {
   return sum
 })
 
-watch(isDelivery, async (val) => {
-  if (activeHoaDonId.value) {
-    try {
-      await updateLoaiHoaDon(activeHoaDonId.value, val ? 'GIAO_HANG' : 'TAI_QUAY')
-      // Cập nhật lại trong list local để lần sau ko bị mất
-      const hd = hoaDonChoList.value.find(h => h.id === activeHoaDonId.value)
-      if (hd) hd.loaiHoaDon = val ? 'GIAO_HANG' : 'TAI_QUAY'
-    } catch (e) {
-      console.error(e)
-    }
-  }
-})
+
 
 watch(activeHoaDonId, async (newId) => {
   selectedIds.value = []
@@ -327,6 +322,10 @@ watch(activeHoaDonId, async (newId) => {
         diaChiKhachHang: hd.diaChiKhachHang,
         emailKhachHang: hd.emailKhachHang
       } as any
+      
+      if (hd.loaiHoaDon === 'GIAO_HANG' && hd.diaChiKhachHang) {
+        calculateShippingFee(hd.diaChiKhachHang)
+      }
     }
   } else {
     gioHangList.value = []
@@ -439,8 +438,14 @@ function handleXoaNhieu() {
   })
 }
 
-const customerName = computed(() => activeHoaDon.value?.hoVaTenKhachHang || 'Khách vãng lai')
-const customerPhone = computed(() => activeHoaDon.value?.soDienThoaiKhachHang || 'Không xác định')
+const customerName = computed(() => {
+  if (!customerId.value) return 'Khách vãng lai'
+  return activeHoaDon.value?.hoVaTenKhachHang || 'Khách vãng lai'
+})
+const customerPhone = computed(() => {
+  if (!customerId.value) return 'Không xác định'
+  return activeHoaDon.value?.soDienThoaiKhachHang || 'Không xác định'
+})
 const customerId = computed(() => activeHoaDon.value?.idKhachHang || null)
 
 async function handleCustomerCreated(customer: any) {
@@ -627,6 +632,11 @@ async function handleGuestCustomer() {
 }
 
 watch(isDelivery, async (val) => {
+  const hd = hoaDonChoList.value.find(h => h.id === activeHoaDonId.value)
+  const isCurrentlyDelivery = hd?.loaiHoaDon === 'GIAO_HANG'
+  
+  if (val === isCurrentlyDelivery) return; // Ngăn gọi API khi chỉ đổi tab hoặc load dữ liệu ban đầu
+
   if (!val) {
     const codPttt = ptttList.value.find(pt => {
       const name = pt.tenPhuongThuc?.toLowerCase() || '';
@@ -637,15 +647,21 @@ watch(isDelivery, async (val) => {
     }
   }
 
-  if (activeHoaDonId.value && customerId.value) {
+  if (activeHoaDonId.value) {
      try {
-       const res = await chonKhachHang(activeHoaDonId.value, { khachHangId: customerId.value, loaiHoaDon: val ? 'GIAO_HANG' : 'TAI_QUAY' })
-       if (res.data) {
-         recipientInfo.value = res.data
-         if (val && res.data.diaChiKhachHang) {
-           calculateShippingFee(res.data.diaChiKhachHang);
+       if (customerId.value) {
+         const res = await chonKhachHang(activeHoaDonId.value, { khachHangId: customerId.value, loaiHoaDon: val ? 'GIAO_HANG' : 'TAI_QUAY' })
+         if (res.data) {
+           recipientInfo.value = res.data
+           if (val && res.data.diaChiKhachHang) {
+             calculateShippingFee(res.data.diaChiKhachHang);
+           }
          }
+       } else {
+         await updateLoaiHoaDon(activeHoaDonId.value, val ? 'GIAO_HANG' : 'TAI_QUAY')
        }
+       
+       if (hd) hd.loaiHoaDon = val ? 'GIAO_HANG' : 'TAI_QUAY'
      } catch (e: any) {
        message.error(e.message || 'Lỗi cập nhật loại hóa đơn')
      }
@@ -658,7 +674,11 @@ async function fetchHoaDonCho(autoSelectNext = true) {
     const res = await getAllHoaDonCho()
     hoaDonChoList.value = res
 
-    if (autoSelectNext) {
+    const queryId = route.query.id as string
+    if (queryId && res.some(hd => hd.id === queryId)) {
+      activeHoaDonId.value = queryId
+      router.replace({ query: {} })
+    } else if (autoSelectNext) {
       // Kiểm tra xem activeHoaDonId hiện tại có còn trong danh sách không
       const isExist = res.some(hd => hd.id === activeHoaDonId.value)
       if (!isExist) {

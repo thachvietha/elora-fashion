@@ -151,6 +151,11 @@ public class HoaDonController {
     return Helper.createResponseEntity(hoaDonService.chuyenTTChoXacNhanSangHuy(id, request));
   }
 
+  @PostMapping("/{id}/mua-lai")
+  public ResponseEntity<?> muaLai(@PathVariable String id) {
+    return Helper.createResponseEntity(hoaDonService.muaLai(id));
+  }
+
   @PatchMapping("/{id}/hoan-tien")
   public ResponseEntity<?> hoanTien(@PathVariable String id) {
     return Helper.createResponseEntity(hoaDonService.hoanTien(id));

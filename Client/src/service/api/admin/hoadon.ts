@@ -316,6 +316,19 @@ export async function inHoaDonAPI(id: string) {
     throw new Error(error.response?.data?.message || 'Không thể in hóa đơn')
   }
 }
+
+export async function muaLaiAPI(id: string) {
+  try {
+    const res = await request({
+      url: `${API_ADMIN_HOA_DON}/${id}/mua-lai`,
+      method: 'POST',
+    })
+    return res.data.data
+  } catch (error: any) {
+    throw new Error(error.response?.data?.message || 'Không thể mua lại hóa đơn')
+  }
+}
+
 export interface ChuyentrangThaiHoaDonRequest {
   ghiChu: string;
  
