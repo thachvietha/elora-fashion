@@ -7,6 +7,7 @@ import lombok.Setter;
 @Setter
 public class TaoPhienChatRequest {
     private String khachHangId;
+    private String nhanVienId;
     private String tenKhachHang;
     private String anhKhachHang;
     private String loaiPhienChat;

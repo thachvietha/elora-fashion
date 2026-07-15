@@ -1,0 +1,1640 @@
+# 2. TÍNH NĂNG CHATBOT AI VÀ HỖ TRỢ KHÁCH HÀNG
+
+## 2.1. Mục đích
+
+Tính năng Chatbot AI và hỗ trợ khách hàng được xây dựng nhằm:
+
+* Tự động trả lời các câu hỏi phổ biến của khách hàng.
+* Nhận diện nhu cầu cần gặp nhân viên tư vấn.
+* Chuyển cuộc trò chuyện từ AI sang nhân viên khi cần thiết.
+* Quản lý toàn bộ vòng đời của một phiên chat.
+* Thu thập đánh giá của khách hàng sau khi được hỗ trợ.
+* Hỗ trợ Admin tổng hợp công việc, cảnh báo tồn kho và xác định các đơn hàng cần ưu tiên xử lý.
+
+---
+
+# I. QUẢN LÝ HỘI THOẠI CHATBOT
+
+## Rule CHAT-01: Khởi tạo phiên chat
+
+### 1. Mô tả
+
+Khi khách hàng gửi tin nhắn đầu tiên, hệ thống phải tạo một phiên chat để lưu toàn bộ nội dung trao đổi giữa khách hàng, AI và nhân viên.
+
+### 2. Điều kiện kích hoạt
+
+Phiên chat được tạo khi:
+
+* Khách hàng mở cửa sổ chat và gửi tin nhắn đầu tiên.
+* Khách hàng gửi tin nhắn mới sau khi phiên chat trước đã kết thúc.
+* Khách hàng chưa có phiên chat nào đang hoạt động.
+
+### 3. Dữ liệu cần lưu
+
+Mỗi phiên chat cần có các thông tin:
+
+* Mã phiên chat.
+* Mã khách hàng, nếu khách đã đăng nhập.
+* Session ID hoặc Device ID, nếu khách chưa đăng nhập.
+* Thời gian bắt đầu.
+* Thời gian cập nhật cuối cùng.
+* Trạng thái phiên chat.
+* Nguồn truy cập:
+
+  * Website.
+  * Mobile.
+  * Facebook.
+  * Zalo.
+  * Kênh khác.
+* Loại người đang hỗ trợ:
+
+  * AI.
+  * Nhân viên.
+* Nhân viên đang phụ trách, nếu có.
+* Lý do kết thúc phiên chat.
+* Thời gian kết thúc.
+
+### 4. Trạng thái khởi tạo
+
+Khi mới tạo, phiên chat có trạng thái:
+
+```text
+AI_SUPPORTING
+```
+
+### 5. Kết quả
+
+* AI tiếp nhận và xử lý tin nhắn.
+* Tin nhắn được lưu vào lịch sử hội thoại.
+* Thời gian hoạt động cuối cùng của phiên chat được cập nhật.
+
+---
+
+## Rule CHAT-02: Các trạng thái của phiên chat
+
+Hệ thống sử dụng các trạng thái sau:
+
+| Trạng thái                   | Ý nghĩa                                                         |
+| ---------------------------- | --------------------------------------------------------------- |
+| `AI_SUPPORTING`              | AI đang hỗ trợ khách hàng                                       |
+| `WAITING_AGENT_CONFIRMATION` | Đang chờ khách xác nhận có muốn gặp nhân viên hay không         |
+| `WAITING_AGENT`              | Khách đã yêu cầu gặp nhân viên và đang chờ được tiếp nhận       |
+| `AGENT_ASSIGNED`             | Hệ thống đã gán nhân viên nhưng nhân viên chưa bắt đầu trao đổi |
+| `AGENT_SUPPORTING`           | Nhân viên đang trực tiếp hỗ trợ khách hàng                      |
+| `WAITING_CUSTOMER`           | Nhân viên đã phản hồi và đang chờ khách trả lời                 |
+| `WAITING_AGENT_RESPONSE`     | Khách đã gửi tin nhắn và đang chờ nhân viên trả lời             |
+| `ENDED_BY_CUSTOMER`          | Khách chủ động kết thúc                                         |
+| `ENDED_BY_AGENT`             | Nhân viên chủ động kết thúc                                     |
+| `ENDED_BY_TIMEOUT`           | Hệ thống tự động kết thúc do hết thời gian chờ                  |
+| `ENDED_BY_SYSTEM`            | Hệ thống kết thúc vì lỗi hoặc lý do quản trị                    |
+| `CANCELLED`                  | Yêu cầu gặp nhân viên bị hủy trước khi kết nối                  |
+| `REOPENED`                   | Phiên chat được mở lại theo chính sách hệ thống                 |
+
+### Quy tắc chung
+
+Một phiên chat được xem là đang hoạt động nếu thuộc một trong các trạng thái:
+
+```text
+AI_SUPPORTING
+WAITING_AGENT_CONFIRMATION
+WAITING_AGENT
+AGENT_ASSIGNED
+AGENT_SUPPORTING
+WAITING_CUSTOMER
+WAITING_AGENT_RESPONSE
+```
+
+Một phiên chat được xem là đã kết thúc nếu thuộc một trong các trạng thái:
+
+```text
+ENDED_BY_CUSTOMER
+ENDED_BY_AGENT
+ENDED_BY_TIMEOUT
+ENDED_BY_SYSTEM
+CANCELLED
+```
+
+---
+
+# II. NHẬN DIỆN Ý ĐỊNH GẶP NHÂN VIÊN
+
+## Rule CHAT-03: Nhận diện yêu cầu gặp nhân viên
+
+### 1. Mô tả
+
+AI phải nhận diện được khi khách hàng muốn chuyển từ chatbot sang nhân viên thật.
+
+Việc nhận diện không chỉ dựa vào câu viết chính xác mà còn phải hỗ trợ:
+
+* Sai chính tả.
+* Không dấu.
+* Viết tắt.
+* Viết thiếu từ.
+* Viết hoa hoặc viết thường.
+* Câu nói có ý nghĩa tương đương.
+* Ngôn ngữ giao tiếp tự nhiên.
+* Câu thể hiện sự khó chịu và yêu cầu người thật xử lý.
+
+### 2. Ví dụ câu cần nhận diện
+
+#### Câu đúng chính tả
+
+```text
+Tôi muốn gặp nhân viên.
+Cho tôi gặp tư vấn viên.
+Tôi muốn nói chuyện với người thật.
+Kết nối giúp tôi với nhân viên hỗ trợ.
+Cho tôi gặp bộ phận chăm sóc khách hàng.
+```
+
+#### Câu không dấu
+
+```text
+toi muon gap nhan vien
+cho toi gap tu van vien
+noi chuyen voi nguoi that
+ket noi voi support
+```
+
+#### Câu viết tắt
+
+```text
+gặp nv
+cho gặp cskh
+gặp admin
+gặp sale
+gặp sp
+```
+
+#### Câu sai chính tả
+
+```text
+gặp nhân vin
+gặp nhan vienn
+cho tôi gặp tư vân
+nói chuyện với ng thật
+gặp nhan viê
+```
+
+#### Câu thể hiện bức xúc
+
+```text
+AI trả lời không đúng, cho tôi gặp người thật.
+Tôi không muốn nói chuyện với bot nữa.
+Gọi nhân viên ra đây.
+Bot không giải quyết được.
+Cho tôi gặp quản lý.
+Tôi cần người xử lý trực tiếp.
+```
+
+### 3. Phương thức nhận diện
+
+Hệ thống có thể kết hợp:
+
+* Bộ từ khóa.
+* Fuzzy Matching.
+* Chuẩn hóa tiếng Việt có dấu và không dấu.
+* Intent Classification.
+* Mô hình AI phân loại ý định.
+* Lịch sử hội thoại gần nhất.
+* Điểm tin cậy của mô hình.
+
+### 4. Chuẩn hóa dữ liệu trước khi nhận diện
+
+Trước khi phân tích, hệ thống nên:
+
+* Chuyển nội dung về chữ thường.
+* Loại bỏ khoảng trắng thừa.
+* Chuẩn hóa ký tự đặc biệt.
+* Chuẩn hóa từ viết tắt.
+* Chuyển văn bản có dấu và không dấu về dạng so sánh chung.
+* Loại bỏ các ký tự kéo dài không cần thiết.
+
+Ví dụ:
+
+```text
+"Gặpppp nhâânnn viiêennn!!!"
+```
+
+được chuẩn hóa thành:
+
+```text
+"gặp nhân viên"
+```
+
+### 5. Ngưỡng nhận diện
+
+Ví dụ hệ thống cấu hình:
+
+```text
+Confidence Score >= 0.80
+```
+
+Khi đạt hoặc vượt ngưỡng, hệ thống xác định khách hàng có ý định gặp nhân viên.
+
+Ngưỡng này phải được phép cấu hình bởi Admin hoặc trong file cấu hình hệ thống.
+
+### 6. Trường hợp độ tin cậy thấp
+
+Nếu điểm tin cậy nằm trong khoảng:
+
+```text
+0.50 <= Confidence Score < 0.80
+```
+
+AI không tự động chuyển ngay mà phải hỏi lại khách hàng.
+
+Ví dụ:
+
+```text
+Có phải bạn muốn gặp nhân viên hỗ trợ không?
+```
+
+Hiển thị hai nút:
+
+```text
+Gặp nhân viên
+Tiếp tục với AI
+```
+
+### 7. Trường hợp không nhận diện được
+
+Nếu điểm tin cậy nhỏ hơn ngưỡng thấp:
+
+```text
+Confidence Score < 0.50
+```
+
+AI tiếp tục xử lý câu hỏi như hội thoại thông thường.
+
+---
+
+## Rule CHAT-04: Hiển thị nút xác nhận gặp nhân viên
+
+### 1. Điều kiện
+
+Nút xác nhận được hiển thị khi:
+
+* AI nhận diện khách có nhu cầu gặp nhân viên.
+* AI không chắc chắn nhưng nghi ngờ khách muốn gặp nhân viên.
+* AI không trả lời được câu hỏi nhiều lần.
+* Khách thể hiện không hài lòng với câu trả lời của AI.
+* Khách yêu cầu trực tiếp được hỗ trợ bởi người thật.
+
+### 2. Nội dung hiển thị
+
+```text
+Bạn có muốn kết nối với nhân viên hỗ trợ không?
+```
+
+Các nút:
+
+```text
+Gặp nhân viên
+Tiếp tục với AI
+```
+
+Có thể bổ sung nút:
+
+```text
+Hủy
+```
+
+### 3. Xử lý khi khách chọn “Gặp nhân viên”
+
+Hệ thống:
+
+1. Chuyển trạng thái phiên chat sang `WAITING_AGENT`.
+2. Ghi nhận thời gian yêu cầu gặp nhân viên.
+3. Thêm phiên chat vào hàng đợi hỗ trợ.
+4. Tìm nhân viên phù hợp.
+5. Thông báo cho khách:
+
+```text
+Yêu cầu của bạn đã được ghi nhận. Hệ thống đang kết nối với nhân viên hỗ trợ.
+```
+
+### 4. Xử lý khi khách chọn “Tiếp tục với AI”
+
+Hệ thống:
+
+1. Chuyển trạng thái về `AI_SUPPORTING`.
+2. AI tiếp tục trả lời.
+3. Không tạo yêu cầu gặp nhân viên.
+4. Lưu lại lựa chọn của khách vào lịch sử.
+
+### 5. Xử lý khi khách không bấm nút
+
+Nếu khách không thao tác trong thời gian cấu hình, ví dụ 5 phút:
+
+* Hệ thống giữ phiên ở trạng thái `WAITING_AGENT_CONFIRMATION`.
+* Sau thời gian timeout, chuyển về `AI_SUPPORTING`.
+* Nút xác nhận có thể được ẩn hoặc đánh dấu hết hiệu lực.
+
+---
+
+## Rule CHAT-05: AI không trả lời được nhiều lần
+
+### 1. Mô tả
+
+Nếu AI không thể đưa ra câu trả lời phù hợp nhiều lần liên tiếp, hệ thống phải chủ động đề xuất khách gặp nhân viên.
+
+### 2. Điều kiện
+
+Ví dụ:
+
+* AI có Confidence Score thấp 3 lần liên tiếp.
+* Khách chọn “Câu trả lời không hữu ích” từ 2 lần trở lên.
+* Khách hỏi lại cùng một nội dung từ 3 lần trở lên.
+* AI trả lời bằng nội dung fallback từ 2 hoặc 3 lần liên tiếp.
+
+### 3. Nội dung fallback
+
+```text
+Tôi chưa thể hỗ trợ chính xác vấn đề này. Bạn có muốn kết nối với nhân viên hỗ trợ không?
+```
+
+### 4. Xử lý
+
+Hiển thị:
+
+```text
+Gặp nhân viên
+Tiếp tục với AI
+```
+
+Số lần thất bại phải được cấu hình, không nên cố định trực tiếp trong code.
+
+---
+
+# III. HÀNG ĐỢI VÀ PHÂN CÔNG NHÂN VIÊN
+
+## Rule CHAT-06: Đưa phiên chat vào hàng đợi
+
+### 1. Điều kiện
+
+Phiên chat được đưa vào hàng đợi khi:
+
+* Khách xác nhận muốn gặp nhân viên.
+* Hệ thống chưa tìm được nhân viên tiếp nhận ngay.
+* Không có nhân viên nào đang online hoặc sẵn sàng.
+
+### 2. Thông tin trong hàng đợi
+
+* Mã phiên chat.
+* Mã khách hàng.
+* Tên khách hàng.
+* Thời gian bắt đầu chờ.
+* Chủ đề cần hỗ trợ.
+* Mức độ ưu tiên.
+* Số thứ tự trong hàng đợi.
+* Kênh gửi yêu cầu.
+* Lịch sử trao đổi với AI.
+* Đơn hàng hoặc sản phẩm liên quan, nếu có.
+
+### 3. Thông báo cho khách hàng
+
+```text
+Hiện tại tất cả nhân viên đang bận. Yêu cầu của bạn đã được đưa vào hàng đợi.
+```
+
+Có thể hiển thị:
+
+```text
+Bạn đang ở vị trí thứ 3 trong hàng đợi.
+```
+
+Không được hiển thị thời gian chờ dự kiến nếu hệ thống không đủ dữ liệu để tính chính xác.
+
+---
+
+## Rule CHAT-07: Xác định mức độ ưu tiên trong hàng đợi
+
+Hệ thống có thể phân loại phiên chat:
+
+| Mức độ     | Điều kiện tham khảo                                                         |
+| ---------- | --------------------------------------------------------------------------- |
+| Khẩn cấp   | Thanh toán thành công nhưng đơn lỗi, bị trừ tiền nhiều lần, đơn sắp quá hạn |
+| Cao        | Khiếu nại, yêu cầu hoàn tiền, đơn hàng giá trị cao                          |
+| Trung bình | Cần tư vấn đơn hàng, đổi địa chỉ, đổi sản phẩm                              |
+| Thấp       | Hỏi thông tin sản phẩm, chính sách chung                                    |
+
+### Nguyên tắc sắp xếp
+
+1. Ưu tiên mức độ nghiêm trọng cao hơn.
+2. Trong cùng mức ưu tiên, xử lý theo thời gian chờ lâu nhất.
+3. Có thể ưu tiên khách VIP nếu chính sách doanh nghiệp cho phép.
+4. Nhân viên không được tự ý thay đổi ưu tiên nếu không có quyền.
+
+---
+
+## Rule CHAT-08: Phân công nhân viên
+
+### 1. Điều kiện nhân viên được nhận chat
+
+Nhân viên phải:
+
+* Đang đăng nhập.
+* Có trạng thái `AVAILABLE`.
+* Chưa đạt số phiên chat tối đa.
+* Có quyền xử lý loại yêu cầu tương ứng.
+* Thuộc đúng bộ phận hỗ trợ.
+
+### 2. Các trạng thái nhân viên
+
+```text
+OFFLINE
+AVAILABLE
+BUSY
+AWAY
+ON_BREAK
+```
+
+### 3. Cách phân công
+
+Có thể sử dụng một trong các phương thức:
+
+* Round Robin.
+* Nhân viên ít phiên chat nhất.
+* Nhân viên có chuyên môn phù hợp.
+* Phân theo phòng ban.
+* Nhân viên chủ động nhận phiên từ hàng đợi.
+
+### 4. Giới hạn phiên chat
+
+Ví dụ:
+
+```text
+Mỗi nhân viên được xử lý tối đa 5 phiên chat đồng thời.
+```
+
+Giới hạn phải được cấu hình.
+
+### 5. Kết quả phân công
+
+Khi gán thành công:
+
+* Lưu mã nhân viên vào phiên chat.
+* Chuyển trạng thái phiên sang `AGENT_ASSIGNED`.
+* Gửi thông báo đến nhân viên.
+* Gửi thông báo cho khách hàng.
+
+---
+
+## Rule CHAT-09: Nhân viên xác nhận tiếp nhận
+
+### 1. Điều kiện
+
+Sau khi được gán, nhân viên phải xác nhận tiếp nhận trong thời gian cấu hình.
+
+Ví dụ:
+
+```text
+60 giây
+```
+
+### 2. Nếu nhân viên xác nhận
+
+* Chuyển trạng thái sang `AGENT_SUPPORTING`.
+* Hiển thị thông tin nhân viên cho khách.
+* AI dừng trả lời tự động.
+* Nhân viên xem được toàn bộ lịch sử khách đã trao đổi với AI.
+
+### 3. Nếu nhân viên không xác nhận
+
+* Hủy phân công nhân viên hiện tại.
+* Đưa phiên chat trở lại `WAITING_AGENT`.
+* Phân công cho nhân viên khác.
+* Ghi log việc nhân viên không tiếp nhận đúng hạn.
+
+### 4. Nếu không còn nhân viên khác
+
+* Giữ phiên chat trong hàng đợi.
+* Thông báo khách tiếp tục chờ.
+* Không được tự động kết thúc ngay.
+
+---
+
+# IV. HIỂN THỊ THÔNG TIN NHÂN VIÊN
+
+## Rule CHAT-10: Hiển thị tên nhân viên đang hỗ trợ
+
+### 1. Điều kiện
+
+Chỉ hiển thị thông tin nhân viên sau khi:
+
+* Nhân viên đã được phân công.
+* Nhân viên đã xác nhận tiếp nhận phiên chat.
+
+### 2. Thông tin hiển thị
+
+* Tên hiển thị của nhân viên.
+* Ảnh đại diện, nếu có.
+* Chức danh hoặc bộ phận.
+* Trạng thái hỗ trợ.
+
+Ví dụ:
+
+```text
+Bạn đang được hỗ trợ bởi:
+
+Nguyễn Văn An
+Nhân viên chăm sóc khách hàng
+```
+
+### 3. Thông tin không được hiển thị
+
+Không hiển thị các thông tin nội bộ như:
+
+* Email công ty.
+* Số điện thoại cá nhân.
+* Mã nhân viên.
+* Tên đăng nhập.
+* Quyền hệ thống.
+* Thống kê hiệu suất.
+
+### 4. Trường hợp đổi nhân viên
+
+Nếu phiên chat được chuyển cho nhân viên khác:
+
+* Cập nhật lại tên và ảnh nhân viên.
+* Thông báo cho khách:
+
+```text
+Cuộc trò chuyện đã được chuyển sang nhân viên Trần Thị B.
+```
+
+* Lưu lịch sử chuyển người phụ trách.
+
+---
+
+# V. QUY TẮC AI VÀ NHÂN VIÊN CÙNG HOẠT ĐỘNG
+
+## Rule CHAT-11: AI dừng phản hồi sau khi nhân viên tiếp nhận
+
+Khi trạng thái phiên chat là:
+
+```text
+AGENT_SUPPORTING
+WAITING_CUSTOMER
+WAITING_AGENT_RESPONSE
+```
+
+AI không được tự động trả lời trực tiếp cho khách, trừ các chức năng hệ thống như:
+
+* Thông báo đang chờ.
+* Thông báo sắp timeout.
+* Thông báo nhân viên đã rời phiên.
+* Thông báo phiên chat đã kết thúc.
+
+### Mục đích
+
+Tránh trường hợp AI và nhân viên cùng trả lời khiến khách hàng nhận được thông tin mâu thuẫn.
+
+### Ngoại lệ
+
+AI có thể hỗ trợ nhân viên nội bộ bằng cách:
+
+* Gợi ý câu trả lời.
+* Tóm tắt nội dung.
+* Tra cứu thông tin.
+* Đề xuất sản phẩm.
+
+Nội dung gợi ý chỉ hiển thị cho nhân viên, không tự động gửi cho khách.
+
+---
+
+## Rule CHAT-12: Chuyển lại từ nhân viên sang AI
+
+Việc chuyển lại cho AI chỉ được thực hiện khi:
+
+* Nhân viên chủ động chọn “Chuyển lại cho AI”.
+* Vấn đề của khách đã được giải quyết và khách vẫn muốn tiếp tục hỏi thông tin khác.
+* Chính sách hệ thống cho phép.
+
+Trước khi chuyển, hệ thống hỏi:
+
+```text
+Bạn có muốn tiếp tục trao đổi với trợ lý AI không?
+```
+
+Nếu khách đồng ý:
+
+* Chuyển trạng thái về `AI_SUPPORTING`.
+* Xóa nhân viên phụ trách hiện tại.
+* AI tiếp tục hội thoại dựa trên lịch sử phiên chat.
+
+---
+
+# VI. QUẢN LÝ THỜI GIAN KHÔNG PHẢN HỒI
+
+## Rule CHAT-13: Xác định hoạt động cuối cùng
+
+Mỗi khi có một trong các hành động sau, hệ thống cập nhật `lastActivityAt`:
+
+* Khách gửi tin nhắn.
+* Nhân viên gửi tin nhắn.
+* Khách bấm nút lựa chọn.
+* Nhân viên thực hiện thao tác chuyển hoặc kết thúc.
+* Hệ thống gửi thông báo có yêu cầu người dùng tương tác.
+
+Không tính là hoạt động hợp lệ đối với:
+
+* Nhân viên chỉ mở phiên chat nhưng không trả lời.
+* Khách chỉ mở cửa sổ chat.
+* Hệ thống tự đồng bộ dữ liệu.
+* AI gửi thông báo kỹ thuật không cần phản hồi.
+
+---
+
+## Rule CHAT-14: Cảnh báo sắp hết thời gian
+
+### 1. Điều kiện
+
+Nếu không có tin nhắn từ cả hai bên trong khoảng thời gian cảnh báo.
+
+Ví dụ:
+
+```text
+10 phút không hoạt động
+```
+
+### 2. Xử lý
+
+Hệ thống gửi:
+
+```text
+Cuộc trò chuyện sẽ tự động kết thúc sau 5 phút nếu không có phản hồi.
+```
+
+### 3. Sau cảnh báo
+
+Nếu khách hoặc nhân viên gửi tin nhắn:
+
+* Hủy bộ đếm timeout hiện tại.
+* Cập nhật `lastActivityAt`.
+* Bắt đầu tính lại thời gian từ đầu.
+
+---
+
+## Rule CHAT-15: Tự động kết thúc do không hoạt động
+
+### 1. Điều kiện
+
+Cả khách hàng và nhân viên đều không gửi tin nhắn trong thời gian cấu hình.
+
+Ví dụ:
+
+```text
+15 phút
+```
+
+### 2. Cách tính
+
+```text
+Thời gian hiện tại - lastActivityAt >= thời gian timeout
+```
+
+### 3. Xử lý
+
+Hệ thống:
+
+1. Chuyển trạng thái thành `ENDED_BY_TIMEOUT`.
+2. Ghi thời gian kết thúc.
+3. Ghi lý do:
+
+```text
+Không có phản hồi từ khách hàng và nhân viên trong thời gian quy định.
+```
+
+4. Giải phóng nhân viên khỏi phiên chat.
+5. Giảm số phiên đang xử lý của nhân viên.
+6. Không cho phép gửi thêm tin nhắn vào phiên đã kết thúc.
+7. Hiển thị form đánh giá.
+
+### 4. Thông báo
+
+```text
+Cuộc trò chuyện đã tự động kết thúc do không có phản hồi trong 15 phút.
+```
+
+---
+
+## Rule CHAT-16: Chỉ khách hàng không phản hồi
+
+Có thể cấu hình một quy tắc riêng khi:
+
+* Nhân viên đã trả lời.
+* Khách hàng không phản hồi trong một thời gian nhất định.
+
+Ví dụ:
+
+```text
+Nhân viên chờ khách phản hồi trong 10 phút.
+```
+
+Hệ thống gửi cảnh báo:
+
+```text
+Bạn còn cần hỗ trợ thêm không?
+```
+
+Nếu khách vẫn không phản hồi trong 5 phút tiếp theo:
+
+* Hệ thống cho phép kết thúc phiên.
+* Lý do kết thúc là `CUSTOMER_INACTIVE`.
+* Trạng thái có thể là `ENDED_BY_TIMEOUT`.
+
+---
+
+## Rule CHAT-17: Chỉ nhân viên không phản hồi
+
+Nếu khách đã gửi tin nhắn nhưng nhân viên không phản hồi trong thời gian SLA:
+
+Ví dụ:
+
+```text
+2 phút
+```
+
+Hệ thống cần:
+
+* Cảnh báo nhân viên.
+* Đánh dấu phiên chat sắp quá SLA.
+* Thông báo trưởng nhóm nếu tiếp tục quá hạn.
+* Có thể tự động chuyển cho nhân viên khác.
+* Không được tự động kết thúc vì lỗi thuộc phía nhân viên.
+
+Thông báo cho khách:
+
+```text
+Nhân viên đang xử lý yêu cầu của bạn. Vui lòng chờ trong giây lát.
+```
+
+---
+
+# VII. KẾT THÚC PHIÊN CHAT
+
+## Rule CHAT-18: Khách hàng chủ động kết thúc
+
+Khách có thể chọn:
+
+```text
+Kết thúc cuộc trò chuyện
+```
+
+Hệ thống hiển thị xác nhận:
+
+```text
+Bạn có chắc chắn muốn kết thúc cuộc trò chuyện không?
+```
+
+Nếu xác nhận:
+
+* Chuyển trạng thái thành `ENDED_BY_CUSTOMER`.
+* Ghi nhận thời gian kết thúc.
+* Hiển thị form đánh giá.
+* Giải phóng nhân viên.
+
+---
+
+## Rule CHAT-19: Nhân viên chủ động kết thúc
+
+Nhân viên chỉ được kết thúc khi:
+
+* Đã giải quyết xong yêu cầu.
+* Khách xác nhận không cần hỗ trợ thêm.
+* Khách không phản hồi sau thời gian chờ.
+* Phiên chat vi phạm chính sách.
+
+Nhân viên phải chọn lý do kết thúc:
+
+* Đã hỗ trợ xong.
+* Khách không phản hồi.
+* Khách tự rời cuộc trò chuyện.
+* Nội dung spam.
+* Nội dung vi phạm.
+* Chuyển sang kênh hỗ trợ khác.
+* Lý do khác.
+
+Nếu chọn “Lý do khác”, bắt buộc nhập mô tả.
+
+---
+
+## Rule CHAT-20: Không cho gửi tin nhắn vào phiên đã kết thúc
+
+Khi phiên chat đã kết thúc:
+
+* Ô nhập tin nhắn phải bị khóa.
+* Hiển thị trạng thái “Cuộc trò chuyện đã kết thúc”.
+* Nếu khách muốn tiếp tục, phải bấm:
+
+```text
+Bắt đầu cuộc trò chuyện mới
+```
+
+Hệ thống tạo phiên chat mới và có thể liên kết với phiên cũ bằng `previousChatSessionId`.
+
+---
+
+## Rule CHAT-21: Mở lại phiên chat
+
+Có thể cho phép mở lại phiên chat nếu:
+
+* Phiên kết thúc chưa quá thời gian cấu hình, ví dụ 30 phút.
+* Khách chưa tạo phiên mới.
+* Nhân viên cũ vẫn đang online hoặc hệ thống có thể gán nhân viên mới.
+
+Nếu mở lại:
+
+* Chuyển trạng thái thành `REOPENED`, sau đó sang `AGENT_SUPPORTING` hoặc `WAITING_AGENT`.
+* Giữ nguyên toàn bộ lịch sử.
+* Ghi số lần mở lại.
+
+Nếu quá thời gian cho phép:
+
+* Tạo phiên chat mới.
+
+---
+
+# VIII. ĐÁNH GIÁ CHẤT LƯỢNG CUỘC TRÒ CHUYỆN
+
+## Rule CHAT-22: Điều kiện hiển thị đánh giá
+
+Form đánh giá được hiển thị khi phiên chat có trạng thái:
+
+```text
+ENDED_BY_CUSTOMER
+ENDED_BY_AGENT
+ENDED_BY_TIMEOUT
+ENDED_BY_SYSTEM
+```
+
+Có thể không yêu cầu đánh giá với phiên:
+
+```text
+CANCELLED
+```
+
+nếu khách chưa từng được nhân viên hỗ trợ.
+
+---
+
+## Rule CHAT-23: Nội dung đánh giá
+
+Form đánh giá gồm:
+
+### Bắt buộc
+
+* Số sao từ 1 đến 5.
+
+### Không bắt buộc
+
+* Nội dung nhận xét.
+* Lý do không hài lòng.
+* Lựa chọn nhân viên có giải quyết được vấn đề hay không.
+
+Ví dụ:
+
+```text
+Bạn đánh giá chất lượng hỗ trợ như thế nào?
+
+1 sao - Rất không hài lòng
+2 sao - Không hài lòng
+3 sao - Bình thường
+4 sao - Hài lòng
+5 sao - Rất hài lòng
+```
+
+---
+
+## Rule CHAT-24: Quy tắc đánh giá
+
+* Mỗi phiên chat chỉ được đánh giá một lần.
+* Chỉ khách hàng thuộc phiên chat mới được đánh giá.
+* Số sao phải từ 1 đến 5.
+* Nội dung nhận xét không được vượt quá số ký tự cấu hình, ví dụ 1.000 ký tự.
+* Không được đánh giá khi phiên chat chưa kết thúc.
+* Không cho phép nhân viên tự đánh giá phiên của mình.
+* Thời hạn đánh giá có thể là 7 ngày kể từ khi kết thúc.
+
+---
+
+## Rule CHAT-25: Lý do đánh giá thấp
+
+Nếu khách đánh giá từ 1 đến 2 sao, hệ thống nên yêu cầu chọn ít nhất một lý do:
+
+* Nhân viên phản hồi chậm.
+* Thái độ hỗ trợ chưa tốt.
+* Không giải quyết được vấn đề.
+* Câu trả lời không chính xác.
+* Phải chờ quá lâu.
+* Hệ thống chat bị lỗi.
+* Lý do khác.
+
+Nếu chọn “Lý do khác”, khách được nhập nội dung chi tiết.
+
+---
+
+## Rule CHAT-26: Xử lý sau đánh giá thấp
+
+Nếu đánh giá từ 1 đến 2 sao:
+
+* Gắn cờ phiên chat cần xem xét.
+* Gửi cảnh báo cho trưởng nhóm hoặc Admin.
+* Hiển thị trong danh sách đánh giá tiêu cực.
+* Cho phép quản lý xem:
+
+  * Lịch sử hội thoại.
+  * Nhân viên hỗ trợ.
+  * Thời gian phản hồi.
+  * Lý do đánh giá thấp.
+* Có thể tạo đầu việc chăm sóc lại khách hàng.
+
+---
+
+# IX. AI HỖ TRỢ ADMIN
+
+## Rule ADMIN-AI-01: Phạm vi dữ liệu AI được sử dụng
+
+AI chỉ được phép đọc dữ liệu mà Admin hiện tại có quyền truy cập.
+
+Dữ liệu có thể bao gồm:
+
+* Đơn hàng.
+* Sản phẩm.
+* Tồn kho.
+* Khách hàng.
+* Phiên hỗ trợ.
+* Khiếu nại.
+* Công việc nội bộ.
+* Thông báo hệ thống.
+
+AI không được:
+
+* Tự ý sửa dữ liệu.
+* Tự ý xác nhận đơn hàng.
+* Tự ý hủy đơn.
+* Tự ý nhập kho.
+* Tự ý hoàn tiền.
+* Tự ý thay đổi giá.
+
+Các thao tác thay đổi dữ liệu phải được Admin xác nhận.
+
+---
+
+## Rule ADMIN-AI-02: Tóm tắt đầu việc trong ngày
+
+### 1. Điều kiện kích hoạt
+
+Tóm tắt được tạo khi:
+
+* Admin mở Dashboard.
+* Admin bấm “Tóm tắt công việc hôm nay”.
+* Đến thời gian cấu hình, ví dụ 08:00 mỗi ngày.
+* Admin hỏi chatbot:
+
+```text
+Hôm nay tôi cần xử lý những việc gì?
+```
+
+### 2. Dữ liệu tổng hợp
+
+AI thu thập:
+
+* Đơn hàng mới.
+* Đơn chưa xác nhận.
+* Đơn đã thanh toán nhưng chưa xử lý.
+* Đơn sắp tới hạn giao.
+* Đơn quá hạn giao.
+* Yêu cầu đổi trả.
+* Yêu cầu hoàn tiền.
+* Khiếu nại chưa xử lý.
+* Phiên chat đang chờ nhân viên.
+* Sản phẩm sắp hết hàng.
+* Sản phẩm đã hết hàng.
+* Công việc đến hạn trong ngày.
+
+### 3. Kết quả tóm tắt
+
+Ví dụ:
+
+```text
+Tổng quan công việc ngày 14/07/2026:
+
+- 18 đơn hàng mới cần xác nhận.
+- 5 đơn đã thanh toán nhưng chưa đóng gói.
+- 3 đơn sắp quá hạn giao trong hôm nay.
+- 2 yêu cầu hoàn tiền chưa được xử lý.
+- 6 phiên chat đang chờ nhân viên.
+- 8 sản phẩm sắp hết hàng.
+```
+
+### 4. Yêu cầu
+
+* Mỗi số liệu phải có đường dẫn mở danh sách tương ứng.
+* Phải ghi rõ thời điểm dữ liệu được tổng hợp.
+* Không được tạo số liệu không có trong hệ thống.
+* Nếu không truy xuất được dữ liệu, phải ghi rõ:
+
+```text
+Chưa thể lấy dữ liệu tại thời điểm này.
+```
+
+---
+
+## Rule ADMIN-AI-03: Phân loại đầu việc
+
+AI phân loại đầu việc theo nhóm:
+
+* Đơn hàng.
+* Kho hàng.
+* Khách hàng.
+* Khiếu nại.
+* Hỗ trợ trực tuyến.
+* Công việc nội bộ.
+
+Mỗi đầu việc gồm:
+
+* Tên công việc.
+* Mức độ ưu tiên.
+* Hạn xử lý.
+* Người phụ trách.
+* Trạng thái.
+* Liên kết đến dữ liệu chi tiết.
+
+---
+
+## Rule ADMIN-AI-04: Cảnh báo sản phẩm sắp hết hàng
+
+### 1. Điều kiện
+
+Sản phẩm hoặc biến thể sản phẩm được cảnh báo khi:
+
+```text
+Tồn khả dụng <= Ngưỡng cảnh báo
+```
+
+Trong đó:
+
+```text
+Tồn khả dụng = Tồn thực tế - Số lượng đã giữ chỗ
+```
+
+Ví dụ:
+
+```text
+Tồn thực tế: 10
+Đã giữ cho các đơn chưa hoàn tất: 4
+Tồn khả dụng: 6
+Ngưỡng cảnh báo: 8
+```
+
+Kết quả: sản phẩm được đánh dấu sắp hết hàng.
+
+### 2. Phân loại mức cảnh báo
+
+| Mức độ      | Điều kiện                                          |
+| ----------- | -------------------------------------------------- |
+| Hết hàng    | Tồn khả dụng bằng 0                                |
+| Khẩn cấp    | Tồn khả dụng nhỏ hơn hoặc bằng 20% ngưỡng cảnh báo |
+| Cao         | Tồn khả dụng nhỏ hơn hoặc bằng ngưỡng cảnh báo     |
+| Trung bình  | Dự kiến hết trong số ngày cấu hình                 |
+| Bình thường | Tồn kho trên ngưỡng                                |
+
+### 3. Dữ liệu hiển thị
+
+* Tên sản phẩm.
+* Mã SKU.
+* Biến thể màu sắc.
+* Biến thể kích thước.
+* Tồn thực tế.
+* Tồn đã giữ chỗ.
+* Tồn khả dụng.
+* Ngưỡng cảnh báo.
+* Lượng bán trung bình.
+* Số ngày dự kiến còn hàng.
+* Mức độ cảnh báo.
+
+### 4. Ví dụ
+
+```text
+Áo Polo Nam - Đen - Size M
+SKU: POLO-BLACK-M
+Tồn khả dụng: 3
+Ngưỡng cảnh báo: 10
+Dự kiến hết hàng sau: 2 ngày
+Mức cảnh báo: Khẩn cấp
+```
+
+---
+
+## Rule ADMIN-AI-05: Dự báo sản phẩm sắp hết hàng
+
+Ngoài kiểm tra ngưỡng cố định, AI có thể dự báo dựa trên tốc độ bán.
+
+Công thức tham khảo:
+
+```text
+Số ngày còn hàng = Tồn khả dụng / Số lượng bán trung bình mỗi ngày
+```
+
+Ví dụ:
+
+```text
+Tồn khả dụng: 20
+Trung bình bán: 5 sản phẩm/ngày
+Số ngày còn hàng: 4 ngày
+```
+
+Nếu số ngày còn hàng nhỏ hơn ngưỡng, ví dụ 7 ngày, hệ thống cảnh báo.
+
+AI phải ghi rõ đây là dự báo, không phải số liệu chắc chắn.
+
+---
+
+## Rule ADMIN-AI-06: Phân loại đơn hàng cần xử lý gấp
+
+### 1. Tiêu chí đánh giá
+
+AI đánh giá dựa trên:
+
+* Đơn đã thanh toán nhưng chưa xác nhận.
+* Đơn đã thanh toán nhưng chưa đóng gói.
+* Đơn gần tới hạn giao.
+* Đơn đã quá hạn giao.
+* Đơn giao hỏa tốc.
+* Đơn có khiếu nại.
+* Đơn yêu cầu đổi trả.
+* Đơn yêu cầu hoàn tiền.
+* Đơn có giá trị cao.
+* Đơn của khách VIP.
+* Đơn có sản phẩm sắp hết hàng.
+* Đơn bị lỗi thanh toán.
+* Đơn bị trừ tiền nhưng trạng thái chưa thanh toán.
+* Đơn bị thay đổi địa chỉ nhiều lần.
+
+### 2. Mức độ ưu tiên
+
+| Mức độ     | Mô tả                             |
+| ---------- | --------------------------------- |
+| `CRITICAL` | Cần xử lý ngay                    |
+| `HIGH`     | Cần xử lý sớm                     |
+| `MEDIUM`   | Xử lý trong ngày                  |
+| `LOW`      | Xử lý theo quy trình thông thường |
+
+### 3. Ví dụ điều kiện
+
+#### CRITICAL
+
+* Đơn đã quá hạn giao.
+* Khách đã thanh toán nhưng đơn bị lỗi.
+* Bị trừ tiền nhiều lần.
+* Khiếu nại nghiêm trọng.
+* Đơn hỏa tốc sắp hết thời hạn xử lý.
+
+#### HIGH
+
+* Đơn sắp quá hạn trong 2 giờ.
+* Đơn giá trị lớn.
+* Đơn của khách VIP.
+* Yêu cầu hoàn tiền chưa xử lý.
+* Sản phẩm trong đơn có nguy cơ hết hàng.
+
+#### MEDIUM
+
+* Đơn mới chưa xác nhận.
+* Đơn cần đóng gói trong ngày.
+* Yêu cầu đổi địa chỉ.
+
+#### LOW
+
+* Đơn đang xử lý đúng tiến độ.
+* Đơn chưa đến hạn.
+* Không có bất thường.
+
+---
+
+## Rule ADMIN-AI-07: Tính điểm ưu tiên đơn hàng
+
+Có thể sử dụng điểm ưu tiên:
+
+```text
+Priority Score =
+Điểm quá hạn
++ Điểm thanh toán
++ Điểm khiếu nại
++ Điểm khách hàng
++ Điểm giá trị đơn
++ Điểm giao hàng
+```
+
+Ví dụ:
+
+| Tiêu chí                                   | Điểm |
+| ------------------------------------------ | ---: |
+| Đã quá hạn giao                            |  +50 |
+| Sắp quá hạn trong 2 giờ                    |  +30 |
+| Thanh toán thành công nhưng trạng thái lỗi |  +40 |
+| Có khiếu nại                               |  +30 |
+| Khách VIP                                  |  +15 |
+| Đơn giá trị cao                            |  +10 |
+| Giao hỏa tốc                               |  +20 |
+
+Phân loại:
+
+```text
+Score >= 80: CRITICAL
+50 <= Score < 80: HIGH
+20 <= Score < 50: MEDIUM
+Score < 20: LOW
+```
+
+Các điểm số và ngưỡng phải được cấu hình.
+
+---
+
+## Rule ADMIN-AI-08: Giải thích lý do phân loại
+
+AI không chỉ hiển thị mức ưu tiên mà phải giải thích lý do.
+
+Ví dụ:
+
+```text
+Đơn DH-000125 được phân loại KHẨN CẤP vì:
+
+- Đã thanh toán thành công.
+- Chưa được xác nhận sau 6 giờ.
+- Thời hạn giao còn 90 phút.
+- Khách hàng đã gửi 2 yêu cầu hỗ trợ.
+```
+
+Không được chỉ hiển thị:
+
+```text
+Đơn này có mức ưu tiên cao.
+```
+
+mà không cung cấp căn cứ.
+
+---
+
+## Rule ADMIN-AI-09: Thao tác từ gợi ý của AI
+
+Admin có thể chọn:
+
+* Xem chi tiết đơn hàng.
+* Gán người xử lý.
+* Xác nhận đơn.
+* Liên hệ khách hàng.
+* Tạo phiếu nhập hàng.
+* Xem chi tiết sản phẩm.
+* Đánh dấu đã xử lý.
+* Tạm ẩn cảnh báo.
+
+Mọi thao tác thay đổi dữ liệu đều phải:
+
+1. Kiểm tra quyền.
+2. Hiển thị thông tin xác nhận.
+3. Chỉ thực hiện sau khi Admin đồng ý.
+4. Ghi log người thực hiện và thời gian.
+
+---
+
+# X. THÔNG BÁO VÀ NHẮC VIỆC
+
+## Rule CHAT-27: Thông báo cho khách
+
+Khách nhận thông báo khi:
+
+* Yêu cầu gặp nhân viên được ghi nhận.
+* Được gán nhân viên.
+* Nhân viên gửi tin nhắn mới.
+* Nhân viên được thay đổi.
+* Cuộc trò chuyện sắp timeout.
+* Cuộc trò chuyện kết thúc.
+* Có yêu cầu đánh giá.
+
+---
+
+## Rule CHAT-28: Thông báo cho nhân viên
+
+Nhân viên nhận thông báo khi:
+
+* Có phiên chat mới được gán.
+* Khách gửi tin nhắn.
+* Phiên sắp quá thời gian phản hồi.
+* Phiên sắp timeout.
+* Phiên bị chuyển cho nhân viên khác.
+* Khách đánh giá thấp.
+
+---
+
+# XI. PHÂN QUYỀN
+
+## Rule CHAT-29: Quyền khách hàng
+
+Khách hàng được:
+
+* Gửi tin nhắn.
+* Yêu cầu gặp nhân viên.
+* Hủy yêu cầu gặp nhân viên khi chưa được tiếp nhận.
+* Chủ động kết thúc.
+* Đánh giá phiên chat.
+* Xem lịch sử chat của chính mình nếu đã đăng nhập.
+
+---
+
+## Rule CHAT-30: Quyền nhân viên
+
+Nhân viên được:
+
+* Xem phiên chat được phân công.
+* Xem lịch sử AI đã trao đổi.
+* Trả lời khách.
+* Chuyển phiên.
+* Kết thúc phiên.
+* Gắn nhãn nội dung.
+* Xem thông tin khách trong phạm vi được cấp quyền.
+
+Nhân viên không được xem các phiên không thuộc phạm vi nếu không có quyền quản lý.
+
+---
+
+## Rule CHAT-31: Quyền Admin
+
+Admin được:
+
+* Xem tất cả phiên chat.
+* Cấu hình thời gian timeout.
+* Cấu hình số phiên tối đa trên mỗi nhân viên.
+* Cấu hình ngưỡng nhận diện.
+* Cấu hình từ khóa.
+* Xem báo cáo đánh giá.
+* Xem báo cáo SLA.
+* Xem cảnh báo tồn kho.
+* Xem danh sách đơn ưu tiên.
+* Phân công hoặc chuyển nhân viên.
+
+---
+
+# XII. GHI LOG VÀ LỊCH SỬ
+
+## Rule CHAT-32: Các hành động cần ghi log
+
+Hệ thống phải lưu:
+
+* Thời điểm tạo phiên.
+* Nội dung tin nhắn.
+* Người gửi.
+* AI intent đã nhận diện.
+* Confidence Score.
+* Thời điểm yêu cầu gặp nhân viên.
+* Nhân viên được phân công.
+* Lịch sử chuyển nhân viên.
+* Thời gian phản hồi đầu tiên.
+* Trạng thái trước và sau khi thay đổi.
+* Lý do kết thúc.
+* Đánh giá của khách.
+* Thao tác của Admin.
+
+Dữ liệu log không được sửa trực tiếp bởi người dùng thông thường.
+
+---
+
+# XIII. CẤU HÌNH HỆ THỐNG
+
+Các tham số nên cho phép cấu hình:
+
+| Tham số                                |       Ví dụ |
+| -------------------------------------- | ----------: |
+| Ngưỡng nhận diện chắc chắn             |        0.80 |
+| Ngưỡng cần hỏi lại                     |        0.50 |
+| Số lần AI trả lời thất bại             |       3 lần |
+| Thời gian nhân viên xác nhận tiếp nhận |     60 giây |
+| SLA phản hồi đầu tiên                  |      2 phút |
+| Thời gian cảnh báo không hoạt động     |     10 phút |
+| Thời gian tự động kết thúc             |     15 phút |
+| Thời gian được phép mở lại phiên       |     30 phút |
+| Số phiên tối đa mỗi nhân viên          |     5 phiên |
+| Thời hạn đánh giá                      |      7 ngày |
+| Ngưỡng cảnh báo tồn kho                | 10 sản phẩm |
+| Số ngày dự báo sắp hết hàng            |      7 ngày |
+
+---
+
+# XIV. LUỒNG NGHIỆP VỤ TỔNG QUÁT
+
+```text
+Khách gửi tin nhắn
+        |
+        v
+Tạo hoặc lấy phiên chat đang hoạt động
+        |
+        v
+AI phân tích nội dung và ý định
+        |
+        +-------------------------------+
+        |                               |
+        v                               v
+Câu hỏi thông thường              Muốn gặp nhân viên
+        |                               |
+        v                               v
+AI tìm câu trả lời            Hiển thị nút xác nhận
+        |                               |
+        |                        +------ + ------+
+        |                        |               |
+        v                        v               v
+AI trả lời              Tiếp tục với AI   Gặp nhân viên
+                                                |
+                                                v
+                                      Đưa vào hàng đợi
+                                                |
+                                                v
+                                      Phân công nhân viên
+                                                |
+                                                v
+                                  Nhân viên xác nhận tiếp nhận
+                                                |
+                                                v
+                                 Hiển thị tên nhân viên hỗ trợ
+                                                |
+                                                v
+                                    AI dừng trả lời trực tiếp
+                                                |
+                                                v
+                                    Nhân viên và khách trao đổi
+                                                |
+                            +-------------------+-------------------+
+                            |                   |                   |
+                            v                   v                   v
+                     Hỗ trợ xong        Khách kết thúc       Không hoạt động
+                            |                   |                   |
+                            v                   v                   v
+                   Nhân viên kết thúc  Khách xác nhận kết thúc  Hệ thống timeout
+                            |                   |                   |
+                            +-------------------+-------------------+
+                                                |
+                                                v
+                                      Hiển thị form đánh giá
+```
+
+---
+
+# XV. MỘT SỐ TRƯỜNG HỢP KIỂM THỬ NGHIỆP VỤ
+
+## Test case 1: Viết đúng yêu cầu gặp nhân viên
+
+### Input
+
+```text
+Tôi muốn gặp nhân viên.
+```
+
+### Kết quả mong đợi
+
+* AI nhận diện intent gặp nhân viên.
+* Hiển thị nút xác nhận.
+* Không chuyển ngay nếu khách chưa bấm nút.
+
+---
+
+## Test case 2: Viết sai chính tả
+
+### Input
+
+```text
+toi muon gap nhan vin
+```
+
+### Kết quả mong đợi
+
+* AI vẫn nhận diện được.
+* Hiển thị nút “Gặp nhân viên”.
+
+---
+
+## Test case 3: Khách chọn tiếp tục với AI
+
+### Kết quả mong đợi
+
+* Không tạo yêu cầu hỗ trợ.
+* Phiên chat trở về `AI_SUPPORTING`.
+* AI tiếp tục trả lời.
+
+---
+
+## Test case 4: Không có nhân viên online
+
+### Kết quả mong đợi
+
+* Phiên chuyển sang `WAITING_AGENT`.
+* Khách được thông báo đang chờ.
+* Yêu cầu không bị mất.
+* Khi có nhân viên online, hệ thống tiếp tục phân công.
+
+---
+
+## Test case 5: Nhân viên không xác nhận
+
+### Kết quả mong đợi
+
+* Sau thời gian cấu hình, hủy phân công.
+* Chuyển cho nhân viên khác.
+* Ghi log nhân viên không tiếp nhận.
+
+---
+
+## Test case 6: Nhân viên đã tiếp nhận
+
+### Kết quả mong đợi
+
+* Hiển thị tên nhân viên.
+* AI dừng trả lời.
+* Nhân viên xem được lịch sử hội thoại.
+
+---
+
+## Test case 7: Cả hai bên không phản hồi
+
+### Kết quả mong đợi
+
+* Gửi cảnh báo trước timeout.
+* Sau thời gian quy định, chuyển thành `ENDED_BY_TIMEOUT`.
+* Hiển thị đánh giá.
+
+---
+
+## Test case 8: Chỉ nhân viên không phản hồi
+
+### Kết quả mong đợi
+
+* Cảnh báo SLA.
+* Không tự động kết thúc vì lỗi của nhân viên.
+* Có thể chuyển cho nhân viên khác.
+
+---
+
+## Test case 9: Đánh giá hai lần
+
+### Kết quả mong đợi
+
+* Lần đầu lưu thành công.
+* Lần thứ hai từ chối với thông báo:
+
+```text
+Bạn đã đánh giá cuộc trò chuyện này.
+```
+
+---
+
+## Test case 10: Cảnh báo tồn kho theo biến thể
+
+### Dữ liệu
+
+```text
+Áo sơ mi:
+- Size M: tồn 20
+- Size L: tồn 3
+```
+
+### Kết quả mong đợi
+
+* Chỉ cảnh báo Size L.
+* Không kết luận toàn bộ sản phẩm đã sắp hết nếu Size M vẫn còn đủ.
+
+---
+
+## Test case 11: Đơn hàng khẩn cấp
+
+### Dữ liệu
+
+* Đã thanh toán.
+* Chưa xác nhận sau 6 giờ.
+* Còn 1 giờ tới hạn giao.
+* Có khiếu nại.
+
+### Kết quả mong đợi
+
+* Mức ưu tiên `CRITICAL`.
+* AI hiển thị đầy đủ lý do phân loại.
+* Có nút mở chi tiết đơn hàng.
+
+---
+
+# XVI. TIÊU CHÍ NGHIỆM THU
+
+Tính năng được xem là đạt khi:
+
+1. AI nhận diện được yêu cầu gặp nhân viên trong cả trường hợp đúng chính tả, sai chính tả và không dấu.
+2. Hệ thống không tự chuyển cho nhân viên khi khách chưa xác nhận, trừ trường hợp được cấu hình đặc biệt.
+3. Phiên chat được lưu đầy đủ lịch sử.
+4. Khi nhân viên tiếp nhận, khách nhìn thấy tên nhân viên hỗ trợ.
+5. AI không trả lời song song với nhân viên.
+6. Phiên chat được tự động kết thúc đúng thời gian cấu hình.
+7. Khách chỉ được đánh giá một lần cho mỗi phiên.
+8. Admin xem được tóm tắt đầu việc trong ngày.
+9. Cảnh báo tồn kho được tính theo từng SKU hoặc biến thể.
+10. AI phân loại đơn gấp và giải thích được lý do.
+11. Các thao tác thay đổi dữ liệu phải có xác nhận và ghi log.
+12. Hệ thống xử lý được trường hợp không có nhân viên online mà không làm mất yêu cầu của khách.

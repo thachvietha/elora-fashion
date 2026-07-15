@@ -47,4 +47,14 @@ public class GiaoCaController {
         ));
     }
 
+    @GetMapping("/chua-xem-ket-ca")
+    public ResponseEntity<?> getChuaXemKetCa() {
+        return ResponseEntity.ok(giaoCaService.getChuaXemKetCa(Helper.getIdUser()));
+    }
+
+    @PutMapping("/{id}/da-xem")
+    public ResponseEntity<?> xacNhanDaXem(@PathVariable String id) {
+        return ResponseEntity.ok(giaoCaService.xacNhanDaXemKetCa(id));
+    }
+
 }

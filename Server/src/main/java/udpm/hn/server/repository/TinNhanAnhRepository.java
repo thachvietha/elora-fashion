@@ -9,4 +9,6 @@ import java.util.List;
 @Repository
 public interface TinNhanAnhRepository extends JpaRepository<TinNhanAnh, String> {
     List<TinNhanAnh> findByTinNhanIdOrderByThuThuAsc(String tinNhanId);
+
+    void deleteByTinNhanIdIn(List<String> tinNhanIds);
 }

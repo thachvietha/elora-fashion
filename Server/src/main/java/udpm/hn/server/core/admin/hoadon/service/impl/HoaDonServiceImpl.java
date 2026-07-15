@@ -113,19 +113,6 @@ public class HoaDonServiceImpl implements HoaDonService {
     }
 
     @Override
-    public ResponseObject<?> getAllHoaDonV2(SearchHoaDonRequest request) {
-        if (request.getPage() <= 0) {
-            request.setPage(1);
-        }
-
-        Pageable pageable = Helper.createPageable(request, "ngay_tao");
-        return new ResponseObject<>(
-                PageableObject.of(aDHoaDonRepository.getAllHoaDonV2(pageable, request)),
-                HttpStatus.OK,
-                "Lấy thành công danh sách hóa đơn thành công (V2)");
-    }
-
-    @Override
     public ResponseObject<byte[]> xuatExcelHoaDon(SearchHoaDonXuatExcelRequest request) {
         try {
             List<XuatExcelHoaDonResponse> list = aDHoaDonRepository.xuatExcelHoaDon(request);

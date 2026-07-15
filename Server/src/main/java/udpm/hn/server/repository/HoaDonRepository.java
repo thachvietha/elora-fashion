@@ -9,17 +9,20 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
 import java.math.BigDecimal;
+import java.time.LocalDateTime;
 
 @Repository
 public interface HoaDonRepository extends JpaRepository<HoaDon,String> {
     
     @Query("SELECT COALESCE(SUM(ht.soTien), 0) FROM HinhThucThanhToan ht JOIN ht.hoaDon hd JOIN ht.phuongThucThanhToan pt " +
-           "WHERE hd.giaoCaId = :giaoCaId AND pt.tenPhuongThuc LIKE %:tenPhuongThuc% AND ht.trangThaiThanhToan = 'SUCCESS'")
-    BigDecimal sumTienThanhToanByGiaoCaIdAndTenPhuongThuc(@Param("giaoCaId") String giaoCaId, @Param("tenPhuongThuc") String tenPhuongThuc);
+           "WHERE hd.thoiGianHoanThanh BETWEEN :tuThoiGian AND :denThoiGian AND pt.tenPhuongThuc LIKE %:tenPhuongThuc% AND ht.trangThaiThanhToan = 'SUCCESS'")
+    BigDecimal sumTienThanhToanByTimeRangeAndTenPhuongThuc(@Param("tuThoiGian") LocalDateTime tuThoiGian, @Param("denThoiGian") LocalDateTime denThoiGian, @Param("tenPhuongThuc") String tenPhuongThuc);
 
-    @Query("SELECT COALESCE(SUM(hd.tongTienSauGiam), 0) FROM HoaDon hd WHERE hd.giaoCaId = :giaoCaId AND hd.trangThaiHoaDon = :trangThai")
-    BigDecimal sumTongTienHoanByGiaoCaId(@Param("giaoCaId") String giaoCaId, @Param("trangThai") udpm.hn.server.infrastructure.constant.EntityTrangThaiHoaDon trangThai);
+    @Query("SELECT COALESCE(SUM(hd.tongTienSauGiam), 0) FROM HoaDon hd WHERE hd.thoiGianHoanThanh BETWEEN :tuThoiGian AND :denThoiGian AND hd.trangThaiHoaDon = :trangThai")
+    BigDecimal sumTongTienHoanByTimeRange(@Param("tuThoiGian") LocalDateTime tuThoiGian, @Param("denThoiGian") LocalDateTime denThoiGian, @Param("trangThai") udpm.hn.server.infrastructure.constant.EntityTrangThaiHoaDon trangThai);
 
-    @Query("SELECT COUNT(hd) FROM HoaDon hd WHERE hd.giaoCaId = :giaoCaId AND hd.trangThaiHoaDon = :trangThai")
-    long countPendingBillsByGiaoCaId(@Param("giaoCaId") String giaoCaId, @Param("trangThai") udpm.hn.server.infrastructure.constant.EntityTrangThaiHoaDon trangThai);
+    @Query("SELECT COUNT(hd) FROM HoaDon hd WHERE hd.thoiGianHoanThanh BETWEEN :tuThoiGian AND :denThoiGian AND hd.trangThaiHoaDon = :trangThai")
+    long countPendingBillsByTimeRange(@Param("tuThoiGian") LocalDateTime tuThoiGian, @Param("denThoiGian") LocalDateTime denThoiGian, @Param("trangThai") udpm.hn.server.infrastructure.constant.EntityTrangThaiHoaDon trangThai);
+    @Query("SELECT COUNT(hd) FROM HoaDon hd WHERE hd.trangThaiHoaDon = :trangThai")
+    long countByTrangThaiHoaDon(@Param("trangThai") udpm.hn.server.infrastructure.constant.EntityTrangThaiHoaDon trangThai);
 }

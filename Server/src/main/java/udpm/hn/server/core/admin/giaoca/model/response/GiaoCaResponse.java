@@ -38,4 +38,6 @@ public class GiaoCaResponse {
     private BigDecimal tongTienMat;
     private BigDecimal tongTienChuyenKhoan;
     private BigDecimal tongTienHoan;
+
+    private Boolean daXemKetCa;
 }

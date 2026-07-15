@@ -11,7 +11,6 @@ import udpm.hn.server.core.common.base.ResponseObject;
 
 public interface HoaDonService {
     ResponseObject<?> getAllHoaDon(SearchHoaDonRequest request);
-    ResponseObject<?> getAllHoaDonV2(SearchHoaDonRequest request);
 
     ResponseObject<byte[]> xuatExcelHoaDon(SearchHoaDonXuatExcelRequest request);
 

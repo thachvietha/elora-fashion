@@ -1,5 +1,6 @@
 package udpm.hn.server.core.nhantin.controller;
 
+import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -15,6 +16,7 @@ import udpm.hn.server.core.nhantin.request.MarkAsReadRequest;
 import udpm.hn.server.core.nhantin.request.NhanPhienChatRequest;
 import udpm.hn.server.core.nhantin.request.SendMessageRequest;
 import udpm.hn.server.core.nhantin.request.TaoPhienChatRequest;
+import udpm.hn.server.core.nhantin.request.DanhGiaPhienChatRequest;
 import udpm.hn.server.core.nhantin.service.NhanTinService;
 import udpm.hn.server.infrastructure.cloudinary.service.CloudinaryServiceOk;
 import udpm.hn.server.infrastructure.constant.MappingConstants;
@@ -50,6 +52,11 @@ public class NhanTinController {
         return Helper.createResponseEntity(nhanTinService.getPhienChatForNhanVien(nhanVienId));
     }
 
+    @GetMapping("/phien-chat/nhan-vien/{nhanVienId}/closed")
+    public ResponseEntity<?> getClosedPhienChatForNhanVien(@PathVariable String nhanVienId) {
+        return Helper.createResponseEntity(nhanTinService.getClosedPhienChatForNhanVien(nhanVienId));
+    }
+
     @PostMapping("/mark-as-read")
     public ResponseEntity<?> markAsRead(@RequestBody MarkAsReadRequest request) {
         return Helper.createResponseEntity(nhanTinService.markAsRead(request));
@@ -63,6 +70,11 @@ public class NhanTinController {
     @GetMapping("/phien-chat/khach-hang/{khachHangId}")
     public ResponseEntity<?> getPhienChatByKhachHangId(@PathVariable String khachHangId) {
         return Helper.createResponseEntity(nhanTinService.getPhienChatByKhachHangId(khachHangId));
+    }
+
+    @GetMapping("/phien-chat/khach-hang/{khachHangId}/closed")
+    public ResponseEntity<?> getClosedPhienChatByKhachHangId(@PathVariable String khachHangId) {
+        return Helper.createResponseEntity(nhanTinService.getClosedPhienChatByKhachHangId(khachHangId));
     }
 
     @GetMapping("/phien-chat/chua-nhan")
@@ -85,9 +97,24 @@ public class NhanTinController {
         return Helper.createResponseEntity(nhanTinService.chuyenSangNhanVien(phienChatId));
     }
 
+    @PostMapping("/ket-thuc/{phienChatId}")
+    public ResponseEntity<?> ketThucPhienChat(@PathVariable String phienChatId) {
+        return Helper.createResponseEntity(nhanTinService.ketThucPhienChat(phienChatId));
+    }
+
+    @PostMapping("/danh-gia")
+    public ResponseEntity<?> danhGiaPhienChat(@Valid @RequestBody DanhGiaPhienChatRequest request) {
+        return Helper.createResponseEntity(nhanTinService.danhGiaPhienChat(request));
+    }
+
     @GetMapping("/ai/phien-chat/khach-hang/{khachHangId}")
     public ResponseEntity<?> getPhienChatAiByKhachHangId(@PathVariable String khachHangId) {
         return Helper.createResponseEntity(nhanTinService.getPhienChatAiByKhachHangId(khachHangId));
+    }
+
+    @GetMapping("/ai/phien-chat/nhan-vien/{nhanVienId}")
+    public ResponseEntity<?> getPhienChatAiByNhanVienId(@PathVariable String nhanVienId) {
+        return Helper.createResponseEntity(nhanTinService.getPhienChatAiByNhanVienId(nhanVienId));
     }
 
     @PostMapping("/ai/tao-phien-chat")

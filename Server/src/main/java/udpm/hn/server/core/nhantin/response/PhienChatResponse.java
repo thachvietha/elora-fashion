@@ -4,6 +4,7 @@ import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
 import udpm.hn.server.infrastructure.constant.EntityLoaiPhienChat;
+import udpm.hn.server.infrastructure.constant.EntityTrangThaiPhienChat;
 
 @Getter
 @Setter
@@ -15,6 +16,9 @@ public class PhienChatResponse {
     private Long lanCuoiHoatDong;
     private long soTinNhanChuaDoc;
     private EntityLoaiPhienChat loaiPhienChat;
+    private String tenNhanVien;
+    private String anhNhanVien;
+    private EntityTrangThaiPhienChat trangThaiPhienChat;
 
     public PhienChatResponse(String id, String tenKhachHang, String anhKhachHang, Long lanCuoiHoatDong, long soTinNhanChuaDoc) {
         this.id = id;

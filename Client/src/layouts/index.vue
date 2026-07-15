@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { useAppStore, useRouteStore, useGiaoCaStore } from '@/store'
+import { useAppStore, useRouteStore, useGiaoCaStore, useAuthStore } from '@/store'
 import {
   Breadcrumb,
   CollapaseButton,
@@ -16,11 +16,13 @@ import {
 } from './components'
 import Content from './Content.vue'
 import { ProLayout, useLayoutMenu } from 'pro-naive-ui'
+import AdminAiWidget from '@/components/admin/AdminAiWidget.vue'
 
 const route = useRoute()
 const appStore = useAppStore()
 const routeStore = useRouteStore()
 const giaoCaStore = useGiaoCaStore()
+const authStore = useAuthStore()
 
 const { layoutMode } = storeToRefs(useAppStore())
 
@@ -67,6 +69,8 @@ const hasHorizontalMenu = computed(() =>
 const hidenCollapaseButton = computed(
   () => ['horizontal'].includes(layoutMode.value) || appStore.isMobile
 )
+
+const showInternalAiWidget = computed(() => ['STAFF', 'ADMIN'].includes(authStore.userRole))
 </script>
 
 <template>
@@ -169,5 +173,6 @@ const hidenCollapaseButton = computed(
     </MobileDrawer>
 
     <GlobalGiaoCaGuard />
+    <AdminAiWidget v-if="showInternalAiWidget" />
   </ProLayout>
 </template>

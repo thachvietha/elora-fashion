@@ -210,7 +210,12 @@ async function loadMessages() {
     const res = await getMessagesByPhienChat(selectedChatId.value)
     const data = res.data
     if (data?.success && Array.isArray(data?.data)) {
-      messages.value = data.data
+      const systemIndex = data.data.findIndex((m: any) => m.nguoiGuiId === 'SYSTEM')
+      if (systemIndex !== -1) {
+        messages.value = data.data.slice(systemIndex)
+      } else {
+        messages.value = data.data.filter((m: any) => m.loaiNguoiGui !== 'AI')
+      }
       scrollToBottom()
     }
   }
@@ -424,13 +429,27 @@ function subscribeToStaffNotifications() {
   if (clearSubscription) {
     clearSubscription.unsubscribe()
   }
-  clearSubscription = stompClient.subscribe(`/topic/phien-chat-clear`, () => {
+  clearSubscription = stompClient.subscribe(`/topic/phien-chat-clear`, (msg) => {
+    let message = 'Lịch sử chat đã được dọn dẹp, danh sách phiên chat đã được làm mới.'
+    try {
+      const data = JSON.parse(msg.body)
+      if (data?.type === 'SHIFT_CHAT_HISTORY_DELETED') {
+        message = 'Nhân viên đã kết thúc ca, lịch sử chat trong ca đã được xóa.'
+      }
+      else if (data?.type === 'ADMIN_AI_CHAT_HISTORY_DELETED') {
+        message = 'Lịch sử chat do admin nhận và toàn bộ chat AI trong ngày đã được xóa.'
+      }
+    }
+    catch (e) {
+      console.error('WS clear parse error', e)
+    }
+
     chatContacts.value = []
     pendingChats.value = []
     tiepNhanChats.value = []
     selectedChatId.value = null
     messages.value = []
-    window.$message?.info('Ca làm đã kết thúc, danh sách phiên chat đã được làm mới.')
+    window.$message?.info(message)
   })
 }
 
@@ -445,7 +464,7 @@ function subscribeToPhienChat() {
       (msg) => {
         try {
           const data: TinNhanResponse = JSON.parse(msg.body)
-          if (!messages.value.find(m => m.id === data.id)) {
+          if (data.loaiNguoiGui !== 'AI' && !messages.value.find(m => m.id === data.id)) {
             messages.value.push(data)
             scrollToBottom()
 
@@ -491,7 +510,7 @@ function subscribeToPhienChat() {
               })
             }
           }
-          else if (data.type === 'SHIFT_CLOSED') {
+          else if (data.type === 'SHIFT_CLOSED' || data.type === 'CHAT_HISTORY_DELETED') {
             chatContacts.value = chatContacts.value.filter(c => c.id !== data.phienChatId)
             pendingChats.value = pendingChats.value.filter(c => c.id !== data.phienChatId)
             tiepNhanChats.value = tiepNhanChats.value.filter(c => c.id !== data.phienChatId)

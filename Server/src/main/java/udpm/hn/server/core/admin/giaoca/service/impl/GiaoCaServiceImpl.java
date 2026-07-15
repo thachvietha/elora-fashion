@@ -5,6 +5,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.messaging.simp.SimpMessagingTemplate;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 import udpm.hn.server.core.admin.giaoca.model.request.KetCaRequest;
 import udpm.hn.server.core.admin.giaoca.model.request.NhanCaRequest;
 import udpm.hn.server.core.admin.giaoca.model.response.GiaoCaResponse;
@@ -27,13 +28,17 @@ import udpm.hn.server.repository.HoaDonRepository;
 import udpm.hn.server.repository.LichLamViecNhanVienRepository;
 import udpm.hn.server.repository.PhanCongChatRepository;
 import udpm.hn.server.repository.PhienChatRepository;
+import udpm.hn.server.repository.TinNhanAnhRepository;
+import udpm.hn.server.repository.TinNhanRepository;
 import udpm.hn.server.entity.LichLamViecNhanVien;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.LocalTime;
+import java.time.ZoneId;
 import java.util.HashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -51,6 +56,8 @@ public class GiaoCaServiceImpl implements GiaoCaService {
     private final LichLamViecNhanVienRepository lichLamViecNhanVienRepository;
     private final PhienChatRepository phienChatRepository;
     private final PhanCongChatRepository phanCongChatRepository;
+    private final TinNhanRepository tinNhanRepository;
+    private final TinNhanAnhRepository tinNhanAnhRepository;
     private final SimpMessagingTemplate messagingTemplate;
 
     @Override
@@ -218,7 +225,9 @@ public class GiaoCaServiceImpl implements GiaoCaService {
         GiaoCa giaoCa = giaoCaRepository.findByNhanVien_IdAndTrangThaiGiaoCa(nhanVienId, EntityTrangThaiGiaoCa.DANG_LAM)
                 .orElseThrow(() -> AppException.badRequest("Không tìm thấy ca làm việc đang mở."));
 
-        long pendingBills = hoaDonRepository.countPendingBillsByGiaoCaId(giaoCa.getId(), EntityTrangThaiHoaDon.TAO_MOI);
+        LocalDateTime caStart = giaoCa.getThoiGianNhanCa();
+        LocalDateTime caEnd = giaoCa.getThoiGianKetThucCa() != null ? giaoCa.getThoiGianKetThucCa() : LocalDateTime.now();
+        long pendingBills = hoaDonRepository.countPendingBillsByTimeRange(caStart, caEnd, EntityTrangThaiHoaDon.TAO_MOI);
         if (pendingBills > 0) {
             throw AppException.badRequest("Không thể kết ca. Còn " + pendingBills + " hóa đơn đang chờ thanh toán.");
         }
@@ -246,9 +255,10 @@ public class GiaoCaServiceImpl implements GiaoCaService {
         giaoCa.setTongTien(tempRes.getDoanhThuTamTinh());
         giaoCa.setTienChuyenKhoanBanGiao(tempRes.getTongTienChuyenKhoan());
         giaoCa.setSoTienHoan(tienHoan);
+        giaoCa.setDaXemKetCa(true);
 
         giaoCaRepository.save(giaoCa);
-        clearOpenChatSessionsAtShiftEnd(giaoCa.getThoiGianKetThucCa());
+        clearEmployeeChatHistoryAtShiftEnd(giaoCa);
 
         GiaoCaResponse response = new GiaoCaResponse();
         mapToResponse(giaoCa, response);
@@ -285,9 +295,10 @@ public class GiaoCaServiceImpl implements GiaoCaService {
         giaoCa.setForceClosedAt(LocalDateTime.now());
         giaoCa.setForceClosedBy(udpm.hn.server.utils.Helper.getIdUser());
         giaoCa.setForceCloseReason(request.getLyDo());
+        giaoCa.setDaXemKetCa(false);
 
         giaoCaRepository.save(giaoCa);
-        clearOpenChatSessionsAtShiftEnd(giaoCa.getThoiGianKetThucCa());
+        clearEmployeeChatHistoryAtShiftEnd(giaoCa);
         if (giaoCa.getNhanVien() != null) {
             publishShiftChange(giaoCa.getNhanVien().getId(), null);
         }
@@ -303,6 +314,7 @@ public class GiaoCaServiceImpl implements GiaoCaService {
         response.setTienMatHeThong(giaoCa.getTienMatHeThong());
         response.setGhiChu(giaoCa.getGhiChu());
         response.setTrangThaiGiaoCa(giaoCa.getTrangThaiGiaoCa());
+        response.setDaXemKetCa(giaoCa.getDaXemKetCa());
         if (giaoCa.getNhanVien() != null) {
             response.setNhanVienId(giaoCa.getNhanVien().getId());
             response.setHoVaTenNhanVien(giaoCa.getNhanVien().getHoVaTen());
@@ -362,41 +374,142 @@ public class GiaoCaServiceImpl implements GiaoCaService {
         messagingTemplate.convertAndSend("/topic/giao-ca/" + nhanVienId, response);
     }
 
-    private void clearOpenChatSessionsAtShiftEnd(LocalDateTime closedAt) {
-        List<PhienChat> openChats = phienChatRepository.findByTrangThaiPhienChatIn(List.of(
-                EntityTrangThaiPhienChat.DANG_HOAT_DONG,
-                EntityTrangThaiPhienChat.DANG_CHO
-        ));
-        if (openChats.isEmpty()) {
+    @Transactional
+    private void clearEmployeeChatHistoryAtShiftEnd(GiaoCa giaoCa) {
+        if (giaoCa.getNhanVien() == null || giaoCa.getThoiGianKetThucCa() == null) {
             return;
         }
 
-        long lastActivity = System.currentTimeMillis();
-        for (PhienChat phienChat : openChats) {
-            phienChat.setTrangThaiPhienChat(EntityTrangThaiPhienChat.DA_DONG);
-            phienChat.setThoiGianKetThuc(closedAt);
-            phienChat.setLanCuoiHoatDong(lastActivity);
-        }
-        phienChatRepository.saveAll(openChats);
+        LocalDateTime tuThoiGian = giaoCa.getThoiGianNhanCa() != null
+                ? giaoCa.getThoiGianNhanCa()
+                : giaoCa.getThoiGianKetThucCa();
 
-        List<String> phienChatIds = openChats.stream().map(PhienChat::getId).collect(Collectors.toList());
+        deleteChatHistory(
+                phanCongChatRepository.findAssignmentsOverlappingShift(
+                        giaoCa.getNhanVien().getId(),
+                        tuThoiGian,
+                        giaoCa.getThoiGianKetThucCa()
+                ),
+                "SHIFT_CHAT_HISTORY_DELETED",
+                "SHIFT_CLOSED",
+                Map.of(
+                        "nhanVienId", giaoCa.getNhanVien().getId(),
+                        "giaoCaId", giaoCa.getId(),
+                        "closedAt", toEpochMillis(giaoCa.getThoiGianKetThucCa())
+                )
+        );
+    }
+
+    @Transactional
+    protected void clearAdminChatHistoryAtEndOfDay(LocalDate ngayCanXoa) {
+        LocalDateTime batDauNgay = ngayCanXoa.atStartOfDay();
+        LocalDateTime batDauNgayHomSau = ngayCanXoa.plusDays(1).atStartOfDay();
+
+        List<String> adminChatIds = collectChatIdsFromAssignments(
+                phanCongChatRepository.findAssignmentsByRoleOverlappingTimeRange(
+                        "ADMIN",
+                        batDauNgay,
+                        batDauNgayHomSau
+                )
+        );
+        List<String> aiChatIds = phienChatRepository
+                .findByLoaiPhienChatAndThoiGianBatDauGreaterThanEqualAndThoiGianBatDauLessThan(
+                        udpm.hn.server.infrastructure.constant.EntityLoaiPhienChat.AI,
+                        batDauNgay,
+                        batDauNgayHomSau
+                )
+                .stream()
+                .map(PhienChat::getId)
+                .filter(java.util.Objects::nonNull)
+                .toList();
+
+        LinkedHashSet<String> phienChatIds = new LinkedHashSet<>();
+        phienChatIds.addAll(adminChatIds);
+        phienChatIds.addAll(aiChatIds);
+
+        deleteChatHistoryByIds(
+                List.copyOf(phienChatIds),
+                "ADMIN_AI_CHAT_HISTORY_DELETED",
+                "CHAT_HISTORY_DELETED",
+                Map.of(
+                        "role", "ADMIN",
+                        "cleanupDate", ngayCanXoa.toString(),
+                        "includedAiChats", true
+                )
+        );
+    }
+
+    private void deleteChatHistory(
+            List<PhanCongChat> assignments,
+            String clearEventType,
+            String statusEventType,
+            Map<String, Object> extraPayload
+    ) {
+        if (assignments == null || assignments.isEmpty()) {
+            return;
+        }
+
+        deleteChatHistoryByIds(
+                collectChatIdsFromAssignments(assignments),
+                clearEventType,
+                statusEventType,
+                extraPayload
+        );
+    }
+
+    private List<String> collectChatIdsFromAssignments(List<PhanCongChat> assignments) {
+        return assignments.stream()
+                .map(PhanCongChat::getPhienChat)
+                .filter(java.util.Objects::nonNull)
+                .map(PhienChat::getId)
+                .filter(java.util.Objects::nonNull)
+                .distinct()
+                .collect(Collectors.toList());
+    }
+
+    private void deleteChatHistoryByIds(
+            List<String> phienChatIds,
+            String clearEventType,
+            String statusEventType,
+            Map<String, Object> extraPayload
+    ) {
+        if (phienChatIds.isEmpty()) {
+            return;
+        }
+
+        List<String> tinNhanIds = tinNhanRepository.findByPhienChatIdIn(phienChatIds).stream()
+                .map(tinNhan -> tinNhan.getId())
+                .filter(java.util.Objects::nonNull)
+                .collect(Collectors.toList());
+        if (!tinNhanIds.isEmpty()) {
+            tinNhanAnhRepository.deleteByTinNhanIdIn(tinNhanIds);
+        }
+
+        tinNhanRepository.deleteByPhienChatIdIn(phienChatIds);
         List<PhanCongChat> assignments = phanCongChatRepository.findByPhienChatIdIn(phienChatIds);
         if (!assignments.isEmpty()) {
             phanCongChatRepository.deleteAll(assignments);
         }
+        phienChatRepository.deleteByIdIn(phienChatIds);
 
         for (String phienChatId : phienChatIds) {
             Map<String, Object> notification = new HashMap<>();
-            notification.put("type", "SHIFT_CLOSED");
+            notification.put("type", statusEventType);
             notification.put("phienChatId", phienChatId);
-            notification.put("trangThaiPhienChat", EntityTrangThaiPhienChat.DA_DONG);
+            notification.put("deleted", true);
+            notification.putAll(extraPayload);
             messagingTemplate.convertAndSend("/topic/phien-chat/" + phienChatId + "/status", notification);
         }
-        messagingTemplate.convertAndSend("/topic/phien-chat-clear", Map.of("type", "SHIFT_CLOSED", "closedCount", openChats.size()));
+
+        Map<String, Object> clearPayload = new HashMap<>(extraPayload);
+        clearPayload.put("type", clearEventType);
+        clearPayload.put("deletedCount", phienChatIds.size());
+        clearPayload.put("phienChatIds", new LinkedHashSet<>(phienChatIds));
+        messagingTemplate.convertAndSend("/topic/phien-chat-clear", clearPayload);
     }
 
     private void calculateTemporaryRevenue(GiaoCa giaoCa, GiaoCaResponse response) {
-        if (giaoCa.getId() == null) {
+        if (giaoCa.getId() == null || giaoCa.getThoiGianNhanCa() == null) {
             response.setDoanhThuTamTinh(BigDecimal.ZERO);
             response.setTongTienMat(BigDecimal.ZERO);
             response.setTongTienChuyenKhoan(BigDecimal.ZERO);
@@ -404,8 +517,11 @@ public class GiaoCaServiceImpl implements GiaoCaService {
             return;
         }
 
-        BigDecimal tongTienMat = hoaDonRepository.sumTienThanhToanByGiaoCaIdAndTenPhuongThuc(giaoCa.getId(), "Tiền mặt");
-        BigDecimal tongTienChuyenKhoan = hoaDonRepository.sumTienThanhToanByGiaoCaIdAndTenPhuongThuc(giaoCa.getId(), "Chuyển khoản");
+        LocalDateTime tuThoiGian = giaoCa.getThoiGianNhanCa();
+        LocalDateTime denThoiGian = giaoCa.getThoiGianKetThucCa() != null ? giaoCa.getThoiGianKetThucCa() : LocalDateTime.now();
+
+        BigDecimal tongTienMat = hoaDonRepository.sumTienThanhToanByTimeRangeAndTenPhuongThuc(tuThoiGian, denThoiGian, "Tiền mặt");
+        BigDecimal tongTienChuyenKhoan = hoaDonRepository.sumTienThanhToanByTimeRangeAndTenPhuongThuc(tuThoiGian, denThoiGian, "Chuyển khoản");
         BigDecimal tongTienHoan = BigDecimal.ZERO; // Refund logic can be added later
 
         response.setTongTienMat(tongTienMat != null ? tongTienMat : BigDecimal.ZERO);
@@ -417,10 +533,9 @@ public class GiaoCaServiceImpl implements GiaoCaService {
     }
 
     private BigDecimal calculateTienMatHeThong(GiaoCa giaoCa, GiaoCaResponse response) {
-        BigDecimal tienDauCa = giaoCa.getTienDauCa() != null ? giaoCa.getTienDauCa() : BigDecimal.ZERO;
         BigDecimal tongTienMat = response.getTongTienMat() != null ? response.getTongTienMat() : BigDecimal.ZERO;
         BigDecimal tongTienHoan = response.getTongTienHoan() != null ? response.getTongTienHoan() : BigDecimal.ZERO;
-        return tienDauCa.add(tongTienMat).subtract(tongTienHoan);
+        return tongTienMat.subtract(tongTienHoan);
     }
 
     private LocalDateTime getScheduledShiftEndTime(GiaoCa giaoCa) {
@@ -463,9 +578,10 @@ public class GiaoCaServiceImpl implements GiaoCaService {
         giaoCa.setForceClosed(true);
         giaoCa.setForceClosedAt(closedAt);
         giaoCa.setForceCloseReason("Hệ thống tự động kết ca do hết giờ.");
+        giaoCa.setDaXemKetCa(false);
 
         giaoCaRepository.save(giaoCa);
-        clearOpenChatSessionsAtShiftEnd(closedAt);
+        clearEmployeeChatHistoryAtShiftEnd(giaoCa);
         if (giaoCa.getNhanVien() != null) {
             GiaoCaResponse response = new GiaoCaResponse();
             mapToResponse(giaoCa, response);
@@ -579,5 +695,39 @@ public class GiaoCaServiceImpl implements GiaoCaService {
                 log.info("Created missed shift record (KHONG_NHAN_CA) for NhanVien {} on Schedule {}", llvnv.getNhanVien().getId(), lich.getId());
             }
         }
+    }
+
+    @Scheduled(cron = "0 59 23 * * *", zone = "Asia/Ho_Chi_Minh")
+    public void autoClearAdminChatHistoryJob() {
+        clearAdminChatHistoryAtEndOfDay(LocalDate.now(ZoneId.of("Asia/Ho_Chi_Minh")));
+    }
+
+    @Override
+    public ResponseObject<?> getChuaXemKetCa(String nhanVienId) {
+        java.util.List<GiaoCa> listGiaoCa = giaoCaRepository.findChuaXemKetCa(nhanVienId, EntityTrangThaiGiaoCa.DA_KET_CA);
+        if (listGiaoCa.isEmpty()) {
+            return ResponseObject.successForward(null, "Không có ca cần xem");
+        }
+
+        GiaoCa giaoCa = listGiaoCa.get(0);
+        GiaoCaResponse response = new GiaoCaResponse();
+        mapToResponse(giaoCa, response);
+        calculateTemporaryRevenue(giaoCa, response);
+        response.setTienMatHeThong(calculateTienMatHeThong(giaoCa, response));
+
+        return ResponseObject.successForward(response, "Có ca chưa xem tổng kết");
+    }
+
+    @Override
+    public ResponseObject<?> xacNhanDaXemKetCa(String giaoCaId) {
+        GiaoCa giaoCa = giaoCaRepository.findById(giaoCaId)
+                .orElseThrow(() -> AppException.notFound("Không tìm thấy ca làm việc."));
+        giaoCa.setDaXemKetCa(true);
+        giaoCaRepository.save(giaoCa);
+        return ResponseObject.successForward(null, "Đã xác nhận xem tổng kết ca");
+    }
+
+    private long toEpochMillis(LocalDateTime value) {
+        return value.atZone(ZoneId.systemDefault()).toInstant().toEpochMilli();
     }
 }

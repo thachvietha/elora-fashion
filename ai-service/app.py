@@ -9,6 +9,7 @@ load_dotenv()
 
 from routes.chat import chat_bp
 from routes.product import product_bp
+from services.admin_proactive_service import ensure_worker_started
 
 
 def create_app():
@@ -17,6 +18,7 @@ def create_app():
 
     app.register_blueprint(chat_bp)
     app.register_blueprint(product_bp)
+    ensure_worker_started()
     return app
 
 

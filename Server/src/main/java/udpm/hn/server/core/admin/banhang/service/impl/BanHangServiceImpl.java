@@ -651,8 +651,6 @@ public class BanHangServiceImpl implements BanHangService {
             }
             nhanVien = nhanVienOptional.get();
 
-            Optional<udpm.hn.server.entity.GiaoCa> activeGiaoCa = giaoCaRepository.findByNhanVien_IdAndTrangThaiGiaoCa(idUser, EntityTrangThaiGiaoCa.DANG_LAM);
-            activeGiaoCa.map(udpm.hn.server.entity.GiaoCa::getId).ifPresent(hoaDon::setGiaoCaId);
         }
         Optional<PhuongThucThanhToan> phuongThucThanhToanOptional = phuongThucThanhToanRepository
                 .findById(request.getPhuongThucThanhToanId());

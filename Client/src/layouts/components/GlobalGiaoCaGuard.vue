@@ -1,20 +1,64 @@
 <script setup lang="ts">
-import { onMounted, onUnmounted } from 'vue'
-import { Client } from '@stomp/stompjs'
+import { ref, onMounted, onUnmounted } from 'vue'
+import { Client, type IMessage } from '@stomp/stompjs'
 import SockJS from 'sockjs-client'
 import { useAuthStore, useGiaoCaStore } from '@/store'
 import { VITE_BASE_URL_CLIENT_SOCKET } from '@/constants/url'
 import { local } from '@/utils'
+import { getChuaXemKetCa } from '@/service/api/admin/giaoca'
+import type { GiaoCaResponse } from '@/service/api/admin/giaoca'
+import ThongBaoKetCaModal from '@/views/admin/banhang/modal/ThongBaoKetCaModal.vue'
 
 const WS_URL = `${VITE_BASE_URL_CLIENT_SOCKET}/ws`
 const giaoCaStore = useGiaoCaStore()
 const authStore = useAuthStore()
-let pollingInterval: any = null
-let pollingFetchInterval: any = null
+let pollingInterval: ReturnType<typeof setInterval> | null = null
+let pollingFetchInterval: ReturnType<typeof setInterval> | null = null
 let stompClient: Client | null = null
 let shiftSubscriptions: Array<{ unsubscribe: () => void }> = []
 
-function refreshShiftFromSocket() {
+const showThongBaoKetCa = ref(false)
+const thongBaoShiftData = ref<GiaoCaResponse | null>(null)
+
+async function checkChuaXemKetCa() {
+  if (!authStore.isLogin || authStore.userRole !== 'STAFF') return
+  try {
+    const res = await getChuaXemKetCa()
+    const data = (res as Record<string, unknown>)?.data as Record<string, unknown> || res
+    const actualData = (data?.data as GiaoCaResponse) || (data as GiaoCaResponse)
+    if (actualData && actualData.id) {
+      thongBaoShiftData.value = actualData
+      showThongBaoKetCa.value = true
+    }
+  } catch (error) {
+    // Silently ignore
+  }
+}
+
+function refreshShiftFromSocket(message?: IMessage) {
+  giaoCaStore.fetchShift()
+
+  if (message && message.body) {
+    try {
+      const data = JSON.parse(message.body)
+      // Nếu data trả về là ca đã kết thúc và daXemKetCa = false (tự động/ép buộc đóng)
+      if (data && data.id && data.trangThaiGiaoCa === 'DA_KET_CA' && data.daXemKetCa === false) {
+        thongBaoShiftData.value = data
+        showThongBaoKetCa.value = true
+        return // Pop up instantly, skip API fallback
+      }
+    } catch (e) {
+      console.error('Lỗi parse websocket message', e)
+    }
+  }
+
+  // Backup call API nếu không có message hoặc parse thất bại
+  checkChuaXemKetCa()
+}
+
+function handleAcknowledged() {
+  showThongBaoKetCa.value = false
+  thongBaoShiftData.value = null
   giaoCaStore.fetchShift()
 }
 
@@ -60,6 +104,8 @@ function disconnectShiftSocket() {
 onMounted(() => {
   giaoCaStore.fetchShift()
   connectShiftSocket()
+  // Check ngay khi mount (đăng nhập vào / reload trang)
+  checkChuaXemKetCa()
   // Tick đồng hồ nội bộ mỗi 10s → computed isBeforeShiftTime tự update
   pollingInterval = setInterval(() => {
     giaoCaStore.tickTime()
@@ -78,6 +124,10 @@ onUnmounted(() => {
 </script>
 
 <template>
-  <!-- Component này chạy ngầm, không render UI, chỉ gắn vào AppMain để track state -->
-  <span style="display:none"></span>
+  <!-- Component này chạy ngầm, track state + hiển thị modal thông báo kết ca -->
+  <ThongBaoKetCaModal
+    v-model:show="showThongBaoKetCa"
+    :shift-data="thongBaoShiftData"
+    @acknowledged="handleAcknowledged"
+  />
 </template>

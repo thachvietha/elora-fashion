@@ -4,11 +4,24 @@ import requests
 
 
 CUSTOMER_WEB_BASE_URL = os.environ.get("CUSTOMER_WEB_BASE_URL", "http://localhost:9980")
+CUSTOMER_CHAT_PRODUCT_PATH_TEMPLATE = os.environ.get(
+    "CUSTOMER_CHAT_PRODUCT_PATH_TEMPLATE",
+    "/customer/products/{product_id}",
+)
+INTERNAL_PRODUCT_DETAIL_PATH_TEMPLATE = os.environ.get(
+    "INTERNAL_PRODUCT_DETAIL_PATH_TEMPLATE",
+    "/san-pham/{product_id}/chi-tiet",
+)
+CUSTOMER_PRODUCTS_LIST_URL = os.environ.get(
+    "CUSTOMER_PRODUCTS_LIST_URL",
+    "http://localhost:9980/san-pham/danh-sach",
+)
 PRODUCTS_API = "http://localhost:8386/api/v1/customer/san-pham"
 DISCOUNTED_PRODUCTS_API = "http://localhost:8386/api/v1/customer/san-pham/giam-gia"
 PRODUCT_VARIANTS_API = "http://localhost:8386/api/v1/customer/san-pham/chi-tiet"
 BEST_SELLING_PRODUCTS_API = "http://localhost:8386/api/v1/customer/san-pham/ban-chay"
 ONE_MILLION = 1_000_000
+DEFAULT_PROMPT_PRODUCT_LIMIT = int(os.environ.get("DEFAULT_PROMPT_PRODUCT_LIMIT", "10"))
 
 
 def to_number(value, default=0):
@@ -32,8 +45,18 @@ def format_price_range(min_price, max_price):
     return f"{format_money(min_price)} - {format_money(max_price)}"
 
 
-def build_product_link(product_id):
-    return f"{CUSTOMER_WEB_BASE_URL.rstrip('/')}/customer/products/{product_id}"
+def build_customer_product_link(product_id):
+    product_path = CUSTOMER_CHAT_PRODUCT_PATH_TEMPLATE.format(product_id=product_id)
+    return f"{CUSTOMER_WEB_BASE_URL.rstrip('/')}{product_path}"
+
+
+def build_internal_product_link(product_id):
+    product_path = INTERNAL_PRODUCT_DETAIL_PATH_TEMPLATE.format(product_id=product_id)
+    return f"{CUSTOMER_WEB_BASE_URL.rstrip('/')}{product_path}"
+
+
+def build_admin_products_link():
+    return CUSTOMER_PRODUCTS_LIST_URL
 
 
 def extract_products(response_data):
@@ -114,7 +137,7 @@ def build_affordable_variants_prompt():
         "Danh sách biến thể sản phẩm có giá sau giảm dưới hoặc bằng 1.000.000 VNĐ "
         "(ưu tiên dùng khi khách hỏi sản phẩm dưới 1 triệu, giá rẻ, hoặc theo khoảng giá):"
     ]
-    for variant in variants[:20]:
+    for variant in variants[:DEFAULT_PROMPT_PRODUCT_LIMIT]:
         product_name = variant.get("tenSanPham", "Sản phẩm")
         product_code = variant.get("maSanPham", "Không có mã")
         variant_code = variant.get("maSanPhamChiTiet", "Không có mã biến thể")
@@ -126,7 +149,7 @@ def build_affordable_variants_prompt():
         discount_percent = to_number(variant.get("giaTriGiamGia", 0))
         image_url = variant.get("duongDanAnh", "")
         product_id = variant.get("sanPhamId", "")
-        product_link = build_product_link(product_id)
+        product_link = build_customer_product_link(product_id)
 
         lines.append(f"- {product_name} - {color}, size {size} (Mã SP: {product_code}, Mã biến thể: {variant_code})")
         lines.append(f"  Giá gốc: {format_money(original_price)}")
@@ -158,7 +181,7 @@ def build_featured_products_prompt():
     if products:
         products = sorted(products, key=lambda product: product_has_discount(product), reverse=True)
         lines = ["Danh sách một số sản phẩm hiện có tại cửa hàng (dùng để gợi ý khi khách hỏi mua, hỏi giá, số lượng, hoặc ưu đãi):"]
-        for product in products[:30]:
+        for product in products[:DEFAULT_PROMPT_PRODUCT_LIMIT]:
             name = product.get("tenSanPham", "Sản phẩm")
             min_original_price = to_number(product.get("minGiaBan", product.get("maxGiaBan", 0)))
             max_original_price = to_number(product.get("maxGiaBan", min_original_price))
@@ -170,7 +193,7 @@ def build_featured_products_prompt():
             product_id = product.get("id", "")
             product_code = product.get("maSanPham", "Không có mã")
             total_sold = int(to_number(product.get("tongDaBan", 0)))
-            product_link = build_product_link(product_id)
+            product_link = build_customer_product_link(product_id)
 
             has_discount = discount_percent > 0 and (
                 min_sale_price < min_original_price or max_sale_price < max_original_price
@@ -192,8 +215,56 @@ def build_featured_products_prompt():
             "Lưu ý quan trọng cho Trợ lý AI:\n"
             "1. Khi khách hỏi TÌM SẢN PHẨM theo KHOẢNG GIÁ, KHOẢNG SỐ LƯỢNG, SẢN PHẨM CÓ ƯU ĐÃI, MÃ SẢN PHẨM, hoặc HỎI SẢN PHẨM NÀO BÁN CHẠY NHẤT: HÃY LỌC TRONG DANH SÁCH TRÊN để hiển thị các sản phẩm phù hợp nhất.\n"
             "2. Nếu sản phẩm có ưu đãi, luôn hiển thị rõ phần trăm giảm và giá sau giảm/còn lại.\n"
-            "3. Khi hiển thị sản phẩm, HÃY GỬI KÈM MÃ MARKDOWN HÌNH ẢNH `![Tên](Link)` và link chi tiết sản phẩm."
+            "3. Khi hiển thị sản phẩm, HÃY GỬI KÈM MÃ MARKDOWN HÌNH ẢNH `![Tên](Link)` và link chi tiết sản phẩm.\n"
+            "4. Mặc định chỉ gợi ý khoảng 10 sản phẩm phù hợp nhất. Nếu người dùng nói muốn xem thêm hoặc muốn sản phẩm khác, hãy chọn các sản phẩm khác từ phần dữ liệu còn lại."
         )
         prompt_sections.append("\n".join(lines))
 
     return "\n\n".join(prompt_sections)
+
+
+def build_admin_inventory_context():
+    products = get_featured_products()
+    if not products:
+        return ""
+
+    total_inventory = 0
+    total_products = 0
+    enriched_products = []
+
+    for product in products:
+        quantity = int(to_number(product.get("soLuong", 0)))
+        total_inventory += quantity
+        total_products += 1
+        enriched_products.append(
+            {
+                "name": product.get("tenSanPham", "Sản phẩm"),
+                "code": product.get("maSanPham", "Không có mã"),
+                "quantity": quantity,
+                "product_id": product.get("id", ""),
+            }
+        )
+
+    enriched_products.sort(key=lambda item: item["quantity"], reverse=True)
+
+    lines = [
+        "DỮ LIỆU TỒN KHO SẢN PHẨM REALTIME:",
+        f"- Tổng số sản phẩm trong danh sách hiện tại: {total_products}",
+        f"- Tổng số lượng tồn cộng gộp từ danh sách sản phẩm hiện tại: {total_inventory}",
+        f"- Link trang quản lý sản phẩm: {build_admin_products_link()}",
+        "- Khi trả lời về từng sản phẩm, ưu tiên dẫn link chi tiết của chính sản phẩm đó. Chỉ dẫn sang trang quản lý sản phẩm khi người dùng muốn xem danh sách tổng quan.",
+        "- Danh sách sản phẩm và số lượng tồn hiện tại:",
+    ]
+
+    for item in enriched_products[:DEFAULT_PROMPT_PRODUCT_LIMIT]:
+        lines.append(
+            f"  * {item['name']} (Mã SP: {item['code']}) - Số lượng tồn: {item['quantity']}"
+        )
+        if item["product_id"]:
+            lines.append(f"    Link chi tiết sản phẩm: {build_internal_product_link(item['product_id'])}")
+
+    lines.append(
+        "Quy ước sử dụng dữ liệu này: chỉ dùng để trả lời các câu hỏi về số lượng tồn của sản phẩm "
+        "hoặc dẫn người dùng sang trang quản lý sản phẩm để kiểm tra thêm."
+    )
+    return "\n".join(lines)

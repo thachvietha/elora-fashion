@@ -17,4 +17,8 @@ public interface GiaoCaService {
 
     udpm.hn.server.core.common.base.PageableObject<udpm.hn.server.core.admin.giaoca.model.response.LichSuHoatDongResponse> getLichSuHoatDong(udpm.hn.server.core.admin.giaoca.model.request.LichSuHoatDongRequest request);
 
+    ResponseObject<?> getChuaXemKetCa(String nhanVienId);
+
+    ResponseObject<?> xacNhanDaXemKetCa(String giaoCaId);
+
 }

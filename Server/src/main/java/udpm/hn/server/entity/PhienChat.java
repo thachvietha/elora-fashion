@@ -51,10 +51,15 @@ public class PhienChat extends PrimaryEntity implements Serializable {
     @Column(name = "lan_cuoi_hoat_dong")
     Long lanCuoiHoatDong;
 
+    @Enumerated(EnumType.STRING)
     @Column(name = "trang_thai_phien_chat")
     EntityTrangThaiPhienChat trangThaiPhienChat;
 
     @JoinColumn(name = "khach_hang_id")
     @ManyToOne
     KhachHang khachHang;
+
+    @JoinColumn(name = "nhan_vien_id")
+    @ManyToOne
+    NhanVien nhanVien;
 }

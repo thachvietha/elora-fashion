@@ -63,8 +63,6 @@ public class GiaoCa extends PrimaryEntity implements Serializable {
     @Column(name = "tien_mat_he_thong")
     BigDecimal tienMatHeThong;
 
-
-
     @Column(name = "so_phut_ot")
     Integer soPhutOt;
 
@@ -82,6 +80,9 @@ public class GiaoCa extends PrimaryEntity implements Serializable {
 
     @Column(name = "ghi_chu")
     String ghiChu;
+
+    @Column(name = "da_xem_ket_ca")
+    Boolean daXemKetCa;
 
     @Column(name = "trang_thai_giao_ca", length = 30)
     @Enumerated(EnumType.STRING)

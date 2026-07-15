@@ -1,6 +1,6 @@
 import request from '@/service/request'
 import { VITE_BASE_URL_CLIENT_SOCKET } from '@/constants/url'
-import { onUnmounted, ref } from 'vue'
+import { onUnmounted, ref, type Ref } from 'vue'
 import { Client } from '@stomp/stompjs'
 // eslint-disable-next-line ts/ban-ts-comment
 // @ts-expect-error
@@ -38,7 +38,7 @@ export interface MarkAsReadRequest {
 export interface TinNhanResponse {
   id: string
   nguoiGuiId: string
-  loaiNguoiGui: 'NHAN_VIEN' | 'KHACH_HANG' | 'AI'
+  loaiNguoiGui: 'NHAN_VIEN' | 'KHACH_HANG' | 'AI' | 'SYSTEM'
   noiDung: string
   thoiGianGui: number
   trangThai: 'DA_GUI' | 'DA_NHAN' | 'DA_XEM' | 'THAT_BAI'
@@ -72,6 +72,10 @@ export const nhanPhienChat = (data: NhanPhienChatRequest) =>
 export const getPhienChatForNhanVien = (nhanVienId: string) =>
   request.get(`${PREFIX_NHAN_TIN}/phien-chat/nhan-vien/${nhanVienId}`)
 
+/** Lấy danh sách phiên chat đã đóng của nhân viên */
+export const getClosedPhienChatForNhanVien = (nhanVienId: string) =>
+  request.get(`${PREFIX_NHAN_TIN}/phien-chat/nhan-vien/${nhanVienId}/closed`)
+
 /** Đánh dấu đã đọc */
 export const markAsRead = (data: MarkAsReadRequest) =>
   request.post(`${PREFIX_NHAN_TIN}/mark-as-read`, data)
@@ -84,17 +88,44 @@ export const taoPhienChat = (data: TaoPhienChatRequest) =>
 export const getPhienChatByKhachHang = (khachHangId: string) =>
   request.get(`${PREFIX_NHAN_TIN}/phien-chat/khach-hang/${khachHangId}`)
 
+/** Lấy danh sách phiên chat đã đóng của khách hàng */
+export const getClosedPhienChatByKhachHang = (khachHangId: string) =>
+  request.get(`${PREFIX_NHAN_TIN}/phien-chat/khach-hang/${khachHangId}/closed`)
+
 /** Lấy chi tiết phiên chat theo ID */
 export const getPhienChatDetail = (phienChatId: string) =>
   request.get(`${PREFIX_NHAN_TIN}/phien-chat/detail/${phienChatId}`)
 
 /** Chuyển cuộc trò chuyện từ AI sang Nhân viên */
-export const chuyenSangNhanVien = (phienChatId: string) =>
-  request.post(`${PREFIX_NHAN_TIN}/chuyen-nhan-vien/${phienChatId}`)
+export function chuyenSangNhanVien(phienChatId: string) {
+  return request({
+    url: `${PREFIX_NHAN_TIN}/chuyen-nhan-vien/${phienChatId}`,
+    method: 'post'
+  })
+}
+
+export function ketThucPhienChat(phienChatId: string) {
+  return request({
+    url: `${PREFIX_NHAN_TIN}/ket-thuc/${phienChatId}`,
+    method: 'post'
+  })
+}
+
+export function danhGiaPhienChat(data: { phienChatId: string; diemDanhGia: number; nhanXet: string }) {
+  return request({
+    url: `${PREFIX_NHAN_TIN}/danh-gia`,
+    method: 'post',
+    data
+  })
+}
 
 /** Lấy phiên chat AI theo khách hàng ID */
 export const getPhienChatAiByKhachHang = (khachHangId: string) =>
   request.get(`${PREFIX_NHAN_TIN}/ai/phien-chat/khach-hang/${khachHangId}`)
+
+/** Lấy phiên chat AI theo nhân viên ID */
+export const getPhienChatAiByNhanVien = (nhanVienId: string) =>
+  request.get(`${PREFIX_NHAN_TIN}/ai/phien-chat/nhan-vien/${nhanVienId}`)
 
 /** Tạo phiên chat AI mới */
 export const taoPhienChatAi = (data: TaoPhienChatRequest) =>
@@ -132,11 +163,13 @@ export const uploadAnhChat = async (file: File): Promise<string> => {
 const WS_URL = `${VITE_BASE_URL_CLIENT_SOCKET}/ws`
 
 export function useChatSocket(
-  phienChatId: ref<string | null>,
-  onMessage: (msg: TinNhanResponse) => void
+  phienChatId: Ref<string | null>,
+  onMessage: (msg: TinNhanResponse) => void,
+  onStatusMessage?: (msg: any) => void
 ) {
   const connected = ref(false)
   let subscription: any = null
+  let statusSubscription: any = null
 
   const client = new Client({
     webSocketFactory: () => new (SockJS as any)(WS_URL),
@@ -161,6 +194,10 @@ export function useChatSocket(
       subscription.unsubscribe()
       subscription = null
     }
+    if (statusSubscription) {
+      statusSubscription.unsubscribe()
+      statusSubscription = null
+    }
     if (phienChatId.value && client.connected) {
       const topicPath = `/topic/phien-chat/${phienChatId.value}`
       subscription = client.subscribe(topicPath, (msg) => {
@@ -171,6 +208,16 @@ export function useChatSocket(
           console.error('WS parse error', e)
         }
       })
+      if (onStatusMessage) {
+        statusSubscription = client.subscribe(`${topicPath}/status`, (msg) => {
+          try {
+            const data = JSON.parse(msg.body)
+            onStatusMessage(data)
+          } catch (e) {
+            console.error('WS status parse error', e)
+          }
+        })
+      }
     }
   }
 

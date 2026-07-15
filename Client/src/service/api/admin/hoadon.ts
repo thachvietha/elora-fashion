@@ -63,32 +63,6 @@ export async function getAllHoaDon(params: ParamsGetHoaDon) {
   }
 }
 
-export async function getAllHoaDonV2(params: ParamsGetHoaDon) {
-  try {
-    const res = (await request({
-      url: `${API_ADMIN_HOA_DON}/v2`,
-      method: 'GET',
-      params,
-    })) as AxiosResponse<
-      DefaultResponse<{
-        data: HoaDonResponse[]
-        totalPages: number
-        currentPage: number
-        totalElements: number
-      }>
-    >
-
-    return {
-      items: res.data.data.data || [],
-      totalItems: res.data.data.totalElements || 0,
-      totalPages: res.data.data.totalPages || 0,
-      currentPage: params.page || 1,
-    }
-  } catch (error: any) {
-    throw new Error(error.response?.data?.message || 'Không thể tải danh sách hóa đơn V2')
-  }
-}
-
 export async function exportHoaDon(params: ParamsGetHoaDonExcel) {
   try {
     const res = await request({
@@ -108,28 +82,28 @@ export interface HoaDonDetailResponse {
   maHoaDon: string;
   maPhieuGiamGia: string ;
   loaiGiamGia: 'TIEM' | 'PHAN_TRAM' ;
-    giaTriGiamm: number; 
+    giaTriGiamm: number;
   hoVaTenKhachHang: string;
   soDienThoaiKhachHang: string;
   diaChiKhachHang: string;
   emailKhachHang: string;
-  loaiHoaDon: 'TAI_QUAY' | 'GIAO_HANG' | 'TRUC_TUYEN' | string; 
-  
+  loaiHoaDon: 'TAI_QUAY' | 'GIAO_HANG' | 'TRUC_TUYEN' | string;
+
   phiVanChuyen: number;
   ghiChu: string;
   tongTienTruocGiam: number;
   tongTienGiamGia: number;
   tongTienSauGiam: number;
-  trangThaiHoaDon: 
-    | 'TAO_MOI' 
-    | 'CHO_XAC_NHAN' 
-    | 'DA_XAC_NHAN' 
-    | 'DANG_GIAO_HANG' 
-    | 'DA_GIAO_HANG' 
-    | 'DA_HOAN_THANH' 
-    | 'DA_HUY' 
+  trangThaiHoaDon:
+    | 'TAO_MOI'
+    | 'CHO_XAC_NHAN'
+    | 'DA_XAC_NHAN'
+    | 'DANG_GIAO_HANG'
+    | 'DA_GIAO_HANG'
+    | 'DA_HOAN_THANH'
+    | 'DA_HUY'
 
-    | string; 
+    | string;
     daHoanPhi:   "CHUA_HOAN_PHI"|"DA_HOAN_PHI"
   ngayTao: number;
   nguoiTao: string;
@@ -153,7 +127,7 @@ export async function getHoaDonById(id: string): Promise<HoaDonDetailResponse> {
 export interface LichSuThanhToanHoaDonResponse {
   maGiaoDich: string;
   soTien: number;
-  thoiGianThanhToan: string | Date; 
+  thoiGianThanhToan: string | Date;
   ghiChu: string;
   tenPhuongThuc: string;
   anhDaiDien: string;
@@ -181,7 +155,7 @@ export interface SanPhamChiTietHoaDonRequest extends PaginationParams {
 }
 
 export interface SanPhamHoaDonChiTietResponse {
-  orderNumber: number; 
+  orderNumber: number;
   maSanPham: string;
   tenSanPham: string;
   tenMauSac: string;
@@ -308,7 +282,7 @@ export async function inHoaDonAPI(id: string) {
 }
 export interface ChuyentrangThaiHoaDonRequest {
   ghiChu: string;
- 
+
 }
 export async function chuyenTTChoXacNhanSangDaXacNhan(id: string, data?: ChuyentrangThaiHoaDonRequest) {
   try {
