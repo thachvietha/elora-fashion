@@ -19,6 +19,7 @@ import lombok.Setter;
 import lombok.experimental.FieldDefaults;
 import org.hibernate.annotations.DynamicUpdate;
 import udpm.hn.server.entity.base.PrimaryEntity;
+import udpm.hn.server.infrastructure.constant.EntityDaDoiDiaChi;
 import udpm.hn.server.infrastructure.constant.EntityDaHoanPhi;
 import udpm.hn.server.infrastructure.constant.EntityLoaiHoaDon;
 import udpm.hn.server.infrastructure.constant.EntityProperties;
@@ -86,6 +87,10 @@ public class HoaDon extends PrimaryEntity implements Serializable {
 
   @Column(name = "thoi_gian_hoan_thanh")
   LocalDateTime thoiGianHoanThanh;
+
+  @Column(name = "da_doi_dia_chi")
+  @Enumerated(EnumType.STRING)
+  EntityDaDoiDiaChi daDoiDiaChi;
 
   @JoinColumn(name = "nhan_vien_id")
   @ManyToOne

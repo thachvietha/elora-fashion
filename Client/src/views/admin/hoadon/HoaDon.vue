@@ -336,7 +336,7 @@ async function handleExport() {
       ),
     },
     {
-      title: 'Trạng thái',
+      title: 'Trạng thái hóa đơn',
       key: 'trangThaiHoaDon',
   
       align: 'center',
@@ -381,6 +381,34 @@ async function handleExport() {
         }
         return (
           <NTag round size="small" class="px-4" style={styles}>
+            {text}
+          </NTag>
+        )
+      },
+    },
+       {
+      title: 'Trạng thái thanh toán',
+      key: 'trangThaiThanhToan',
+      align: 'center',
+      titleAlign: 'center',
+      render: (row: any) => {
+        let styles = {}
+        let text = ''
+        switch (row.trangThaiThanhToan) {
+          case 'PENDING':
+            styles = { backgroundColor: '#fef3c7', color: '#d97706', border: 'none' }
+            text = 'Chưa thanh toán'
+            break
+          case 'SUCCESS':
+            styles = { backgroundColor: '#dcfce7', color: '#16a34a', border: 'none' }
+            text = 'Đã thanh toán'
+            break
+          default:
+            styles = { backgroundColor: '#f3f4f6', color: '#374151', border: 'none' }
+            text = 'Chưa thanh toán'
+        }
+        return (
+          <NTag round size="small" class="px-3" style={styles}>
             {text}
           </NTag>
         )

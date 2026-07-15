@@ -25,4 +25,5 @@ public class DanhSachHoaDonChoResponse {
   String diaChiKhachHang;
   String emailKhachHang;
   String idKhachHang;
+  udpm.hn.server.infrastructure.constant.EntityLoaiHoaDon loaiHoaDon;
 }

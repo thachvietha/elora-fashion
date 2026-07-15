@@ -11,6 +11,7 @@ import udpm.hn.server.infrastructure.constant.EntityTrangThaiThanhToan;
 @Repository
 public interface HinhThucThanhToanRepository extends JpaRepository<HinhThucThanhToan, String> {
   Optional<List<HinhThucThanhToan>> findAllByHoaDon(HoaDon hoaDon);
+  Optional<HinhThucThanhToan> findByHoaDon(HoaDon hoaDon);
 
   Optional<HinhThucThanhToan> findByTrangThaiThanhToanAndHoaDon(
       EntityTrangThaiThanhToan trangThaiThanhToan, HoaDon hoaDon);

@@ -104,6 +104,14 @@ export async function exportHoaDon(params: ParamsGetHoaDonExcel) {
   }
 }
 
+export interface LichSuTrangThaiHoaDonResponse {
+  hanhDong: string;
+  ghiChu: string;
+  thoiGianHanhDong: string | Date;
+  tenNguoiThucHien: string;
+  loaiNguoiThucHien: string;
+}
+
 export interface HoaDonDetailResponse {
   maHoaDon: string;
   maPhieuGiamGia: string ;
@@ -131,9 +139,10 @@ export interface HoaDonDetailResponse {
 
     | string; 
     daHoanPhi:   "CHUA_HOAN_PHI"|"DA_HOAN_PHI"
+       daDoiDiaChi:   "CHUA_DOI"|"DA_DOI"
   ngayTao: number;
   nguoiTao: string;
-  thoiGianHanhDong:string[];
+  thoiGianHanhDong: LichSuTrangThaiHoaDonResponse[];
 }
 
 export async function getHoaDonById(id: string): Promise<HoaDonDetailResponse> {
@@ -158,6 +167,7 @@ export interface LichSuThanhToanHoaDonResponse {
   tenPhuongThuc: string;
   anhDaiDien: string;
   hinhThucThucTe: 'TIEN_MAT' | 'CHUYEN_KHOAN' ;
+  trangThaiThanhToan: string;
 }
 
 export async function getLichSuThanhToanHoaDonById(id: string): Promise<LichSuThanhToanHoaDonResponse[]> {
@@ -430,5 +440,44 @@ export async function hienThiSoLuongTrangThai(params: ParamsGetHoaDonSoLuong) {
     return res.data.data
   } catch (error: any) {
     throw new Error(error.response?.data?.message || 'Không thể lấy số lượng trạng thái')
+  }
+}
+
+
+export async function xacNhanCod(id: string) {
+  try {
+    const res = (await request({
+      url: `${API_ADMIN_HOA_DON}/${id}/xac-nhan-cod`,
+      method: 'PATCH',
+    })) as AxiosResponse<DefaultResponse<any>>
+    return res.data.data
+  } catch (error: any) {
+    throw new Error(error.response?.data?.message || 'Không thể xác nhận hóa đơn')
+  }
+}
+
+export interface UpdateThongTinNguoiNhanRequest {
+  hoVaTenKhachHang: string;
+
+  soDienThoaiKhachHang: string;
+
+  emailKhachHang: string;
+
+  diaChiId?: string | null;
+  diaChiKhachHang?: string | null;
+  ghiChu: string;
+}
+export async function updateThongTinNguoiNhanHoaDon(id: string, data: UpdateThongTinNguoiNhanRequest) {
+  try {
+    const res = (await request({
+      url: `${API_ADMIN_HOA_DON}/${id}/thay-doi-thong-tin`,
+      method: 'PATCH',
+      data
+
+    })) as AxiosResponse<DefaultResponse<null>>
+
+    return res.data
+  } catch (error: any) {
+    throw new Error(error.response?.data?.message || 'Không thể thay đổi thông tin người nhận')
   }
 }

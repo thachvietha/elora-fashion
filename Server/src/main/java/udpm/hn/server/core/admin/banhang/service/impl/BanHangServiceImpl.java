@@ -103,8 +103,7 @@ public class BanHangServiceImpl implements BanHangService {
   @Override
   public ResponseObject<?> taoHoaDonCho() {
     if (aDBanHangRepository.countByTrangThaiHoaDonAndTrangThai(
-            EntityTrangThaiHoaDon.TAO_MOI, EntityStatus.ACTIVE)
-        >= 5) {
+        EntityTrangThaiHoaDon.TAO_MOI, EntityStatus.ACTIVE) >= 5) {
       return new ResponseObject<>(
           null, HttpStatus.BAD_REQUEST, "Chỉ được tạo tối đa 5 hóa đơn chờ");
     }
@@ -118,19 +117,17 @@ public class BanHangServiceImpl implements BanHangService {
 
   @Override
   public ResponseObject<?> dahhSachHoaDonCho() {
-    List<HoaDon> hoaDons =
-        aDBanHangRepository.findByTrangThaiHoaDonAndTrangThai(
-            EntityTrangThaiHoaDon.TAO_MOI, EntityStatus.ACTIVE);
+    List<HoaDon> hoaDons = aDBanHangRepository.findByTrangThaiHoaDonAndTrangThai(
+        EntityTrangThaiHoaDon.TAO_MOI, EntityStatus.ACTIVE);
 
-    List<DanhSachHoaDonChoResponse> listResponse =
-        hoaDons.stream()
-            .sorted(Comparator.comparing(HoaDon::getNgayTao))
-            .map(
-                hoaDon -> {
-                  Long countChiTiet = hoaDonChiTietRepository.countByHoaDonId(hoaDon.getId());
-                  return banHangMapper.hoaDonToDanhSachHoaDonChoResponse(hoaDon, countChiTiet);
-                })
-            .toList();
+    List<DanhSachHoaDonChoResponse> listResponse = hoaDons.stream()
+        .sorted(Comparator.comparing(HoaDon::getNgayTao))
+        .map(
+            hoaDon -> {
+              Long countChiTiet = hoaDonChiTietRepository.countByHoaDonId(hoaDon.getId());
+              return banHangMapper.hoaDonToDanhSachHoaDonChoResponse(hoaDon, countChiTiet);
+            })
+        .toList();
 
     return new ResponseObject<>(
         listResponse, HttpStatus.OK, "Lấy danh sách hóa đơn chờ thành công");
@@ -184,19 +181,17 @@ public class BanHangServiceImpl implements BanHangService {
   @Override
   @Transactional
   public ResponseObject<?> themSanPhamVaoGioHang(String id, AddSanPhamGioHangRequest request) {
-    HoaDon hoaDon =
-        aDBanHangRepository
-            .findById(id)
-            .orElseThrow(
-                () -> new AppException(HttpStatus.NOT_FOUND, "Không tìm thấy hóa đơn chờ"));
+    HoaDon hoaDon = aDBanHangRepository
+        .findById(id)
+        .orElseThrow(
+            () -> new AppException(HttpStatus.NOT_FOUND, "Không tìm thấy hóa đơn chờ"));
 
     Optional<SanPhamChiTiet> optionalSanPhamChiTiet;
     log.info("ma {}", request.getSanPhamChiTietId());
     if (request.getThemOrQuet()) {
       optionalSanPhamChiTiet = sanPhamChiTietRepository.findById(request.getSanPhamChiTietId());
     } else {
-      optionalSanPhamChiTiet =
-          sanPhamChiTietRepository.findByMaSanPhamChiTiet(request.getSanPhamChiTietId());
+      optionalSanPhamChiTiet = sanPhamChiTietRepository.findByMaSanPhamChiTiet(request.getSanPhamChiTietId());
     }
     log.info("op {}", optionalSanPhamChiTiet.get());
     if (!optionalSanPhamChiTiet.isPresent()) {
@@ -224,23 +219,21 @@ public class BanHangServiceImpl implements BanHangService {
             + sanPhamChiTiet.getMaSanPhamChiTiet()
             + " vào giỏ hàng");
 
-    List<ChiTietDotGiamGia> dsGiamGia =
-        chiTietDotGiamGiaRepository.findAllByDotGiamGia_TrangThaiDotGiamGiaAndSanPhamChiTiet(
+    List<ChiTietDotGiamGia> dsGiamGia = chiTietDotGiamGiaRepository
+        .findAllByDotGiamGia_TrangThaiDotGiamGiaAndSanPhamChiTiet(
             EntityTrangThaiDotGiamGia.ONGOING, sanPhamChiTiet);
 
-    BigDecimal donGia =
-        (dsGiamGia.isEmpty()
-                ? sanPhamChiTiet.getGiaBan()
-                : dsGiamGia.stream()
-                    .map(ChiTietDotGiamGia::getGiaSauGiam)
-                    .filter(Objects::nonNull)
-                    .reduce(BigDecimal.ZERO, BigDecimal::add)
-                    .divide(BigDecimal.valueOf(dsGiamGia.size()), 0, RoundingMode.HALF_UP))
-            .setScale(2, RoundingMode.HALF_UP);
+    BigDecimal donGia = (dsGiamGia.isEmpty()
+        ? sanPhamChiTiet.getGiaBan()
+        : dsGiamGia.stream()
+            .map(ChiTietDotGiamGia::getGiaSauGiam)
+            .filter(Objects::nonNull)
+            .reduce(BigDecimal.ZERO, BigDecimal::add)
+            .divide(BigDecimal.valueOf(dsGiamGia.size()), 0, RoundingMode.HALF_UP))
+        .setScale(2, RoundingMode.HALF_UP);
 
-    Optional<HoaDonChiTiet> hoaDonChiTietOptional =
-        hoaDonChiTietRepository.findByHoaDonAndSanPhamChiTietAndDonGia(
-            hoaDon, sanPhamChiTiet, donGia);
+    Optional<HoaDonChiTiet> hoaDonChiTietOptional = hoaDonChiTietRepository.findByHoaDonAndSanPhamChiTietAndDonGia(
+        hoaDon, sanPhamChiTiet, donGia);
 
     if (hoaDonChiTietOptional.isEmpty()) {
       HoaDonChiTiet hoaDonChiTiet = new HoaDonChiTiet();
@@ -298,14 +291,13 @@ public class BanHangServiceImpl implements BanHangService {
   @Override
   public ResponseObject<?> tangGiamSoLuongSanPham(
       String hoaDonChiTietId, TangGiamSoLuongSanPhamRequest request) {
-    Optional<HoaDonChiTiet> hoaDonChiTietOptional =
-        hoaDonChiTietRepository.findById(hoaDonChiTietId);
+    Optional<HoaDonChiTiet> hoaDonChiTietOptional = hoaDonChiTietRepository.findById(hoaDonChiTietId);
     if (!hoaDonChiTietOptional.isPresent()) {
       throw new AppException(HttpStatus.NOT_FOUND, "Không tìm thấy hóa đơn chờ ");
     }
     HoaDonChiTiet hoaDonChiTiet = hoaDonChiTietOptional.get();
-    Optional<SanPhamChiTiet> sanPhamChiTietOptional =
-        sanPhamChiTietRepository.findById(hoaDonChiTiet.getSanPhamChiTiet().getId());
+    Optional<SanPhamChiTiet> sanPhamChiTietOptional = sanPhamChiTietRepository
+        .findById(hoaDonChiTiet.getSanPhamChiTiet().getId());
     if (!sanPhamChiTietOptional.isPresent()) {
       throw new AppException(HttpStatus.NOT_FOUND, "Không tìm thấy san pham chi tiet ");
     }
@@ -463,8 +455,7 @@ public class BanHangServiceImpl implements BanHangService {
       hoaDon.setEmailKhachHang(null);
       aDBanHangRepository.save(hoaDon);
     } else if (request.getLoaiHoaDon().equals(EntityLoaiHoaDon.GIAO_HANG)) {
-      Optional<DiaChi> diaChiOptional =
-          diaChiRepository.findByKhachHangAndDiaChiMacDinh(khachHang, true);
+      Optional<DiaChi> diaChiOptional = diaChiRepository.findByKhachHangAndDiaChiMacDinh(khachHang, true);
       if (diaChiOptional.isPresent()) {
         DiaChi diaChi = diaChiOptional.get();
         hoaDon.setDiaChiKhachHang(
@@ -494,46 +485,43 @@ public class BanHangServiceImpl implements BanHangService {
     BigDecimal tongTien = hoaDon.getTongTienTruocGiam();
     LocalDateTime thoiGian = LocalDateTime.now();
 
-    PhieuGiamGiaThichHopResponse totNhat =
-        aDBanHangRepository.findPhieuHopLe(tongTien, thoiGian, request).stream()
-            .max(
-                Comparator.comparing(
-                    pgg -> {
-                      if (pgg.getLoaiGiamGia() == EntityLoaiGiamGia.TIEM) {
-                        return pgg.getGiaTriGiam();
-                      }
-                      if (pgg.getLoaiGiamGia() == EntityLoaiGiamGia.PHAN_TRAM) {
-                        BigDecimal tienGiam =
-                            tongTien
-                                .multiply(pgg.getGiaTriGiam())
-                                .divide(BigDecimal.valueOf(100), 0, RoundingMode.DOWN);
-                        return pgg.getGiamToiDa() != null
-                            ? tienGiam.min(pgg.getGiamToiDa())
-                            : tienGiam;
-                      }
-                      return BigDecimal.ZERO;
-                    }))
-            .orElse(null);
-    List<PhieuGiamGiaGoiYResponse> goiY =
-        aDBanHangRepository.findPhieuGoiY(tongTien, thoiGian, request).stream()
-            .map(
+    PhieuGiamGiaThichHopResponse totNhat = aDBanHangRepository.findPhieuHopLe(tongTien, thoiGian, request).stream()
+        .max(
+            Comparator.comparing(
                 pgg -> {
-                  PhieuGiamGiaGoiYResponse res = new PhieuGiamGiaGoiYResponse();
-                  res.setId(pgg.getId());
-                  res.setMaPhieuGiamGia(pgg.getMaPhieuGiamGia());
-                  res.setTenPhieuGiamGia(pgg.getTenPhieuGiamGia());
-                  res.setLoaiGiamGia(pgg.getLoaiGiamGia());
-                  res.setDoiTuongApDung(pgg.getDoiTuongApDung());
-                  res.setGiaTriGiam(pgg.getGiaTriGiam());
-                  res.setGiamToiDa(pgg.getGiamToiDa());
-                  res.setGiaTriGiamToiThieu(pgg.getGiaTriGiamToiThieu());
-                  res.setSoLuong(pgg.getSoLuong());
-                  res.setThoiGianKetThuc(pgg.getThoiGianKetThuc());
-                  res.setTrangThaiPhieuGiamGia(pgg.getTrangThaiPhieuGiamGia());
-                  res.setGoiYMuaThem(pgg.getGiaTriGiamToiThieu().subtract(tongTien));
-                  return res;
-                })
-            .collect(Collectors.toList());
+                  if (pgg.getLoaiGiamGia() == EntityLoaiGiamGia.TIEM) {
+                    return pgg.getGiaTriGiam();
+                  }
+                  if (pgg.getLoaiGiamGia() == EntityLoaiGiamGia.PHAN_TRAM) {
+                    BigDecimal tienGiam = tongTien
+                        .multiply(pgg.getGiaTriGiam())
+                        .divide(BigDecimal.valueOf(100), 0, RoundingMode.DOWN);
+                    return pgg.getGiamToiDa() != null
+                        ? tienGiam.min(pgg.getGiamToiDa())
+                        : tienGiam;
+                  }
+                  return BigDecimal.ZERO;
+                }))
+        .orElse(null);
+    List<PhieuGiamGiaGoiYResponse> goiY = aDBanHangRepository.findPhieuGoiY(tongTien, thoiGian, request).stream()
+        .map(
+            pgg -> {
+              PhieuGiamGiaGoiYResponse res = new PhieuGiamGiaGoiYResponse();
+              res.setId(pgg.getId());
+              res.setMaPhieuGiamGia(pgg.getMaPhieuGiamGia());
+              res.setTenPhieuGiamGia(pgg.getTenPhieuGiamGia());
+              res.setLoaiGiamGia(pgg.getLoaiGiamGia());
+              res.setDoiTuongApDung(pgg.getDoiTuongApDung());
+              res.setGiaTriGiam(pgg.getGiaTriGiam());
+              res.setGiamToiDa(pgg.getGiamToiDa());
+              res.setGiaTriGiamToiThieu(pgg.getGiaTriGiamToiThieu());
+              res.setSoLuong(pgg.getSoLuong());
+              res.setThoiGianKetThuc(pgg.getThoiGianKetThuc());
+              res.setTrangThaiPhieuGiamGia(pgg.getTrangThaiPhieuGiamGia());
+              res.setGoiYMuaThem(pgg.getGiaTriGiamToiThieu().subtract(tongTien));
+              return res;
+            })
+        .collect(Collectors.toList());
 
     return new ResponseObject<>(
         new PhieuGiamGiaBanHangResponse(totNhat, goiY),
@@ -557,8 +545,7 @@ public class BanHangServiceImpl implements BanHangService {
     HoaDon hoaDon = hoaDonOptional.get();
     KhachHangInfoDTO dto = banHangMapper.hoaDonToKhachHangInfo(hoaDon);
     if (hoaDon.getKhachHang() != null) {
-      Optional<KhachHang> khachHangOptional =
-          khachHangRepository.findById(hoaDon.getKhachHang().getId());
+      Optional<KhachHang> khachHangOptional = khachHangRepository.findById(hoaDon.getKhachHang().getId());
       if (!khachHangOptional.isPresent()) {
         return new ResponseObject<>(null, HttpStatus.OK, "Khách hàng không tồn tại");
       }
@@ -644,15 +631,15 @@ public class BanHangServiceImpl implements BanHangService {
       return "Đối tượng áp dụng của phiếu giảm giá đã bị thay đổi!";
     }
 
-    // 3. Kiểm tra số tiền giảm giá request gửi lên có khớp với tính toán thực tế không
+    // 3. Kiểm tra số tiền giảm giá request gửi lên có khớp với tính toán thực tế
+    // không
     if (request.getSoTienGiamGia() != null) {
       BigDecimal expectedTienGiam = BigDecimal.ZERO;
       if (EntityLoaiGiamGia.PHAN_TRAM.equals(phieuGiamGia.getLoaiGiamGia())) {
-        BigDecimal giam =
-            hoaDon
-                .getTongTienTruocGiam()
-                .multiply(phieuGiamGia.getGiaTriGiam())
-                .divide(new BigDecimal(100));
+        BigDecimal giam = hoaDon
+            .getTongTienTruocGiam()
+            .multiply(phieuGiamGia.getGiaTriGiam())
+            .divide(new BigDecimal(100));
         if (phieuGiamGia.getGiamToiDa() != null
             && giam.compareTo(phieuGiamGia.getGiamToiDa()) > 0) {
           expectedTienGiam = phieuGiamGia.getGiamToiDa();
@@ -688,20 +675,18 @@ public class BanHangServiceImpl implements BanHangService {
       }
       nhanVien = nhanVienOptional.get();
 
-      Optional<udpm.hn.server.entity.GiaoCa> activeGiaoCa =
-          giaoCaRepository.findByNhanVien_IdAndTrangThaiGiaoCa(
-              idUser, EntityTrangThaiGiaoCa.DANG_LAM);
+      Optional<udpm.hn.server.entity.GiaoCa> activeGiaoCa = giaoCaRepository.findByNhanVien_IdAndTrangThaiGiaoCa(
+          idUser, EntityTrangThaiGiaoCa.DANG_LAM);
       activeGiaoCa.map(udpm.hn.server.entity.GiaoCa::getId).ifPresent(hoaDon::setGiaoCaId);
     }
-    Optional<PhuongThucThanhToan> phuongThucThanhToanOptional =
-        phuongThucThanhToanRepository.findById(request.getPhuongThucThanhToanId());
+    Optional<PhuongThucThanhToan> phuongThucThanhToanOptional = phuongThucThanhToanRepository
+        .findById(request.getPhuongThucThanhToanId());
     if (!phuongThucThanhToanOptional.isPresent()) {
       return new ResponseObject<>(null, HttpStatus.NOT_FOUND, "PTTT không tồn tại");
     }
     PhuongThucThanhToan phuongThucThanhToan = phuongThucThanhToanOptional.get();
     if (hoaDon.getKhachHang() != null) {
-      Optional<KhachHang> khachHangOptional =
-          khachHangRepository.findById(hoaDon.getKhachHang().getId());
+      Optional<KhachHang> khachHangOptional = khachHangRepository.findById(hoaDon.getKhachHang().getId());
       if (!khachHangOptional.isPresent()) {
         return new ResponseObject<>(null, HttpStatus.NOT_FOUND, "Khách hàng không tồn tại");
       }
@@ -710,8 +695,7 @@ public class BanHangServiceImpl implements BanHangService {
         return new ResponseObject<>(null, HttpStatus.BAD_REQUEST, "Khách hàng đã ngưng hoạt động");
       }
       if (request.getLoaiHoaDon().equals(EntityLoaiHoaDon.GIAO_HANG)) {
-        Optional<DiaChi> diaChiOptional =
-            diaChiRepository.findByKhachHangAndDiaChiMacDinh(khachHang, true);
+        Optional<DiaChi> diaChiOptional = diaChiRepository.findByKhachHangAndDiaChiMacDinh(khachHang, true);
         if (!diaChiOptional.isPresent()) {
           return new ResponseObject<>(
               null, HttpStatus.BAD_REQUEST, "Khách hàng chưa có địa chỉ mặc định ");
@@ -733,8 +717,7 @@ public class BanHangServiceImpl implements BanHangService {
       }
     }
     if (request.getPhieuGiamGiaId() != null) {
-      Optional<PhieuGiamGia> phieuGiamGiaOptional =
-          phieuGiamGiaRepository.findById(request.getPhieuGiamGiaId());
+      Optional<PhieuGiamGia> phieuGiamGiaOptional = phieuGiamGiaRepository.findById(request.getPhieuGiamGiaId());
       if (!phieuGiamGiaOptional.isPresent()) {
         return new ResponseObject<>(null, HttpStatus.NOT_FOUND, "Phiếu giảm giá không tồn tại");
       }
@@ -752,8 +735,8 @@ public class BanHangServiceImpl implements BanHangService {
           return new ResponseObject<>(null, HttpStatus.BAD_REQUEST, errorMsg);
         }
         if (phieuGiamGia.getDoiTuongApDung().equals(EntityDoiTuongApDung.CA_NHAN)) {
-          Optional<PhieuGiamGiaKhachHang> phieuGiamGiaKhachHangOptional =
-              phieuGiamGiaKhachHangRepository.findByKhachHangAndPhieuGiamGia(
+          Optional<PhieuGiamGiaKhachHang> phieuGiamGiaKhachHangOptional = phieuGiamGiaKhachHangRepository
+              .findByKhachHangAndPhieuGiamGia(
                   hoaDon.getKhachHang(), phieuGiamGia);
           if (!phieuGiamGiaKhachHangOptional.isPresent()) {
             return new ResponseObject<>(
@@ -805,8 +788,7 @@ public class BanHangServiceImpl implements BanHangService {
         && request
             .getLoaiHoaDon()
             .equals(udpm.hn.server.infrastructure.constant.EntityLoaiHoaDon.GIAO_HANG)) {
-      phiVanChuyen =
-          request.getPhiVanChuyen() != null ? request.getPhiVanChuyen() : BigDecimal.ZERO;
+      phiVanChuyen = request.getPhiVanChuyen() != null ? request.getPhiVanChuyen() : BigDecimal.ZERO;
       hoaDon.setPhiVanChuyen(phiVanChuyen);
     } else {
       hoaDon.setPhiVanChuyen(BigDecimal.ZERO);
@@ -814,35 +796,47 @@ public class BanHangServiceImpl implements BanHangService {
     hoaDon.setTongTienSauGiam(
         hoaDon.getTongTienTruocGiam().subtract(request.getSoTienGiamGia()));
     LocalDateTime now = LocalDateTime.now();
-    if (request.getCaHai().equals(Boolean.FALSE)) {
-      boolean tmCk = request.getTienMat() != null;
+    if (phuongThucThanhToan.getMaPhuongThuc().contains("PAY_COD") && hoaDon.getLoaiHoaDon().equals(EntityLoaiHoaDon.GIAO_HANG)) {
       HinhThucThanhToan hinhThucThanhToan = new HinhThucThanhToan();
       hinhThucThanhToan.setPhuongThucThanhToan(phuongThucThanhToan);
       hinhThucThanhToan.setThoiGianThanhToan(now);
-      hinhThucThanhToan.setSoTien(tmCk ? request.getTienMat() : request.getTienCk());
-      hinhThucThanhToan.setHinhThucThucTe(
-          tmCk ? EntityHinhThucThucTe.TIEN_MAT : EntityHinhThucThucTe.CHUYEN_KHOAN);
-      hinhThucThanhToan.setHoaDon(hoaDon);
-      hinhThucThanhToan.setTrangThaiThanhToan(EntityTrangThaiThanhToan.SUCCESS);
-      hinhThucThanhToanRepository.save(hinhThucThanhToan);
-    } else {
-      HinhThucThanhToan hinhThucThanhToan = new HinhThucThanhToan();
-      hinhThucThanhToan.setPhuongThucThanhToan(phuongThucThanhToan);
-      hinhThucThanhToan.setThoiGianThanhToan(now);
-      hinhThucThanhToan.setSoTien(request.getTienMat());
+      BigDecimal tongTienCanThanhToan = hoaDon.getTongTienSauGiam().add(hoaDon.getPhiVanChuyen() != null ? hoaDon.getPhiVanChuyen() : BigDecimal.ZERO);
+      hinhThucThanhToan.setSoTien(tongTienCanThanhToan);
       hinhThucThanhToan.setHinhThucThucTe(EntityHinhThucThucTe.TIEN_MAT);
       hinhThucThanhToan.setHoaDon(hoaDon);
-      hinhThucThanhToan.setTrangThaiThanhToan(EntityTrangThaiThanhToan.SUCCESS);
+      hinhThucThanhToan.setTrangThaiThanhToan(EntityTrangThaiThanhToan.PENDING);
       hinhThucThanhToanRepository.save(hinhThucThanhToan);
+    } else {
+      if (request.getCaHai().equals(Boolean.FALSE)) {
+        boolean tmCk = request.getTienMat() != null;
+        HinhThucThanhToan hinhThucThanhToan = new HinhThucThanhToan();
+        hinhThucThanhToan.setPhuongThucThanhToan(phuongThucThanhToan);
+        hinhThucThanhToan.setThoiGianThanhToan(now);
+        hinhThucThanhToan.setSoTien(tmCk ? request.getTienMat() : request.getTienCk());
+        hinhThucThanhToan.setHinhThucThucTe(
+            tmCk ? EntityHinhThucThucTe.TIEN_MAT : EntityHinhThucThucTe.CHUYEN_KHOAN);
+        hinhThucThanhToan.setHoaDon(hoaDon);
+        hinhThucThanhToan.setTrangThaiThanhToan(EntityTrangThaiThanhToan.SUCCESS);
+        hinhThucThanhToanRepository.save(hinhThucThanhToan);
+      } else {
+        HinhThucThanhToan hinhThucThanhToan = new HinhThucThanhToan();
+        hinhThucThanhToan.setPhuongThucThanhToan(phuongThucThanhToan);
+        hinhThucThanhToan.setThoiGianThanhToan(now);
+        hinhThucThanhToan.setSoTien(request.getTienMat());
+        hinhThucThanhToan.setHinhThucThucTe(EntityHinhThucThucTe.TIEN_MAT);
+        hinhThucThanhToan.setHoaDon(hoaDon);
+        hinhThucThanhToan.setTrangThaiThanhToan(EntityTrangThaiThanhToan.SUCCESS);
+        hinhThucThanhToanRepository.save(hinhThucThanhToan);
 
-      HinhThucThanhToan hinhThucThanhToan1 = new HinhThucThanhToan();
-      hinhThucThanhToan1.setPhuongThucThanhToan(phuongThucThanhToan);
-      hinhThucThanhToan1.setThoiGianThanhToan(now);
-      hinhThucThanhToan1.setSoTien(request.getTienCk());
-      hinhThucThanhToan1.setHinhThucThucTe(EntityHinhThucThucTe.CHUYEN_KHOAN);
-      hinhThucThanhToan1.setHoaDon(hoaDon);
-      hinhThucThanhToan1.setTrangThaiThanhToan(EntityTrangThaiThanhToan.SUCCESS);
-      hinhThucThanhToanRepository.save(hinhThucThanhToan1);
+        HinhThucThanhToan hinhThucThanhToan1 = new HinhThucThanhToan();
+        hinhThucThanhToan1.setPhuongThucThanhToan(phuongThucThanhToan);
+        hinhThucThanhToan1.setThoiGianThanhToan(now);
+        hinhThucThanhToan1.setSoTien(request.getTienCk());
+        hinhThucThanhToan1.setHinhThucThucTe(EntityHinhThucThucTe.CHUYEN_KHOAN);
+        hinhThucThanhToan1.setHoaDon(hoaDon);
+        hinhThucThanhToan1.setTrangThaiThanhToan(EntityTrangThaiThanhToan.SUCCESS);
+        hinhThucThanhToanRepository.save(hinhThucThanhToan1);
+      }
     }
     if (request.getLoaiHoaDon().equals(EntityLoaiHoaDon.TAI_QUAY)) {
       hoaDon.setTrangThaiHoaDon(EntityTrangThaiHoaDon.DA_HOAN_THANH);
@@ -851,7 +845,7 @@ public class BanHangServiceImpl implements BanHangService {
       LichSuHoaDon lichSuHoaDon = new LichSuHoaDon();
       lichSuHoaDon.setHoaDon(hoaDon);
       lichSuHoaDon.setThoiGianHanhDong(now);
-      lichSuHoaDon.setHanhDong("Chuyển trạng thái thanh toán tại quầy");
+      lichSuHoaDon.setHanhDong("Đã hoàn thành");
       lichSuHoaDonRepository.save(lichSuHoaDon);
     } else if (request.getLoaiHoaDon().equals(EntityLoaiHoaDon.GIAO_HANG)) {
       hoaDon.setTrangThaiHoaDon(EntityTrangThaiHoaDon.DA_XAC_NHAN);
@@ -860,12 +854,12 @@ public class BanHangServiceImpl implements BanHangService {
       LichSuHoaDon lichSuHoaDon = new LichSuHoaDon();
       lichSuHoaDon.setHoaDon(hoaDon);
       lichSuHoaDon.setThoiGianHanhDong(now);
-      lichSuHoaDon.setHanhDong("Chuyển trạng thái");
+      lichSuHoaDon.setHanhDong("Chờ xác nhận");
       lichSuHoaDonRepository.save(lichSuHoaDon);
       LichSuHoaDon lichSuHoaDon1 = new LichSuHoaDon();
       lichSuHoaDon1.setHoaDon(hoaDon);
       lichSuHoaDon1.setThoiGianHanhDong(now);
-      lichSuHoaDon1.setHanhDong("Chuyển trạng thái đã xác nhận");
+      lichSuHoaDon1.setHanhDong("Đã xác nhận");
       lichSuHoaDonRepository.save(lichSuHoaDon1);
     }
     aDBanHangRepository.save(hoaDon);
@@ -940,8 +934,7 @@ public class BanHangServiceImpl implements BanHangService {
     }
 
     if (hoaDon.getKhachHang() != null) {
-      Optional<KhachHang> khachHangOptional =
-          khachHangRepository.findById(hoaDon.getKhachHang().getId());
+      Optional<KhachHang> khachHangOptional = khachHangRepository.findById(hoaDon.getKhachHang().getId());
       if (!khachHangOptional.isPresent()) {
         return new ResponseObject<>(null, HttpStatus.NOT_FOUND, "Khách hàng không tồn tại");
       }
@@ -950,8 +943,7 @@ public class BanHangServiceImpl implements BanHangService {
         return new ResponseObject<>(null, HttpStatus.BAD_REQUEST, "Khách hàng đã ngưng hoạt động");
       }
       if (request.getLoaiHoaDon().equals(EntityLoaiHoaDon.GIAO_HANG)) {
-        Optional<DiaChi> diaChiOptional =
-            diaChiRepository.findByKhachHangAndDiaChiMacDinh(khachHang, true);
+        Optional<DiaChi> diaChiOptional = diaChiRepository.findByKhachHangAndDiaChiMacDinh(khachHang, true);
         if (!diaChiOptional.isPresent()) {
           return new ResponseObject<>(
               null, HttpStatus.BAD_REQUEST, "Khách hàng chưa có địa chỉ mặc định ");
@@ -973,8 +965,7 @@ public class BanHangServiceImpl implements BanHangService {
       }
     }
     if (request.getPhieuGiamGiaId() != null) {
-      Optional<PhieuGiamGia> phieuGiamGiaOptional =
-          phieuGiamGiaRepository.findById(request.getPhieuGiamGiaId());
+      Optional<PhieuGiamGia> phieuGiamGiaOptional = phieuGiamGiaRepository.findById(request.getPhieuGiamGiaId());
       if (!phieuGiamGiaOptional.isPresent()) {
         return new ResponseObject<>(null, HttpStatus.NOT_FOUND, "Phiếu giảm giá không tồn tại");
       }
@@ -992,8 +983,8 @@ public class BanHangServiceImpl implements BanHangService {
           return new ResponseObject<>(null, HttpStatus.BAD_REQUEST, errorMsg);
         }
         if (phieuGiamGia.getDoiTuongApDung().equals(EntityDoiTuongApDung.CA_NHAN)) {
-          Optional<PhieuGiamGiaKhachHang> phieuGiamGiaKhachHangOptional =
-              phieuGiamGiaKhachHangRepository.findByKhachHangAndPhieuGiamGia(
+          Optional<PhieuGiamGiaKhachHang> phieuGiamGiaKhachHangOptional = phieuGiamGiaKhachHangRepository
+              .findByKhachHangAndPhieuGiamGia(
                   hoaDon.getKhachHang(), phieuGiamGia);
           if (!phieuGiamGiaKhachHangOptional.isPresent()) {
             return new ResponseObject<>(
@@ -1023,5 +1014,17 @@ public class BanHangServiceImpl implements BanHangService {
     }
 
     return new ResponseObject<>(null, HttpStatus.OK, "ok");
+  }
+
+  @Override
+  public ResponseObject<?> updateLoaiHoaDon(String hoaDonId, String loaiHoaDon) {
+    Optional<HoaDon> hoaDonOptional = aDBanHangRepository.findById(hoaDonId);
+    if (!hoaDonOptional.isPresent()) {
+      return new ResponseObject<>(null, HttpStatus.NOT_FOUND, "Hóa đơn không tồn tại");
+    }
+    HoaDon hoaDon = hoaDonOptional.get();
+    hoaDon.setLoaiHoaDon(EntityLoaiHoaDon.valueOf(loaiHoaDon));
+    aDBanHangRepository.save(hoaDon);
+    return new ResponseObject<>(null, HttpStatus.OK, "Cập nhật loại hóa đơn thành công");
   }
 }

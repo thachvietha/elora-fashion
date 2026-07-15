@@ -22,4 +22,6 @@ public interface HoaDonResponse extends IsIdentify {
   String getTrangThaiHoaDon();
 
   Long getNgayTao();
+
+  String getTrangThaiThanhToan();
 }

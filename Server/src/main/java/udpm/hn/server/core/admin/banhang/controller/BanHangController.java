@@ -163,6 +163,13 @@ public class BanHangController {
     return Helper.createResponseEntity(banHangService.checkThongTin(id, request));
   }
 
+  @PatchMapping("/{id}/loai-hoa-don")
+  public ResponseEntity<?> updateLoaiHoaDon(
+      @PathVariable String id, @RequestBody udpm.hn.server.core.admin.banhang.dto.request.UpdateLoaiHoaDonRequest request) {
+    return broadcastAndUpdate(
+        Helper.createResponseEntity(banHangService.updateLoaiHoaDon(id, request.getLoaiHoaDon())));
+  }
+
   @PostMapping("/{id}/broadcast-vnpay")
   public ResponseEntity<?> broadcastVNPay(
       @PathVariable String id, @RequestBody BroadcastVNPayRequest request) {

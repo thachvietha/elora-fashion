@@ -6,6 +6,8 @@ import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
+
+import udpm.hn.server.core.admin.hoadon.dto.response.LichSuTrangThaiHoaDonResponse;
 import udpm.hn.server.entity.HoaDon;
 import udpm.hn.server.entity.LichSuHoaDon;
 
@@ -13,10 +15,13 @@ import udpm.hn.server.entity.LichSuHoaDon;
 public interface LichSuHoaDonRepository extends JpaRepository<LichSuHoaDon, String> {
   List<LichSuHoaDon> findByHoaDon(HoaDon hoaDon);
 
-  @Query(
-      "SELECT l.thoiGianHanhDong FROM LichSuHoaDon l "
+@Query(
+      "SELECT "
+          + "l.hanhDong AS hanhDong, "
+          + "l.thoiGianHanhDong AS thoiGianHanhDong "
+          + "FROM LichSuHoaDon l "
           + "WHERE l.hoaDon = :hoaDon "
-          + "AND l.hanhDong LIKE CONCAT('%', 'Chuyển trạng thái', '%') "
+          + "AND l.hanhDong IN ('Chờ xác nhận', 'Đã xác nhận', 'Chờ giao hàng', 'Đang giao hàng', 'Đã giao hàng', 'Đã hoàn thành', 'Đã hủy') "
           + "ORDER BY l.ngayTao ASC")
-  List<LocalDateTime> findThoiGianByHoaDon(@Param("hoaDon") HoaDon hoaDon);
+  List<LichSuTrangThaiHoaDonResponse> findThoiGianByHoaDon(@Param("hoaDon") HoaDon hoaDon);
 }

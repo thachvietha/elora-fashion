@@ -32,7 +32,12 @@ public interface ADHoaDonRepository extends HoaDonRepository {
                 hd.loai_hoa_don,
                 (hd.tong_tien_sau_giam + COALESCE(hd.phi_van_chuyen, 0)) AS tong_tien_sau_giam,
                 hd.trang_thai_hoa_don,
-                hd.ngay_tao
+                hd.ngay_tao,
+                (CASE 
+                    WHEN (SELECT COUNT(ht.id) FROM hinh_thuc_thanh_toan ht WHERE ht.hoa_don_id = hd.id) = 0 THEN 'PENDING'
+                    WHEN EXISTS (SELECT 1 FROM hinh_thuc_thanh_toan ht WHERE ht.hoa_don_id = hd.id AND ht.trang_thai_thanh_toan != 'SUCCESS') THEN 'PENDING'
+                    ELSE 'SUCCESS' 
+                END) AS trang_thai_thanh_toan
             FROM hoa_don hd
 
            LEFT JOIN nhan_vien nv ON nv.id = hd.nhan_vien_id
@@ -229,16 +234,27 @@ ORDER BY hdct.ngay_tao DESC
               SELECT
                      ROW_NUMBER() OVER (ORDER BY lshd.ngay_tao DESC) AS orderNumber,
                      lshd.id,
-                      lshd.nguoi_tao,
+                     CASE 
+                         WHEN nv.id IS NOT NULL THEN CONCAT(nv.ho_va_ten, ' - ', nv.ma_nhan_vien, ' - ', vt.ten_vai_tro)
+                         WHEN kh.id IS NOT NULL THEN CONCAT(kh.ho_va_ten, ' - Khách hàng')
+                         ELSE lshd.nguoi_tao 
+                     END AS nguoi_tao,
                   lshd.hanh_dong,
                   lshd.ghi_chu,
                   lshd.thoi_gian_hanh_dong
                         FROM lich_su_hoa_don lshd
                         join hoa_don hd on hd.id =lshd.hoa_don_id
+                        LEFT JOIN nhan_vien nv ON lshd.nguoi_tao = nv.email
+                        LEFT JOIN vai_tro vt ON nv.vai_tro_id = vt.id
+                        LEFT JOIN khach_hang kh ON lshd.nguoi_tao = kh.email
             			where hd.id=:id
                          AND (
                                   :#{#request.maOrTen} IS NULL
-                                  OR lshd.nguoi_tao  LIKE CONCAT('%', :#{#request.maOrTen}, '%')
+                                  OR CASE 
+                                       WHEN nv.id IS NOT NULL THEN CONCAT(nv.ho_va_ten, ' - ', nv.ma_nhan_vien, ' - ', vt.ten_vai_tro)
+                                       WHEN kh.id IS NOT NULL THEN CONCAT(kh.ho_va_ten, ' - Khách hàng')
+                                       ELSE lshd.nguoi_tao 
+                                     END LIKE CONCAT('%', :#{#request.maOrTen}, '%')
                               )
                            AND (
                                   :#{#request.hanhDong} IS NULL
@@ -254,17 +270,22 @@ ORDER BY hdct.ngay_tao DESC
        count(*)
             FROM lich_su_hoa_don lshd
             join hoa_don hd on hd.id =lshd.hoa_don_id
+            LEFT JOIN nhan_vien nv ON lshd.nguoi_tao = nv.email
+            LEFT JOIN vai_tro vt ON nv.vai_tro_id = vt.id
+            LEFT JOIN khach_hang kh ON lshd.nguoi_tao = kh.email
 			where hd.id=:id
              AND (
                       :#{#request.maOrTen} IS NULL
-                      OR lshd.nguoi_tao  LIKE CONCAT('%', :#{#request.maOrTen}, '%')
+                      OR CASE 
+                           WHEN nv.id IS NOT NULL THEN CONCAT(nv.ho_va_ten, ' - ', nv.ma_nhan_vien, ' - ', vt.ten_vai_tro)
+                           WHEN kh.id IS NOT NULL THEN CONCAT(kh.ho_va_ten, ' - Khách hàng')
+                           ELSE lshd.nguoi_tao 
+                         END LIKE CONCAT('%', :#{#request.maOrTen}, '%')
                   )
                AND (
                       :#{#request.hanhDong} IS NULL
                       OR lshd.hanh_dong  LIKE CONCAT('%', :#{#request.hanhDong}, '%')
                   )
-
-                  order by lshd.ngay_tao desc
 """,
       nativeQuery = true)
   Page<LichSuThaoTacHoaDonResponse> getLichSuThaoTacHoaDon(

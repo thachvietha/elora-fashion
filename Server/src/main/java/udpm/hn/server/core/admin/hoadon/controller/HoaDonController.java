@@ -22,6 +22,7 @@ import udpm.hn.server.core.admin.hoadon.dto.request.SearchHoaDonRequest;
 import udpm.hn.server.core.admin.hoadon.dto.request.SearchHoaDonSoLuongRequest;
 import udpm.hn.server.core.admin.hoadon.dto.request.SearchHoaDonXuatExcelRequest;
 import udpm.hn.server.core.admin.hoadon.dto.request.SearchLichSuHoaDonRequest;
+import udpm.hn.server.core.admin.hoadon.dto.request.UpdateThongTinHoaDonNguoiNhanRequest;
 import udpm.hn.server.core.admin.hoadon.service.HoaDonService;
 import udpm.hn.server.core.common.base.ResponseObject;
 import udpm.hn.server.infrastructure.constant.MappingConstants;
@@ -154,4 +155,10 @@ public class HoaDonController {
   public ResponseEntity<?> hoanTien(@PathVariable String id) {
     return Helper.createResponseEntity(hoaDonService.hoanTien(id));
   }
+
+  @PatchMapping("/{id}/thay-doi-thong-tin")
+  public ResponseEntity<?> thayDoiThongTinMuaHang(@PathVariable String id, @RequestBody UpdateThongTinHoaDonNguoiNhanRequest request) {
+    return Helper.createResponseEntity(hoaDonService.thayDoiThongTinNhanHang1Lan(id,request));
+  }
+
 }

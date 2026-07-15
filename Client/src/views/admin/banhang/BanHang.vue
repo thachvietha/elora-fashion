@@ -5,7 +5,7 @@ import {
   getAllHoaDonCho, taoHoaDonCho, xoaHoaDonCho,
   getSanPhamGioHang, themSanPhamGioHang,
   tangGiamSoLuongSanPhamGioHang, xoaSanPhamGioHang,
-  defaultKhachHangLai, chonKhachHang, getGoiYPgg, getAllPTTT, thanhToan, checkPgg, checkDgg, checkThongTin
+  defaultKhachHangLai, chonKhachHang, getGoiYPgg, getAllPTTT, thanhToan, checkPgg, checkDgg, checkThongTin, updateLoaiHoaDon
 } from '@/service/api/admin/banhang'
 import type { DanhSachHoaDonChoResponse, DanhSachSanPhamGioHangResponse, PhieuGiamGiaBanHangResponse, PhuongThucThanhToanResponse, ThemSanPhamGioHangRequest, ThanhToanHoaDonRequest, CheckPggAndDggRequest } from '@/service/api/admin/banhang'
 import SelectCustomerModal from './modal/SelectCustomerModal.vue'
@@ -288,6 +288,19 @@ const tongThanhToan = computed(() => {
   return sum
 })
 
+watch(isDelivery, async (val) => {
+  if (activeHoaDonId.value) {
+    try {
+      await updateLoaiHoaDon(activeHoaDonId.value, val ? 'GIAO_HANG' : 'TAI_QUAY')
+      // Cập nhật lại trong list local để lần sau ko bị mất
+      const hd = hoaDonChoList.value.find(h => h.id === activeHoaDonId.value)
+      if (hd) hd.loaiHoaDon = val ? 'GIAO_HANG' : 'TAI_QUAY'
+    } catch (e) {
+      console.error(e)
+    }
+  }
+})
+
 watch(activeHoaDonId, async (newId) => {
   selectedIds.value = []
   gioHangPage.value = 1
@@ -296,7 +309,13 @@ watch(activeHoaDonId, async (newId) => {
   selectedPtttId.value = null
   tienKhachDuaRaw.value = ''
   phiVanChuyen.value = null
-  isDelivery.value = false
+  
+  if (newId) {
+    const hd = hoaDonChoList.value.find(h => h.id === newId)
+    isDelivery.value = hd?.loaiHoaDon === 'GIAO_HANG'
+  } else {
+    isDelivery.value = false
+  }
 
   if (newId) {
     await fetchGioHang(newId)
@@ -476,8 +495,11 @@ async function handleScanProduct(productId: string) {
   }
 }
 
+const isCalculatingFee = ref(false);
+
 async function calculateShippingFee(addressString: string) {
   try {
+    isCalculatingFee.value = true;
     let province = '';
     let district = '';
     let address = '';
@@ -487,7 +509,7 @@ async function calculateShippingFee(addressString: string) {
       const obj = JSON.parse(addressString);
       if (obj && obj.diaChiChiTiet) {
         province = obj.tinhThanh || '';
-        district = ''; // We don't have district for guest
+        district = obj.phuongXa || '';
         address = obj.diaChiChiTiet || '';
       }
     } catch (e) {
@@ -516,10 +538,14 @@ async function calculateShippingFee(addressString: string) {
     const feeRes = await tinhPhiVanChuyen(requestPayload);
     if (feeRes.data && feeRes.data.fee) {
       phiVanChuyen.value = feeRes.data.fee.fee;
+    } else {
+      phiVanChuyen.value = 0;
     }
   } catch (e: any) {
     message.warning('Không thể tự động tính phí vận chuyển: ' + e.message);
     phiVanChuyen.value = 0;
+  } finally {
+    isCalculatingFee.value = false;
   }
 }
 
@@ -861,6 +887,7 @@ const handleSaveRecipient = async (formData: any) => {
 }
 
 const isXacNhanDisabled = computed(() => {
+  if (isCalculatingFee.value) return true
   if (!activeHoaDonId.value) return true
   if (gioHangList.value.length === 0) return true
   if (!selectedPtttId.value) return true
@@ -1641,7 +1668,7 @@ const showInvalidDggModal = ref(false)
                     : 'background-color: #A88148; border: none; color: white; border-radius: 6px; font-weight: bold; height: 50px; font-size: 16px; cursor: pointer;'"
                   @click="handleXacNhanThanhToan"
                 >
-                  Xác nhận thanh toán
+                  {{ isCalculatingFee ? 'Đang tính phí vận chuyển...' : 'Xác nhận thanh toán' }}
                 </n-button>
               </div>
             </n-space>
