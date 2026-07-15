@@ -22,17 +22,17 @@ public class GiaoCaResponse {
     private String hoVaTenNhanVien;
     private String maNhanVien;
     private String lichLamViecId;
-    
+
     // Additional fields for checking the expected tienDauCa from previous shift
     private BigDecimal tienMatBanGiaoCaTruoc;
     private BigDecimal tienChuyenKhoanBanGiaoCaTruoc;
-    
+
     // Scheduled shift time from LichLamViec (for CHUA_NHAN state)
     // These allow Frontend to determine if it's "not yet time" or "can receive shift"
     private LocalDateTime thoiGianBatDauCaLichPhan;  // scheduled start (from LichLamViec+CaLam)
     private LocalDateTime thoiGianKetThucCaLichPhan; // scheduled end   (from LichLamViec+CaLam)
     private String tenCaLam;
-    
+
     // Current revenue fields for ongoing shift
     private BigDecimal doanhThuTamTinh;
     private BigDecimal tongTienMat;

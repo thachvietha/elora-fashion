@@ -465,6 +465,18 @@ export const staticRoutes: AppRoute.RowRoute[] = [
     roles: [RoleType.ADMIN, RoleType.STAFF],
   },
   {
+    name: 'danhGia',
+    path: '/danh-gia',
+    title: 'Đánh giá sản phẩm',
+    requiresAuth: true,
+    icon: 'icon-park-outline:star',
+    componentPath: '/admin/danhgia/DanhGia.vue',
+    id: 201,
+    pid: null,
+    menuType: 'page',
+    roles: [RoleType.ADMIN, RoleType.STAFF],
+  },
+  {
     name: 'userCenter',
     path: '/user-center',
     title: 'Hồ sơ cá nhân',

@@ -1,10 +1,11 @@
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, ref, onMounted } from 'vue'
 import { useRouter } from 'vue-router'
 import { useCartStore } from '@/store/customer/useCart'
 import CustomerLayout from '@/components/customer/CustomerLayout.vue'
 import { NButton, NEmpty, NInputNumber, NIcon } from 'naive-ui'
-import { TrashOutline, ChevronForwardOutline, ArrowBackOutline } from '@vicons/ionicons5'
+import { TrashOutline, ChevronForwardOutline, ArrowBackOutline, AlertCircleOutline } from '@vicons/ionicons5'
+import { getChiTietSanPham } from '@/service/api/customer/sanpham'
 
 const router = useRouter()
 const cartStore = useCartStore()
@@ -14,6 +15,44 @@ const totalItemsCount = computed(() => cartStore.totalItemsCount)
 const totalPriceBeforeDiscount = computed(() => cartStore.totalPriceBeforeDiscount)
 const totalPriceAfterDiscount = computed(() => cartStore.totalPriceAfterDiscount)
 const totalDiscountAmount = computed(() => cartStore.totalDiscountAmount)
+
+// variantId → true means price has changed since add-to-cart
+const priceChangedIds = ref<Set<string>>(new Set())
+
+onMounted(async () => {
+  const sanPhamIds = [...new Set(
+    cartStore.items
+      .filter(i => i.sanPhamId)
+      .map(i => i.sanPhamId)
+  )]
+  await Promise.allSettled(sanPhamIds.map(async (pid) => {
+    try {
+      const detail = await getChiTietSanPham(pid)
+      cartStore.items
+        .filter(i => i.sanPhamId === pid)
+        .forEach(cartItem => {
+          const fresh = detail.bienTheList?.find(v => v.id === cartItem.variantId)
+          if (!fresh) return
+          // Update stock
+          cartItem.stock = fresh.soLuong
+          // Detect price change vs snapshot at add-to-cart
+          const snapshotGia = cartItem.giaBanKhiThem ?? cartItem.giaBan
+          const snapshotSauGiam = cartItem.giaSauGiamKhiThem !== undefined
+            ? cartItem.giaSauGiamKhiThem
+            : cartItem.giaSauGiam
+          const changed =
+            fresh.giaBan !== snapshotGia ||
+            fresh.giaBanSauGiam !== snapshotSauGiam
+          if (changed) {
+            priceChangedIds.value = new Set([...priceChangedIds.value, cartItem.variantId])
+            // Update current price in cart to fresh price
+            cartItem.giaBan = fresh.giaBan
+            cartItem.giaSauGiam = fresh.giaBanSauGiam
+          }
+        })
+    } catch (_) { /* network fail — silently skip */ }
+  }))
+})
 
 function formatPrice(val: number) {
   return new Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND' }).format(val)
@@ -76,6 +115,15 @@ function goToCheckout() {
                 <span class="spec-badge">Màu: {{ item.mauSac }}</span>
                 <span class="spec-badge">Size: {{ item.kichCo }}</span>
                 <span class="spec-badge stock-badge">Kho: {{ item.stock }}</span>
+              </div>
+
+              <div v-if="priceChangedIds.has(item.variantId)" class="price-changed-notice">
+                <NIcon :component="AlertCircleOutline" :size="14" style="flex-shrink:0" />
+                <span>
+                  Giá đã thay đổi từ
+                  <s>{{ formatPrice(item.giaBanKhiThem ?? item.giaBan) }}</s>
+                  sang {{ formatPrice(item.giaSauGiam !== null ? item.giaSauGiam : item.giaBan) }}
+                </span>
               </div>
               
               <div class="item-price-quantity">
@@ -298,6 +346,24 @@ function goToCheckout() {
 .stock-badge {
   background: #fdf6ec;
   color: #e6a23c;
+}
+
+.price-changed-notice {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+  background: #fffbe6;
+  border: 1px solid #ffe58f;
+  border-radius: 6px;
+  padding: 6px 10px;
+  font-size: 12px;
+  color: #92610a;
+  margin-top: 4px;
+  line-height: 1.5;
+}
+
+.price-changed-notice s {
+  color: #aaa;
 }
 
 .item-price-quantity {

@@ -33,6 +33,4 @@ public class AddDiaChiKhachHangBanHangRequest {
   @NotBlank(message = "Địa chỉ chi tiết không được để trống")
   @Size(max = 255, message = "Địa chỉ tối đa 255 ký tự")
   String diaChiChiTiet;
-
-
 }

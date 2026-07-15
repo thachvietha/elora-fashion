@@ -35,13 +35,16 @@ public class KhoaServiceImpl implements KhoaService {
   public ResponseObject<?> getAllKhoa(SearchKhoaRequest request) {
     if (request.getPage() <= 0) request.setPage(1);
     Pageable pageable = Helper.createPageable(request, "ngay_tao");
-    return new ResponseObject<>(PageableObject.of(khoaRepository.getAllKhoa(request, pageable)),
-        HttpStatus.OK, "Lấy danh sách khoá thành công");
+    return new ResponseObject<>(
+        PageableObject.of(khoaRepository.getAllKhoa(request, pageable)),
+        HttpStatus.OK,
+        "Lấy danh sách khoá thành công");
   }
 
   @Override
   public ResponseObject<?> getDetailKhoa(String id) {
-    return khoaRepository.getDetailById(id)
+    return khoaRepository
+        .getDetailById(id)
         .map(data -> new ResponseObject<>(data, HttpStatus.OK, "Lấy chi tiết khoá thành công"))
         .orElseGet(() -> new ResponseObject<>(null, HttpStatus.NOT_FOUND, "Khoá không tồn tại"));
   }
@@ -92,14 +95,18 @@ public class KhoaServiceImpl implements KhoaService {
       return new ResponseObject<>(null, HttpStatus.NOT_FOUND, "Khoá không tồn tại");
     }
     Khoa khoa = khoaOptional.get();
-    khoa.setTrangThai(EntityStatus.ACTIVE.equals(khoa.getTrangThai()) ? EntityStatus.INACTIVE : EntityStatus.ACTIVE);
+    khoa.setTrangThai(
+        EntityStatus.ACTIVE.equals(khoa.getTrangThai())
+            ? EntityStatus.INACTIVE
+            : EntityStatus.ACTIVE);
     khoaRepository.save(khoa);
     return new ResponseObject<>(null, HttpStatus.OK, "Đổi trạng thái khoá thành công");
   }
 
   @Override
   public ResponseObject<byte[]> exportExcelKhoa(SearchKhoaRequest request) {
-    try (XSSFWorkbook workbook = new XSSFWorkbook(); ByteArrayOutputStream out = new ByteArrayOutputStream()) {
+    try (XSSFWorkbook workbook = new XSSFWorkbook();
+        ByteArrayOutputStream out = new ByteArrayOutputStream()) {
       Sheet sheet = workbook.createSheet("Khoa");
       Row header = sheet.createRow(0);
       String[] headers = {"STT", "Mã khoá", "Tên khoá", "Trạng thái", "Ngày tạo", "Người tạo"};
@@ -111,8 +118,20 @@ public class KhoaServiceImpl implements KhoaService {
         row.createCell(0).setCellValue(i + 1);
         row.createCell(1).setCellValue(item.getMaKhoa());
         row.createCell(2).setCellValue(item.getTenKhoa());
-        row.createCell(3).setCellValue(EntityStatus.ACTIVE.ordinal() == item.getTrangThai() ? "Hoạt động" : "Ngừng hoạt động");
-        row.createCell(4).setCellValue(item.getNgayTao() == null ? "" : Helper.formatDate(java.time.Instant.ofEpochMilli(item.getNgayTao()).atZone(java.time.ZoneId.systemDefault()).toLocalDate(), "dd/MM/yyyy"));
+        row.createCell(3)
+            .setCellValue(
+                EntityStatus.ACTIVE.ordinal() == item.getTrangThai()
+                    ? "Hoạt động"
+                    : "Ngừng hoạt động");
+        row.createCell(4)
+            .setCellValue(
+                item.getNgayTao() == null
+                    ? ""
+                    : Helper.formatDate(
+                        java.time.Instant.ofEpochMilli(item.getNgayTao())
+                            .atZone(java.time.ZoneId.systemDefault())
+                            .toLocalDate(),
+                        "dd/MM/yyyy"));
         row.createCell(5).setCellValue(item.getNguoiTao() == null ? "" : item.getNguoiTao());
       }
       for (int i = 0; i < headers.length; i++) sheet.autoSizeColumn(i);

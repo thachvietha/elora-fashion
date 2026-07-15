@@ -177,14 +177,24 @@ async function handleExportExcel() {
 }
 
 async function handleChangeStatus(row: SanPhamResponse) {
-  try {
-    const res = await changeStatusSanPham(row.id)
-    window.$message.success(res.message || 'Đổi trạng thái sản phẩm thành công')
-    fetchData(currentPage.value)
-  } catch (error: any) {
-    window.$message.error(error.message || 'Không thể đổi trạng thái sản phẩm')
-  }
+  const currentStatusText = row.trangThai === 0 ? 'Ngừng kinh doanh' : 'Kinh doanh'
+  window.$dialog?.warning({
+    title: 'Xác nhận thay đổi trạng thái',
+    content: `Bạn có chắc chắn muốn đổi trạng thái sản phẩm "${row.tenSanPham}" sang "${currentStatusText}"?`,
+    positiveText: 'Xác nhận',
+    negativeText: 'Hủy',
+    onPositiveClick: async () => {
+      try {
+        const res = await changeStatusSanPham(row.id)
+        window.$message.success(res.message || 'Đổi trạng thái sản phẩm thành công')
+        fetchData(currentPage.value)
+      } catch (error: any) {
+        window.$message.error(error.message || 'Không thể đổi trạng thái sản phẩm')
+      }
+    },
+  })
 }
+
 
 function handleAddDetail() {
   router.push('/san-pham/them-chi-tiet')
@@ -194,9 +204,7 @@ function handleViewAllVariants() {
   router.push('/san-pham/bien-the')
 }
 
-function handleViewVariants(row: SanPhamResponse) {
-  window.$message.info(`Xem toàn bộ biến thể của sản phẩm: ${row.tenSanPham}`)
-}
+
 
 function handleViewDetail(row: SanPhamResponse) {
   router.push(`/san-pham/${row.id}/chi-tiet`)
@@ -255,6 +263,23 @@ const columns: DataTableColumns<SanPhamResponse> = [
     render: (row: SanPhamResponse) => (
       <span class="font-semibold text">{row.soLuongTon || 0}</span>
     ),
+  },
+  {
+    title: 'Khoảng giá',
+    key: 'khoangGia',
+    align: 'center',
+    width: 200,
+    render: (row: SanPhamResponse) => {
+      if (!row.minGiaBan && !row.maxGiaBan) return <span class="text-gray-400">-</span>
+      const fmt = (v: number) => v.toLocaleString('vi-VN') + '₫'
+      if (row.minGiaBan === row.maxGiaBan)
+        return <span class="font-semibold text-slate-700">{fmt(row.minGiaBan!)}</span>
+      return (
+        <span class="font-semibold text-slate-700">
+          {fmt(row.minGiaBan!)} – {fmt(row.maxGiaBan!)}
+        </span>
+      )
+    },
   },
   {
     title: 'Trạng thái',

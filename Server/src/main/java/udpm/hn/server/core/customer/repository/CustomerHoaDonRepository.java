@@ -1,5 +1,6 @@
 package udpm.hn.server.core.customer.repository;
 
+import java.util.List;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.Query;
@@ -8,11 +9,11 @@ import udpm.hn.server.core.customer.dto.response.CustomerDonHangResponse;
 import udpm.hn.server.core.customer.dto.response.CustomerDonHangSanPhamResponse;
 import udpm.hn.server.repository.HoaDonRepository;
 
-import java.util.List;
-
 public interface CustomerHoaDonRepository extends HoaDonRepository {
 
-    @Query(value = """
+  @Query(
+      value =
+          """
             SELECT
                 hd.id AS id,
                 hd.ma_hoa_don AS maHoaDon,
@@ -36,7 +37,8 @@ public interface CustomerHoaDonRepository extends HoaDonRepository {
             GROUP BY hd.id
             ORDER BY hd.ngay_tao DESC
             """,
-            countQuery = """
+      countQuery =
+          """
             SELECT COUNT(DISTINCT hd.id)
             FROM hoa_don hd
             WHERE hd.trang_thai = 0
@@ -48,15 +50,17 @@ public interface CustomerHoaDonRepository extends HoaDonRepository {
               AND (:maHoaDon IS NULL OR :maHoaDon = '' OR hd.ma_hoa_don LIKE CONCAT('%', :maHoaDon, '%'))
               AND (:trangThai IS NULL OR :trangThai = '' OR hd.trang_thai_hoa_don = :trangThai)
             """,
-            nativeQuery = true)
-    Page<CustomerDonHangResponse> getDonHangByEmail(
-            Pageable pageable,
-            @Param("email") String email,
-            @Param("khachHangId") String khachHangId,
-            @Param("maHoaDon") String maHoaDon,
-            @Param("trangThai") String trangThai);
+      nativeQuery = true)
+  Page<CustomerDonHangResponse> getDonHangByEmail(
+      Pageable pageable,
+      @Param("email") String email,
+      @Param("khachHangId") String khachHangId,
+      @Param("maHoaDon") String maHoaDon,
+      @Param("trangThai") String trangThai);
 
-    @Query(value = """
+  @Query(
+      value =
+          """
             SELECT
                 hd.trang_thai_hoa_don AS trangThai,
                 COUNT(hd.id) AS soLuong
@@ -68,15 +72,22 @@ public interface CustomerHoaDonRepository extends HoaDonRepository {
                 OR hd.email_khach_hang = :email
               )
             GROUP BY hd.trang_thai_hoa_don
-            """, nativeQuery = true)
-    List<Object[]> countByTrangThai(@Param("email") String email, @Param("khachHangId") String khachHangId);
+            """,
+      nativeQuery = true)
+  List<Object[]> countByTrangThai(
+      @Param("email") String email, @Param("khachHangId") String khachHangId);
 
-    @Query(value = """
+  @Query(
+      value =
+          """
             SELECT
+                hdct.id AS hoaDonChiTietId,
+                spct.id AS sanPhamChiTietId,
                 sp.ten_san_pham AS tenSanPham,
                 ms.ten_mau_sac AS tenMauSac,
                 kc.ten_kich_co AS tenKichCo,
                 hdct.so_luong AS soLuong,
+                spct.so_luong AS soLuongTonKho,
                 hdct.don_gia AS donGia,
                 hdct.thanh_tien AS thanhTien,
                 (SELECT ha.duong_dan_anh FROM hinh_anh ha
@@ -87,6 +98,7 @@ public interface CustomerHoaDonRepository extends HoaDonRepository {
             JOIN mau_sac ms ON ms.id = spct.mau_sac_id
             JOIN kich_co kc ON kc.id = spct.kich_co_id
             WHERE hdct.hoa_don_id = :hoaDonId
-            """, nativeQuery = true)
-    List<CustomerDonHangSanPhamResponse> getSanPhamByHoaDonId(@Param("hoaDonId") String hoaDonId);
+            """,
+      nativeQuery = true)
+  List<CustomerDonHangSanPhamResponse> getSanPhamByHoaDonId(@Param("hoaDonId") String hoaDonId);
 }

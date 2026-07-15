@@ -10,7 +10,6 @@ public interface ADNhanVienResponse extends IsIdentify {
 
   String getHoVaTen();
 
-
   LocalDate getNgaySinh();
 
   String getGioiTinh();

@@ -80,10 +80,7 @@ defineExpose({ openModal, closeModal })
               <span>Khách hàng:</span>
               <span class="font-bold text-gray-800">{{ tenKhachHang || 'Khách lẻ' }}</span>
             </div>
-            <div class="flex justify-between text-gray-600">
-              <span>Phương thức đã thanh toán:</span>
-              <span class="font-bold text-gray-800">{{ phuongThucThanhToan || 'Tiền mặt' }}</span>
-            </div>
+
             <div class="border-t border-orange-100 my-1 pt-3 flex justify-between items-center">
               <span class="text-gray-700 font-semibold">Số tiền cần hoàn:</span>
               <span class="text-orange-600 font-bold text-lg">{{ formatCurrency(soTienHoan) }}</span>
@@ -91,13 +88,7 @@ defineExpose({ openModal, closeModal })
           </div>
         </div>
 
-        <!-- Note Card -->
-        <div class="bg-[#f0f9ff] text-[#0284c7] rounded-xl p-4 text-[13px] leading-relaxed flex items-start gap-2">
-          <NIcon size="18" class="mt-0.5 shrink-0"><InformationCircleOutline /></NIcon>
-          <span>
-            Đây là đơn hàng online đã thanh toán chuyển khoản và bị hủy. Sau khi xác nhận, hệ thống sẽ ghi nhận cửa hàng đã hoàn trả tiền cho khách.
-          </span>
-        </div>
+
       </div>
 
       <!-- Footer -->

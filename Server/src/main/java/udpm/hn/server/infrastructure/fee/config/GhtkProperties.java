@@ -8,7 +8,7 @@ import org.springframework.stereotype.Component;
 @Component
 @ConfigurationProperties(prefix = "ghtk")
 public class GhtkProperties {
-    private String apiToken;
-    private String partnerCode;
-    private String baseUrl = "https://services.giaohangtietkiem.vn";
+  private String apiToken;
+  private String partnerCode;
+  private String baseUrl = "https://services.giaohangtietkiem.vn";
 }

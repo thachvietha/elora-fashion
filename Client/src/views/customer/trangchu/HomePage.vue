@@ -203,12 +203,15 @@ async function handleAddToCart(product: ProductCardData) {
     }
     cartStore.addToCart({
       variantId: variant.id,
+      sanPhamId: detail.id,
       productName: detail.tenSanPham,
       maSanPhamChiTiet: variant.maSanPhamChiTiet,
       mauSac: variant.tenMauSac,
       kichCo: variant.tenKichCo,
       giaBan: variant.giaBan,
       giaSauGiam: variant.giaBanSauGiam,
+      giaBanKhiThem: variant.giaBan,
+      giaSauGiamKhiThem: variant.giaBanSauGiam,
       image: detail.listHinhAnh?.[0] || product.duongDanAnh || '',
       stock: variant.soLuong,
     }, 1)

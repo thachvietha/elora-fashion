@@ -11,12 +11,12 @@ import udpm.hn.server.entity.SanPham;
 @Repository
 public interface ADSanPhamDotGiamGiaRepository extends JpaRepository<SanPham, String> {
 
-    @Query("""
+  @Query(
+      """
         SELECT sp FROM SanPham sp
-        WHERE (:keyword IS NULL OR :keyword = '' 
-               OR LOWER(sp.maSanPham) LIKE LOWER(CONCAT('%', :keyword, '%')) 
+        WHERE (:keyword IS NULL OR :keyword = ''
+               OR LOWER(sp.maSanPham) LIKE LOWER(CONCAT('%', :keyword, '%'))
                OR LOWER(sp.tenSanPham) LIKE LOWER(CONCAT('%', :keyword, '%')))
     """)
-    Page<SanPham> searchSanPham(@Param("keyword") String keyword, Pageable pageable);
-
+  Page<SanPham> searchSanPham(@Param("keyword") String keyword, Pageable pageable);
 }

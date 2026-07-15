@@ -42,7 +42,8 @@ public class TayAoController {
   }
 
   @PutMapping("/{id}")
-  public ResponseEntity<?> updateTayAo(@PathVariable String id, @RequestBody AddTayAoRequest request) {
+  public ResponseEntity<?> updateTayAo(
+      @PathVariable String id, @RequestBody AddTayAoRequest request) {
     return Helper.createResponseEntity(tayAoService.updateTayAo(id, request));
   }
 

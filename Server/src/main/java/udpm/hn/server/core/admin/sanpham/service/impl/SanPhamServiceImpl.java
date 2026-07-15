@@ -35,8 +35,8 @@ import udpm.hn.server.core.common.base.PageableObject;
 import udpm.hn.server.core.common.base.ResponseObject;
 import udpm.hn.server.entity.ChatLieu;
 import udpm.hn.server.entity.CoAo;
-import udpm.hn.server.entity.HoaTiet;
 import udpm.hn.server.entity.HinhAnh;
+import udpm.hn.server.entity.HoaTiet;
 import udpm.hn.server.entity.Khoa;
 import udpm.hn.server.entity.KichCo;
 import udpm.hn.server.entity.MauSac;
@@ -80,6 +80,7 @@ public class SanPhamServiceImpl implements SanPhamService {
   KichCoRepository kichCoRepository;
   UpdateGiaSanPhamChiTietServiceImpl updateGiaSanPhamChiTietService;
   DotGiamGiaGioHangService dotGiamGiaGioHangService;
+
   @Override
   public ResponseObject<?> getAllSanPham(SearchSanPhamRequest request) {
     if (request.getPage() <= 0) {
@@ -107,7 +108,8 @@ public class SanPhamServiceImpl implements SanPhamService {
                 sanPhamRepository.countByFiltersAndTrangThai(
                     request, EntityStatus.INACTIVE.ordinal()))
             .orElse(0L));
-    return new ResponseObject<>(counts, HttpStatus.OK, "Lấy số lượng trạng thái sản phẩm thành công");
+    return new ResponseObject<>(
+        counts, HttpStatus.OK, "Lấy số lượng trạng thái sản phẩm thành công");
   }
 
   @Override
@@ -117,7 +119,10 @@ public class SanPhamServiceImpl implements SanPhamService {
       return new ResponseObject<>(null, HttpStatus.NOT_FOUND, "Sản phẩm không tồn tại");
     }
     SanPham sanPham = sanPhamOptional.get();
-    sanPham.setTrangThai(EntityStatus.ACTIVE.equals(sanPham.getTrangThai()) ? EntityStatus.INACTIVE : EntityStatus.ACTIVE);
+    sanPham.setTrangThai(
+        EntityStatus.ACTIVE.equals(sanPham.getTrangThai())
+            ? EntityStatus.INACTIVE
+            : EntityStatus.ACTIVE);
     sanPhamRepository.save(sanPham);
     return new ResponseObject<>(null, HttpStatus.OK, "Đổi trạng thái sản phẩm thành công");
   }
@@ -128,7 +133,16 @@ public class SanPhamServiceImpl implements SanPhamService {
         ByteArrayOutputStream out = new ByteArrayOutputStream()) {
       Sheet sheet = workbook.createSheet("San pham");
       Row header = sheet.createRow(0);
-      String[] headers = {"STT", "Mã sản phẩm", "Tên sản phẩm", "Thương hiệu", "Chất liệu", "Xuất xứ", "Số lượng tồn", "Trạng thái"};
+      String[] headers = {
+        "STT",
+        "Mã sản phẩm",
+        "Tên sản phẩm",
+        "Thương hiệu",
+        "Chất liệu",
+        "Xuất xứ",
+        "Số lượng tồn",
+        "Trạng thái"
+      };
       for (int i = 0; i < headers.length; i++) {
         header.createCell(i).setCellValue(headers[i]);
       }
@@ -139,11 +153,16 @@ public class SanPhamServiceImpl implements SanPhamService {
         row.createCell(0).setCellValue(i + 1);
         row.createCell(1).setCellValue(item.getMaSanPham());
         row.createCell(2).setCellValue(item.getTenSanPham());
-        row.createCell(3).setCellValue(item.getTenThuongHieu() == null ? "" : item.getTenThuongHieu());
+        row.createCell(3)
+            .setCellValue(item.getTenThuongHieu() == null ? "" : item.getTenThuongHieu());
         row.createCell(4).setCellValue(item.getTenChatLieu() == null ? "" : item.getTenChatLieu());
         row.createCell(5).setCellValue(item.getTenXuatXu() == null ? "" : item.getTenXuatXu());
         row.createCell(6).setCellValue(item.getSoLuongTon() == null ? 0 : item.getSoLuongTon());
-        row.createCell(7).setCellValue(EntityStatus.ACTIVE.ordinal() == item.getTrangThai() ? "Kinh doanh" : "Ngừng kinh doanh");
+        row.createCell(7)
+            .setCellValue(
+                EntityStatus.ACTIVE.ordinal() == item.getTrangThai()
+                    ? "Kinh doanh"
+                    : "Ngừng kinh doanh");
       }
       for (int i = 0; i < headers.length; i++) {
         sheet.autoSizeColumn(i);
@@ -256,8 +275,7 @@ public class SanPhamServiceImpl implements SanPhamService {
     for (AddSanPhamRequest.ChiTietSanPhamRequest detail : request.getChiTietList()) {
       SanPhamChiTiet sanPhamChiTiet =
           sanPhamChiTietRepository
-              .findBySanPhamIdAndMauSacIdAndKichCoId(
-                  id, detail.getMauSacId(), detail.getKichCoId())
+              .findBySanPhamIdAndMauSacIdAndKichCoId(id, detail.getMauSacId(), detail.getKichCoId())
               .orElseGet(
                   () -> {
                     SanPhamChiTiet newDetail = new SanPhamChiTiet();
@@ -280,8 +298,7 @@ public class SanPhamServiceImpl implements SanPhamService {
       saveImages(savedDetail, detail.getDanhSachAnh());
     }
 
-    return new ResponseObject<>(
-        null, HttpStatus.OK, "Cập nhật sản phẩm và biến thể thành công");
+    return new ResponseObject<>(null, HttpStatus.OK, "Cập nhật sản phẩm và biến thể thành công");
   }
 
   private void applyProductAttributes(SanPham sanPham, AddSanPhamRequest request) {
@@ -325,7 +342,8 @@ public class SanPhamServiceImpl implements SanPhamService {
   }
 
   private String generateMaSanPhamChiTiet() {
-    int sequence = Optional.ofNullable(sanPhamChiTietRepository.getNextMaSanPhamChiTietSequence()).orElse(1);
+    int sequence =
+        Optional.ofNullable(sanPhamChiTietRepository.getNextMaSanPhamChiTietSequence()).orElse(1);
     String maSPCT = "SPCT" + sequence;
     while (sanPhamChiTietRepository.existsByMaSanPhamChiTiet(maSPCT)) {
       sequence++;
@@ -340,7 +358,8 @@ public class SanPhamServiceImpl implements SanPhamService {
     if (sanPhamOptional.isEmpty()) {
       return new ResponseObject<>(null, HttpStatus.NOT_FOUND, "Sản phẩm không tồn tại");
     }
-    return new ResponseObject<>(sanPhamOptional.get(), HttpStatus.OK, "Lấy chi tiết sản phẩm thành công");
+    return new ResponseObject<>(
+        sanPhamOptional.get(), HttpStatus.OK, "Lấy chi tiết sản phẩm thành công");
   }
 
   @Override
@@ -363,8 +382,7 @@ public class SanPhamServiceImpl implements SanPhamService {
   public ResponseObject<?> getSanPhamCungThuocTinh(AddSanPhamRequest request) {
     List<Optional<String>> attributeErrors =
         List.of(
-            validateActiveReference(
-                request.getThuongHieuId(), "Thương hiệu", thuongHieuRepository),
+            validateActiveReference(request.getThuongHieuId(), "Thương hiệu", thuongHieuRepository),
             validateActiveReference(request.getXuatXuId(), "Xuất xứ", xuatXuRepository),
             validateActiveReference(request.getChatLieuId(), "Chất liệu", chatLieuRepository),
             validateActiveReference(request.getCoAoId(), "Cổ áo", coAoRepository),
@@ -447,10 +465,12 @@ public class SanPhamServiceImpl implements SanPhamService {
         return new ResponseObject<>(null, HttpStatus.BAD_REQUEST, "Số lượng không được âm");
       }
       if (request.getSoLuong() > 1_000_000) {
-        return new ResponseObject<>(null, HttpStatus.BAD_REQUEST, "Số lượng không được vượt quá 1.000.000");
+        return new ResponseObject<>(
+            null, HttpStatus.BAD_REQUEST, "Số lượng không được vượt quá 1.000.000");
       }
       if (request.getGiaBan() > 1_000_000_000L) {
-        return new ResponseObject<>(null, HttpStatus.BAD_REQUEST, "Giá bán không được vượt quá 1.000.000.000 VNĐ");
+        return new ResponseObject<>(
+            null, HttpStatus.BAD_REQUEST, "Giá bán không được vượt quá 1.000.000.000 VNĐ");
       }
       Optional<String> imageError =
           validateImages(resolveImages(request.getDanhSachAnh(), request.getAnhSanPham()));
@@ -507,7 +527,8 @@ public class SanPhamServiceImpl implements SanPhamService {
 
   @Override
   public ResponseObject<?> getSanPhamChiTietDetail(String id) {
-    Optional<SanPhamChiTietDetailResponse> spctOptional = sanPhamChiTietRepository.getSanPhamChiTietDetail(id);
+    Optional<SanPhamChiTietDetailResponse> spctOptional =
+        sanPhamChiTietRepository.getSanPhamChiTietDetail(id);
     if (spctOptional.isEmpty()) {
       return new ResponseObject<>(null, HttpStatus.NOT_FOUND, "Chi tiết sản phẩm không tồn tại");
     }
@@ -536,13 +557,12 @@ public class SanPhamServiceImpl implements SanPhamService {
     response.put("soLuong", detail.getSoLuong());
     response.put("moTa", detail.getMoTa());
     response.put("anhSanPham", detail.getAnhSanPham());
-    response.put("danhSachAnh", hinhAnhRepository.findBySanPhamChiTietIdOrderByLaAnhChinhDescNgayTaoAsc(id)
-        .stream()
-        .map(HinhAnh::getDuongDanAnh)
-        .toList());
     response.put(
-        "qrCode",
-        QRCodeGenerator.generateQRCodeBase64(detail.getMaSanPhamChiTiet()));
+        "danhSachAnh",
+        hinhAnhRepository.findBySanPhamChiTietIdOrderByLaAnhChinhDescNgayTaoAsc(id).stream()
+            .map(HinhAnh::getDuongDanAnh)
+            .toList());
+    response.put("qrCode", QRCodeGenerator.generateQRCodeBase64(detail.getMaSanPhamChiTiet()));
     response.put("trangThai", detail.getTrangThai());
     return new ResponseObject<>(response, HttpStatus.OK, "Lấy chi tiết biến thể thành công");
   }
@@ -571,19 +591,15 @@ public class SanPhamServiceImpl implements SanPhamService {
           null, HttpStatus.BAD_REQUEST, "Biến thể màu sắc và kích cỡ đã tồn tại");
     }
     if (request.getGiaBan() != null
-            && (request.getGiaBan().compareTo(BigDecimal.ONE) < 0
+        && (request.getGiaBan().compareTo(BigDecimal.ONE) < 0
             || request.getGiaBan().compareTo(BigDecimal.valueOf(1_000_000_000L)) > 0)) {
 
       return new ResponseObject<>(
-              null,
-              HttpStatus.BAD_REQUEST,
-              "Giá bán phải từ 1 đến 1.000.000.000 VNĐ"
-      );
+          null, HttpStatus.BAD_REQUEST, "Giá bán phải từ 1 đến 1.000.000.000 VNĐ");
     }
     if (request.getSoLuong() != null
         && (request.getSoLuong() < 0 || request.getSoLuong() > 1_000_000)) {
-      return new ResponseObject<>(
-          null, HttpStatus.BAD_REQUEST, "Số lượng phải từ 0 đến 1.000.000");
+      return new ResponseObject<>(null, HttpStatus.BAD_REQUEST, "Số lượng phải từ 0 đến 1.000.000");
     }
     List<String> requestedImageUrls =
         resolveImages(request.getDanhSachAnh(), request.getAnhSanPham());
@@ -642,8 +658,7 @@ public class SanPhamServiceImpl implements SanPhamService {
       kichCo.setId(request.getKichCoId());
       spct.setKichCo(kichCo);
     }
-    if (request.getGiaBan() != null
-            && request.getGiaBan().compareTo(BigDecimal.ZERO) > 0) {
+    if (request.getGiaBan() != null && request.getGiaBan().compareTo(BigDecimal.ZERO) > 0) {
 
       spct.setGiaBan(request.getGiaBan());
     }
@@ -654,15 +669,14 @@ public class SanPhamServiceImpl implements SanPhamService {
     sanPhamChiTietRepository.save(spct);
     if (request.getDanhSachAnh() != null || request.getAnhSanPham() != null) {
       List<SanPhamChiTiet> sameColorVariants =
-          sanPhamChiTietRepository.findBySanPhamIdAndMauSacId(
-              sanPham.getId(), targetMauSacId);
+          sanPhamChiTietRepository.findBySanPhamIdAndMauSacId(sanPham.getId(), targetMauSacId);
       for (SanPhamChiTiet sameColorVariant : sameColorVariants) {
         hinhAnhRepository.deleteBySanPhamChiTietId(sameColorVariant.getId());
         saveImages(sameColorVariant, requestedImageUrls);
       }
     }
-  updateGiaSanPhamChiTietService.updateGiaThuocDotGiamGia(request.getGiaBan(),spct);
-//    dotGiamGiaGioHangService.addDotUpdateGiaOSanPham(spct.getId());
+    updateGiaSanPhamChiTietService.updateGiaThuocDotGiamGia(request.getGiaBan(), spct);
+    //    dotGiamGiaGioHangService.addDotUpdateGiaOSanPham(spct.getId());
     return new ResponseObject<>(null, HttpStatus.OK, "Cập nhật biến thể thành công");
   }
 
@@ -693,7 +707,8 @@ public class SanPhamServiceImpl implements SanPhamService {
                 sanPhamChiTietRepository.countBienTheByFiltersAndTrangThai(
                     request, EntityStatus.INACTIVE.ordinal()))
             .orElse(0L));
-    return new ResponseObject<>(counts, HttpStatus.OK, "Lấy số lượng trạng thái biến thể thành công");
+    return new ResponseObject<>(
+        counts, HttpStatus.OK, "Lấy số lượng trạng thái biến thể thành công");
   }
 
   @Override
@@ -711,18 +726,35 @@ public class SanPhamServiceImpl implements SanPhamService {
                 sanPhamChiTietRepository.countToanBoBienTheByFiltersAndTrangThai(
                     request, EntityStatus.INACTIVE.ordinal()))
             .orElse(0L));
-    return new ResponseObject<>(counts, HttpStatus.OK, "Lấy số lượng trạng thái toàn bộ biến thể thành công");
+    return new ResponseObject<>(
+        counts, HttpStatus.OK, "Lấy số lượng trạng thái toàn bộ biến thể thành công");
+  }
+
+  @Override
+  public ResponseObject<?> getMaxGiaBanBySanPhamId(String sanPhamId) {
+    BigDecimal max =
+        Optional.ofNullable(sanPhamChiTietRepository.getMaxGiaBanBySanPhamId(sanPhamId))
+            .orElse(BigDecimal.ZERO);
+    return new ResponseObject<>(max, HttpStatus.OK, "Lấy giá tối đa thành công");
+  }
+
+  @Override
+  public ResponseObject<?> getMaxGiaBan() {
+    BigDecimal max =
+        Optional.ofNullable(sanPhamChiTietRepository.getMaxGiaBan()).orElse(BigDecimal.ZERO);
+    return new ResponseObject<>(max, HttpStatus.OK, "Lấy giá tối đa thành công");
   }
 
   private void saveImages(SanPhamChiTiet sanPhamChiTiet, List<String> imageUrls) {
     if (imageUrls == null || imageUrls.isEmpty()) {
       return;
     }
-    List<String> validUrls = imageUrls.stream()
-        .filter(url -> url != null && !url.isBlank())
-        .distinct()
-        .limit(5)
-        .toList();
+    List<String> validUrls =
+        imageUrls.stream()
+            .filter(url -> url != null && !url.isBlank())
+            .distinct()
+            .limit(5)
+            .toList();
     for (int index = 0; index < validUrls.size(); index++) {
       HinhAnh hinhAnh = new HinhAnh();
       hinhAnh.setSanPhamChiTiet(sanPhamChiTiet);
@@ -748,12 +780,9 @@ public class SanPhamServiceImpl implements SanPhamService {
   }
 
   private Optional<String> validateProductPayload(
-      AddSanPhamRequest request,
-      String normalizedProductName,
-      boolean validateDuplicateName) {
+      AddSanPhamRequest request, String normalizedProductName, boolean validateDuplicateName) {
     Optional<String> nameError =
-        ProductValidationUtils.validateName(
-            normalizedProductName, "Tên sản phẩm", 2, 200, false);
+        ProductValidationUtils.validateName(normalizedProductName, "Tên sản phẩm", 2, 200, false);
     if (nameError.isPresent()) {
       return nameError;
     }
@@ -768,8 +797,7 @@ public class SanPhamServiceImpl implements SanPhamService {
 
     List<Optional<String>> attributeErrors =
         List.of(
-            validateActiveReference(
-                request.getThuongHieuId(), "Thương hiệu", thuongHieuRepository),
+            validateActiveReference(request.getThuongHieuId(), "Thương hiệu", thuongHieuRepository),
             validateActiveReference(request.getXuatXuId(), "Xuất xứ", xuatXuRepository),
             validateActiveReference(request.getChatLieuId(), "Chất liệu", chatLieuRepository),
             validateActiveReference(request.getCoAoId(), "Cổ áo", coAoRepository),
@@ -809,8 +837,7 @@ public class SanPhamServiceImpl implements SanPhamService {
           || detail.getSoLuong() > 1_000_000) {
         return Optional.of(rowLabel + ": số lượng phải từ 0 đến 1.000.000");
       }
-      Optional<String> salePriceError =
-          validateMoney(detail.getGiaBan(), rowLabel + ": giá bán");
+      Optional<String> salePriceError = validateMoney(detail.getGiaBan(), rowLabel + ": giá bán");
       if (salePriceError.isPresent()) {
         return salePriceError;
       }

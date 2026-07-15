@@ -3,8 +3,6 @@ package udpm.hn.server.repository;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.stereotype.Repository;
 import udpm.hn.server.entity.CoAo;
-import udpm.hn.server.entity.XuatXu;
 
 @Repository
-public interface CoAoRepository extends JpaRepository<CoAo,String> {
-}
+public interface CoAoRepository extends JpaRepository<CoAo, String> {}

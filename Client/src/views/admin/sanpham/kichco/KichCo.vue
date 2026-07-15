@@ -177,14 +177,24 @@ async function handleUpdate() {
 
 
 async function handleChangeStatus(row: KichCoResponse) {
-  try {
-    const res = await changeStatusKichCo(row.id)
-    window.$message.success(res.message || 'Đổi trạng thái kích cỡ thành công')
-    fetchData(currentPage.value)
-  } catch (error: any) {
-    window.$message.error(error.message || 'Không thể đổi trạng thái kích cỡ')
-  }
+  const currentStatusText = row.trangThai === 0 ? 'Ngừng hoạt động' : 'Hoạt động'
+  window.$dialog?.warning({
+    title: 'Xác nhận thay đổi trạng thái',
+    content: `Bạn có chắc chắn muốn đổi trạng thái kích cỡ "${row.tenKichCo}" sang "${currentStatusText}"?`,
+    positiveText: 'Xác nhận',
+    negativeText: 'Hủy',
+    onPositiveClick: async () => {
+      try {
+        const res = await changeStatusKichCo(row.id)
+        window.$message.success(res.message || 'Đổi trạng thái kích cỡ thành công')
+        fetchData(currentPage.value)
+      } catch (error: any) {
+        window.$message.error(error.message || 'Không thể đổi trạng thái kích cỡ')
+      }
+    },
+  })
 }
+
 
 const columns: DataTableColumns<KichCoResponse> = [
   {

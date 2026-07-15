@@ -164,14 +164,24 @@ async function handleUpdate() {
 
 
 async function handleChangeStatus(row: ChatLieuResponse) {
-  try {
-    const res = await changeStatusChatLieu(row.id)
-    window.$message.success(res.message || 'Đổi trạng thái chất liệu thành công')
-    fetchData(currentPage.value)
-  } catch (error: any) {
-    window.$message.error(error.message || 'Không thể đổi trạng thái chất liệu')
-  }
+  const currentStatusText = row.trangThai === 0 ? 'Ngừng hoạt động' : 'Hoạt động'
+  window.$dialog?.warning({
+    title: 'Xác nhận thay đổi trạng thái',
+    content: `Bạn có chắc chắn muốn đổi trạng thái chất liệu "${row.tenChatLieu}" sang "${currentStatusText}"?`,
+    positiveText: 'Xác nhận',
+    negativeText: 'Hủy',
+    onPositiveClick: async () => {
+      try {
+        const res = await changeStatusChatLieu(row.id)
+        window.$message.success(res.message || 'Đổi trạng thái chất liệu thành công')
+        fetchData(currentPage.value)
+      } catch (error: any) {
+        window.$message.error(error.message || 'Không thể đổi trạng thái chất liệu')
+      }
+    },
+  })
 }
+
 
 const columns: DataTableColumns<ChatLieuResponse> = [
   {

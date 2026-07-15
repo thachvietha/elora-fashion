@@ -9,6 +9,7 @@ import {
   Notices,
   Search,
   Setting,
+  SettingDrawer,
   TabBar,
   UserCenter,
   GiaoCaAction,

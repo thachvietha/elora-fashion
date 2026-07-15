@@ -30,6 +30,8 @@ public interface ADSanPhamRepository extends SanPhamRepository {
               xx.id AS xuatXuId,
               xx.ten_xuat_xu AS tenXuatXu,
               COALESCE(SUM(spct.so_luong), 0) AS soLuongTon,
+              MIN(spct.gia_ban) AS minGiaBan,
+              MAX(spct.gia_ban) AS maxGiaBan,
               (
                   SELECT MAX(
                       COALESCE(
@@ -80,7 +82,7 @@ public interface ADSanPhamRepository extends SanPhamRepository {
               AND (:#{#request.thuongHieuId} IS NULL OR :#{#request.thuongHieuId} = '' OR sp.thuong_hieu_id = :#{#request.thuongHieuId})
               AND (:#{#request.xuatXuId} IS NULL OR :#{#request.xuatXuId} = '' OR sp.xuat_xu_id = :#{#request.xuatXuId})
               AND (:#{#request.trangThai} IS NULL OR sp.trang_thai = :#{#request.trangThai})
-          GROUP BY sp.id, sp.ma_san_pham, sp.ten_san_pham, th.id, th.ten_thuong_hieu, 
+          GROUP BY sp.id, sp.ma_san_pham, sp.ten_san_pham, th.id, th.ten_thuong_hieu,
                    cl.id, cl.ten_chat_lieu, xx.id, xx.ten_xuat_xu, sp.trang_thai, sp.ngay_tao
           ORDER BY sp.ngay_tao DESC
           """,
@@ -125,8 +127,7 @@ public interface ADSanPhamRepository extends SanPhamRepository {
           """,
       nativeQuery = true)
   Long countByFiltersAndTrangThai(
-      SearchSanPhamRequest request,
-      @Param("trangThai") Integer trangThai);
+      SearchSanPhamRequest request, @Param("trangThai") Integer trangThai);
 
   @Query(
       value =
@@ -143,6 +144,8 @@ public interface ADSanPhamRepository extends SanPhamRepository {
               xx.id AS xuatXuId,
               xx.ten_xuat_xu AS tenXuatXu,
               COALESCE(SUM(spct.so_luong), 0) AS soLuongTon,
+              MIN(spct.gia_ban) AS minGiaBan,
+              MAX(spct.gia_ban) AS maxGiaBan,
               (
                   SELECT MAX(
                       COALESCE(
@@ -193,7 +196,7 @@ public interface ADSanPhamRepository extends SanPhamRepository {
               AND (:#{#request.thuongHieuId} IS NULL OR :#{#request.thuongHieuId} = '' OR sp.thuong_hieu_id = :#{#request.thuongHieuId})
               AND (:#{#request.xuatXuId} IS NULL OR :#{#request.xuatXuId} = '' OR sp.xuat_xu_id = :#{#request.xuatXuId})
               AND (:#{#request.trangThai} IS NULL OR sp.trang_thai = :#{#request.trangThai})
-          GROUP BY sp.id, sp.ma_san_pham, sp.ten_san_pham, th.id, th.ten_thuong_hieu, 
+          GROUP BY sp.id, sp.ma_san_pham, sp.ten_san_pham, th.id, th.ten_thuong_hieu,
                    cl.id, cl.ten_chat_lieu, xx.id, xx.ten_xuat_xu, sp.trang_thai, sp.ngay_tao
           ORDER BY sp.ngay_tao DESC
           """,

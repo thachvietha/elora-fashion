@@ -91,7 +91,10 @@ public class CoAoServiceImpl implements CoAoService {
       return new ResponseObject<>(null, HttpStatus.NOT_FOUND, "Cổ áo không tồn tại");
     }
     CoAo coAo = coAoOptional.get();
-    coAo.setTrangThai(EntityStatus.ACTIVE.equals(coAo.getTrangThai()) ? EntityStatus.INACTIVE : EntityStatus.ACTIVE);
+    coAo.setTrangThai(
+        EntityStatus.ACTIVE.equals(coAo.getTrangThai())
+            ? EntityStatus.INACTIVE
+            : EntityStatus.ACTIVE);
     coAoRepository.save(coAo);
     return new ResponseObject<>(null, HttpStatus.OK, "Đổi trạng thái cổ áo thành công");
   }

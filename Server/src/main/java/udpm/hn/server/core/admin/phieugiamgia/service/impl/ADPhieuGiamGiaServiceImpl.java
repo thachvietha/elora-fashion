@@ -26,7 +26,6 @@ import udpm.hn.server.entity.PhieuGiamGia;
 import udpm.hn.server.entity.PhieuGiamGiaKhachHang;
 import udpm.hn.server.exception.AppException;
 import udpm.hn.server.infrastructure.constant.EntityDoiTuongApDung;
-import udpm.hn.server.infrastructure.constant.EntityLoaiGiamGia;
 import udpm.hn.server.infrastructure.constant.EntityStatus;
 import udpm.hn.server.infrastructure.constant.EntityTrangThaiPhieuGiamGia;
 import udpm.hn.server.infrastructure.email.AccountEmailService;
@@ -56,18 +55,18 @@ public class ADPhieuGiamGiaServiceImpl implements ADPhieuGiamGiaService {
             request.getThoiGianBatDau(),
             request.getThoiGianKetThuc());
 
-    List<ADPhieuGiamGiaResponse> responses = list.stream()
-        .map(
-            p -> {
-              p.setTrangThaiPhieuGiamGia(tinhTrangThai(p));
-              return mapToResponse(p);
-            })
-        .collect(Collectors.toList());
+    List<ADPhieuGiamGiaResponse> responses =
+        list.stream()
+            .map(
+                p -> {
+                  p.setTrangThaiPhieuGiamGia(tinhTrangThai(p));
+                  return mapToResponse(p);
+                })
+            .collect(Collectors.toList());
 
-    org.springframework.data.domain.Page<ADPhieuGiamGiaResponse> responsePage = new org.springframework.data.domain.PageImpl<>(
-        responses,
-        pageable,
-        list.getTotalElements());
+    org.springframework.data.domain.Page<ADPhieuGiamGiaResponse> responsePage =
+        new org.springframework.data.domain.PageImpl<>(
+            responses, pageable, list.getTotalElements());
 
     return new udpm.hn.server.core.common.base.ResponseObject<>(
         udpm.hn.server.core.common.base.PageableObject.of(responsePage),
@@ -112,7 +111,9 @@ public class ADPhieuGiamGiaServiceImpl implements ADPhieuGiamGiaService {
 
     if (p.getDoiTuongApDung() == EntityDoiTuongApDung.CA_NHAN) {
       List<String> dsKhId =
-          phieuKhachHangRepository.findByPhieuGiamGiaIdAndTrangThai(id, EntityStatus.ACTIVE).stream()
+          phieuKhachHangRepository
+              .findByPhieuGiamGiaIdAndTrangThai(id, EntityStatus.ACTIVE)
+              .stream()
               .map(lk -> lk.getKhachHang().getId())
               .toList();
       dto.setDanhSachKhachHangId(dsKhId);
@@ -212,21 +213,17 @@ public class ADPhieuGiamGiaServiceImpl implements ADPhieuGiamGiaService {
       return;
     }
 
-    List<PhieuGiamGiaKhachHang> khCuRelations =
-        phieuKhachHangRepository.findByPhieuGiamGiaId(id);
+    List<PhieuGiamGiaKhachHang> khCuRelations = phieuKhachHangRepository.findByPhieuGiamGiaId(id);
 
-    List<String> khCuList = khCuRelations.stream()
-        .map(lk -> lk.getKhachHang().getId())
-        .toList();
+    List<String> khCuList = khCuRelations.stream().map(lk -> lk.getKhachHang().getId()).toList();
 
     List<String> khMoiList = request.getDanhSachKhachHangId();
     List<KhachHang> khCanGuiMoi = new ArrayList<>();
 
     // 1. Thêm mới hoặc kích hoạt lại các khách hàng có trong danh sách mới
     for (String khId : khMoiList) {
-      Optional<PhieuGiamGiaKhachHang> optRel = khCuRelations.stream()
-          .filter(r -> r.getKhachHang().getId().equals(khId))
-          .findFirst();
+      Optional<PhieuGiamGiaKhachHang> optRel =
+          khCuRelations.stream().filter(r -> r.getKhachHang().getId().equals(khId)).findFirst();
       if (optRel.isPresent()) {
         PhieuGiamGiaKhachHang rel = optRel.get();
         if (rel.getTrangThai() == EntityStatus.INACTIVE) {
@@ -235,14 +232,17 @@ public class ADPhieuGiamGiaServiceImpl implements ADPhieuGiamGiaService {
           khCanGuiMoi.add(rel.getKhachHang());
         }
       } else {
-        khachHangRepository.findById(khId).ifPresent(kh -> {
-          PhieuGiamGiaKhachHang lk = new PhieuGiamGiaKhachHang();
-          lk.setPhieuGiamGia(saved);
-          lk.setKhachHang(kh);
-          lk.setTrangThai(EntityStatus.ACTIVE);
-          phieuKhachHangRepository.save(lk);
-          khCanGuiMoi.add(kh);
-        });
+        khachHangRepository
+            .findById(khId)
+            .ifPresent(
+                kh -> {
+                  PhieuGiamGiaKhachHang lk = new PhieuGiamGiaKhachHang();
+                  lk.setPhieuGiamGia(saved);
+                  lk.setKhachHang(kh);
+                  lk.setTrangThai(EntityStatus.ACTIVE);
+                  phieuKhachHangRepository.save(lk);
+                  khCanGuiMoi.add(kh);
+                });
       }
     }
 
@@ -267,8 +267,14 @@ public class ADPhieuGiamGiaServiceImpl implements ADPhieuGiamGiaService {
 
     PhieuGiamGia finalSaved = saved;
     if (saved.getDoiTuongApDung() == EntityDoiTuongApDung.CA_NHAN) {
-      int activeCount = phieuKhachHangRepository.findByPhieuGiamGiaIdAndTrangThai(saved.getId(), EntityStatus.ACTIVE).size();
-      int inactiveCount = phieuKhachHangRepository.findByPhieuGiamGiaIdAndTrangThai(saved.getId(), EntityStatus.INACTIVE).size();
+      int activeCount =
+          phieuKhachHangRepository
+              .findByPhieuGiamGiaIdAndTrangThai(saved.getId(), EntityStatus.ACTIVE)
+              .size();
+      int inactiveCount =
+          phieuKhachHangRepository
+              .findByPhieuGiamGiaIdAndTrangThai(saved.getId(), EntityStatus.INACTIVE)
+              .size();
       saved.setSoLuong(activeCount);
       saved.setSoLuongSuDung(inactiveCount);
       finalSaved = repository.save(saved);
@@ -277,7 +283,8 @@ public class ADPhieuGiamGiaServiceImpl implements ADPhieuGiamGiaService {
     final PhieuGiamGia targetSaved = finalSaved;
     khCanGuiMoi.forEach(kh -> accountEmailService.sendPhieuGiamGiaEmail(kh, targetSaved));
     khCanGuiHuy.forEach(kh -> accountEmailService.sendHuyPhieuGiamGiaEmail(kh, targetSaved));
-    khCanGuiCapNhat.forEach(kh -> accountEmailService.sendCapNhatPhieuGiamGiaEmail(kh, targetSaved));
+    khCanGuiCapNhat.forEach(
+        kh -> accountEmailService.sendCapNhatPhieuGiamGiaEmail(kh, targetSaved));
   }
 
   @Override
@@ -295,7 +302,8 @@ public class ADPhieuGiamGiaServiceImpl implements ADPhieuGiamGiaService {
     EntityTrangThaiPhieuGiamGia trangThaiHienTai = tinhTrangThai(p);
     if (trangThaiHienTai == EntityTrangThaiPhieuGiamGia.HET_HAN
         || trangThaiHienTai == EntityTrangThaiPhieuGiamGia.HET_LUOT) {
-      throw AppException.badRequest("Không thể thay đổi trạng thái phiếu đã hết hạn hoặc hết lượt.");
+      throw AppException.badRequest(
+          "Không thể thay đổi trạng thái phiếu đã hết hạn hoặc hết lượt.");
     }
 
     p.setTrangThai(status);
@@ -453,13 +461,16 @@ public class ADPhieuGiamGiaServiceImpl implements ADPhieuGiamGiaService {
 
   @Override
   public List<String> getDanhSachKhachHangId(String phieuId) {
-    return phieuKhachHangRepository.findByPhieuGiamGiaIdAndTrangThai(phieuId, EntityStatus.ACTIVE).stream()
+    return phieuKhachHangRepository
+        .findByPhieuGiamGiaIdAndTrangThai(phieuId, EntityStatus.ACTIVE)
+        .stream()
         .map(lk -> lk.getKhachHang().getId())
         .toList();
   }
 
   @Override
-  public Page<ADKhachHangPhieuResponse> searchKhachHangForPhieu(String keyword, int page, int size) {
+  public Page<ADKhachHangPhieuResponse> searchKhachHangForPhieu(
+      String keyword, int page, int size) {
     Pageable pageable = PageRequest.of(page, size);
     return khachHangRepository.searchKhachHangForPhieu(keyword, pageable);
   }
@@ -473,7 +484,8 @@ public class ADPhieuGiamGiaServiceImpl implements ADPhieuGiamGiaService {
 
     p.setTrangThaiPhieuGiamGia(trangThaiMoi);
     PhieuGiamGia saved = repository.save(p);
-    List<PhieuGiamGiaKhachHang> danhSachKH = phieuKhachHangRepository.findByPhieuGiamGiaId(saved.getId());
+    List<PhieuGiamGiaKhachHang> danhSachKH =
+        phieuKhachHangRepository.findByPhieuGiamGiaId(saved.getId());
     for (PhieuGiamGiaKhachHang pggkh : danhSachKH) {
       if (pggkh.getTrangThai() != EntityStatus.ACTIVE) {
         continue;

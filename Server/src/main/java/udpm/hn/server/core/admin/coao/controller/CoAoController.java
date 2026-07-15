@@ -42,7 +42,8 @@ public class CoAoController {
   }
 
   @PutMapping("/{id}")
-  public ResponseEntity<?> updateCoAo(@PathVariable String id, @RequestBody AddCoAoRequest request) {
+  public ResponseEntity<?> updateCoAo(
+      @PathVariable String id, @RequestBody AddCoAoRequest request) {
     return Helper.createResponseEntity(coAoService.updateCoAo(id, request));
   }
 

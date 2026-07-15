@@ -35,15 +35,19 @@ public class HoaTietServiceImpl implements HoaTietService {
   public ResponseObject<?> getAllHoaTiet(SearchHoaTietRequest request) {
     if (request.getPage() <= 0) request.setPage(1);
     Pageable pageable = Helper.createPageable(request, "ngay_tao");
-    return new ResponseObject<>(PageableObject.of(hoaTietRepository.getAllHoaTiet(request, pageable)),
-        HttpStatus.OK, "Lấy danh sách hoạ tiết thành công");
+    return new ResponseObject<>(
+        PageableObject.of(hoaTietRepository.getAllHoaTiet(request, pageable)),
+        HttpStatus.OK,
+        "Lấy danh sách hoạ tiết thành công");
   }
 
   @Override
   public ResponseObject<?> getDetailHoaTiet(String id) {
-    return hoaTietRepository.getDetailById(id)
+    return hoaTietRepository
+        .getDetailById(id)
         .map(data -> new ResponseObject<>(data, HttpStatus.OK, "Lấy chi tiết hoạ tiết thành công"))
-        .orElseGet(() -> new ResponseObject<>(null, HttpStatus.NOT_FOUND, "Hoạ tiết không tồn tại"));
+        .orElseGet(
+            () -> new ResponseObject<>(null, HttpStatus.NOT_FOUND, "Hoạ tiết không tồn tại"));
   }
 
   @Override
@@ -92,17 +96,23 @@ public class HoaTietServiceImpl implements HoaTietService {
       return new ResponseObject<>(null, HttpStatus.NOT_FOUND, "Hoạ tiết không tồn tại");
     }
     HoaTiet hoaTiet = hoaTietOptional.get();
-    hoaTiet.setTrangThai(EntityStatus.ACTIVE.equals(hoaTiet.getTrangThai()) ? EntityStatus.INACTIVE : EntityStatus.ACTIVE);
+    hoaTiet.setTrangThai(
+        EntityStatus.ACTIVE.equals(hoaTiet.getTrangThai())
+            ? EntityStatus.INACTIVE
+            : EntityStatus.ACTIVE);
     hoaTietRepository.save(hoaTiet);
     return new ResponseObject<>(null, HttpStatus.OK, "Đổi trạng thái hoạ tiết thành công");
   }
 
   @Override
   public ResponseObject<byte[]> exportExcelHoaTiet(SearchHoaTietRequest request) {
-    try (XSSFWorkbook workbook = new XSSFWorkbook(); ByteArrayOutputStream out = new ByteArrayOutputStream()) {
+    try (XSSFWorkbook workbook = new XSSFWorkbook();
+        ByteArrayOutputStream out = new ByteArrayOutputStream()) {
       Sheet sheet = workbook.createSheet("Hoa tiet");
       Row header = sheet.createRow(0);
-      String[] headers = {"STT", "Mã hoạ tiết", "Tên hoạ tiết", "Trạng thái", "Ngày tạo", "Người tạo"};
+      String[] headers = {
+        "STT", "Mã hoạ tiết", "Tên hoạ tiết", "Trạng thái", "Ngày tạo", "Người tạo"
+      };
       for (int i = 0; i < headers.length; i++) header.createCell(i).setCellValue(headers[i]);
       List<HoaTietResponse> data = hoaTietRepository.getAllHoaTietForExport(request);
       for (int i = 0; i < data.size(); i++) {
@@ -111,8 +121,20 @@ public class HoaTietServiceImpl implements HoaTietService {
         row.createCell(0).setCellValue(i + 1);
         row.createCell(1).setCellValue(item.getMaHoaTiet());
         row.createCell(2).setCellValue(item.getTenHoaTiet());
-        row.createCell(3).setCellValue(EntityStatus.ACTIVE.ordinal() == item.getTrangThai() ? "Hoạt động" : "Ngừng hoạt động");
-        row.createCell(4).setCellValue(item.getNgayTao() == null ? "" : Helper.formatDate(java.time.Instant.ofEpochMilli(item.getNgayTao()).atZone(java.time.ZoneId.systemDefault()).toLocalDate(), "dd/MM/yyyy"));
+        row.createCell(3)
+            .setCellValue(
+                EntityStatus.ACTIVE.ordinal() == item.getTrangThai()
+                    ? "Hoạt động"
+                    : "Ngừng hoạt động");
+        row.createCell(4)
+            .setCellValue(
+                item.getNgayTao() == null
+                    ? ""
+                    : Helper.formatDate(
+                        java.time.Instant.ofEpochMilli(item.getNgayTao())
+                            .atZone(java.time.ZoneId.systemDefault())
+                            .toLocalDate(),
+                        "dd/MM/yyyy"));
         row.createCell(5).setCellValue(item.getNguoiTao() == null ? "" : item.getNguoiTao());
       }
       for (int i = 0; i < headers.length; i++) sheet.autoSizeColumn(i);

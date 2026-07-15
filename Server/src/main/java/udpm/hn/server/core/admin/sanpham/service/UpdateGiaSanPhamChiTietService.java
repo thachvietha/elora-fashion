@@ -1,11 +1,8 @@
 package udpm.hn.server.core.admin.sanpham.service;
 
+import java.math.BigDecimal;
 import udpm.hn.server.entity.SanPhamChiTiet;
 
-import java.math.BigDecimal;
-
 public interface UpdateGiaSanPhamChiTietService {
-     void updateGiaThuocDotGiamGia(BigDecimal gia, SanPhamChiTiet sanPhamChiTiet);
-
-
+  void updateGiaThuocDotGiamGia(BigDecimal gia, SanPhamChiTiet sanPhamChiTiet);
 }

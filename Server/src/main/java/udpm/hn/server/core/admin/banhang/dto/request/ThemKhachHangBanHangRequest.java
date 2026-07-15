@@ -1,15 +1,13 @@
 package udpm.hn.server.core.admin.banhang.dto.request;
 
+import java.time.LocalDate;
 import lombok.AccessLevel;
 import lombok.AllArgsConstructor;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
-import lombok.ToString;
 import lombok.experimental.FieldDefaults;
 import udpm.hn.server.infrastructure.constant.EntityGioiTinh;
-
-import java.time.LocalDate;
 
 @NoArgsConstructor
 @AllArgsConstructor
@@ -18,16 +16,14 @@ import java.time.LocalDate;
 @FieldDefaults(level = AccessLevel.PRIVATE)
 public class ThemKhachHangBanHangRequest {
 
-        DiaChiDatSanRequest diaChiRequests;
-        String email;
+  DiaChiDatSanRequest diaChiRequests;
+  String email;
 
-        EntityGioiTinh gioiTinh;
+  EntityGioiTinh gioiTinh;
 
-        String hoVaTen;
+  String hoVaTen;
 
-        LocalDate ngaySinh;
+  LocalDate ngaySinh;
 
-        String soDienThoai;
-
-
+  String soDienThoai;
 }

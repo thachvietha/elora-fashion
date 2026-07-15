@@ -22,7 +22,6 @@ public class AddAndUpdateNhanVienRequest {
   String soDienThoai;
   String email;
 
-
   @DateTimeFormat(iso = DateTimeFormat.ISO.DATE)
   LocalDate ngaySinh;
 

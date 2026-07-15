@@ -431,98 +431,29 @@ const rankClass    = (idx) => {
 }
 
 
-const handleExport = () => {
+const handleExport = async () => {
   if (!filterFrom.value || !filterTo.value) {
     message.warning('Vui lòng chọn khoảng thời gian trước khi xuất báo cáo')
     return
   }
 
   try {
-    const tuNgayStr  = dayjs(filterFrom.value).format('DD/MM/YYYY')
-    const denNgayStr = dayjs(filterTo.value).format('DD/MM/YYYY')
-    const wb = XLSX.utils.book_new()
+    const tuNgay  = toISODate(filterFrom.value)
+    const denNgay = toISODate(filterTo.value)
 
-    const fmtTien = (v) => (v || 0).toLocaleString('vi-VN') + ' đ'
-    const fmtPct  = (v) => `${v}%`
+    const blob = await thongKeService.xuatExcelThongKe(tuNgay, denNgay)
 
-    // ----- Sheet 1: Tổng quan -----
-    const sheetTongQuan = [
-      ['BÁO CÁO THỐNG KÊ ELORA FASHION'],
-      [`Khoảng thời gian: ${tuNgayStr} - ${denNgayStr}`],
-      [],
-      ['CHỈ SỐ TỔNG QUAN'],
-      ['Chỉ số', 'Giá trị'],
-      ['Tổng đơn hàng',     summary.tongDon],
-      ['Tổng doanh thu',    fmtTien(summary.tongDoanhThu)],
-      ['Doanh thu dự kiến', fmtTien(summary.doanhThuDuKien)],
-      ['Tổng doanh số',     fmtTien(totalDoanhSo.value)],
-      [],
-      ['HÌNH THỨC THANH TOÁN'],
-      ['Hình thức', 'Số tiền'],
-      ['Tổng tiền mặt',     fmtTien(payment.tienMat)],
-      ['Tổng chuyển khoản', fmtTien(payment.chuyenKhoan)],
-      [],
-      ['DOANH THU THEO KỲ'],
-      ['Kỳ', 'Doanh thu', 'Số đơn hàng'],
-      ['Hôm nay',   fmtTien(period.homNay.doanhThu),   period.homNay.donHang],
-      ['Tuần này',  fmtTien(period.tuanNay.doanhThu),  period.tuanNay.donHang],
-      ['Tháng này', fmtTien(period.thangNay.doanhThu), period.thangNay.donHang],
-      ['Năm nay',   fmtTien(period.namNay.doanhThu),   period.namNay.donHang],
-    ]
-    const wsTongQuan = XLSX.utils.aoa_to_sheet(sheetTongQuan)
-    wsTongQuan['!cols'] = [{ wch: 24 }, { wch: 20 }, { wch: 16 }]
-    XLSX.utils.book_append_sheet(wb, wsTongQuan, 'Tổng quan')
-
-    // ----- Sheet 2: Doanh thu theo ngày -----
-    const sheetDoanhThu = [
-      ['DOANH THU THEO NGÀY'],
-      [`Khoảng thời gian: ${tuNgayStr} - ${denNgayStr}`],
-      [],
-      ['Thời gian', 'Doanh thu'],
-      ...revenueLabels.value.map((label, i) => [label, fmtTien(revenueValues.value[i] || 0)])
-    ]
-    const wsDoanhThu = XLSX.utils.aoa_to_sheet(sheetDoanhThu)
-    wsDoanhThu['!cols'] = [{ wch: 16 }, { wch: 18 }]
-    XLSX.utils.book_append_sheet(wb, wsDoanhThu, 'Doanh thu theo ngày')
-
-    // ----- Sheet 3: Trạng thái đơn hàng -----
-    const sheetTrangThai = [
-      ['PHÂN BỐ TRẠNG THÁI ĐƠN HÀNG'],
-      [],
-      ['Trạng thái', 'Tỷ lệ'],
-      ...orderStatus.value.map(item => [item.label, fmtPct(item.pct)])
-    ]
-    const wsTrangThai = XLSX.utils.aoa_to_sheet(sheetTrangThai)
-    wsTrangThai['!cols'] = [{ wch: 22 }, { wch: 14 }]
-    XLSX.utils.book_append_sheet(wb, wsTrangThai, 'Trạng thái đơn')
-
-    // ----- Sheet 4: Top sản phẩm bán chạy -----
-    const sheetTopSP = [
-      ['TOP SẢN PHẨM BÁN CHẠY'],
-      [],
-      ['#', 'Sản phẩm', 'Mã SP', 'Số lượng', 'Doanh thu', 'Tỷ trọng'],
-      ...topProducts.value.map((item, idx) => [
-        idx + 1, item.ten, item.sku || '', item.soLuong, fmtTien(item.doanhThu), fmtPct(item.tyTrong)
-      ])
-    ]
-    const wsTopSP = XLSX.utils.aoa_to_sheet(sheetTopSP)
-    wsTopSP['!cols'] = [{ wch: 5 }, { wch: 28 }, { wch: 12 }, { wch: 10 }, { wch: 16 }, { wch: 12 }]
-    XLSX.utils.book_append_sheet(wb, wsTopSP, 'Top sản phẩm')
-
-    // ----- Sheet 5: Tỉ lệ bán theo kích cỡ -----
-    const sheetKichCo = [
-      ['TỈ LỆ BÁN THEO KÍCH CỠ'],
-      [],
-      ['Kích cỡ', 'Tỷ lệ'],
-      ...sizeData.value.map(item => [item.size, fmtPct(item.pct)])
-    ]
-    const wsKichCo = XLSX.utils.aoa_to_sheet(sheetKichCo)
-    wsKichCo['!cols'] = [{ wch: 14 }, { wch: 14 }]
-    XLSX.utils.book_append_sheet(wb, wsKichCo, 'Kích cỡ')
-
-    // ----- Xuất file -----
     const tenFile = `ThongKe_EloraFashion_${dayjs(filterFrom.value).format('DDMMYYYY')}-${dayjs(filterTo.value).format('DDMMYYYY')}.xlsx`
-    XLSX.writeFile(wb, tenFile)
+
+    const url = window.URL.createObjectURL(blob)
+    const link = document.createElement('a')
+    link.href = url
+    link.download = tenFile
+    document.body.appendChild(link)
+    link.click()
+    document.body.removeChild(link)
+    window.URL.revokeObjectURL(url)
+
     message.success('Xuất báo cáo Excel thành công')
   } catch (err) {
     console.error('[ThongKe] handleExport error:', err)

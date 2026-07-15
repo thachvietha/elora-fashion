@@ -6,5 +6,5 @@ import lombok.Setter;
 @Getter
 @Setter
 public class CopyMonthRequest {
-    private String currentMonthStartDate; // yyyy-MM-dd
+  private String currentMonthStartDate; // yyyy-MM-dd
 }

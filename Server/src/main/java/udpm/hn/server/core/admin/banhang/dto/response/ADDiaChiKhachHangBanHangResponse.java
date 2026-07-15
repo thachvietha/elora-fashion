@@ -15,5 +15,4 @@ public interface ADDiaChiKhachHangBanHangResponse extends IsIdentify {
   String getMaPhuongXa();
 
   String getPhuongXa();
-
 }

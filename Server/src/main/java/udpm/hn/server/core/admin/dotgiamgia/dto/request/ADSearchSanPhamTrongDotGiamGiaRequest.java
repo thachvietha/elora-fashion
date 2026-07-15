@@ -7,5 +7,5 @@ import udpm.hn.server.core.common.base.PageableRequest;
 @Getter
 @Setter
 public class ADSearchSanPhamTrongDotGiamGiaRequest extends PageableRequest {
-    private String keyword;
+  private String keyword;
 }

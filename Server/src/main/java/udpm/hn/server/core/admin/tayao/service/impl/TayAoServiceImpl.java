@@ -91,7 +91,10 @@ public class TayAoServiceImpl implements TayAoService {
       return new ResponseObject<>(null, HttpStatus.NOT_FOUND, "Tay áo không tồn tại");
     }
     OngTayAo tayAo = tayAoOptional.get();
-    tayAo.setTrangThai(EntityStatus.ACTIVE.equals(tayAo.getTrangThai()) ? EntityStatus.INACTIVE : EntityStatus.ACTIVE);
+    tayAo.setTrangThai(
+        EntityStatus.ACTIVE.equals(tayAo.getTrangThai())
+            ? EntityStatus.INACTIVE
+            : EntityStatus.ACTIVE);
     tayAoRepository.save(tayAo);
     return new ResponseObject<>(null, HttpStatus.OK, "Đổi trạng thái tay áo thành công");
   }

@@ -24,14 +24,12 @@ import org.apache.poi.ss.usermodel.Cell;
 import org.apache.poi.ss.usermodel.CellStyle;
 import org.apache.poi.ss.usermodel.ClientAnchor;
 import org.apache.poi.ss.usermodel.CreationHelper;
-import org.apache.poi.ss.usermodel.DataFormatter;
 import org.apache.poi.ss.usermodel.DataValidation;
 import org.apache.poi.ss.usermodel.DataValidationConstraint;
 import org.apache.poi.ss.usermodel.DataValidationHelper;
 import org.apache.poi.ss.usermodel.Drawing;
 import org.apache.poi.ss.usermodel.FillPatternType;
 import org.apache.poi.ss.usermodel.Font;
-import org.apache.poi.ss.usermodel.FormulaEvaluator;
 import org.apache.poi.ss.usermodel.HorizontalAlignment;
 import org.apache.poi.ss.usermodel.IndexedColors;
 import org.apache.poi.ss.usermodel.Name;
@@ -50,7 +48,6 @@ import org.apache.poi.xssf.usermodel.XSSFSheet;
 import org.apache.poi.xssf.usermodel.XSSFWorkbook;
 import org.springframework.core.io.ByteArrayResource;
 import org.springframework.data.domain.Page;
-import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
@@ -272,7 +269,7 @@ public class ADKhachHangServiceImpl implements ADKhachHangService {
 
   @Override
   public ResponseObject<?> getAllLichSuKhachHang(
-          ADSearchLichSuKhachHangRequest request, String id) {
+      ADSearchLichSuKhachHangRequest request, String id) {
 
     if (request.getPage() <= 0) {
       request.setPage(1);
@@ -281,17 +278,10 @@ public class ADKhachHangServiceImpl implements ADKhachHangService {
     Pageable pageable = Helper.createPageable(request, "ngay_tao");
 
     Page<ADLichSuKhachHangResponse> page =
-            adKhachHangRepository.getAllLichSuKhachHang(
-                    pageable,
-                    request,
-                    id
-            );
+        adKhachHangRepository.getAllLichSuKhachHang(pageable, request, id);
 
     return new ResponseObject<>(
-            PageableObject.of(page),
-            HttpStatus.OK,
-            "Lấy thành công lịch sử khách hàng"
-    );
+        PageableObject.of(page), HttpStatus.OK, "Lấy thành công lịch sử khách hàng");
   }
 
   @Override
@@ -745,18 +735,23 @@ public class ADKhachHangServiceImpl implements ADKhachHangService {
       throw new RuntimeException("Lỗi tạo file Excel", e);
     }
   }
+
   @Override
   @Transactional
   public void importKhachHang(MultipartFile file) {
     try (Workbook workbook = new XSSFWorkbook(file.getInputStream())) {
       Sheet sheet = workbook.getSheetAt(0);
       List<ProvinceResponse> provinces = addressService.getProvinces();
-      Map<String, ProvinceResponse> provinceMap = provinces.stream()
-              .collect(Collectors.toMap(
-                      p -> p.getName()
+      Map<String, ProvinceResponse> provinceMap =
+          provinces.stream()
+              .collect(
+                  Collectors.toMap(
+                      p ->
+                          p.getName()
                               .replaceFirst("(?i)^tỉnh\\s+", "")
                               .replaceFirst("(?i)^thành phố\\s+", "")
-                              .toLowerCase().trim(),
+                              .toLowerCase()
+                              .trim(),
                       p -> p));
       Map<String, List<WardResponse>> wardCache = new HashMap<>();
       Set<String> emailsInFile = new HashSet<>();
@@ -785,9 +780,11 @@ public class ADKhachHangServiceImpl implements ADKhachHangService {
         if (hoTenNorm.length() <= 2)
           throw new RuntimeException("Họ tên phải có hơn 2 ký tự tại dòng " + currentMainRow);
         if (hoTenNorm.length() >= 50)
-          throw new RuntimeException("Họ tên không được vượt quá 50 ký tự tại dòng " + currentMainRow);
+          throw new RuntimeException(
+              "Họ tên không được vượt quá 50 ký tự tại dòng " + currentMainRow);
         if (!hoTenNorm.matches("^[a-zA-ZÀ-ỶỹĐđ\\s]+$"))
-          throw new RuntimeException("Họ tên không được chứa số hoặc ký tự đặc biệt tại dòng " + currentMainRow);
+          throw new RuntimeException(
+              "Họ tên không được chứa số hoặc ký tự đặc biệt tại dòng " + currentMainRow);
 
         // Validate ngày sinh (>=15 tuổi)
         if (ngaySinhStr == null || ngaySinhStr.isBlank())
@@ -798,15 +795,21 @@ public class ADKhachHangServiceImpl implements ADKhachHangService {
           ngaySinh = LocalDate.parse(cleaned, DateTimeFormatter.ofPattern("dd-MM-yyyy"));
         } catch (Exception e) {
           try {
-            ngaySinh = LocalDate.parse(ngaySinhStr.trim(), DateTimeFormatter.ofPattern("yyyy-MM-dd"));
+            ngaySinh =
+                LocalDate.parse(ngaySinhStr.trim(), DateTimeFormatter.ofPattern("yyyy-MM-dd"));
           } catch (Exception ex) {
-            throw new RuntimeException("Sai định dạng ngày sinh tại dòng " + currentMainRow + " (dd-MM-yyyy hoặc yyyy-MM-dd)");
+            throw new RuntimeException(
+                "Sai định dạng ngày sinh tại dòng "
+                    + currentMainRow
+                    + " (dd-MM-yyyy hoặc yyyy-MM-dd)");
           }
         }
         if (ngaySinh.isAfter(LocalDate.now()))
-          throw new RuntimeException("Ngày sinh không được là ngày trong tương lai tại dòng " + currentMainRow);
+          throw new RuntimeException(
+              "Ngày sinh không được là ngày trong tương lai tại dòng " + currentMainRow);
         if (ngaySinh.isEqual(LocalDate.now()))
-          throw new RuntimeException("Ngày sinh không được là ngày hôm nay tại dòng " + currentMainRow);
+          throw new RuntimeException(
+              "Ngày sinh không được là ngày hôm nay tại dòng " + currentMainRow);
         if (ngaySinh.isAfter(LocalDate.now().minusYears(15)))
           throw new RuntimeException("Khách hàng phải đủ 15 tuổi tại dòng " + currentMainRow);
 
@@ -817,16 +820,21 @@ public class ADKhachHangServiceImpl implements ADKhachHangService {
         EntityGioiTinh gioiTinh;
         if (gt.equalsIgnoreCase("Nam")) gioiTinh = EntityGioiTinh.NAM;
         else if (gt.equalsIgnoreCase("Nữ")) gioiTinh = EntityGioiTinh.NU;
-        else throw new RuntimeException("Giới tính chỉ chấp nhận 'Nam' hoặc 'Nữ' tại dòng " + currentMainRow);
+        else
+          throw new RuntimeException(
+              "Giới tính chỉ chấp nhận 'Nam' hoặc 'Nữ' tại dòng " + currentMainRow);
 
         // Validate SĐT
         String sdtRaw = Helper.normalizeSpace(soDienThoai);
         if (sdtRaw == null || sdtRaw.isBlank())
-          throw new RuntimeException("Số điện thoại không được để trống tại dòng " + currentMainRow);
+          throw new RuntimeException(
+              "Số điện thoại không được để trống tại dòng " + currentMainRow);
         String sdtDigits = sdtRaw.replaceAll("\\s|-", "");
         if (!sdtDigits.matches("^(0[35789])\\d{8}$"))
-          throw new RuntimeException("Số điện thoại không hợp lệ tại dòng " + currentMainRow +
-                  " (phải bắt đầu bằng 03,05,07,08,09 và đủ 10 số, bao gồm số 0 đầu)");
+          throw new RuntimeException(
+              "Số điện thoại không hợp lệ tại dòng "
+                  + currentMainRow
+                  + " (phải bắt đầu bằng 03,05,07,08,09 và đủ 10 số, bao gồm số 0 đầu)");
         String sdtNorm = sdtDigits;
 
         // Validate email
@@ -834,21 +842,25 @@ public class ADKhachHangServiceImpl implements ADKhachHangService {
         if (emailNorm == null || emailNorm.isBlank())
           throw new RuntimeException("Email không được để trống tại dòng " + currentMainRow);
         if (emailNorm.length() > 100)
-          throw new RuntimeException("Email không được vượt quá 100 ký tự tại dòng " + currentMainRow);
+          throw new RuntimeException(
+              "Email không được vượt quá 100 ký tự tại dòng " + currentMainRow);
         if (!emailNorm.matches("^[a-zA-Z0-9._%+\\-]+@gmail\\.com$"))
-          throw new RuntimeException("Email phải là địa chỉ @gmail.com hợp lệ tại dòng " + currentMainRow);
+          throw new RuntimeException(
+              "Email phải là địa chỉ @gmail.com hợp lệ tại dòng " + currentMainRow);
 
         // Kiểm tra trùng trong file
         if (!emailsInFile.add(emailNorm))
           throw new RuntimeException("Email bị trùng trong file tại dòng " + currentMainRow);
         if (!sdtsInFile.add(sdtNorm))
-          throw new RuntimeException("Số điện thoại bị trùng trong file tại dòng " + currentMainRow);
+          throw new RuntimeException(
+              "Số điện thoại bị trùng trong file tại dòng " + currentMainRow);
 
         // Kiểm tra trùng DB
         if (adKhachHangRepository.existsKhachHangByEmailIgnoreCase(emailNorm))
           throw new RuntimeException("Email đã tồn tại trong hệ thống tại dòng " + currentMainRow);
         if (adKhachHangRepository.existsKhachHangBySoDienThoai(sdtNorm))
-          throw new RuntimeException("Số điện thoại đã tồn tại trong hệ thống tại dòng " + currentMainRow);
+          throw new RuntimeException(
+              "Số điện thoại đã tồn tại trong hệ thống tại dòng " + currentMainRow);
 
         // ===== XỬ LÝ 3 DÒNG ĐỊA CHỈ =====
         List<DiaChi> diaChiList = new ArrayList<>();
@@ -864,45 +876,66 @@ public class ADKhachHangServiceImpl implements ADKhachHangService {
           String macDinhRaw = Helper.getCellValue(addrRow.getCell(8));
           int currentAddrRow = rowIndex + offset + 1;
 
-          boolean isEmptyAddress = (provinceName == null || provinceName.isBlank()) &&
-                  (wardName == null || wardName.isBlank()) &&
-                  (detailAddr == null || detailAddr.isBlank());
+          boolean isEmptyAddress =
+              (provinceName == null || provinceName.isBlank())
+                  && (wardName == null || wardName.isBlank())
+                  && (detailAddr == null || detailAddr.isBlank());
           if (isEmptyAddress) continue;
 
           if (provinceName == null || provinceName.isBlank())
-            throw new RuntimeException("Tỉnh/thành phố không được để trống tại dòng " + currentAddrRow);
+            throw new RuntimeException(
+                "Tỉnh/thành phố không được để trống tại dòng " + currentAddrRow);
           if (wardName == null || wardName.isBlank())
             throw new RuntimeException("Phường/xã không được để trống tại dòng " + currentAddrRow);
           if (detailAddr == null || detailAddr.isBlank())
-            throw new RuntimeException("Địa chỉ chi tiết không được để trống tại dòng " + currentAddrRow);
+            throw new RuntimeException(
+                "Địa chỉ chi tiết không được để trống tại dòng " + currentAddrRow);
 
-          provinceName = provinceName.trim()
+          provinceName =
+              provinceName
+                  .trim()
                   .replaceFirst("(?i)^tỉnh\\s+", "")
-                  .replaceFirst("(?i)^thành phố\\s+", "").trim();
+                  .replaceFirst("(?i)^thành phố\\s+", "")
+                  .trim();
           ProvinceResponse province = provinceMap.get(provinceName.toLowerCase());
           if (province == null)
-            throw new RuntimeException("Tỉnh '" + provinceName + "' không tồn tại tại dòng " + currentAddrRow);
+            throw new RuntimeException(
+                "Tỉnh '" + provinceName + "' không tồn tại tại dòng " + currentAddrRow);
 
           String provinceCode = String.valueOf(province.getCode());
           if (!wardCache.containsKey(provinceCode)) {
             List<WardResponse> wards = addressService.getWards(provinceCode);
             if (wards == null)
-              throw new RuntimeException("Không thể lấy danh sách phường/xã cho tỉnh " + province.getName() + " tại dòng " + currentAddrRow);
+              throw new RuntimeException(
+                  "Không thể lấy danh sách phường/xã cho tỉnh "
+                      + province.getName()
+                      + " tại dòng "
+                      + currentAddrRow);
             wardCache.put(provinceCode, wards);
           }
           List<WardResponse> wards = wardCache.get(provinceCode);
-          WardResponse ward = wards.stream()
+          WardResponse ward =
+              wards.stream()
                   .filter(w -> w.getName().equalsIgnoreCase(wardName.trim()))
                   .findFirst()
-                  .orElseThrow(() -> new RuntimeException("Phường/xã '" + wardName + "' không tồn tại tại dòng " + currentAddrRow));
+                  .orElseThrow(
+                      () ->
+                          new RuntimeException(
+                              "Phường/xã '"
+                                  + wardName
+                                  + "' không tồn tại tại dòng "
+                                  + currentAddrRow));
 
           String detailTrim = detailAddr.trim();
           if (detailTrim.length() <= 2)
-            throw new RuntimeException("Địa chỉ chi tiết phải có hơn 2 ký tự tại dòng " + currentAddrRow);
+            throw new RuntimeException(
+                "Địa chỉ chi tiết phải có hơn 2 ký tự tại dòng " + currentAddrRow);
           if (detailTrim.length() >= 70)
-            throw new RuntimeException("Địa chỉ chi tiết không được vượt quá 70 ký tự tại dòng " + currentAddrRow);
+            throw new RuntimeException(
+                "Địa chỉ chi tiết không được vượt quá 70 ký tự tại dòng " + currentAddrRow);
           if (detailTrim.matches(".*[#@!$%^&*(){}\\[\\]<>?|\\\\=+\"'`~;].*"))
-            throw new RuntimeException("Địa chỉ chi tiết chứa ký tự đặc biệt không hợp lệ tại dòng " + currentAddrRow);
+            throw new RuntimeException(
+                "Địa chỉ chi tiết chứa ký tự đặc biệt không hợp lệ tại dòng " + currentAddrRow);
 
           boolean isDefault = false;
           if (macDinhRaw != null && !macDinhRaw.isBlank()) {
@@ -910,7 +943,8 @@ public class ADKhachHangServiceImpl implements ADKhachHangService {
               isDefault = true;
               defaultCount++;
             } else {
-              throw new RuntimeException("Cột mặc định chỉ được nhập 'P' hoặc để trống tại dòng " + currentAddrRow);
+              throw new RuntimeException(
+                  "Cột mặc định chỉ được nhập 'P' hoặc để trống tại dòng " + currentAddrRow);
             }
           }
 
@@ -925,9 +959,11 @@ public class ADKhachHangServiceImpl implements ADKhachHangService {
         }
 
         if (diaChiList.isEmpty())
-          throw new RuntimeException("Khách hàng phải có ít nhất 1 địa chỉ tại dòng " + currentMainRow);
+          throw new RuntimeException(
+              "Khách hàng phải có ít nhất 1 địa chỉ tại dòng " + currentMainRow);
         if (defaultCount > 1)
-          throw new RuntimeException("Chỉ được phép có tối đa 1 địa chỉ mặc định tại dòng " + currentMainRow);
+          throw new RuntimeException(
+              "Chỉ được phép có tối đa 1 địa chỉ mặc định tại dòng " + currentMainRow);
 
         // *** FIX: Nếu không có địa chỉ mặc định, tự động set cái đầu tiên ***
         if (defaultCount == 0 && !diaChiList.isEmpty()) {
@@ -959,5 +995,4 @@ public class ADKhachHangServiceImpl implements ADKhachHangService {
       throw new RuntimeException("Lỗi import khách hàng: " + e.getMessage(), e);
     }
   }
-
 }

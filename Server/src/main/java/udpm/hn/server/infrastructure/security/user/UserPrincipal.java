@@ -43,7 +43,8 @@ public class UserPrincipal implements UserDetails, OAuth2User {
         java.util.Collections.singletonList(
             new SimpleGrantedAuthority(nhanVien.getVaiTro().getMaVaiTro()));
 
-    return new UserPrincipal(nhanVien.getId(), nhanVien.getEmail(), nhanVien.getHoVaTen(), authorities);
+    return new UserPrincipal(
+        nhanVien.getId(), nhanVien.getEmail(), nhanVien.getHoVaTen(), authorities);
   }
 
   public static UserPrincipal create(KhachHang khachHang) {
@@ -52,7 +53,8 @@ public class UserPrincipal implements UserDetails, OAuth2User {
             new SimpleGrantedAuthority(
                 udpm.hn.server.infrastructure.constant.Role.CUSTOMER.name()));
 
-    return new UserPrincipal(khachHang.getId(), khachHang.getEmail(), khachHang.getHoVaTen(), authorities);
+    return new UserPrincipal(
+        khachHang.getId(), khachHang.getEmail(), khachHang.getHoVaTen(), authorities);
   }
 
   @Override

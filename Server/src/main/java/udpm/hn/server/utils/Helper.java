@@ -5,8 +5,6 @@ import static java.util.Map.entry;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import java.security.SecureRandom;
 import java.text.Normalizer;
-import java.time.LocalDateTime;
-import java.time.format.DateTimeFormatter;
 import java.util.Calendar;
 import java.util.HashMap;
 import java.util.Map;
@@ -45,7 +43,8 @@ public class Helper {
       udpm.hn.server.infrastructure.security.user.UserPrincipal userPrincipal =
           (udpm.hn.server.infrastructure.security.user.UserPrincipal)
               org.springframework.security.core.context.SecurityContextHolder.getContext()
-                  .getAuthentication().getPrincipal();
+                  .getAuthentication()
+                  .getPrincipal();
       return userPrincipal.getId();
     } catch (Exception e) {
       return null;
@@ -61,10 +60,10 @@ public class Helper {
   public static final String DEFAULT_AVATAR_URL =
       "https://res.cloudinary.com/dkeb5f3nm/image/upload/v1771331932/circle_avatar_l5obre.png";
 
-
   public static long getCurrentTime() {
     return Calendar.getInstance().getTimeInMillis();
   }
+
   public static Pageable createPageable(PageableRequest request, String defaultSortBy) {
     return PageRequest.of(
         request.getPage() - 1,
@@ -403,6 +402,7 @@ public class Helper {
       return date.toString();
     }
   }
+
   // ================= HÀM UTILS BỔ TRỢ ĐỂ CODE SẠCH HƠN =================
 
   // Hàm gán viền nhanh
@@ -414,7 +414,8 @@ public class Helper {
   }
 
   // Hàm tạo nhanh cell style có cấu hình màu chữ, màu nền dựa theo RGB
-  public static CellStyle createColorStyle(XSSFWorkbook workbook, java.awt.Color bgColor, java.awt.Color textColor) {
+  public static CellStyle createColorStyle(
+      XSSFWorkbook workbook, java.awt.Color bgColor, java.awt.Color textColor) {
     CellStyle style = workbook.createCellStyle();
     style.setAlignment(HorizontalAlignment.CENTER);
     style.setVerticalAlignment(VerticalAlignment.CENTER);
@@ -440,14 +441,14 @@ public class Helper {
     return formatDate(date, "dd/MM/yyyy");
   }
 
-
-
-  public static String chuyenTT(EntityTrangThaiHoaDon currentStatus, EntityTrangThaiHoaDon nextStatus) {
+  public static String chuyenTT(
+      EntityTrangThaiHoaDon currentStatus, EntityTrangThaiHoaDon nextStatus) {
     if (currentStatus == null || nextStatus == null) {
       return "Trạng thái không hợp lệ";
     }
 
-    // Bạn có thể tùy biến hiển thị chữ đẹp hơn thay vì dùng tên gốc của Enum (ví dụ: CHO_XAC_NHAN -> Chờ xác nhận)
+    // Bạn có thể tùy biến hiển thị chữ đẹp hơn thay vì dùng tên gốc của Enum (ví dụ: CHO_XAC_NHAN
+    // -> Chờ xác nhận)
     String currentName = getTenTrangThai(currentStatus);
     String nextName = getTenTrangThai(nextStatus);
 
@@ -457,16 +458,25 @@ public class Helper {
   // Hàm bổ trợ để "vietsub" hiển thị cho đẹp, phục vụ việc ghi log hoặc hiển thị timeline hiển thị
   private static String getTenTrangThai(EntityTrangThaiHoaDon status) {
     switch (status) {
-      case TAO_MOI: return "Tạo mới";
-      case CHO_XAC_NHAN: return "Chờ xác nhận";
-      case DA_XAC_NHAN: return "Đã xác nhận";
-      case CHO_GIAO_HANG: return "Chờ giao hàng";
-      case DANG_GIAO_HANG: return "Đang giao hàng";
-      case DA_GIAO_HANG: return "Đã giao hàng";
-      case DA_HOAN_THANH: return "Đã hoàn thành";
-      case DA_HUY: return "Đã hủy";
+      case TAO_MOI:
+        return "Tạo mới";
+      case CHO_XAC_NHAN:
+        return "Chờ xác nhận";
+      case DA_XAC_NHAN:
+        return "Đã xác nhận";
+      case CHO_GIAO_HANG:
+        return "Chờ giao hàng";
+      case DANG_GIAO_HANG:
+        return "Đang giao hàng";
+      case DA_GIAO_HANG:
+        return "Đã giao hàng";
+      case DA_HOAN_THANH:
+        return "Đã hoàn thành";
+      case DA_HUY:
+        return "Đã hủy";
 
-      default: return status.name();
+      default:
+        return status.name();
     }
   }
 }

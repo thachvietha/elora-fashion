@@ -1,34 +1,27 @@
 package udpm.hn.server.core.admin.hoadon.dto.response;
 
-import jakarta.persistence.Column;
-import jakarta.persistence.EnumType;
-import jakarta.persistence.Enumerated;
-import udpm.hn.server.core.common.base.IsIdentify;
-import udpm.hn.server.infrastructure.constant.EntityLoaiHoaDon;
-import udpm.hn.server.infrastructure.constant.EntityTrangThaiHoaDon;
-
 import java.math.BigDecimal;
-import java.time.LocalDateTime;
+import udpm.hn.server.core.common.base.IsIdentify;
 
 public interface HoaDonResponse extends IsIdentify {
 
-    Integer getOrderNumber();
+  Integer getOrderNumber();
 
-    String getMaHoaDon();
+  String getMaHoaDon();
 
-    String getHoVaTen();
+  String getHoVaTen();
 
-    String getHoVaTenKhachHang();
+  String getHoVaTenKhachHang();
 
-    String getSoDienThoaiKhachHang();
+  String getSoDienThoaiKhachHang();
 
+  String getLoaiHoaDon();
 
-    String getLoaiHoaDon();
+  BigDecimal getTongTienSauGiam();
 
+  String getTrangThaiHoaDon();
 
-    BigDecimal getTongTienSauGiam();
+  Long getNgayTao();
 
-    String getTrangThaiHoaDon();
-
-    Long getNgayTao();
+  String getTrangThaiThanhToan();
 }

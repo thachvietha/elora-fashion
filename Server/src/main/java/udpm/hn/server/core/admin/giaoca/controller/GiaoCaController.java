@@ -42,8 +42,8 @@ public class GiaoCaController {
     @GetMapping("/lich-su")
     public ResponseEntity<?> getLichSuHoatDong(udpm.hn.server.core.admin.giaoca.model.request.LichSuHoatDongRequest request) {
         return ResponseEntity.ok(udpm.hn.server.core.common.base.ResponseObject.successForward(
-            giaoCaService.getLichSuHoatDong(request), 
-            "Lấy danh sách lịch sử hoạt động thành công"
+                giaoCaService.getLichSuHoatDong(request),
+                "Lấy danh sách lịch sử hoạt động thành công"
         ));
     }
 

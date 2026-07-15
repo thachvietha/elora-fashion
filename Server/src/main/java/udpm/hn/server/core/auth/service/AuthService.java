@@ -49,7 +49,12 @@ public class AuthService {
             .createRefreshToken(nv.getId(), EntityUserType.NHAN_VIEN)
             .getRefreshToken();
 
-    return new AuthResponse(token, nv.getEmail(), role.getTenVaiTro(), refreshToken, nv.getFirstLogin() != null ? nv.getFirstLogin() : true);
+    return new AuthResponse(
+        token,
+        nv.getEmail(),
+        role.getTenVaiTro(),
+        refreshToken,
+        nv.getFirstLogin() != null ? nv.getFirstLogin() : true);
   }
 
   public AuthResponse login(LoginRequest request) {
@@ -68,7 +73,12 @@ public class AuthService {
             .createRefreshToken(nv.getId(), EntityUserType.NHAN_VIEN)
             .getRefreshToken();
 
-    return new AuthResponse(token, nv.getEmail(), nv.getVaiTro().getMaVaiTro(), refreshToken, nv.getFirstLogin() != null ? nv.getFirstLogin() : true);
+    return new AuthResponse(
+        token,
+        nv.getEmail(),
+        nv.getVaiTro().getMaVaiTro(),
+        refreshToken,
+        nv.getFirstLogin() != null ? nv.getFirstLogin() : true);
   }
 
   public AuthResponse refreshToken(String refreshToken) {
@@ -86,10 +96,16 @@ public class AuthService {
 
     String newToken = jwtService.generateToken(nv);
 
-    return new AuthResponse(newToken, nv.getEmail(), nv.getVaiTro().getMaVaiTro(), refreshToken, nv.getFirstLogin() != null ? nv.getFirstLogin() : true);
+    return new AuthResponse(
+        newToken,
+        nv.getEmail(),
+        nv.getVaiTro().getMaVaiTro(),
+        refreshToken,
+        nv.getFirstLogin() != null ? nv.getFirstLogin() : true);
   }
 
-  public udpm.hn.server.core.common.base.ResponseObject<String> changePassword(String email, udpm.hn.server.core.auth.dto.ChangePasswordRequest request) {
+  public udpm.hn.server.core.common.base.ResponseObject<String> changePassword(
+      String email, udpm.hn.server.core.auth.dto.ChangePasswordRequest request) {
     NhanVien nv =
         repository
             .findByEmail(email)
@@ -107,20 +123,39 @@ public class AuthService {
     nv.setFirstLogin(false);
     repository.save(nv);
 
-    return udpm.hn.server.core.common.base.ResponseObject.successForward(null, "Đổi mật khẩu thành công");
+    return udpm.hn.server.core.common.base.ResponseObject.successForward(
+        null, "Đổi mật khẩu thành công");
   }
 
-  public udpm.hn.server.core.common.base.ResponseObject<udpm.hn.server.core.auth.dto.NhanVienProfileResponse> getProfile(String email) {
-    NhanVien nv = repository.findByEmail(email).orElseThrow(() -> AppException.notFound("Tài khoản không tồn tại"));
-    udpm.hn.server.core.auth.dto.NhanVienProfileResponse response = new udpm.hn.server.core.auth.dto.NhanVienProfileResponse(
-      nv.getId(), nv.getMaNhanVien(), nv.getHoVaTen(), nv.getEmail(), nv.getSoDienThoai(), nv.getAnhNhanVien(),
-      nv.getGioiTinh(), nv.getNgaySinh(), nv.getDiaChi(), nv.getVaiTro() != null ? nv.getVaiTro().getTenVaiTro() : null
-    );
-    return udpm.hn.server.core.common.base.ResponseObject.successForward(response, "Lấy thông tin tài khoản thành công");
+  public udpm.hn.server.core.common.base.ResponseObject<
+          udpm.hn.server.core.auth.dto.NhanVienProfileResponse>
+      getProfile(String email) {
+    NhanVien nv =
+        repository
+            .findByEmail(email)
+            .orElseThrow(() -> AppException.notFound("Tài khoản không tồn tại"));
+    udpm.hn.server.core.auth.dto.NhanVienProfileResponse response =
+        new udpm.hn.server.core.auth.dto.NhanVienProfileResponse(
+            nv.getId(),
+            nv.getMaNhanVien(),
+            nv.getHoVaTen(),
+            nv.getEmail(),
+            nv.getSoDienThoai(),
+            nv.getAnhNhanVien(),
+            nv.getGioiTinh(),
+            nv.getNgaySinh(),
+            nv.getDiaChi(),
+            nv.getVaiTro() != null ? nv.getVaiTro().getTenVaiTro() : null);
+    return udpm.hn.server.core.common.base.ResponseObject.successForward(
+        response, "Lấy thông tin tài khoản thành công");
   }
 
-  public udpm.hn.server.core.common.base.ResponseObject<String> updateProfile(String email, udpm.hn.server.core.auth.dto.UpdateNhanVienProfileRequest request) {
-    NhanVien nv = repository.findByEmail(email).orElseThrow(() -> AppException.notFound("Tài khoản không tồn tại"));
+  public udpm.hn.server.core.common.base.ResponseObject<String> updateProfile(
+      String email, udpm.hn.server.core.auth.dto.UpdateNhanVienProfileRequest request) {
+    NhanVien nv =
+        repository
+            .findByEmail(email)
+            .orElseThrow(() -> AppException.notFound("Tài khoản không tồn tại"));
     nv.setHoVaTen(request.getHoVaTen());
     nv.setSoDienThoai(request.getSoDienThoai());
     nv.setAnhNhanVien(request.getAnhNhanVien());
@@ -128,6 +163,7 @@ public class AuthService {
     nv.setNgaySinh(request.getNgaySinh());
     nv.setDiaChi(request.getDiaChi());
     repository.save(nv);
-    return udpm.hn.server.core.common.base.ResponseObject.successForward(null, "Cập nhật thông tin cá nhân thành công");
+    return udpm.hn.server.core.common.base.ResponseObject.successForward(
+        null, "Cập nhật thông tin cá nhân thành công");
   }
 }

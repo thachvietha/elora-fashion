@@ -179,14 +179,24 @@ async function handleUpdate() {
 }
 
 async function handleChangeStatus(row: MauSacResponse) {
-  try {
-    const res = await changeStatusMauSac(row.id)
-    window.$message.success(res.message || 'Đổi trạng thái màu sắc thành công')
-    fetchData(currentPage.value)
-  } catch (error: any) {
-    window.$message.error(error.message || 'Không thể đổi trạng thái màu sắc')
-  }
+  const currentStatusText = row.trangThai === 0 ? 'Ngừng hoạt động' : 'Hoạt động'
+  window.$dialog?.warning({
+    title: 'Xác nhận thay đổi trạng thái',
+    content: `Bạn có chắc chắn muốn đổi trạng thái màu sắc "${row.tenMauSac}" sang "${currentStatusText}"?`,
+    positiveText: 'Xác nhận',
+    negativeText: 'Hủy',
+    onPositiveClick: async () => {
+      try {
+        const res = await changeStatusMauSac(row.id)
+        window.$message.success(res.message || 'Đổi trạng thái màu sắc thành công')
+        fetchData(currentPage.value)
+      } catch (error: any) {
+        window.$message.error(error.message || 'Không thể đổi trạng thái màu sắc')
+      }
+    },
+  })
 }
+
 
 const columns = [
   {

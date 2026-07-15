@@ -7,7 +7,7 @@ import udpm.hn.server.core.common.base.PageableRequest;
 @Getter
 @Setter
 public class LichSuHoatDongRequest extends PageableRequest {
-    private String keyword;
-    private Long tuNgay;
-    private Long denNgay;
+  private String keyword;
+  private Long tuNgay;
+  private Long denNgay;
 }

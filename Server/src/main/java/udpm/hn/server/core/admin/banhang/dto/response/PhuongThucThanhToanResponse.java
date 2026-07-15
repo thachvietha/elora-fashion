@@ -13,7 +13,7 @@ import lombok.experimental.FieldDefaults;
 @NoArgsConstructor
 @FieldDefaults(level = AccessLevel.PRIVATE)
 public class PhuongThucThanhToanResponse {
-    String id;
-    String tenPhuongThuc;
-    String anhDaiDien;
+  String id;
+  String tenPhuongThuc;
+  String anhDaiDien;
 }

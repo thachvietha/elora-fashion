@@ -38,7 +38,8 @@ public class KhoaController {
   }
 
   @PutMapping("/{id}")
-  public ResponseEntity<?> updateKhoa(@PathVariable String id, @RequestBody AddKhoaRequest request) {
+  public ResponseEntity<?> updateKhoa(
+      @PathVariable String id, @RequestBody AddKhoaRequest request) {
     return Helper.createResponseEntity(khoaService.updateKhoa(id, request));
   }
 
@@ -55,7 +56,9 @@ public class KhoaController {
     }
     return ResponseEntity.ok()
         .header(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=Danh_sach_khoa.xlsx")
-        .contentType(MediaType.parseMediaType("application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"))
+        .contentType(
+            MediaType.parseMediaType(
+                "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"))
         .body(response.getData());
   }
 }

@@ -23,7 +23,8 @@ public class CreateMaKHEntityListener {
     if (entity.getMaKhachHang() == null || entity.getMaKhachHang().isEmpty()) {
       // 🔥 Đồng bộ hóa để tránh trùng lặp
       synchronized (LOCK) {
-        KhachHangRepository repository = applicationContext.getBean("khachHangRepository", KhachHangRepository.class);
+        KhachHangRepository repository =
+            applicationContext.getBean("khachHangRepository", KhachHangRepository.class);
 
         // Lấy mã cuối cùng một lần nữa để đảm bảo
         String lastCode = repository.findLastMaKhachHang();

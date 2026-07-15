@@ -78,36 +78,45 @@ export async function exportHoaDon(params: ParamsGetHoaDonExcel) {
   }
 }
 
+export interface LichSuTrangThaiHoaDonResponse {
+  hanhDong: string;
+  ghiChu: string;
+  thoiGianHanhDong: string | Date;
+  tenNguoiThucHien: string;
+  loaiNguoiThucHien: string;
+}
+
 export interface HoaDonDetailResponse {
   maHoaDon: string;
   maPhieuGiamGia: string ;
   loaiGiamGia: 'TIEM' | 'PHAN_TRAM' ;
-    giaTriGiamm: number;
+    giaTriGiamm: number; 
   hoVaTenKhachHang: string;
   soDienThoaiKhachHang: string;
   diaChiKhachHang: string;
   emailKhachHang: string;
-  loaiHoaDon: 'TAI_QUAY' | 'GIAO_HANG' | 'TRUC_TUYEN' | string;
-
+  loaiHoaDon: 'TAI_QUAY' | 'GIAO_HANG' | 'TRUC_TUYEN' | string; 
+  
   phiVanChuyen: number;
   ghiChu: string;
   tongTienTruocGiam: number;
   tongTienGiamGia: number;
   tongTienSauGiam: number;
-  trangThaiHoaDon:
-    | 'TAO_MOI'
-    | 'CHO_XAC_NHAN'
-    | 'DA_XAC_NHAN'
-    | 'DANG_GIAO_HANG'
-    | 'DA_GIAO_HANG'
-    | 'DA_HOAN_THANH'
-    | 'DA_HUY'
+  trangThaiHoaDon: 
+    | 'TAO_MOI' 
+    | 'CHO_XAC_NHAN' 
+    | 'DA_XAC_NHAN' 
+    | 'DANG_GIAO_HANG' 
+    | 'DA_GIAO_HANG' 
+    | 'DA_HOAN_THANH' 
+    | 'DA_HUY' 
 
-    | string;
+    | string; 
     daHoanPhi:   "CHUA_HOAN_PHI"|"DA_HOAN_PHI"
+       daDoiDiaChi:   "CHUA_DOI"|"DA_DOI"
   ngayTao: number;
   nguoiTao: string;
-  thoiGianHanhDong:string[];
+  thoiGianHanhDong: LichSuTrangThaiHoaDonResponse[];
 }
 
 export async function getHoaDonById(id: string): Promise<HoaDonDetailResponse> {
@@ -127,11 +136,12 @@ export async function getHoaDonById(id: string): Promise<HoaDonDetailResponse> {
 export interface LichSuThanhToanHoaDonResponse {
   maGiaoDich: string;
   soTien: number;
-  thoiGianThanhToan: string | Date;
+  thoiGianThanhToan: string | Date; 
   ghiChu: string;
   tenPhuongThuc: string;
   anhDaiDien: string;
   hinhThucThucTe: 'TIEN_MAT' | 'CHUYEN_KHOAN' ;
+  trangThaiThanhToan: string;
 }
 
 export async function getLichSuThanhToanHoaDonById(id: string): Promise<LichSuThanhToanHoaDonResponse[]> {
@@ -155,7 +165,7 @@ export interface SanPhamChiTietHoaDonRequest extends PaginationParams {
 }
 
 export interface SanPhamHoaDonChiTietResponse {
-  orderNumber: number;
+  orderNumber: number; 
   maSanPham: string;
   tenSanPham: string;
   tenMauSac: string;
@@ -280,6 +290,19 @@ export async function inHoaDonAPI(id: string) {
     throw new Error(error.response?.data?.message || 'Không thể in hóa đơn')
   }
 }
+
+export async function muaLaiAPI(id: string) {
+  try {
+    const res = await request({
+      url: `${API_ADMIN_HOA_DON}/${id}/mua-lai`,
+      method: 'POST',
+    })
+    return res.data.data
+  } catch (error: any) {
+    throw new Error(error.response?.data?.message || 'Không thể mua lại hóa đơn')
+  }
+}
+
 export interface ChuyentrangThaiHoaDonRequest {
   ghiChu: string;
 
@@ -404,5 +427,44 @@ export async function hienThiSoLuongTrangThai(params: ParamsGetHoaDonSoLuong) {
     return res.data.data
   } catch (error: any) {
     throw new Error(error.response?.data?.message || 'Không thể lấy số lượng trạng thái')
+  }
+}
+
+
+export async function xacNhanCod(id: string) {
+  try {
+    const res = (await request({
+      url: `${API_ADMIN_HOA_DON}/${id}/xac-nhan-cod`,
+      method: 'PATCH',
+    })) as AxiosResponse<DefaultResponse<any>>
+    return res.data.data
+  } catch (error: any) {
+    throw new Error(error.response?.data?.message || 'Không thể xác nhận hóa đơn')
+  }
+}
+
+export interface UpdateThongTinNguoiNhanRequest {
+  hoVaTenKhachHang: string;
+
+  soDienThoaiKhachHang: string;
+
+  emailKhachHang: string;
+
+  diaChiId?: string | null;
+  diaChiKhachHang?: string | null;
+  ghiChu: string;
+}
+export async function updateThongTinNguoiNhanHoaDon(id: string, data: UpdateThongTinNguoiNhanRequest) {
+  try {
+    const res = (await request({
+      url: `${API_ADMIN_HOA_DON}/${id}/thay-doi-thong-tin`,
+      method: 'PATCH',
+      data
+
+    })) as AxiosResponse<DefaultResponse<null>>
+
+    return res.data
+  } catch (error: any) {
+    throw new Error(error.response?.data?.message || 'Không thể thay đổi thông tin người nhận')
   }
 }

@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { StyleSheet, Text, View, Modal, TouchableOpacity, TextInput, FlatList, ActivityIndicator, Image, ScrollView, Platform } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
+import Slider from '@react-native-community/slider';
 import { COLORS } from '../constants/theme';
 import { getSanPhamChonGioHang, SanPhamChonGioHangResponse } from '../services/api/admin/banhang';
 import { getAllMauSacCombobox, getAllKichCoCombobox } from '../services/api/admin/hoadon';
@@ -116,7 +117,7 @@ export default function SelectProductModal({ visible, onClose, onSelectProduct }
     const [isOpen, setIsOpen] = useState(false);
     const selectedOpt = options.find((o: any) => o.value === value);
     return (
-      <View style={{ position: 'relative', zIndex, marginBottom: 8, flex: 1 }}>
+      <View style={{ position: 'relative', zIndex, marginBottom: 8 }}>
         <TouchableOpacity 
           style={styles.dropdownBtn} 
           onPress={() => setIsOpen(!isOpen)}
@@ -239,21 +240,17 @@ export default function SelectProductModal({ visible, onClose, onSelectProduct }
               />
             </View>
           ) : (
-            <View style={styles.priceFilterRow}>
-              <TextInput
-                style={styles.priceInput}
-                placeholder="Giá từ"
-                keyboardType="numeric"
-                value={minPrice}
-                onChangeText={setMinPrice}
-              />
-              <Text style={{ marginHorizontal: 8 }}>-</Text>
-              <TextInput
-                style={styles.priceInput}
-                placeholder="Giá đến"
-                keyboardType="numeric"
-                value={maxPrice}
-                onChangeText={setMaxPrice}
+            <View style={{ marginTop: 8, paddingHorizontal: 4 }}>
+              <Slider
+                style={{ width: '100%', height: 40 }}
+                minimumValue={0}
+                maximumValue={globalMaxPrice || 5000000}
+                step={50000}
+                value={Number(maxPrice) || globalMaxPrice || 5000000}
+                onValueChange={(val) => setMaxPrice(val.toString())}
+                minimumTrackTintColor={COLORS.primary}
+                maximumTrackTintColor={COLORS.border}
+                thumbTintColor={COLORS.primary}
               />
             </View>
           )}

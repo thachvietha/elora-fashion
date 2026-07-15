@@ -60,8 +60,7 @@ public class SanPhamController {
 
   @PutMapping("/{id}")
   public ResponseEntity<?> updateSanPhamVaBienThe(
-      @PathVariable String id,
-      @RequestBody AddSanPhamRequest request) {
+      @PathVariable String id, @RequestBody AddSanPhamRequest request) {
     return Helper.createResponseEntity(sanPhamService.updateSanPhamVaBienThe(id, request));
   }
 
@@ -78,7 +77,9 @@ public class SanPhamController {
     }
     return ResponseEntity.ok()
         .header(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=Danh_sach_san_pham.xlsx")
-        .contentType(MediaType.parseMediaType("application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"))
+        .contentType(
+            MediaType.parseMediaType(
+                "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"))
         .body(response.getData());
   }
 
@@ -88,13 +89,15 @@ public class SanPhamController {
   }
 
   @GetMapping("/{id}/chi-tiet")
-  public ResponseEntity<?> getAllSanPhamChiTiet(@PathVariable String id, SearchSanPhamChiTietRequest request) {
+  public ResponseEntity<?> getAllSanPhamChiTiet(
+      @PathVariable String id, SearchSanPhamChiTietRequest request) {
     request.setSanPhamId(id);
     return Helper.createResponseEntity(sanPhamService.getAllSanPhamChiTiet(request));
   }
 
   @PostMapping("/{id}/chi-tiet")
-  public ResponseEntity<?> addSanPhamChiTiet(@PathVariable String id, @RequestBody AddSanPhamChiTietRequest request) {
+  public ResponseEntity<?> addSanPhamChiTiet(
+      @PathVariable String id, @RequestBody AddSanPhamChiTietRequest request) {
     request.setSanPhamId(id);
     return Helper.createResponseEntity(sanPhamService.addSanPhamChiTiet(request));
   }
@@ -105,12 +108,14 @@ public class SanPhamController {
   }
 
   @PutMapping("/chi-tiet/{id}")
-  public ResponseEntity<?> updateSanPhamChiTiet(@PathVariable String id, @RequestBody UpdateSanPhamChiTietRequest request) {
+  public ResponseEntity<?> updateSanPhamChiTiet(
+      @PathVariable String id, @RequestBody UpdateSanPhamChiTietRequest request) {
     return Helper.createResponseEntity(sanPhamService.updateSanPhamChiTiet(id, request));
   }
 
   @GetMapping("/{id}/chi-tiet/so-luong-trang-thai")
-  public ResponseEntity<?> getSoLuongTrangThaiBienThe(@PathVariable String id, SearchSanPhamChiTietRequest request) {
+  public ResponseEntity<?> getSoLuongTrangThaiBienThe(
+      @PathVariable String id, SearchSanPhamChiTietRequest request) {
     request.setSanPhamId(id);
     return Helper.createResponseEntity(sanPhamService.getSoLuongTrangThaiBienThe(request));
   }
@@ -123,5 +128,15 @@ public class SanPhamController {
   @GetMapping("/toan-bo-chi-tiet")
   public ResponseEntity<?> getToanBoSanPhamChiTiet(SearchSanPhamChiTietRequest request) {
     return Helper.createResponseEntity(sanPhamService.getToanBoSanPhamChiTiet(request));
+  }
+
+  @GetMapping("/{id}/chi-tiet/gia-max")
+  public ResponseEntity<?> getMaxGiaBanBySanPhamId(@PathVariable String id) {
+    return Helper.createResponseEntity(sanPhamService.getMaxGiaBanBySanPhamId(id));
+  }
+
+  @GetMapping("/toan-bo-chi-tiet/gia-max")
+  public ResponseEntity<?> getMaxGiaBan() {
+    return Helper.createResponseEntity(sanPhamService.getMaxGiaBan());
   }
 }

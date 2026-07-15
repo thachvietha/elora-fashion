@@ -23,7 +23,6 @@ public class NhanVienDTOResponse {
   String soDienThoai;
   String email;
 
-
   @DateTimeFormat(iso = DateTimeFormat.ISO.DATE)
   LocalDate ngaySinh;
 

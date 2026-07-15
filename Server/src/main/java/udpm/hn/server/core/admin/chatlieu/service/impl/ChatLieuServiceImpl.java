@@ -48,7 +48,8 @@ public class ChatLieuServiceImpl implements ChatLieuService {
     return chatLieuRepository
         .getDetailById(id)
         .map(data -> new ResponseObject<>(data, HttpStatus.OK, "Lấy chi tiết chất liệu thành công"))
-        .orElseGet(() -> new ResponseObject<>(null, HttpStatus.NOT_FOUND, "Chất liệu không tồn tại"));
+        .orElseGet(
+            () -> new ResponseObject<>(null, HttpStatus.NOT_FOUND, "Chất liệu không tồn tại"));
   }
 
   @Override
@@ -97,7 +98,10 @@ public class ChatLieuServiceImpl implements ChatLieuService {
       return new ResponseObject<>(null, HttpStatus.NOT_FOUND, "Chất liệu không tồn tại");
     }
     ChatLieu chatLieu = chatLieuOptional.get();
-    chatLieu.setTrangThai(EntityStatus.ACTIVE.equals(chatLieu.getTrangThai()) ? EntityStatus.INACTIVE : EntityStatus.ACTIVE);
+    chatLieu.setTrangThai(
+        EntityStatus.ACTIVE.equals(chatLieu.getTrangThai())
+            ? EntityStatus.INACTIVE
+            : EntityStatus.ACTIVE);
     chatLieuRepository.save(chatLieu);
     return new ResponseObject<>(null, HttpStatus.OK, "Đổi trạng thái chất liệu thành công");
   }
@@ -108,7 +112,9 @@ public class ChatLieuServiceImpl implements ChatLieuService {
         ByteArrayOutputStream out = new ByteArrayOutputStream()) {
       Sheet sheet = workbook.createSheet("Chat lieu");
       Row header = sheet.createRow(0);
-      String[] headers = {"STT", "Mã chất liệu", "Tên chất liệu", "Trạng thái", "Ngày tạo", "Người tạo"};
+      String[] headers = {
+        "STT", "Mã chất liệu", "Tên chất liệu", "Trạng thái", "Ngày tạo", "Người tạo"
+      };
       for (int i = 0; i < headers.length; i++) {
         header.createCell(i).setCellValue(headers[i]);
       }
@@ -119,8 +125,20 @@ public class ChatLieuServiceImpl implements ChatLieuService {
         row.createCell(0).setCellValue(i + 1);
         row.createCell(1).setCellValue(item.getMaChatLieu());
         row.createCell(2).setCellValue(item.getTenChatLieu());
-        row.createCell(3).setCellValue(EntityStatus.ACTIVE.ordinal() == item.getTrangThai() ? "Hoạt động" : "Ngừng hoạt động");
-        row.createCell(4).setCellValue(item.getNgayTao() == null ? "" : Helper.formatDate(java.time.Instant.ofEpochMilli(item.getNgayTao()).atZone(java.time.ZoneId.systemDefault()).toLocalDate(), "dd/MM/yyyy"));
+        row.createCell(3)
+            .setCellValue(
+                EntityStatus.ACTIVE.ordinal() == item.getTrangThai()
+                    ? "Hoạt động"
+                    : "Ngừng hoạt động");
+        row.createCell(4)
+            .setCellValue(
+                item.getNgayTao() == null
+                    ? ""
+                    : Helper.formatDate(
+                        java.time.Instant.ofEpochMilli(item.getNgayTao())
+                            .atZone(java.time.ZoneId.systemDefault())
+                            .toLocalDate(),
+                        "dd/MM/yyyy"));
         row.createCell(5).setCellValue(item.getNguoiTao() == null ? "" : item.getNguoiTao());
       }
       for (int i = 0; i < headers.length; i++) {

@@ -38,7 +38,8 @@ public class KichCoController {
   }
 
   @PutMapping("/{id}")
-  public ResponseEntity<?> updateKichCo(@PathVariable String id, @RequestBody AddKichCoRequest request) {
+  public ResponseEntity<?> updateKichCo(
+      @PathVariable String id, @RequestBody AddKichCoRequest request) {
     return Helper.createResponseEntity(kichCoService.updateKichCo(id, request));
   }
 
@@ -55,7 +56,9 @@ public class KichCoController {
     }
     return ResponseEntity.ok()
         .header(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=Danh_sach_kich_co.xlsx")
-        .contentType(MediaType.parseMediaType("application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"))
+        .contentType(
+            MediaType.parseMediaType(
+                "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"))
         .body(response.getData());
   }
 }

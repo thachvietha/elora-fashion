@@ -5,15 +5,11 @@ import lombok.Data;
 @Data
 public class ShipmentFeeResponse {
 
-    private Fee fee;
+  private Fee fee;
 
-    @Data
-    public static class Fee {
-        private String name;
-        private Integer fee;
-
-
-    }
-
-
+  @Data
+  public static class Fee {
+    private String name;
+    private Integer fee;
+  }
 }

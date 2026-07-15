@@ -16,15 +16,16 @@ import udpm.hn.server.utils.Helper;
 @FieldDefaults(level = AccessLevel.PRIVATE, makeFinal = true)
 public class CustomerCheckoutController {
 
-    CustomerCheckoutService customerCheckoutService;
+  CustomerCheckoutService customerCheckoutService;
 
-    @PostMapping
-    public ResponseEntity<?> checkout(@RequestBody CustomerCheckoutRequest request, HttpServletRequest servletRequest) {
-        return Helper.createResponseEntity(customerCheckoutService.checkout(request, servletRequest));
-    }
+  @PostMapping
+  public ResponseEntity<?> checkout(
+      @RequestBody CustomerCheckoutRequest request, HttpServletRequest servletRequest) {
+    return Helper.createResponseEntity(customerCheckoutService.checkout(request, servletRequest));
+  }
 
-    @GetMapping("/vouchers")
-    public ResponseEntity<?> getActiveVouchers() {
-        return Helper.createResponseEntity(customerCheckoutService.getActiveVouchers());
-    }
+  @GetMapping("/vouchers")
+  public ResponseEntity<?> getActiveVouchers() {
+    return Helper.createResponseEntity(customerCheckoutService.getActiveVouchers());
+  }
 }

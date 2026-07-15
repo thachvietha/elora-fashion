@@ -30,6 +30,7 @@ export interface DanhSachHoaDonChoResponse {
   diaChiKhachHang?: string;
   emailKhachHang?: string;
   idKhachHang?: string;
+  loaiHoaDon?: string;
 }
 export async function getAllHoaDonCho() {
   try {
@@ -585,6 +586,19 @@ export async function thanhToan(id: string, data: ThanhToanHoaDonRequest) {
     return res.data
   } catch (error: any) {
     throw new Error(error.response?.data?.message || 'Không thể thanh toán hóa đơn')
+  }
+}
+
+export async function updateLoaiHoaDon(id: string, loaiHoaDon: string) {
+  try {
+    const res = (await request({
+      url: `${API_ADMIN_BAN_HANG}/${id}/loai-hoa-don`,
+      method: 'PATCH',
+      data: { loaiHoaDon }
+    })) as AxiosResponse<DefaultResponse<null>>
+    return res.data
+  } catch (error: any) {
+    throw new Error(error.response?.data?.message || 'Không thể cập nhật loại hóa đơn')
   }
 }
 

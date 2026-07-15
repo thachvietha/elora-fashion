@@ -38,7 +38,8 @@ public class HoaTietController {
   }
 
   @PutMapping("/{id}")
-  public ResponseEntity<?> updateHoaTiet(@PathVariable String id, @RequestBody AddHoaTietRequest request) {
+  public ResponseEntity<?> updateHoaTiet(
+      @PathVariable String id, @RequestBody AddHoaTietRequest request) {
     return Helper.createResponseEntity(hoaTietService.updateHoaTiet(id, request));
   }
 
@@ -55,7 +56,9 @@ public class HoaTietController {
     }
     return ResponseEntity.ok()
         .header(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=Danh_sach_hoa_tiet.xlsx")
-        .contentType(MediaType.parseMediaType("application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"))
+        .contentType(
+            MediaType.parseMediaType(
+                "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"))
         .body(response.getData());
   }
 }

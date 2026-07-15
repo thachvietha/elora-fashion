@@ -6,5 +6,5 @@ import lombok.Setter;
 @Getter
 @Setter
 public class CopyWeekRequest {
-    private String currentWeekStartDate; // yyyy-MM-dd
+  private String currentWeekStartDate; // yyyy-MM-dd
 }

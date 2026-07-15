@@ -1,26 +1,30 @@
 package udpm.hn.server.core.admin.banhang.dto.response;
 
+import java.math.BigDecimal;
 import udpm.hn.server.core.common.base.IsIdentify;
 
-import java.math.BigDecimal;
-
 public interface ChonSanPhamResponse extends IsIdentify {
-    Long getOrderNumber();
+  Long getOrderNumber();
 
-    String getMaSanPhamChiTiet();
-    String getDuongDanAnh();
+  String getMaSanPhamChiTiet();
 
-    String getTenSanPham();
+  String getDuongDanAnh();
 
-    String getTenMauSac();
+  String getTenSanPham();
 
-    String getTenKichCo();
+  String getTenMauSac();
 
-    Integer getSoLuong();
+  String getTenKichCo();
 
-    BigDecimal getGiaBan();
-    BigDecimal getMaxGiaBan();
-    BigDecimal getGiaTriGiamGia();
-    BigDecimal getGiaBanTrcGiam();
-    BigDecimal getGiaBanSauGiam();
+  Integer getSoLuong();
+
+  BigDecimal getGiaBan();
+
+  BigDecimal getMaxGiaBan();
+
+  BigDecimal getGiaTriGiamGia();
+
+  BigDecimal getGiaBanTrcGiam();
+
+  BigDecimal getGiaBanSauGiam();
 }

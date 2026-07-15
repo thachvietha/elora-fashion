@@ -66,12 +66,24 @@ function processQueue(error: any, token: string | null = null) {
   failedQueue = []
 }
 
-function redirectToLogin() {
-  local.remove('accessToken')
-  local.remove('refreshToken')
-  local.remove('userInfo')
-  const isCustomer = window.location.pathname.startsWith('/customer')
-  window.location.href = isCustomer ? '/customer/login' : '/login'
+function redirectToLogin(isCustomerApi = false) {
+  const isCustomer = isCustomerApi || window.location.pathname.startsWith('/customer')
+  if (isCustomer) {
+    localStorage.removeItem('customer_accessToken')
+    localStorage.removeItem('customer_refreshToken')
+    // /customer/login không tồn tại — ở lại trang hiện tại; header sẽ tự hiện trạng thái chưa đăng nhập
+    // Nếu đang ở trang cần auth (orders, account), redirect về home
+    const protectedPaths = ['/customer/donhang', '/customer/taikhoan', '/customer/checkout']
+    const needsRedirect = protectedPaths.some(p => window.location.pathname.startsWith(p))
+    if (needsRedirect) {
+      window.location.href = '/customer/home'
+    }
+  } else {
+    local.remove('accessToken')
+    local.remove('refreshToken')
+    local.remove('userInfo')
+    window.location.href = '/login'
+  }
 }
 
 request.interceptors.response.use(
@@ -85,9 +97,11 @@ request.interceptors.response.use(
 
     // Chỉ xử lý lỗi 401 (Unauthorized) và chưa từng retry
     if (error.response?.status === 401 && !originalRequest._retry) {
+      const isCustomerApi = originalRequest.url?.includes('/api/customer') || originalRequest.url?.includes('/api/v1/customer')
+
       // Nếu request gốc chính là refresh token → logout luôn
       if (originalRequest.url?.includes('/refresh')) {
-        redirectToLogin()
+        redirectToLogin(isCustomerApi)
         return Promise.reject(error)
       }
 
@@ -107,13 +121,11 @@ request.interceptors.response.use(
 
       originalRequest._retry = true
       isRefreshing = true
-
-      const isCustomerApi = originalRequest.url?.includes('/api/customer') || originalRequest.url?.includes('/api/v1/customer')
       const refreshToken = isCustomerApi ? localStorage.getItem('customer_refreshToken') : local.get('refreshToken')
 
       if (!refreshToken) {
         isRefreshing = false
-        redirectToLogin()
+        redirectToLogin(isCustomerApi)
         return Promise.reject(error)
       }
 
@@ -130,13 +142,13 @@ request.interceptors.response.use(
         }
         else {
           processQueue(new Error('Refresh token thất bại'), null)
-          redirectToLogin()
+          redirectToLogin(isCustomerApi)
           return Promise.reject(error)
         }
       }
       catch (refreshError) {
         processQueue(refreshError, null)
-        redirectToLogin()
+        redirectToLogin(isCustomerApi)
         return Promise.reject(refreshError)
       }
       finally {

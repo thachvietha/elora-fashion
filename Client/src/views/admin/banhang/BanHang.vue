@@ -5,7 +5,7 @@ import {
   getAllHoaDonCho, taoHoaDonCho, xoaHoaDonCho,
   getSanPhamGioHang, themSanPhamGioHang,
   tangGiamSoLuongSanPhamGioHang, xoaSanPhamGioHang,
-  defaultKhachHangLai, chonKhachHang, getGoiYPgg, getAllPTTT, thanhToan, checkPgg, checkDgg, checkThongTin
+  defaultKhachHangLai, chonKhachHang, getGoiYPgg, getAllPTTT, thanhToan, checkPgg, checkDgg, checkThongTin, updateLoaiHoaDon
 } from '@/service/api/admin/banhang'
 import type { DanhSachHoaDonChoResponse, DanhSachSanPhamGioHangResponse, PhieuGiamGiaBanHangResponse, PhuongThucThanhToanResponse, ThemSanPhamGioHangRequest, ThanhToanHoaDonRequest, CheckPggAndDggRequest } from '@/service/api/admin/banhang'
 import SelectCustomerModal from './modal/SelectCustomerModal.vue'
@@ -21,6 +21,12 @@ import { DeleteOutlined, MinusOutlined, PlusOutlined, InfoCircleFilled } from '@
 
 const message = useMessage()
 const dialog = useDialog()
+
+import { useGiaoCaStore } from '@/store'
+import { useRouter, useRoute } from 'vue-router'
+
+const router = useRouter()
+const route = useRoute()
 
 import { Client } from '@stomp/stompjs'
 import SockJS from 'sockjs-client'
@@ -104,9 +110,9 @@ const columns = computed(() => [
     align: 'center',
     render: (row: DanhSachSanPhamGioHangResponse) => {
       const isPriceChanged = row.giaTriGiamGia != null ? row.giaBan !== row.giaBanTruocGiam : row.donGia !== row.giaBan;
-      const content = h('div', { 
+      const content = h('div', {
         class: 'flex items-center justify-center gap-1 shift-guard-mutate',
-        style: isPriceChanged ? 'pointer-events: none;' : '' 
+        style: isPriceChanged ? 'pointer-events: none;' : ''
       }, [
         h(NButton, {
           size: 'tiny',
@@ -175,7 +181,7 @@ const columns = computed(() => [
           const isTang = row.giaBan > row.giaBanTruocGiam
           const color = isTang ? '#16a34a' : '#dc2626'
           const label = isTang ? '▲ Giá đã tăng' : '▼ Giá đã giảm'
-          
+
           row2 = h('div', { style: 'text-align: center; margin-top: 4px;' }, [
             h('span', { style: `font-size: 13px; font-weight: 600; color: ${color}; margin-right: 6px;` }, label),
             h('span', { style: 'font-size: 13px; color: #000;' }, [
@@ -186,7 +192,7 @@ const columns = computed(() => [
           ])
         }
 
-        return h('div', { style: 'display: flex; flex-direction: column; align-items: center; justify-content: center; line-height: 1.4;' }, 
+        return h('div', { style: 'display: flex; flex-direction: column; align-items: center; justify-content: center; line-height: 1.4;' },
           row2 ? [row1, row2] : [row1]
         )
       }
@@ -194,14 +200,14 @@ const columns = computed(() => [
       // KHÔNG THUỘC ĐỢT GIẢM GIÁ
       // Row 1: Giá hiện tại (donGia)
       const row1 = h('div', { style: 'font-size: 14px;' }, fmt(row.donGia))
-      
+
       // Row 2: Giá đã giảm/tăng từ donGia đến giaBan
       let row2 = null
       if (row.donGia !== row.giaBan) {
         const isTang = row.giaBan > row.donGia
         const color = isTang ? '#16a34a' : '#dc2626'
         const label = isTang ? '▲ Giá đã tăng' : '▼ Giá đã giảm'
-        
+
         row2 = h('div', { style: 'text-align: center; margin-top: 4px;' }, [
           h('span', { style: `font-size: 13px; font-weight: 600; color: ${color}; margin-right: 6px;` }, label),
           h('span', { style: 'font-size: 13px; color: #000;' }, [
@@ -212,7 +218,7 @@ const columns = computed(() => [
         ])
       }
 
-      return h('div', { style: 'display: flex; flex-direction: column; align-items: center; justify-content: center; line-height: 1.4;' }, 
+      return h('div', { style: 'display: flex; flex-direction: column; align-items: center; justify-content: center; line-height: 1.4;' },
         row2 ? [row1, row2] : [row1]
       )
     }
@@ -279,14 +285,16 @@ const phiVanChuyen = ref<number | null>(null)
 const tongThanhToan = computed(() => {
   let sum = tongTienHang.value - tienGiam.value
   if (sum < 0) sum = 0
-  
+
   if (isDelivery.value) {
     const phiShip = (tongTienHang.value >= 5000000) ? 0 : (phiVanChuyen.value || 0)
     sum += phiShip
   }
-  
+
   return sum
 })
+
+
 
 watch(activeHoaDonId, async (newId) => {
   selectedIds.value = []
@@ -296,7 +304,13 @@ watch(activeHoaDonId, async (newId) => {
   selectedPtttId.value = null
   tienKhachDuaRaw.value = ''
   phiVanChuyen.value = null
-  isDelivery.value = false
+  
+  if (newId) {
+    const hd = hoaDonChoList.value.find(h => h.id === newId)
+    isDelivery.value = hd?.loaiHoaDon === 'GIAO_HANG'
+  } else {
+    isDelivery.value = false
+  }
 
   if (newId) {
     await fetchGioHang(newId)
@@ -308,6 +322,10 @@ watch(activeHoaDonId, async (newId) => {
         diaChiKhachHang: hd.diaChiKhachHang,
         emailKhachHang: hd.emailKhachHang
       } as any
+      
+      if (hd.loaiHoaDon === 'GIAO_HANG' && hd.diaChiKhachHang) {
+        calculateShippingFee(hd.diaChiKhachHang)
+      }
     }
   } else {
     gioHangList.value = []
@@ -420,8 +438,14 @@ function handleXoaNhieu() {
   })
 }
 
-const customerName = computed(() => activeHoaDon.value?.hoVaTenKhachHang || 'Khách vãng lai')
-const customerPhone = computed(() => activeHoaDon.value?.soDienThoaiKhachHang || 'Không xác định')
+const customerName = computed(() => {
+  if (!customerId.value) return 'Khách vãng lai'
+  return activeHoaDon.value?.hoVaTenKhachHang || 'Khách vãng lai'
+})
+const customerPhone = computed(() => {
+  if (!customerId.value) return 'Không xác định'
+  return activeHoaDon.value?.soDienThoaiKhachHang || 'Không xác định'
+})
 const customerId = computed(() => activeHoaDon.value?.idKhachHang || null)
 
 async function handleCustomerCreated(customer: any) {
@@ -476,8 +500,11 @@ async function handleScanProduct(productId: string) {
   }
 }
 
+const isCalculatingFee = ref(false);
+
 async function calculateShippingFee(addressString: string) {
   try {
+    isCalculatingFee.value = true;
     let province = '';
     let district = '';
     let address = '';
@@ -487,7 +514,7 @@ async function calculateShippingFee(addressString: string) {
       const obj = JSON.parse(addressString);
       if (obj && obj.diaChiChiTiet) {
         province = obj.tinhThanh || '';
-        district = ''; // We don't have district for guest
+        district = obj.phuongXa || '';
         address = obj.diaChiChiTiet || '';
       }
     } catch (e) {
@@ -516,10 +543,14 @@ async function calculateShippingFee(addressString: string) {
     const feeRes = await tinhPhiVanChuyen(requestPayload);
     if (feeRes.data && feeRes.data.fee) {
       phiVanChuyen.value = feeRes.data.fee.fee;
+    } else {
+      phiVanChuyen.value = 0;
     }
   } catch (e: any) {
     message.warning('Không thể tự động tính phí vận chuyển: ' + e.message);
     phiVanChuyen.value = 0;
+  } finally {
+    isCalculatingFee.value = false;
   }
 }
 
@@ -601,6 +632,11 @@ async function handleGuestCustomer() {
 }
 
 watch(isDelivery, async (val) => {
+  const hd = hoaDonChoList.value.find(h => h.id === activeHoaDonId.value)
+  const isCurrentlyDelivery = hd?.loaiHoaDon === 'GIAO_HANG'
+  
+  if (val === isCurrentlyDelivery) return; // Ngăn gọi API khi chỉ đổi tab hoặc load dữ liệu ban đầu
+
   if (!val) {
     const codPttt = ptttList.value.find(pt => {
       const name = pt.tenPhuongThuc?.toLowerCase() || '';
@@ -611,15 +647,21 @@ watch(isDelivery, async (val) => {
     }
   }
 
-  if (activeHoaDonId.value && customerId.value) {
+  if (activeHoaDonId.value) {
      try {
-       const res = await chonKhachHang(activeHoaDonId.value, { khachHangId: customerId.value, loaiHoaDon: val ? 'GIAO_HANG' : 'TAI_QUAY' })
-       if (res.data) {
-         recipientInfo.value = res.data
-         if (val && res.data.diaChiKhachHang) {
-           calculateShippingFee(res.data.diaChiKhachHang);
+       if (customerId.value) {
+         const res = await chonKhachHang(activeHoaDonId.value, { khachHangId: customerId.value, loaiHoaDon: val ? 'GIAO_HANG' : 'TAI_QUAY' })
+         if (res.data) {
+           recipientInfo.value = res.data
+           if (val && res.data.diaChiKhachHang) {
+             calculateShippingFee(res.data.diaChiKhachHang);
+           }
          }
+       } else {
+         await updateLoaiHoaDon(activeHoaDonId.value, val ? 'GIAO_HANG' : 'TAI_QUAY')
        }
+       
+       if (hd) hd.loaiHoaDon = val ? 'GIAO_HANG' : 'TAI_QUAY'
      } catch (e: any) {
        message.error(e.message || 'Lỗi cập nhật loại hóa đơn')
      }
@@ -632,7 +674,11 @@ async function fetchHoaDonCho(autoSelectNext = true) {
     const res = await getAllHoaDonCho()
     hoaDonChoList.value = res
 
-    if (autoSelectNext) {
+    const queryId = route.query.id as string
+    if (queryId && res.some(hd => hd.id === queryId)) {
+      activeHoaDonId.value = queryId
+      router.replace({ query: {} })
+    } else if (autoSelectNext) {
       // Kiểm tra xem activeHoaDonId hiện tại có còn trong danh sách không
       const isExist = res.some(hd => hd.id === activeHoaDonId.value)
       if (!isExist) {
@@ -790,7 +836,7 @@ const handleVNPayConfirm = async () => {
     }
 
     const addrData = extractAddressFields(recipientInfo.value?.diaChiKhachHang)
-    
+
     const requestData: ThanhToanHoaDonRequest = {
       phuongThucThanhToanId: selectedPtttId.value!,
       phiVanChuyen: (isDelivery.value && tongTienHang.value >= 5000000) ? null : (phiVanChuyen.value || 0),
@@ -861,6 +907,7 @@ const handleSaveRecipient = async (formData: any) => {
 }
 
 const isXacNhanDisabled = computed(() => {
+  if (isCalculatingFee.value) return true
   if (!activeHoaDonId.value) return true
   if (gioHangList.value.length === 0) return true
   if (!selectedPtttId.value) return true
@@ -1028,7 +1075,7 @@ async function processThanhToan(finalPggId: string | null, finalTienGiam: number
 
   const currentPgg = phieuGiamGiaData.value?.phieuGiamGiaThichHopResponse;
   const addrData = extractAddressFields(recipientInfo.value?.diaChiKhachHang)
-  
+
   const requestData: ThanhToanHoaDonRequest = {
     phuongThucThanhToanId: selectedPtttId.value!,
     phiVanChuyen: (isDelivery.value && tongTienHang.value >= 5000000) ? null : (phiVanChuyen.value || 0),
@@ -1190,8 +1237,8 @@ const showInvalidDggModal = ref(false)
       :delivery-type="isDelivery ? 'Giao hàng' : 'Tại quầy'"
       :shipping-fee="isDelivery ? (phiVanChuyen || 0) : 0"
       :discount-voucher="phieuGiamGiaData?.phieuGiamGiaThichHopResponse?.maPhieuGiamGia || ''"
-      :discount-description="phieuGiamGiaData?.phieuGiamGiaThichHopResponse ? 
-        `${phieuGiamGiaData.phieuGiamGiaThichHopResponse.loaiGiamGia === 'PHAN_TRAM' ? phieuGiamGiaData.phieuGiamGiaThichHopResponse.giaTriGiam + '%' : (phieuGiamGiaData.phieuGiamGiaThichHopResponse.giaTriGiam.toLocaleString('vi-VN') + ' đ')} - ${phieuGiamGiaData.phieuGiamGiaThichHopResponse.doiTuongApDung === 'CA_NHAN' ? 'Cá nhân' : 'Công khai'}` 
+      :discount-description="phieuGiamGiaData?.phieuGiamGiaThichHopResponse ?
+        `${phieuGiamGiaData.phieuGiamGiaThichHopResponse.loaiGiamGia === 'PHAN_TRAM' ? phieuGiamGiaData.phieuGiamGiaThichHopResponse.giaTriGiam + '%' : (phieuGiamGiaData.phieuGiamGiaThichHopResponse.giaTriGiam.toLocaleString('vi-VN') + ' đ')} - ${phieuGiamGiaData.phieuGiamGiaThichHopResponse.doiTuongApDung === 'CA_NHAN' ? 'Cá nhân' : 'Công khai'}`
         : ''"
       :discount-amount="tienGiam"
       :total-before-discount="tongTienHang"
@@ -1641,7 +1688,7 @@ const showInvalidDggModal = ref(false)
                     : 'background-color: #A88148; border: none; color: white; border-radius: 6px; font-weight: bold; height: 50px; font-size: 16px; cursor: pointer;'"
                   @click="handleXacNhanThanhToan"
                 >
-                  Xác nhận thanh toán
+                  {{ isCalculatingFee ? 'Đang tính phí vận chuyển...' : 'Xác nhận thanh toán' }}
                 </n-button>
               </div>
             </n-space>

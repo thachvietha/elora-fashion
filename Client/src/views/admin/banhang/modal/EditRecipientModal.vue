@@ -209,20 +209,20 @@ const fetchThongTin = async () => {
     loading.value = true
     const res = await getAllTTChinhSuaKhachHang(props.hoaDonId, { page: page.value, size: size.value })
     customerInfo.value = res
-    
+
     if (res) {
       editRecipientForm.value.name = res.hoVaTenKhachHang || ''
       editRecipientForm.value.phone = res.soDienThoaiKhachHang || ''
       editRecipientForm.value.email = res.emailKhachHang || ''
       editRecipientForm.value.note = res.ghiChu || ''
-      
+
       if (!editRecipientForm.value.addressId && res.diaChiList?.data) {
         const defaultAddr = res.diaChiList.data.find(a => a.diaChiMacDinh)
         if (defaultAddr) {
           editRecipientForm.value.addressId = defaultAddr.id
         }
       }
-      
+
       if (res.diaChiList?.totalPages) {
         totalPages.value = res.diaChiList.totalPages
       }
@@ -326,10 +326,10 @@ const handleSave = async () => {
     }
     await updateThongTinNguoiNhan(props.hoaDonId, payload)
     const selectedAddress = customerInfo.value?.diaChiList?.data?.find(a => a.id === editRecipientForm.value.addressId)
-    const addressString = selectedAddress 
+    const addressString = selectedAddress
       ? `${selectedAddress.diaChiChiTiet}, ${selectedAddress.phuongXa}, ${selectedAddress.tinhThanh}`
       : ''
-    
+
     emit('saved', { ...editRecipientForm.value, addressString })
     emit('update:show', false)
     message.success('Cập nhật thông tin người nhận thành công')
@@ -346,19 +346,16 @@ const handleCancel = () => {
 </script>
 
 <template>
-  <n-modal 
-    :show="show" 
-    @update:show="(v) => emit('update:show', v)" 
-    preset="card" 
-    style="width: 600px; border-radius: 8px;"
-  >
+  <n-modal :show="show" @update:show="(v) => emit('update:show', v)" preset="card"
+    style="width: 600px; border-radius: 8px;">
     <template #header>
       <div class="flex items-center gap-2">
-        <div class="w-6 h-6 rounded-full bg-[#A88148] text-white flex items-center justify-center font-bold text-sm">i</div>
+        <div class="w-6 h-6 rounded-full bg-[#A88148] text-white flex items-center justify-center font-bold text-sm">i
+        </div>
         <span class="font-bold text-lg">Thông tin người nhận</span>
       </div>
     </template>
-    
+
     <div class="flex flex-col gap-2">
       <n-form ref="formRef" :model="editRecipientForm" :rules="rulesMain">
         <div class="grid grid-cols-2 gap-4">
@@ -385,13 +382,8 @@ const handleCancel = () => {
         <div>
           <div class="mb-1 text-sm text-gray-600">Ghi chú đơn hàng</div>
           <n-form-item path="note" :show-label="false">
-            <n-input 
-              v-model:value="editRecipientForm.note" 
-              type="textarea" 
-              placeholder="Nhập ghi chú đơn hàng..." 
-              :maxlength="220" 
-              :disabled="loading" 
-            />
+            <n-input v-model:value="editRecipientForm.note" type="textarea" placeholder="Nhập ghi chú đơn hàng..."
+              :maxlength="220" :disabled="loading" />
           </n-form-item>
         </div>
       </n-form>
@@ -400,10 +392,11 @@ const handleCancel = () => {
         <div v-if="loading" class="absolute inset-0 bg-white/50 z-10 flex items-center justify-center">
           <div class="animate-spin w-6 h-6 border-2 border-[#A88148] border-t-transparent rounded-full"></div>
         </div>
-        
+
         <div class="flex justify-between items-center mb-3">
           <div class="font-bold text-sm">Giao đến địa chỉ:</div>
-          <n-button v-if="!isGuestCustomer" size="small" type="primary" dashed @click="showAddAddress = true" color="#A88148">Thêm địa chỉ mới</n-button>
+          <n-button v-if="!isGuestCustomer" size="small" type="primary" dashed @click="showAddAddress = true"
+            color="#A88148">Thêm địa chỉ mới</n-button>
         </div>
 
         <!-- Khách vãng lai: nhập địa chỉ trực tiếp -->
@@ -413,38 +406,23 @@ const handleCancel = () => {
               <div>
                 <div class="mb-1 text-xs text-gray-500">Tỉnh / Thành phố <span class="text-red-500">*</span></div>
                 <n-form-item path="maTinhThanh" :show-label="false">
-                  <n-select
-                    v-model:value="guestAddress.maTinhThanh"
-                    :options="tinhThanhOptions"
-                    :loading="loadingTinh"
-                    filterable
-                    placeholder="Chọn tỉnh / thành phố"
-                    :disabled="loading"
-                  />
+                  <n-select v-model:value="guestAddress.maTinhThanh" :options="tinhThanhOptions" :loading="loadingTinh"
+                    filterable placeholder="Chọn tỉnh / thành phố" :disabled="loading" />
                 </n-form-item>
               </div>
               <div>
                 <div class="mb-1 text-xs text-gray-500">Phường / Xã <span class="text-red-500">*</span></div>
                 <n-form-item path="maPhuongXa" :show-label="false">
-                  <n-select
-                    v-model:value="guestAddress.maPhuongXa"
-                    :options="phuongXaOptions"
-                    :loading="loadingPhuong"
-                    filterable
-                    placeholder="Chọn phường / xã"
-                    :disabled="!guestAddress.maTinhThanh || loading"
-                  />
+                  <n-select v-model:value="guestAddress.maPhuongXa" :options="phuongXaOptions" :loading="loadingPhuong"
+                    filterable placeholder="Chọn phường / xã" :disabled="!guestAddress.maTinhThanh || loading" />
                 </n-form-item>
               </div>
             </div>
             <div>
               <div class="mb-1 text-xs text-gray-500">Địa chỉ chi tiết <span class="text-red-500">*</span></div>
               <n-form-item path="diaChiChiTiet" :show-label="false">
-                <n-input
-                  v-model:value="guestAddress.diaChiChiTiet"
-                  placeholder="Số nhà, ngõ, đường..."
-                  :disabled="loading"
-                />
+                <n-input v-model:value="guestAddress.diaChiChiTiet" placeholder="Số nhà, ngõ, đường..."
+                  :disabled="loading" />
               </n-form-item>
             </div>
           </n-form>
@@ -452,42 +430,37 @@ const handleCancel = () => {
 
         <!-- Khách có tài khoản: chọn địa chỉ đã lưu -->
         <template v-else>
-          <div v-if="!customerInfo?.diaChiList?.data || customerInfo.diaChiList.data.length === 0" class="text-gray-500 text-sm italic mb-2">
+          <div v-if="!customerInfo?.diaChiList?.data || customerInfo.diaChiList.data.length === 0"
+            class="text-gray-500 text-sm italic mb-2">
             Chưa có địa chỉ nào được lưu
           </div>
-          <n-radio-group v-else v-model:value="editRecipientForm.addressId" name="addressGroup" class="flex flex-col gap-4 w-full">
+          <n-radio-group v-else v-model:value="editRecipientForm.addressId" name="addressGroup"
+            class="flex flex-col gap-4 w-full">
             <n-radio v-for="addr in customerInfo.diaChiList.data" :key="addr.id" :value="addr.id" class="w-full">
               <div class="flex flex-col ml-1 w-full">
-                <span class="font-semibold" :class="editRecipientForm.addressId === addr.id ? 'text-[#A88148]' : 'text-gray-700'">
-                  {{ addr.diaChiChiTiet }}, {{ addr.phuongXa }}, {{ addr.tinhThanh }} 
+                <span class="font-semibold"
+                  :class="editRecipientForm.addressId === addr.id ? 'text-[#A88148]' : 'text-gray-700'">
+                  {{ addr.diaChiChiTiet }}, {{ addr.phuongXa }}, {{ addr.tinhThanh }}
                 </span>
-                <span class="text-xs mt-0.5 mb-1.5" :class="editRecipientForm.addressId === addr.id ? 'text-[#A88148] opacity-80' : 'text-gray-500'">
-                  <n-tag v-if="addr.diaChiMacDinh" size="small" type="success" :bordered="false" style="color: white; background-color: #A88148; font-size: 11px;">Mặc định</n-tag>
+                <span class="text-xs mt-0.5 mb-1.5"
+                  :class="editRecipientForm.addressId === addr.id ? 'text-[#A88148] opacity-80' : 'text-gray-500'">
+                  <n-tag v-if="addr.diaChiMacDinh" size="small" type="success" :bordered="false"
+                    style="color: white; background-color: #A88148; font-size: 11px;">Mặc định</n-tag>
                 </span>
               </div>
             </n-radio>
           </n-radio-group>
-          
-          <div v-if="customerInfo?.diaChiList?.data && customerInfo.diaChiList.data.length > 0" class="mt-4 flex items-center justify-between w-full px-1">
+
+          <div v-if="customerInfo?.diaChiList?.data && customerInfo.diaChiList.data.length > 0"
+            class="mt-4 flex items-center justify-between w-full px-1">
             <span class="text-sm text-gray-500">Tổng {{ customerInfo?.diaChiList?.totalElements || 0 }} địa chỉ</span>
-            <n-pagination 
-              v-model:page="page" 
-              :page-count="totalPages" 
-              :page-size="size" 
-              :page-slot="5"
-              size="small" 
-              :show-size-picker="false" 
-            />
-            <n-select
-              v-model:value="size"
-              :options="[
-                { label: '3 / trang', value: 3 },
-                { label: '5 / trang', value: 5 },
-                { label: '10 / trang', value: 10 }
-              ]"
-              size="small"
-              class="w-[120px]"
-            />
+            <n-pagination v-model:page="page" :page-count="totalPages" :page-size="size" :page-slot="5" size="small"
+              :show-size-picker="false" />
+            <n-select v-model:value="size" :options="[
+              { label: '3 / trang', value: 3 },
+              { label: '5 / trang', value: 5 },
+              { label: '10 / trang', value: 10 }
+            ]" size="small" class="w-[120px]" />
           </div>
         </template>
       </div>
@@ -501,11 +474,6 @@ const handleCancel = () => {
       </div>
     </template>
   </n-modal>
-  
-  <ThemDiaChiBanHang
-    v-model:show="showAddAddress"
-    :model-value="null"
-    :is-edit="false"
-    @save="handleAddAddressSave"
-  />
+
+  <ThemDiaChiBanHang v-model:show="showAddAddress" :model-value="null" :is-edit="false" @save="handleAddAddressSave" />
 </template>
