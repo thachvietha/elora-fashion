@@ -59,9 +59,12 @@ public interface ThongKeRepository extends JpaRepository<HoaDon, String> {
     List<Object[]> getTrangThaiDon(@Param("tuMs") Long tuMs, @Param("denMs") Long denMs);
 
     // ========== 4. Top 5 sản phẩm bán chạy ==========
-    // Đổi từ "!= DA_HUY" sang "= DA_HOAN_THANH": top sản phẩm phải phản ánh hàng ĐÃ BÁN
-    // THÀNH CÔNG, không tính đơn đang đóng gói/đang giao (có thể bị hủy hoặc trả hàng
-    // sau đó). Đồng thời lọc theo thoi_gian_hoan_thanh để đồng bộ với doanh thu.
+    // FIX: Trước đây lọc theo "hd.ngay_tao ... AND hd.trang_thai_hoa_don != 'DA_HUY'" (tính cả đơn
+    // đang xử lý/đang giao, theo ngày TẠO đơn) trong khi tong_doanh_thu / getKichCo lại chỉ tính đơn
+    // DA_HOAN_THANH theo thoi_gian_hoan_thanh => 2 tập dữ liệu KHÔNG khớp nhau, khiến tỷ trọng (%) ở
+    // FE tính ra > 100% khi so với "Tổng doanh thu" ở card tổng quan.
+    // Nay đồng bộ lại: chỉ tính đơn ĐÃ HOÀN THÀNH, lọc theo thoi_gian_hoan_thanh, để top sản phẩm và
+    // tỷ trọng doanh thu khớp với các chỉ số tổng quan phía trên và với getKichCo.
     @Query(value = """
         SELECT
             sp.ten_san_pham,
@@ -72,8 +75,8 @@ public interface ThongKeRepository extends JpaRepository<HoaDon, String> {
         JOIN san_pham_chi_tiet spct ON hdct.san_pham_chi_tiet_id = spct.id
         JOIN san_pham sp ON spct.san_pham_id = sp.id
         JOIN hoa_don hd ON hdct.hoa_don_id = hd.id
-        WHERE hd.ngay_tao BETWEEN :tuMs AND :denMs
-          AND hd.trang_thai_hoa_don != 'DA_HUY'
+        WHERE hd.thoi_gian_hoan_thanh BETWEEN FROM_UNIXTIME(:tuMs / 1000) AND FROM_UNIXTIME(:denMs / 1000)
+          AND hd.trang_thai_hoa_don = 'DA_HOAN_THANH'
         GROUP BY sp.id, sp.ten_san_pham, sp.ma_san_pham
         ORDER BY tong_sl DESC
         LIMIT 5

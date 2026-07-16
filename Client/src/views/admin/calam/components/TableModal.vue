@@ -23,18 +23,12 @@ import type { FormInst, FormRules } from 'naive-ui'
 import { addCaLam, updateCaLam } from '@/service/api/admin/calam'
 import type { AddAndUpdateCaLamRequest, CaLamResponse } from '@/service/api/admin/calam'
 
-// ---------------------------------------------------------------------------
-// CONSTANTS — đồng bộ với backend
-// ---------------------------------------------------------------------------
+
 const TEN_CA_LAM_MIN_LENGTH = 3
 const TEN_CA_LAM_MAX_LENGTH = 70
 const THOI_LUONG_MIN_PHUT = 30        // 30 phút
 const THOI_LUONG_MAX_PHUT = 720       // 12 tiếng
-//const HEX_COLOR_REGEX = /^#[0-9A-Fa-f]{6}$/
 
-// ---------------------------------------------------------------------------
-// PROPS / EMITS
-// ---------------------------------------------------------------------------
 interface Props {
   visible: boolean
   type?: 'add' | 'edit'

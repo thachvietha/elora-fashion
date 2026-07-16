@@ -25,9 +25,6 @@ import udpm.hn.server.utils.Helper;
 @FieldDefaults(level = AccessLevel.PRIVATE, makeFinal = true)
 public class CaLamServiceImpl implements CaLamService {
 
-  // -------------------------------------------------------------------------
-  // CONSTANTS
-  // -------------------------------------------------------------------------
 
   /** Chỉ cho phép chữ (kể cả tiếng Việt có dấu), số và khoảng trắng */
   static Pattern TEN_CA_LAM_PATTERN = Pattern.compile("^[a-zA-Z0-9À-ỹ\\s]+$");
