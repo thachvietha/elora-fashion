@@ -553,14 +553,7 @@ async function handleCheckout() {
     if (!buyNowItem) cartStore.clearCart()
 
     if (formModel.value.paymentMethod === 'VNPAY' && response.paymentUrl) {
-      // Hiện QR modal thay vì redirect (tránh lỗi "website chưa phê duyệt")
-      vnpayModalData.value = {
-        paymentUrl: response.paymentUrl,
-        orderCode: response.orderCode,
-        totalAmount: response.totalAmount,
-        orderId: response.orderId
-      }
-      showVNPayModal.value = true
+      window.location.href = response.paymentUrl
     } else {
       // Redirect to COD success page
       router.push({
