@@ -5,6 +5,7 @@ import udpm.hn.server.core.common.base.ResponseObject;
 import udpm.hn.server.core.customer.dto.request.CustomerSearchDonHangRequest;
 import udpm.hn.server.core.customer.dto.request.CustomerSuaSanPhamDonHangRequest;
 import udpm.hn.server.core.customer.dto.request.CustomerSuaThongTinGiaoHangRequest;
+import udpm.hn.server.core.customer.dto.request.TraCuuDonHangRequest;
 
 public interface CustomerHoaDonService {
   ResponseObject<?> getDonHangList(
@@ -24,4 +25,6 @@ public interface CustomerHoaDonService {
 
   ResponseObject<?> taoLaiUrlThanhToan(
       String id, String email, String khachHangId, HttpServletRequest request);
+
+  ResponseObject<?> traCuuDonHang(TraCuuDonHangRequest request);
 }

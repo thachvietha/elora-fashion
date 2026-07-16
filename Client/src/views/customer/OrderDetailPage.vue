@@ -3,6 +3,7 @@ import { ref, computed, onMounted } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import CustomerLayout from '@/components/customer/CustomerLayout.vue'
 import { NButton, NIcon, NSpin, NDivider, NTag, NInputNumber } from 'naive-ui'
+import { useCartStore } from '@/store/customer/useCart'
 import {
   ArrowBackOutline,
   ReceiptOutline,
@@ -73,6 +74,61 @@ const canRetryPayment = computed(() =>
 )
 
 const retryLoading = ref(false)
+const cartStore = useCartStore()
+
+function confirmMuaLai() {
+  window.$dialog?.warning({
+    title: 'Mua lại đơn hàng',
+    content: 'Bạn có chắc chắn muốn thêm tất cả sản phẩm từ đơn hàng này vào giỏ hàng?',
+    positiveText: 'Xác nhận',
+    negativeText: 'Hủy',
+    positiveButtonProps: { color: '#A98248' },
+    onPositiveClick: () => {
+      muaLai()
+    },
+  })
+}
+
+function muaLai() {
+  if (!detail.value?.sanPhamList || detail.value.sanPhamList.length === 0) {
+    window.$message?.warning('Đơn hàng không có sản phẩm nào')
+    return
+  }
+  let added = 0
+  for (const sp of detail.value.sanPhamList) {
+    cartStore.addToCart({
+      variantId: sp.sanPhamChiTietId,
+      sanPhamId: sp.sanPhamChiTietId,
+      productName: sp.tenSanPham,
+      maSanPhamChiTiet: '',
+      mauSac: sp.tenMauSac,
+      kichCo: sp.tenKichCo,
+      giaBan: sp.donGia,
+      giaSauGiam: null,
+      giaBanKhiThem: sp.donGia,
+      giaSauGiamKhiThem: null,
+      image: sp.anhSanPham ?? '',
+      stock: sp.soLuongTonKho ?? 999,
+    }, sp.soLuong)
+    added++
+  }
+  if (added > 0) {
+    window.$message?.success(`Đã thêm ${added} sản phẩm vào giỏ hàng`)
+  }
+}
+
+function confirmRetryPayment() {
+  window.$dialog?.warning({
+    title: 'Thanh toán lại',
+    content: 'Bạn sẽ được chuyển đến cổng thanh toán VNPay để thực hiện thanh toán.',
+    positiveText: 'Tiếp tục',
+    negativeText: 'Hủy',
+    positiveButtonProps: { color: '#A98248' },
+    onPositiveClick: async () => {
+      await handleRetryPayment()
+    },
+  })
+}
 
 async function handleRetryPayment() {
   if (!detail.value) return
@@ -136,6 +192,19 @@ function startEditDelivery() {
   editingDelivery.value = true
 }
 
+function confirmSaveDelivery() {
+  window.$dialog?.warning({
+    title: 'Xác nhận thay đổi',
+    content: 'Lưu ý: bạn chỉ được chỉnh sửa thông tin giao hàng 1 lần duy nhất.',
+    positiveText: 'Xác nhận',
+    negativeText: 'Hủy',
+    positiveButtonProps: { color: '#A98248' },
+    onPositiveClick: async () => {
+      await saveDelivery()
+    },
+  })
+}
+
 async function saveDelivery() {
   if (!detail.value) return
   deliverySaving.value = true
@@ -160,6 +229,19 @@ function startEditProducts() {
   })
   productEditQty.value = map
   editingProducts.value = true
+}
+
+function confirmSaveProducts() {
+  window.$dialog?.warning({
+    title: 'Xác nhận thay đổi số lượng',
+    content: 'Việc thay đổi số lượng sản phẩm có thể ảnh hưởng đến tổng tiền thanh toán.',
+    positiveText: 'Xác nhận',
+    negativeText: 'Hủy',
+    positiveButtonProps: { color: '#A98248' },
+    onPositiveClick: async () => {
+      await saveProducts()
+    },
+  })
 }
 
 async function saveProducts() {
@@ -211,7 +293,7 @@ function getStatusInfo(status: string): StatusInfo {
   return map[status] || { label: status, color: 'default', icon: AlertCircleOutline }
 }
 
-function canCancel(status: string) { return status === 'CHO_XAC_NHAN' }
+function canCancel(status: string) { return status === 'CHO_XAC_NHAN' || status === 'DA_XAC_NHAN' || status === 'DANG_GIAO_HANG' }
 
 function editProductTotal(sp: { hoaDonChiTietId: string; donGia: number }) {
   return formatPrice((productEditQty.value[sp.hoaDonChiTietId] ?? 0) * sp.donGia)
@@ -269,7 +351,7 @@ function editProductTotal(sp: { hoaDonChiTietId: string; donGia: number }) {
                 <div class="card-title-row">
                   <h3 class="card-title">Thông tin giao hàng</h3>
                   <NButton
-                    v-if="canEditOrder && !editingDelivery"
+                    v-if="canEditOrder && !editingDelivery && detail.daDoiDiaChi === 'CHUA_DOI'"
                     size="tiny" text
                     class="btn-edit-link"
                     @click="startEditDelivery"
@@ -277,6 +359,7 @@ function editProductTotal(sp: { hoaDonChiTietId: string; donGia: number }) {
                     <template #icon><NIcon><CreateOutline /></NIcon></template>
                     Chỉnh sửa
                   </NButton>
+                  <span v-else-if="canEditOrder && detail.daDoiDiaChi === 'DA_DOI'" class="edited-label">Đã chỉnh sửa</span>
                 </div>
 
                 <!-- View mode -->
@@ -326,7 +409,7 @@ function editProductTotal(sp: { hoaDonChiTietId: string; donGia: number }) {
                       <template #icon><NIcon><CloseOutline /></NIcon></template>
                       Huỷ
                     </NButton>
-                    <NButton size="small" class="btn-save" :loading="deliverySaving" @click="saveDelivery">
+                    <NButton size="small" class="btn-save" :loading="deliverySaving" @click="confirmSaveDelivery">
                       <template #icon><NIcon><SaveOutline /></NIcon></template>
                       Lưu thay đổi
                     </NButton>
@@ -348,7 +431,7 @@ function editProductTotal(sp: { hoaDonChiTietId: string; donGia: number }) {
                         <template #icon><NIcon><CloseOutline /></NIcon></template>
                         Huỷ
                       </NButton>
-                      <NButton size="small" class="btn-save" :loading="productSaving" @click="saveProducts">
+                      <NButton size="small" class="btn-save" :loading="productSaving" @click="confirmSaveProducts">
                         <template #icon><NIcon><SaveOutline /></NIcon></template>
                         Lưu
                       </NButton>
@@ -511,11 +594,19 @@ function editProductTotal(sp: { hoaDonChiTietId: string; donGia: number }) {
                 <!-- Retry VNPay -->
                 <div v-if="canRetryPayment" class="retry-section">
                   <NDivider style="margin: 16px 0" />
-                  <NButton class="btn-retry-payment" block :loading="retryLoading" @click="handleRetryPayment">
+                  <NButton class="btn-retry-payment" block :loading="retryLoading" @click="confirmRetryPayment">
                     <template #icon><NIcon><AlertCircleOutline /></NIcon></template>
                     Thanh toán lại qua VNPay
                   </NButton>
                   <p class="retry-hint">Đơn hàng chưa được thanh toán. Nhấn để thử lại.</p>
+                </div>
+
+                <!-- Mua lai -->
+                <div v-if="detail.trangThaiHoaDon === 'DA_HOAN_THANH' || detail.trangThaiHoaDon === 'DA_HUY'" class="rebuy-section">
+                  <NDivider style="margin: 16px 0" />
+                  <NButton class="btn-rebuy-detail" block @click="confirmMuaLai">
+                    Mua lại
+                  </NButton>
                 </div>
 
                 <!-- Cancel -->
@@ -670,6 +761,7 @@ function editProductTotal(sp: { hoaDonChiTietId: string; donGia: number }) {
 }
 
 .btn-edit-link { color: #A88148; font-size: 12px; }
+.edited-label { font-size: 11px; color: #aaa; font-style: italic; }
 
 /* Info list */
 .info-list { display: flex; flex-direction: column; gap: 16px; }
@@ -781,6 +873,17 @@ function editProductTotal(sp: { hoaDonChiTietId: string; donGia: number }) {
 }
 .btn-retry-payment:hover { background: #1645b8; }
 .retry-hint { font-size: 12px; color: #888; text-align: center; margin-top: 8px; }
+
+/* Rebuy */
+.rebuy-section { margin-top: 0; }
+.btn-rebuy-detail {
+  background: #A88148;
+  color: #fff;
+  border: none;
+  width: 100%;
+  font-weight: 600;
+}
+.btn-rebuy-detail:hover { background: #8f6c38; }
 
 /* Cancel */
 .btn-open-cancel { color: #e8632a; border-color: #e8632a; width: 100%; }

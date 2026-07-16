@@ -1,0 +1,26 @@
+package udpm.hn.server.core.customer.controller;
+
+import lombok.AccessLevel;
+import lombok.RequiredArgsConstructor;
+import lombok.experimental.FieldDefaults;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RestController;
+import udpm.hn.server.core.customer.dto.request.TraCuuDonHangRequest;
+import udpm.hn.server.core.customer.service.CustomerHoaDonService;
+import udpm.hn.server.utils.Helper;
+
+@RestController
+@RequiredArgsConstructor
+@RequestMapping("/api/v1/public/hoa-don")
+@FieldDefaults(level = AccessLevel.PRIVATE, makeFinal = true)
+public class CustomerHoaDonPublicController {
+
+  CustomerHoaDonService customerHoaDonService;
+
+  @GetMapping("/tra-cuu")
+  public ResponseEntity<?> traCuuDonHang(TraCuuDonHangRequest request) {
+    return Helper.createResponseEntity(customerHoaDonService.traCuuDonHang(request));
+  }
+}

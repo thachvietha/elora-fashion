@@ -67,6 +67,7 @@ export interface ChiTietDonHangResponse {
   giaTriGiamGia: number | null                // giá trị giảm (vd: 10 = 10% hoặc 50000đ)
   loaiThanhToan: string | null   // TIEN_MAT | CHUYEN_KHOAN
   trangThaiThanhToan: string | null
+  daDoiDiaChi: 'CHUA_DOI' | 'DA_DOI'
   sanPhamList: ChiTietDonHangSanPham[]
   lichSuList: LichSuHoaDonItem[]
 }

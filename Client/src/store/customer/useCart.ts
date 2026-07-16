@@ -19,10 +19,15 @@ export interface CartItem {
 export const useCartStore = defineStore('customer-cart', {
   state: () => ({
     items: [] as CartItem[],
+    selectedCheckoutIds: [] as string[],
   }),
   getters: {
     totalItemsCount(state) {
-      return state.items.reduce((total, item) => total + item.soLuong, 0)
+      return state.items.length
+    },
+    selectedItems(state) {
+      if (state.selectedCheckoutIds.length === 0) return state.items
+      return state.items.filter(i => state.selectedCheckoutIds.includes(i.variantId))
     },
     totalPriceBeforeDiscount(state) {
       return state.items.reduce((total, item) => total + item.giaBan * item.soLuong, 0)

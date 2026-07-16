@@ -3,7 +3,7 @@ import { computed, ref, onMounted } from 'vue'
 import { useRouter } from 'vue-router'
 import { useCartStore } from '@/store/customer/useCart'
 import CustomerLayout from '@/components/customer/CustomerLayout.vue'
-import { NButton, NEmpty, NInputNumber, NIcon } from 'naive-ui'
+import { NButton, NEmpty, NInputNumber, NIcon, NCheckbox } from 'naive-ui'
 import { TrashOutline, ChevronForwardOutline, ArrowBackOutline, AlertCircleOutline } from '@vicons/ionicons5'
 import { getChiTietSanPham } from '@/service/api/customer/sanpham'
 
@@ -15,6 +15,59 @@ const totalItemsCount = computed(() => cartStore.totalItemsCount)
 const totalPriceBeforeDiscount = computed(() => cartStore.totalPriceBeforeDiscount)
 const totalPriceAfterDiscount = computed(() => cartStore.totalPriceAfterDiscount)
 const totalDiscountAmount = computed(() => cartStore.totalDiscountAmount)
+
+const selectedIds = ref<string[]>(items.value.map(i => i.variantId))
+
+watch(items, (val) => {
+  selectedIds.value = selectedIds.value.filter(id => val.some(i => i.variantId === id))
+  if (selectedIds.value.length === 0 && val.length > 0) {
+    selectedIds.value = val.map(i => i.variantId)
+  }
+}, { deep: true })
+
+const allSelected = computed(() =>
+  items.value.length > 0 && selectedIds.value.length === items.value.length
+)
+
+const someSelected = computed(() =>
+  selectedIds.value.length > 0 && selectedIds.value.length < items.value.length
+)
+
+const selectedItemsForCheckout = computed(() =>
+  items.value.filter(i => selectedIds.value.includes(i.variantId))
+)
+
+const selectedTotalBeforeDiscount = computed(() =>
+  selectedItemsForCheckout.value.reduce((sum, item) => sum + item.giaBan * item.soLuong, 0)
+)
+
+const selectedTotalAfterDiscount = computed(() =>
+  selectedItemsForCheckout.value.reduce((sum, item) => {
+    const p = item.giaSauGiam !== null && item.giaSauGiam !== undefined ? item.giaSauGiam : item.giaBan
+    return sum + p * item.soLuong
+  }, 0)
+)
+
+const selectedDiscountAmount = computed(() =>
+  selectedTotalBeforeDiscount.value - selectedTotalAfterDiscount.value
+)
+
+function toggleSelectAll() {
+  if (allSelected.value) {
+    selectedIds.value = []
+  } else {
+    selectedIds.value = items.value.map(i => i.variantId)
+  }
+}
+
+function toggleSelect(variantId: string) {
+  const idx = selectedIds.value.indexOf(variantId)
+  if (idx >= 0) {
+    selectedIds.value = selectedIds.value.filter(id => id !== variantId)
+  } else {
+    selectedIds.value = [...selectedIds.value, variantId]
+  }
+}
 
 // variantId → true means price has changed since add-to-cart
 const priceChangedIds = ref<Set<string>>(new Set())
@@ -73,6 +126,11 @@ function goToProducts() {
 }
 
 function goToCheckout() {
+  if (selectedIds.value.length === 0) {
+    window.$message?.warning('Vui lòng chọn ít nhất 1 sản phẩm để thanh toán')
+    return
+  }
+  cartStore.selectedCheckoutIds = selectedIds.value
   router.push('/customer/checkout')
 }
 </script>
@@ -101,7 +159,17 @@ function goToCheckout() {
       <div v-else class="cart-layout">
         <!-- Left: Cart Items List -->
         <div class="cart-items-section">
-          <div v-for="item in items" :key="item.variantId" class="cart-item-card">
+          <div class="cart-select-all">
+            <NCheckbox :checked="allSelected" :indeterminate="someSelected" @update:checked="toggleSelectAll">
+              Chọn tất cả ({{ items.length }} sản phẩm)
+            </NCheckbox>
+          </div>
+          <div v-for="item in items" :key="item.variantId" class="cart-item-card" :class="{ 'item-dimmed': !selectedIds.includes(item.variantId) }">
+            <NCheckbox
+              :checked="selectedIds.includes(item.variantId)"
+              @update:checked="toggleSelect(item.variantId)"
+              class="item-checkbox"
+            />
             <div class="item-image">
               <img :src="item.image || 'https://placehold.co/120x150'" :alt="item.productName" />
             </div>
@@ -179,13 +247,13 @@ function goToCheckout() {
             <hr class="divider" />
             
             <div class="summary-row">
-              <span>Giá tạm tính:</span>
-              <span>{{ formatPrice(totalPriceBeforeDiscount) }}</span>
+              <span>Giá tạm tính ({{ selectedItemsForCheckout.length }} sp):</span>
+              <span>{{ formatPrice(selectedTotalBeforeDiscount) }}</span>
             </div>
             
-            <div v-if="totalDiscountAmount > 0" class="summary-row discount-row">
+            <div v-if="selectedDiscountAmount > 0" class="summary-row discount-row">
               <span>Tiết kiệm giảm giá:</span>
-              <span>-{{ formatPrice(totalDiscountAmount) }}</span>
+              <span>-{{ formatPrice(selectedDiscountAmount) }}</span>
             </div>
 
             <div class="summary-row shipping-notice">
@@ -197,7 +265,7 @@ function goToCheckout() {
 
             <div class="summary-row total-row">
               <span>Tổng thanh toán:</span>
-              <span class="total-price">{{ formatPrice(totalPriceAfterDiscount) }}</span>
+              <span class="total-price">{{ formatPrice(selectedTotalAfterDiscount) }}</span>
             </div>
 
             <NButton class="btn-checkout" size="large" expand @click="goToCheckout">
@@ -295,6 +363,22 @@ function goToCheckout() {
 .cart-item-card:hover {
   box-shadow: 0 4px 16px rgba(0, 0, 0, 0.06);
   border-color: #A98248;
+}
+
+.item-dimmed {
+  opacity: 0.5;
+}
+
+.item-checkbox {
+  flex-shrink: 0;
+}
+
+.cart-select-all {
+  background: #fff;
+  border: 1px solid #eaeaea;
+  border-radius: 12px;
+  padding: 12px 20px;
+  font-size: 14px;
 }
 
 .item-image {
