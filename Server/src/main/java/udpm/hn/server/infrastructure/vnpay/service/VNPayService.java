@@ -69,15 +69,18 @@ public class VNPayService {
     vnpParams.put("vnp_ReturnUrl", vnPayConfig.getReturnUrl());
     vnpParams.put("vnp_IpAddr", ipAddress);
     vnpParams.put("vnp_CreateDate", createDate);
+    vnpParams.put("vnp_ExpireDate", VNPayUtil.getExpireDateTime());
 
-    // Fix cứng NCB để vào thẳng form nhập thẻ ATM (bỏ qua màn QR)
-    vnpParams.put("vnp_BankCode", "NCB");
+    if (bankCode != null && !bankCode.isEmpty()) {
+      vnpParams.put("vnp_BankCode", bankCode);
+    }
     // Build query + hashData
     String[] parts = VNPayUtil.buildQueryString(vnpParams).split("\\|");
     String queryString = parts[0];
     String hashData = parts[1];
 
     String secureHash = VNPayUtil.hmacSHA512(vnPayConfig.getHashSecret(), hashData);
+    log.debug("VNPAY createPaymentUrl - TmnCode: {}, HashData: {}", vnPayConfig.getTmnCode(), hashData);
     String paymentUrl =
         vnPayConfig.getPayUrl() + "?" + queryString + "&vnp_SecureHash=" + secureHash;
 

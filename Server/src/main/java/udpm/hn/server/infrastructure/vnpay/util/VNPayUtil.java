@@ -8,48 +8,64 @@ import javax.crypto.spec.SecretKeySpec;
 
 public class VNPayUtil {
 
-  public static String hmacSHA512(String key, String data) {
+  /**
+   * HMAC SHA512 - Copy chính xác từ code demo VNPAY v2.1.0
+   * Lưu ý: key.getBytes() dùng default charset, data.getBytes() dùng UTF-8
+   */
+  public static String hmacSHA512(final String key, final String data) {
     try {
-      Mac hmac512 = Mac.getInstance("HmacSHA512");
-      SecretKeySpec secretKey =
-          new SecretKeySpec(key.getBytes(StandardCharsets.UTF_8), "HmacSHA512");
+      if (key == null || data == null) {
+        throw new NullPointerException();
+      }
+      final Mac hmac512 = Mac.getInstance("HmacSHA512");
+      byte[] hmacKeyBytes = key.getBytes();
+      final SecretKeySpec secretKey = new SecretKeySpec(hmacKeyBytes, "HmacSHA512");
       hmac512.init(secretKey);
-      byte[] bytes = hmac512.doFinal(data.getBytes(StandardCharsets.UTF_8));
-      StringBuilder sb = new StringBuilder();
-      for (byte b : bytes) {
-        sb.append(String.format("%02x", b));
+      byte[] dataBytes = data.getBytes(StandardCharsets.UTF_8);
+      byte[] result = hmac512.doFinal(dataBytes);
+      StringBuilder sb = new StringBuilder(2 * result.length);
+      for (byte b : result) {
+        sb.append(String.format("%02x", b & 0xff));
       }
       return sb.toString();
-    } catch (Exception e) {
-      throw new RuntimeException("Error generating HMAC SHA512", e);
+    } catch (Exception ex) {
+      return "";
     }
   }
 
+  /**
+   * Build query string và hash data - Đúng chuẩn VNPAY v2.1.0 Java sample
+   * hashData: fieldName (raw) + "=" + URLEncoder.encode(fieldValue)
+   * query: URLEncoder.encode(fieldName) + "=" + URLEncoder.encode(fieldValue)
+   */
   public static String buildQueryString(Map<String, String> params) {
-    List<String> fieldNames = new ArrayList<>(params.keySet());
+    List fieldNames = new ArrayList(params.keySet());
     Collections.sort(fieldNames);
-    StringBuilder query = new StringBuilder();
-    StringBuilder hashData = new StringBuilder();
 
-    for (String fieldName : fieldNames) {
-      String value = params.get(fieldName);
-      if (value != null && !value.isEmpty()) {
-        hashData
-            .append(fieldName)
-            .append('=')
-            .append(URLEncoder.encode(value, StandardCharsets.US_ASCII));
-        query
-            .append(URLEncoder.encode(fieldName, StandardCharsets.US_ASCII))
-            .append('=')
-            .append(URLEncoder.encode(value, StandardCharsets.US_ASCII));
-        query.append('&');
-        hashData.append('&');
+    StringBuilder hashData = new StringBuilder();
+    StringBuilder query = new StringBuilder();
+    Iterator itr = fieldNames.iterator();
+
+    while (itr.hasNext()) {
+      String fieldName = (String) itr.next();
+      String fieldValue = (String) params.get(fieldName);
+      if ((fieldValue != null) && (fieldValue.length() > 0)) {
+        // Build hash data
+        hashData.append(fieldName);
+        hashData.append('=');
+        hashData.append(URLEncoder.encode(fieldValue, StandardCharsets.US_ASCII));
+
+        // Build query
+        query.append(URLEncoder.encode(fieldName, StandardCharsets.US_ASCII));
+        query.append('=');
+        query.append(URLEncoder.encode(fieldValue, StandardCharsets.US_ASCII));
+
+        if (itr.hasNext()) {
+          query.append('&');
+          hashData.append('&');
+        }
       }
     }
-
-    // Remove trailing &
-    if (hashData.length() > 0) hashData.deleteCharAt(hashData.length() - 1);
-    if (query.length() > 0) query.deleteCharAt(query.length() - 1);
 
     return query.toString() + "|" + hashData.toString();
   }
@@ -65,11 +81,21 @@ public class VNPayUtil {
     if (ip != null && ip.contains(",")) {
       ip = ip.split(",")[0].trim();
     }
+    if ("0:0:0:0:0:0:0:1".equals(ip) || "::1".equals(ip)) {
+      ip = "127.0.0.1";
+    }
     return ip;
   }
 
   public static String getCurrentDateTime() {
     java.time.LocalDateTime now = java.time.LocalDateTime.now();
+    java.time.format.DateTimeFormatter formatter =
+        java.time.format.DateTimeFormatter.ofPattern("yyyyMMddHHmmss");
+    return now.format(formatter);
+  }
+
+  public static String getExpireDateTime() {
+    java.time.LocalDateTime now = java.time.LocalDateTime.now().plusMinutes(15);
     java.time.format.DateTimeFormatter formatter =
         java.time.format.DateTimeFormatter.ofPattern("yyyyMMddHHmmss");
     return now.format(formatter);
