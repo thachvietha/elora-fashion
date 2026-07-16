@@ -10,6 +10,9 @@ export const router = createRouter({
       ? createWebHashHistory(VITE_BASE_URL)
       : createWebHistory(VITE_BASE_URL),
   routes,
+  scrollBehavior() {
+    return { top: 0 }
+  },
 })
 // 安装vue路由
 export async function installRouter(app: App) {

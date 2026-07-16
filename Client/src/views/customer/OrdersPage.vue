@@ -19,13 +19,16 @@ import {
 } from '@vicons/ionicons5'
 import {
   getDonHangKhachHang,
+  getChiTietDonHang,
   huyDonHang,
   getSoLuongTheoTrangThai,
   type DonHangKhachHangResponse,
   type TrangThaiDonHang,
 } from '@/service/api/customer/donhang'
+import { useCartStore } from '@/store/customer/useCart'
 
 const router = useRouter()
+const cartStore = useCartStore()
 
 // Tab counts
 const tabCounts = ref<Record<string, number>>({})
@@ -57,6 +60,58 @@ const showCancelModal = ref(false)
 const cancelOrderId = ref('')
 const cancelNote = ref('')
 const cancelLoading = ref(false)
+
+// Mua lai
+const muaLaiLoading = ref(false)
+
+function confirmMuaLai(orderId: string) {
+  window.$dialog?.warning({
+    title: 'Mua lại đơn hàng',
+    content: 'Bạn có chắc chắn muốn thêm tất cả sản phẩm từ đơn hàng này vào giỏ hàng?',
+    positiveText: 'Xác nhận',
+    negativeText: 'Hủy',
+    positiveButtonProps: { color: '#A98248' },
+    onPositiveClick: async () => {
+      await muaLai(orderId)
+    },
+  })
+}
+
+async function muaLai(orderId: string) {
+  muaLaiLoading.value = true
+  try {
+    const detail = await getChiTietDonHang(orderId)
+    if (!detail.sanPhamList || detail.sanPhamList.length === 0) {
+      window.$message?.warning('Đơn hàng không có sản phẩm nào')
+      return
+    }
+    let added = 0
+    for (const sp of detail.sanPhamList) {
+      cartStore.addToCart({
+        variantId: sp.sanPhamChiTietId,
+        sanPhamId: sp.sanPhamChiTietId,
+        productName: sp.tenSanPham,
+        maSanPhamChiTiet: '',
+        mauSac: sp.tenMauSac,
+        kichCo: sp.tenKichCo,
+        giaBan: sp.donGia,
+        giaSauGiam: null,
+        giaBanKhiThem: sp.donGia,
+        giaSauGiamKhiThem: null,
+        image: sp.anhSanPham ?? '',
+        stock: sp.soLuongTonKho ?? 999,
+      }, sp.soLuong)
+      added++
+    }
+    if (added > 0) {
+      window.$message?.success(`Đã thêm ${added} sản phẩm vào giỏ hàng`)
+    }
+  } catch (e: any) {
+    window.$message?.error(e.message || 'Không thể mua lại đơn hàng')
+  } finally {
+    muaLaiLoading.value = false
+  }
+}
 
 const tabs = [
   { key: '', label: 'Tất cả' },
@@ -166,7 +221,7 @@ function getStatusInfo(status: string): StatusInfo {
 }
 
 function canCancel(status: string) {
-  return status === 'CHO_XAC_NHAN'
+  return status === 'CHO_XAC_NHAN' || status === 'DA_XAC_NHAN' || status === 'DANG_GIAO_HANG'
 }
 </script>
 
@@ -279,6 +334,18 @@ function canCancel(status: string) {
 
             <!-- Card Footer -->
             <div class="card-footer">
+            <div class="footer-left">
+              <NButton
+                v-if="order.trangThaiHoaDon === 'DA_HOAN_THANH' || order.trangThaiHoaDon === 'DA_HUY'"
+                size="small"
+                class="btn-rebuy"
+                :loading="muaLaiLoading"
+                @click="confirmMuaLai(order.id)"
+              >
+                Mua lại
+              </NButton>
+            </div>
+            <div class="footer-right">
               <NButton
                 v-if="canCancel(order.trangThaiHoaDon)"
                 size="small"
@@ -297,6 +364,7 @@ function canCancel(status: string) {
                   <NIcon :component="ChevronForwardOutline" />
                 </template>
               </NButton>
+            </div>
             </div>
           </div>
         </div>
@@ -576,10 +644,26 @@ function canCancel(status: string) {
 .card-footer {
   display: flex;
   align-items: center;
-  justify-content: flex-end;
+  justify-content: space-between;
   gap: 10px;
   padding: 12px 20px;
   border-top: 1px solid #f5f5f5;
+}
+
+.footer-left, .footer-right {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.btn-rebuy {
+  color: #A88148;
+  border-color: #A88148;
+  font-weight: 600;
+}
+
+.btn-rebuy:hover {
+  background: #fdf5e6;
 }
 
 .btn-cancel {

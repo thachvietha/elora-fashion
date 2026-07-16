@@ -22,8 +22,9 @@ const logoImage = new URL('@/assets/logo_datn.png', import.meta.url).href
 const menuItems = [
   { label: 'Trang chủ', key: 'home', path: '/customer/home' },
   { label: 'Sản phẩm', key: 'products', path: '/customer/products' },
-  { label: 'Săn Voucher', key: 'vouchers', path: '/customer/vouchers' },
-  { label: 'Lịch sử đơn hàng', key: 'orders', path: '/customer/orders' },
+  { label: 'Tin tức', key: 'news', path: '/customer/tin-tuc' },
+  { label: 'Tra cứu đơn hàng', key: 'order-lookup', path: '/customer/tra-cuu-don-hang' },
+  { label: 'Liên hệ', key: 'contact', path: '/customer/lien-he' },
 ]
 
 const renderIcon = (icon: any) => {

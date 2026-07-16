@@ -57,7 +57,7 @@ const authStore = useCustomerAuthStore()
 const buyNowItem = window.history.state?.buyNow ?? null
 
 const checkoutItems = computed(() =>
-  buyNowItem ? [buyNowItem] : cartStore.items
+  buyNowItem ? [buyNowItem] : cartStore.selectedItems
 )
 
 // Giá thay đổi kể từ lúc thêm vào giỏ
@@ -491,6 +491,20 @@ function filterVN(pattern: string, option: any) {
 }
 
 // Checkout Submit
+function confirmCheckout() {
+  const method = formModel.value.paymentMethod === 'VNPAY' ? 'VNPay (chuyển khoản)' : 'COD (tiền mặt)'
+  window.$dialog?.info({
+    title: 'Xác nhận đặt hàng',
+    content: `Phương thức thanh toán: ${method}\nTổng thanh toán: ${formatPrice(finalAmount.value)}`,
+    positiveText: 'Đặt hàng',
+    negativeText: 'Hủy',
+    positiveButtonProps: { color: '#A98248' },
+    onPositiveClick: async () => {
+      await handleCheckout()
+    },
+  })
+}
+
 async function handleCheckout() {
   try {
     await formRef.value?.validate()
@@ -835,7 +849,8 @@ function handleVNPayCancel() {
               <NButton
                 class="btn-place-order"
                 size="large"
-                @click="handleCheckout"
+                color="#A98248"
+                @click="confirmCheckout"
                 :disabled="checkoutItems.length === 0"
               >
                 XÁC NHẬN ĐẶT HÀNG
@@ -1239,16 +1254,9 @@ function handleVNPayCancel() {
 .btn-place-order {
   width: 100%;
   margin-top: 25px;
-  background-color: #A98248;
-  color: #fff;
-  border: none;
   font-weight: 700;
   letter-spacing: 0.5px;
   height: 48px;
-}
-
-.btn-place-order:hover {
-  background-color: #8f6c38;
 }
 
 .security-badge-footer {

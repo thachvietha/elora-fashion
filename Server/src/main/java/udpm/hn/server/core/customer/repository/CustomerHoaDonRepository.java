@@ -81,6 +81,46 @@ public interface CustomerHoaDonRepository extends HoaDonRepository {
       value =
           """
             SELECT
+                hd.id AS id,
+                hd.ma_hoa_don AS maHoaDon,
+                hd.ho_va_ten_khach_hang AS hoVaTen,
+                hd.so_dien_thoai_khach_hang AS soDienThoai,
+                hd.tong_tien_sau_giam AS tongTienSauGiam,
+                hd.phi_van_chuyen AS phiVanChuyen,
+                hd.trang_thai_hoa_don AS trangThaiHoaDon,
+                hd.ngay_tao AS ngayTao,
+                COUNT(hdct.id) AS soLuongSanPham
+            FROM hoa_don hd
+            LEFT JOIN hoa_don_chi_tiet hdct ON hdct.hoa_don_id = hd.id
+            WHERE hd.trang_thai = 0
+              AND hd.loai_hoa_don = 'TRUC_TUYEN'
+              AND (
+                hd.so_dien_thoai_khach_hang = :searchTerm
+                OR hd.ma_hoa_don LIKE CONCAT('%', :searchTerm, '%')
+              )
+            GROUP BY hd.id
+            ORDER BY hd.ngay_tao DESC
+            """,
+      countQuery =
+          """
+            SELECT COUNT(DISTINCT hd.id)
+            FROM hoa_don hd
+            WHERE hd.trang_thai = 0
+              AND hd.loai_hoa_don = 'TRUC_TUYEN'
+              AND (
+                hd.so_dien_thoai_khach_hang = :searchTerm
+                OR hd.ma_hoa_don LIKE CONCAT('%', :searchTerm, '%')
+              )
+            """,
+      nativeQuery = true)
+  Page<CustomerDonHangResponse> timKiemDonHangPublic(
+      Pageable pageable,
+      @Param("searchTerm") String searchTerm);
+
+  @Query(
+      value =
+          """
+            SELECT
                 hdct.id AS hoaDonChiTietId,
                 spct.id AS sanPhamChiTietId,
                 sp.ten_san_pham AS tenSanPham,
