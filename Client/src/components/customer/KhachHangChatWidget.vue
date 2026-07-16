@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { ref, onMounted, nextTick, computed } from 'vue'
 import { marked } from 'marked'
-import { ChatboxEllipsesOutline, CloseOutline, FlashOutline, PeopleOutline, SendOutline } from '@vicons/ionicons5'
+import { ChatboxEllipsesOutline, CloseOutline, FlashOutline, PeopleOutline, SendOutline, PowerOutline } from '@vicons/ionicons5'
 import { useCustomerAuthStore } from '@/store/customerAuth'
 import { useAppStore } from '@/store'
 import {
@@ -13,6 +13,8 @@ import {
   useChatSocket,
   getPhienChatAiByKhachHang,
   chuyenSangNhanVien,
+  ketThucPhienChat,
+  danhGiaPhienChat,
   type TinNhanResponse
 } from '@/api/nhantin.api'
 
@@ -24,10 +26,15 @@ const primaryColor = computed(() => appStore.primaryColor || '#A88148')
 // Chat state
 const phienChatId = ref<string | null>(null)
 const conversationMode = ref<'AI' | 'NHAN_VIEN'>('AI')
+const staffName = ref<string | null>(null)
+const staffAvatar = ref<string | null>(null)
 const messages = ref<TinNhanResponse[]>([])
 const inputMessage = ref('')
 const isCreatingSession = ref(false)
 const isTransferringToStaff = ref(false)
+const isRating = ref(false)
+const isRatingSubmitted = ref(false)
+const ratingData = ref({ diemDanhGia: 5, nhanXet: '' })
 const socketPhienChatId = ref<string | null>(null)
 const messagesEndRef = ref<HTMLElement | null>(null)
 const STAFF_HANDOFF_HINTS = [
@@ -67,6 +74,20 @@ const { changePhienChat } = useChatSocket(socketPhienChatId, (msg) => {
     }
     scrollToBottom()
   }
+}, (statusMsg) => {
+  if (statusMsg.type === 'AGENT_SUPPORTING') {
+    conversationMode.value = 'NHAN_VIEN'
+    staffName.value = statusMsg.nhanVienName || null
+    staffAvatar.value = statusMsg.nhanVienAvatar || null
+  } else if (statusMsg.type === 'SESSION_ENDED' || statusMsg.type === 'SESSION_EXPIRED') {
+    console.log('Nhận được sự kiện kết thúc phiên chat từ Backend:', statusMsg.type)
+    if (customerStore.isLogin && statusMsg.canRate !== false) {
+      isRating.value = true
+    } else {
+      clearCurrentSession()
+      isOpen.value = false
+    }
+  }
 })
 
 const scrollToBottom = async () => {
@@ -84,6 +105,12 @@ const loadSession = async () => {
       if (finalData?.id) {
         phienChatId.value = finalData.id
         conversationMode.value = finalData.loaiPhienChat || 'AI'
+        
+        // Nếu load lên phiên chat đã đóng (chưa đánh giá), hiện form đánh giá
+        const closedStatuses = ['KET_THUC_DO_QUA_HAN', 'KHACH_HANG_KET_THUC', 'NHAN_VIEN_KET_THUC', 'HE_THONG_KET_THUC']
+        if (finalData.trangThaiPhienChat && closedStatuses.includes(finalData.trangThaiPhienChat)) {
+          isRating.value = true
+        }
       }
     } catch (error) {
       console.error('Không tải được phiên chat AI', error)
@@ -96,11 +123,14 @@ const loadSession = async () => {
         if (finalData?.id) {
           phienChatId.value = finalData.id
           conversationMode.value = finalData.loaiPhienChat || 'NHAN_VIEN'
+          staffName.value = finalData.tenNhanVien || null
+          staffAvatar.value = finalData.anhNhanVien || null
         }
       } catch (error) {
         console.error('Không tải được phiên chat nhân viên', error)
       }
     }
+
   } else {
     phienChatId.value = localStorage.getItem('guest_phienChatId') || localStorage.getItem('guest_phienChatAiId')
     localStorage.removeItem('guest_phienChatAiId')
@@ -109,6 +139,8 @@ const loadSession = async () => {
         const res: any = await getPhienChatDetail(phienChatId.value)
         const finalData = res?.data?.data || res?.data || res
         conversationMode.value = finalData?.loaiPhienChat || 'AI'
+        staffName.value = finalData?.tenNhanVien || null
+        staffAvatar.value = finalData?.anhNhanVien || null
       } catch (error) {
         console.error('Không tải được chi tiết phiên chat', error)
       }
@@ -133,10 +165,14 @@ const loadMessages = async () => {
     }
   } catch (error) {
     console.error('Không tải được tin nhắn', error)
-    phienChatId.value = null
-    localStorage.removeItem('guest_phienChatId')
-    localStorage.removeItem('guest_phienChatAiId')
-    messages.value = []
+    // Nếu đang ở chế độ đánh giá thì KHÔNG xóa phienChatId
+    // vì cần giữ lại để gọi API gửi đánh giá
+    if (!isRating.value) {
+      phienChatId.value = null
+      localStorage.removeItem('guest_phienChatId')
+      localStorage.removeItem('guest_phienChatAiId')
+      messages.value = []
+    }
   }
 }
 
@@ -146,6 +182,8 @@ const clearCurrentSession = () => {
   localStorage.removeItem('guest_phienChatAiId')
   messages.value = []
   conversationMode.value = 'AI'
+  staffName.value = null
+  staffAvatar.value = null
   changePhienChat(null)
 }
 
@@ -251,6 +289,59 @@ const selectFaq = (tag: string) => {
   handleSendMessage()
 }
 
+const handleEndChat = async () => {
+  if (confirm('Bạn có chắc muốn kết thúc trò chuyện?')) {
+    try {
+      if (phienChatId.value) {
+        const res: any = await ketThucPhienChat(phienChatId.value)
+        const responseData = res?.data?.data || res?.data
+        const canRate = responseData?.canRate !== false // Mặc định là true nếu không có field
+
+        if (customerStore.isLogin && canRate) {
+          isRating.value = true
+        } else {
+          clearCurrentSession()
+          isOpen.value = false
+        }
+      }
+    } catch (e) {
+      console.error('Lỗi khi kết thúc trò chuyện:', e)
+    }
+  }
+}
+
+const submitRating = async () => {
+  if (!phienChatId.value) return
+  try {
+    await danhGiaPhienChat({
+      phienChatId: phienChatId.value,
+      diemDanhGia: ratingData.value.diemDanhGia,
+      nhanXet: ratingData.value.nhanXet
+    })
+    isRatingSubmitted.value = true
+    // Tự động reset sau 3 giây - đảm bảo không bao giờ hiện lại form đánh giá
+    setTimeout(() => {
+      clearCurrentSession()
+      isRating.value = false
+      isRatingSubmitted.value = false
+      ratingData.value = { diemDanhGia: 5, nhanXet: '' }
+      startChat()
+    }, 3000)
+  } catch (e: any) {
+    const status = e?.response?.status || e?.status
+    const message = e?.response?.data?.message || ''
+    if (status === 400 && message.includes('đã đánh giá')) {
+      // Đã đánh giá rồi => bỏ qua form, tạo phiên mới
+      isRating.value = false
+      isRatingSubmitted.value = false
+      clearCurrentSession()
+      startChat()
+    } else {
+      console.error('[submitRating] Lỗi khi gửi đánh giá:', e)
+    }
+  }
+}
+
 onMounted(() => {
   loadSession()
 })
@@ -277,21 +368,26 @@ onMounted(() => {
       <!-- Header -->
       <div class="chat-header bg-primary">
         <div class="header-info">
-          <n-avatar round :size="32" style="background-color: rgba(255,255,255,0.2)">
+          <n-avatar round :size="32" :src="conversationMode === 'NHAN_VIEN' && staffAvatar ? staffAvatar : undefined" style="background-color: rgba(255,255,255,0.2)">
             <n-icon v-if="conversationMode === 'AI'"><FlashOutline /></n-icon>
-            <n-icon v-else><PeopleOutline /></n-icon>
+            <n-icon v-else-if="!staffAvatar"><PeopleOutline /></n-icon>
           </n-avatar>
           <div class="header-text">
-            <div class="title">Hỗ trợ Khách hàng</div>
+            <div class="title">{{ conversationMode === 'NHAN_VIEN' && staffName ? staffName : 'Hỗ trợ Khách hàng' }}</div>
             <div class="subtitle">
               <span class="dot" :style="{ backgroundColor: conversationMode === 'AI' ? '#a7f3d0' : '#4ade80' }"></span>
               {{ conversationMode === 'AI' ? 'Trợ lý AI trực tuyến' : 'Đang chờ nhân viên hỗ trợ' }}
             </div>
           </div>
         </div>
-        <n-button text style="color: white" @click="isOpen = false">
-          <template #icon><n-icon><CloseOutline /></n-icon></template>
-        </n-button>
+        <div class="header-actions" style="display: flex; gap: 4px">
+          <n-button v-if="phienChatId && !isRating" text style="color: white; font-size: 20px" @click="handleEndChat" title="Kết thúc trò chuyện">
+            <template #icon><n-icon><PowerOutline /></n-icon></template>
+          </n-button>
+          <n-button text style="color: white; font-size: 24px" @click="isOpen = false">
+            <template #icon><n-icon><CloseOutline /></n-icon></template>
+          </n-button>
+        </div>
       </div>
 
       <!-- Chat Body -->
@@ -300,6 +396,37 @@ onMounted(() => {
           Đang kết nối...
         </div>
         
+        <div v-else-if="isRating" class="rating-container">
+          <template v-if="!isRatingSubmitted">
+            <div class="rating-header">
+              <h3 class="rating-title">Đánh giá phiên chat</h3>
+              <p class="rating-desc">Bạn cảm thấy phiên trò chuyện này như thế nào?</p>
+            </div>
+            <div class="rating-stars">
+              <n-rate v-model:value="ratingData.diemDanhGia" size="large" />
+            </div>
+            <div class="rating-input">
+              <n-input
+                v-model:value="ratingData.nhanXet"
+                type="textarea"
+                placeholder="Nhập nhận xét của bạn (không bắt buộc)..."
+                :rows="3"
+              />
+            </div>
+            <n-button type="primary" block @click="submitRating">
+              Gửi đánh giá
+            </n-button>
+          </template>
+          <template v-else>
+            <div class="rating-success">
+              <n-icon size="48" color="#4ade80"><FlashOutline /></n-icon>
+              <h3 class="rating-title mt-4">Cảm ơn bạn!</h3>
+              <p class="rating-desc">Đánh giá của bạn giúp chúng tôi cải thiện chất lượng phục vụ tốt hơn.</p>
+              <p class="rating-desc" style="color: #9ca3af; font-size: 12px; margin-top: 8px;">Đang tạo phiên chat mới...</p>
+            </div>
+          </template>
+        </div>
+
         <template v-else>
           <!-- Welcome Message if empty -->
           <div v-if="messages.length === 0" class="welcome-box">
@@ -361,7 +488,7 @@ onMounted(() => {
         </template>
       </div>
 
-      <div class="faq-section" v-if="conversationMode === 'AI'">
+      <div class="faq-section" v-if="conversationMode === 'AI' && !isRating">
         <div class="faq-header">
           <span class="faq-title">CÂU HỎI THƯỜNG GẶP</span>
         </div>
@@ -373,7 +500,7 @@ onMounted(() => {
       </div>
 
       <!-- Footer input -->
-      <div class="chat-footer">
+      <div class="chat-footer" v-if="!isRating">
         <n-input
           v-model:value="inputMessage"
           placeholder="Nhập câu hỏi của bạn..."
@@ -700,5 +827,48 @@ onMounted(() => {
 
 .markdown-body :deep(strong) {
   font-weight: 600;
+}
+.rating-container {
+  padding: 24px;
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  justify-content: center;
+}
+
+.rating-header {
+  text-align: center;
+  margin-bottom: 20px;
+}
+
+.rating-title {
+  font-size: 18px;
+  font-weight: 600;
+  color: #1f2937;
+  margin-bottom: 8px;
+}
+
+.rating-desc {
+  font-size: 14px;
+  color: #6b7280;
+}
+
+.rating-stars {
+  display: flex;
+  justify-content: center;
+  margin-bottom: 20px;
+}
+
+.rating-input {
+  margin-bottom: 20px;
+}
+
+.rating-success {
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  height: 100%;
 }
 </style>

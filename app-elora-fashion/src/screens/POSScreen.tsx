@@ -152,10 +152,17 @@ export default function POSScreen() {
     try {
       const data = await getAllHoaDonCho();
       setHoaDonChoList(data);
-      if (data.length > 0 && !activeHoaDonId) {
-        setActiveHoaDonId(data[0].id);
-      } else if (data.length === 0) {
+      if (data.length === 0) {
         setActiveHoaDonId(null);
+      } else {
+        setActiveHoaDonId(prev => {
+          // If no invoice is selected, or the currently selected one was deleted, switch to the first one
+          const isExist = data.find(hd => hd.id === prev);
+          if (!prev || !isExist) {
+            return data[0].id;
+          }
+          return prev;
+        });
       }
     } catch (error) {
       console.error('Error fetching invoices:', error);

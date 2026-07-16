@@ -19,6 +19,13 @@ import udpm.hn.server.repository.HoaDonRepository;
 
 public interface ADHoaDonRepository extends HoaDonRepository {
 
+  @Query("SELECT hd FROM HoaDon hd WHERE hd.trangThaiHoaDon = :trangThai " +
+         "AND hd.loaiHoaDon IN :loaiHoaDons AND hd.ngayCapNhat <= :ngayCapNhat")
+  List<udpm.hn.server.entity.HoaDon> findHoaDonToAutoComplete(
+      @Param("trangThai") udpm.hn.server.infrastructure.constant.EntityTrangThaiHoaDon trangThai,
+      @Param("loaiHoaDons") List<udpm.hn.server.infrastructure.constant.EntityLoaiHoaDon> loaiHoaDons,
+      @Param("ngayCapNhat") Long ngayCapNhat);
+
   @Query(
       value =
           """
@@ -70,51 +77,7 @@ public interface ADHoaDonRepository extends HoaDonRepository {
       nativeQuery = true)
   Page<HoaDonResponse> getAllHoaDon(Pageable pageable, SearchHoaDonRequest request);
 
-  @Query(
-      value =
-          """
-                    SELECT
-                ROW_NUMBER() OVER (ORDER BY hd.ngay_tao DESC) AS orderNumber,
-                hd.id,
-                hd.ma_hoa_don,
-                hd.ho_va_ten_khach_hang,
-                hd.so_dien_thoai_khach_hang,
-                nv.ho_va_ten,
-                hd.loai_hoa_don,
-                (hd.tong_tien_sau_giam + COALESCE(hd.phi_van_chuyen, 0)) AS tong_tien_sau_giam,
-                hd.trang_thai_hoa_don,
-                hd.ngay_tao
-            FROM hoa_don hd
-
-           LEFT JOIN nhan_vien nv ON nv.id = hd.nhan_vien_id
-            WHERE hd.trang_thai=0 and hd.trang_thai_hoa_don != 'TAO_MOI'
-                AND (:#{#request.maHoaDon} IS NULL OR :#{#request.maHoaDon} = '' OR hd.ma_hoa_don LIKE CONCAT('%', :#{#request.maHoaDon}, '%'))
-                AND (:#{#request.ngayBatDau} IS NULL OR hd.ngay_tao >= :#{#request.ngayBatDau})
-                AND (:#{#request.ngayKetThuc} IS NULL OR hd.ngay_tao <= :#{#request.ngayKetThuc})
-                AND (:#{#request.loaiHoaDon} IS NULL OR :#{#request.loaiHoaDon} = '' OR hd.loai_hoa_don = :#{#request.loaiHoaDon})
-                AND (:#{#request.trangThaiHoaDon} IS NULL OR :#{#request.trangThaiHoaDon} = '' OR hd.trang_thai_hoa_don = :#{#request.trangThaiHoaDon})
-                AND (:#{#request.daHoanPhi} IS NULL OR :#{#request.daHoanPhi} = '' OR hd.da_hoan_phi = :#{#request.daHoanPhi})
-            ORDER BY hd.ngay_tao DESC
-            """,
-      countQuery =
-          """
-                    SELECT count(*)
-                    FROM hoa_don hd
-                   LEFT JOIN nhan_vien nv ON nv.id = hd.nhan_vien_id
-                    WHERE hd.trang_thai=0 and hd.trang_thai_hoa_don != 'TAO_MOI'
-                AND (:#{#request.maHoaDon} IS NULL OR :#{#request.maHoaDon} = '' OR hd.ma_hoa_don LIKE CONCAT('%', :#{#request.maHoaDon}, '%'))
-                AND (:#{#request.ngayBatDau} IS NULL OR hd.ngay_tao >= :#{#request.ngayBatDau})
-                AND (:#{#request.ngayKetThuc} IS NULL OR hd.ngay_tao <= :#{#request.ngayKetThuc})
-                AND (:#{#request.loaiHoaDon} IS NULL OR :#{#request.loaiHoaDon} = '' OR hd.loai_hoa_don = :#{#request.loaiHoaDon})
-                AND (:#{#request.trangThaiHoaDon} IS NULL OR :#{#request.trangThaiHoaDon} = '' OR hd.trang_thai_hoa_don = :#{#request.trangThaiHoaDon})
-                AND (:#{#request.daHoanPhi} IS NULL OR :#{#request.daHoanPhi} = '' OR hd.da_hoan_phi = :#{#request.daHoanPhi})
-            """,
-      nativeQuery = true)
-  Page<HoaDonResponse> getAllHoaDonV2(Pageable pageable, SearchHoaDonRequest request);
-
-  @Query(
-      value =
-          """
+    @Query(value = """
                  SELECT
                             ROW_NUMBER() OVER (ORDER BY hd.ngay_tao DESC) AS orderNumber,
 
@@ -123,7 +86,7 @@ public interface ADHoaDonRepository extends HoaDonRepository {
                             hd.so_dien_thoai_khach_hang,
                             nv.ho_va_ten,
                             hd.loai_hoa_don,
-                            (hd.tong_tien_sau_giam + COALESCE(hd.phi_van_chuyen, 0)) AS tong_tien_sau_giam,
+                            hd.tong_tien_sau_giam,
                             hd.trang_thai_hoa_don,
                             hd.ngay_tao
                         FROM hoa_don hd

@@ -12,8 +12,6 @@ import udpm.hn.server.core.common.base.ResponseObject;
 public interface HoaDonService {
   ResponseObject<?> getAllHoaDon(SearchHoaDonRequest request);
 
-  ResponseObject<?> getAllHoaDonV2(SearchHoaDonRequest request);
-
   ResponseObject<byte[]> xuatExcelHoaDon(SearchHoaDonXuatExcelRequest request);
 
   ResponseObject<?> getHoaDonDetail(String id);
@@ -31,24 +29,26 @@ public interface HoaDonService {
   ResponseObject<?> inHoaDon(String id);
 
   ResponseObject<?> chuyenTTTuChoXacNhanSangDaXacNhan(
-      String id, ChuyenTrangThaiHoaDonRequest request);
+          String id, ChuyenTrangThaiHoaDonRequest request);
 
   ResponseObject<?> chuyenTTTuDaXacNhanSangChoGiaoHang(
-      String id, ChuyenTrangThaiHoaDonRequest request);
+          String id, ChuyenTrangThaiHoaDonRequest request);
 
   ResponseObject<?> chuyenTTTuChoGiaoHangSangDangGiaoHang(
-      String id, ChuyenTrangThaiHoaDonRequest request);
+          String id, ChuyenTrangThaiHoaDonRequest request);
 
   ResponseObject<?> chuyenTTTuDangGiaoHangSangDaGiaoHang(
-      String id, ChuyenTrangThaiHoaDonRequest request);
+          String id, ChuyenTrangThaiHoaDonRequest request);
 
   ResponseObject<?> chuyenTTTuDaGiaoHangSangDaHoanThanh(
-      String id, ChuyenTrangThaiHoaDonRequest request);
+          String id, ChuyenTrangThaiHoaDonRequest request);
 
   ResponseObject<?> chuyenTTChoXacNhanSangHuy(String id, ChuyenTrangThaiHoaDonRequest request);
 
   ResponseObject<?> hoanTien(String id);
 
   ResponseObject<?> hienThiSoLuongDon(SearchHoaDonSoLuongRequest request);
-ResponseObject<?>thayDoiThongTinNhanHang1Lan(String hoaDonId, UpdateThongTinHoaDonNguoiNhanRequest request);
+  ResponseObject<?>thayDoiThongTinNhanHang1Lan(String hoaDonId, UpdateThongTinHoaDonNguoiNhanRequest request);
+
+  ResponseObject<?> muaLai(String id);
 }

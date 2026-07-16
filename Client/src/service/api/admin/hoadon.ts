@@ -63,32 +63,6 @@ export async function getAllHoaDon(params: ParamsGetHoaDon) {
   }
 }
 
-export async function getAllHoaDonV2(params: ParamsGetHoaDon) {
-  try {
-    const res = (await request({
-      url: `${API_ADMIN_HOA_DON}/v2`,
-      method: 'GET',
-      params,
-    })) as AxiosResponse<
-      DefaultResponse<{
-        data: HoaDonResponse[]
-        totalPages: number
-        currentPage: number
-        totalElements: number
-      }>
-    >
-
-    return {
-      items: res.data.data.data || [],
-      totalItems: res.data.data.totalElements || 0,
-      totalPages: res.data.data.totalPages || 0,
-      currentPage: params.page || 1,
-    }
-  } catch (error: any) {
-    throw new Error(error.response?.data?.message || 'Không thể tải danh sách hóa đơn V2')
-  }
-}
-
 export async function exportHoaDon(params: ParamsGetHoaDonExcel) {
   try {
     const res = await request({
@@ -316,9 +290,22 @@ export async function inHoaDonAPI(id: string) {
     throw new Error(error.response?.data?.message || 'Không thể in hóa đơn')
   }
 }
+
+export async function muaLaiAPI(id: string) {
+  try {
+    const res = await request({
+      url: `${API_ADMIN_HOA_DON}/${id}/mua-lai`,
+      method: 'POST',
+    })
+    return res.data.data
+  } catch (error: any) {
+    throw new Error(error.response?.data?.message || 'Không thể mua lại hóa đơn')
+  }
+}
+
 export interface ChuyentrangThaiHoaDonRequest {
   ghiChu: string;
- 
+
 }
 export async function chuyenTTChoXacNhanSangDaXacNhan(id: string, data?: ChuyentrangThaiHoaDonRequest) {
   try {

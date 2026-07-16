@@ -25,6 +25,11 @@ import udpm.hn.server.infrastructure.constant.EntityLoaiHoaDon;
 import udpm.hn.server.infrastructure.constant.EntityProperties;
 import udpm.hn.server.infrastructure.constant.EntityTrangThaiHoaDon;
 import udpm.hn.server.infrastructure.listener.CreateHoanPhiListener;
+import udpm.hn.server.infrastructure.listener.CreateMaCaLamListener;
+
+import java.io.Serializable;
+import java.math.BigDecimal;
+import java.time.LocalDateTime;
 
 @Getter
 @Setter
@@ -55,9 +60,6 @@ public class HoaDon extends PrimaryEntity implements Serializable {
   @Column(name = "loai_hoa_don")
   @Enumerated(EnumType.STRING)
   EntityLoaiHoaDon loaiHoaDon;
-
-  @Column(name = "giao_ca_id", length = EntityProperties.LENGTH_ID)
-  String giaoCaId;
 
   @Column(name = "phi_van_chuyen")
   BigDecimal phiVanChuyen;

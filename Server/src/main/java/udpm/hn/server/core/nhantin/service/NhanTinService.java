@@ -1,42 +1,55 @@
 package udpm.hn.server.core.nhantin.service;
 
-import java.util.List;
 import udpm.hn.server.core.common.base.ResponseObject;
 import udpm.hn.server.core.nhantin.request.MarkAsReadRequest;
 import udpm.hn.server.core.nhantin.request.NhanPhienChatRequest;
 import udpm.hn.server.core.nhantin.request.SendMessageRequest;
 import udpm.hn.server.core.nhantin.request.TaoPhienChatRequest;
+import udpm.hn.server.core.nhantin.request.DanhGiaPhienChatRequest;
 import udpm.hn.server.core.nhantin.response.PhienChatResponse;
 import udpm.hn.server.core.nhantin.response.TinNhanResponse;
 
+import java.util.List;
+
 public interface NhanTinService {
-  ResponseObject<TinNhanResponse> sendMessage(SendMessageRequest request);
+    ResponseObject<TinNhanResponse> sendMessage(SendMessageRequest request);
 
-  ResponseObject<List<TinNhanResponse>> getMessagesByPhienChatID(String phienChatID);
+    ResponseObject<List<TinNhanResponse>> getMessagesByPhienChatID(String phienChatID);
 
-  ResponseObject<Void> nhanPhienChat(NhanPhienChatRequest request);
+    ResponseObject<Void> nhanPhienChat(NhanPhienChatRequest request);
 
-  ResponseObject<List<PhienChatResponse>> getPhienChatForNhanVien(String nhanVienId);
+    ResponseObject<List<PhienChatResponse>> getPhienChatForNhanVien(String nhanVienId);
 
-  ResponseObject<Void> markAsRead(MarkAsReadRequest request);
+    ResponseObject<List<PhienChatResponse>> getClosedPhienChatForNhanVien(String nhanVienId);
 
-  ResponseObject<PhienChatResponse> taoPhienChat(TaoPhienChatRequest request);
+    ResponseObject<Void> markAsRead(MarkAsReadRequest request);
 
-  ResponseObject<PhienChatResponse> getPhienChatByKhachHangId(String khachHangId);
+    ResponseObject<PhienChatResponse> taoPhienChat(TaoPhienChatRequest request);
 
-  ResponseObject<List<PhienChatResponse>> getDanhSachPhienChatChuaNhan();
+    ResponseObject<PhienChatResponse> getPhienChatByKhachHangId(String khachHangId);
 
-  ResponseObject<List<PhienChatResponse>> getDanhSachPhienChatChuaNhanTuNhanVien();
+    ResponseObject<List<PhienChatResponse>> getClosedPhienChatByKhachHangId(String khachHangId);
 
-  ResponseObject<PhienChatResponse> getPhienChatById(String phienChatId);
+    ResponseObject<List<PhienChatResponse>> getDanhSachPhienChatChuaNhan();
 
-  ResponseObject<Void> chuyenSangNhanVien(String phienChatId);
+    ResponseObject<List<PhienChatResponse>> getDanhSachPhienChatChuaNhanTuNhanVien();
 
-  ResponseObject<PhienChatResponse> getPhienChatAiByKhachHangId(String khachHangId);
+    ResponseObject<PhienChatResponse> getPhienChatById(String phienChatId);
 
-  ResponseObject<PhienChatResponse> taoPhienChatAi(TaoPhienChatRequest request);
+    ResponseObject<Void> chuyenSangNhanVien(String phienChatId);
 
-  ResponseObject<List<TinNhanResponse>> getMessagesByPhienChatAiID(String phienChatAiId);
+    ResponseObject<Void> ketThucPhienChat(String phienChatId);
 
-  ResponseObject<TinNhanResponse> sendAiMessage(SendMessageRequest request);
+    ResponseObject<Void> danhGiaPhienChat(DanhGiaPhienChatRequest request);
+
+    // AI
+    ResponseObject<PhienChatResponse> getPhienChatAiByKhachHangId(String khachHangId);
+
+    ResponseObject<PhienChatResponse> getPhienChatAiByNhanVienId(String nhanVienId);
+
+    ResponseObject<PhienChatResponse> taoPhienChatAi(TaoPhienChatRequest request);
+
+    ResponseObject<List<TinNhanResponse>> getMessagesByPhienChatAiID(String phienChatAiId);
+
+    ResponseObject<TinNhanResponse> sendAiMessage(SendMessageRequest request);
 }

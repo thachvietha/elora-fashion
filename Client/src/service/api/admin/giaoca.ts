@@ -22,6 +22,8 @@ export interface GiaoCaResponse {
   thoiGianBatDauCaLichPhan: string | null
   thoiGianKetThucCaLichPhan: string | null
   tenCaLam: string | null
+
+  daXemKetCa?: boolean
 }
 
 export function getCurrentGiaoCa() {
@@ -59,5 +61,19 @@ export function getLichSuHoatDong(params: any) {
     url: '/api/v1/admin/giao-ca/lich-su',
     method: 'get',
     params
+  })
+}
+
+export function getChuaXemKetCa() {
+  return request({
+    url: '/api/v1/admin/giao-ca/chua-xem-ket-ca',
+    method: 'get'
+  })
+}
+
+export function xacNhanDaXemKetCa(id: string) {
+  return request({
+    url: `/api/v1/admin/giao-ca/${id}/da-xem`,
+    method: 'put'
   })
 }

@@ -49,6 +49,7 @@ import {
   chuyenTTDangGiaoHangSangDaGiaoHang,
   chuyenTTDaGiaoHangSangDaHoanThanh,
   chuyenTTChoXacNhanSangHuy,
+  muaLaiAPI
 } from '@/service/api/admin/hoadon'
 import type {
   HoaDonDetailResponse,
@@ -485,6 +486,26 @@ const handleHoanTien = () => {
   hoanTienModalRef.value?.openModal()
 }
 
+const isMuaLaiLoading = ref(false)
+const handleMuaLai = async () => {
+  if (!canEdit.value) {
+    message.warning('Bạn chưa mở ca làm việc!')
+    return
+  }
+  isMuaLaiLoading.value = true
+  const loadingMsg = message.loading('Đang xử lý mua lại...', { duration: 0 })
+  try {
+    const newHdId = await muaLaiAPI(hoaDonId)
+    message.success('Tạo đơn mua lại thành công, đang chuyển đến màn bán hàng...')
+    router.push({ path: '/ban-hang', query: { id: newHdId } })
+  } catch (error: any) {
+    message.error(error.message || 'Lỗi khi mua lại đơn hàng')
+  } finally {
+    loadingMsg.destroy()
+    isMuaLaiLoading.value = false
+  }
+}
+
 const handleSavedInfo = () => {
   fetchDetail()
 }
@@ -544,6 +565,14 @@ const handleSavedInfo = () => {
             <template #icon><icon-park-outline-printer /></template>
             In hóa đơn
           </NButton>
+          <NButton
+            v-if="(hoaDonDetail?.trangThaiHoaDon === 'DA_HUY' || hoaDonDetail?.trangThaiHoaDon === 'DA_HOAN_THANH')"
+            class="shift-guard-mutate" color="#A88148"
+            style="border-radius: 6px; font-weight: 600; padding: 0 14px; font-size: 14px; height: 34px;"
+            @click="handleMuaLai" :loading="isMuaLaiLoading">
+            <template #icon><icon-park-outline-shopping-cart /></template>
+            Mua lại
+          </NButton>
         </div>
       </div>
     </div>
@@ -586,8 +615,6 @@ const handleSavedInfo = () => {
                   <div v-if="hoaDonDetail.trangThaiHoaDon === step.key && getThoiGianHanhDongItem(step)"
                     class="text-[10px] text-gray-400 mt-0.5 whitespace-nowrap">
                     {{ formatStepTime(getThoiGianHanhDongItem(step)?.thoiGianHanhDong as string) }}
-                    <span v-if="getThoiGianHanhDongItem(step)?.tenNguoiThucHien"> - {{
-                      getThoiGianHanhDongItem(step)?.tenNguoiThucHien }}</span>
                   </div>
                 </div>
               </div>
@@ -617,8 +644,6 @@ const handleSavedInfo = () => {
                     class="text-[10px] text-center leading-tight transition-all duration-300 whitespace-nowrap"
                     :style="`color:${PRIMARY}99;`">
                     {{ formatStepTime(getThoiGianHanhDongItem(step)?.thoiGianHanhDong as string) }}
-                    <div v-if="getThoiGianHanhDongItem(step)?.tenNguoiThucHien" class="text-[9px] mt-0.5">{{
-                      getThoiGianHanhDongItem(step)?.tenNguoiThucHien }}</div>
                   </div>
                 </div>
               </div>
@@ -754,7 +779,7 @@ const handleSavedInfo = () => {
             <div class="flex justify-between items-start gap-4">
               <span class="text-gray-500 whitespace-nowrap">Email:</span>
               <span class="font-medium text-gray-800 text-right break-all">{{ hoaDonDetail.emailKhachHang || '—'
-                }}</span>
+              }}</span>
             </div>
           </div>
         </NCard>
@@ -770,11 +795,13 @@ const handleSavedInfo = () => {
               <h3 class="font-semibold text-gray-700 text-sm m-0">Thông tin giao hàng</h3>
             </div>
             <div class="flex items-center gap-2">
-              <NTag v-if="isPaidAll" type="default" size="small" class="font-semibold" :bordered="false" style="color: #A88148; background-color: #f5f0e6;">Đã thanh toán không được sửa</NTag>
+              <NTag v-if="isPaidAll" type="default" size="small" class="font-semibold" :bordered="false"
+                style="color: #A88148; background-color: #f5f0e6;">Đã thanh toán không được sửa</NTag>
               <NTag v-else-if="hoaDonDetail?.daDoiDiaChi === 'DA_DOI'" type="default" size="small" class="font-semibold"
                 :bordered="false" style="color: #A88148; background-color: #f5f0e6;">Đã thay đổi địa chỉ</NTag>
-              <NTag v-else-if="hoaDonDetail?.loaiHoaDon !== 'TAI_QUAY'" type="default" size="small" class="font-semibold"
-                :bordered="false" style="color: #A88148; background-color: #f5f0e6;">Chưa đổi thông tin giao hàng</NTag>
+              <NTag v-else-if="hoaDonDetail?.loaiHoaDon !== 'TAI_QUAY'" type="default" size="small"
+                class="font-semibold" :bordered="false" style="color: #A88148; background-color: #f5f0e6;">Chưa đổi
+                thông tin giao hàng</NTag>
             </div>
           </div>
           <div class="space-y-6 text-[13px] mt-6" v-if="hoaDonDetail">
@@ -782,7 +809,7 @@ const handleSavedInfo = () => {
               <span class="text-gray-500 whitespace-nowrap">Địa chỉ:</span>
               <span class="font-medium text-gray-800 text-right break-words">{{
                 formatAddress(hoaDonDetail.diaChiKhachHang)
-                }}</span>
+              }}</span>
             </div>
             <div class="flex justify-between items-start gap-4">
               <span class="text-gray-500 whitespace-nowrap">Loại đơn:</span>
@@ -941,7 +968,7 @@ const handleSavedInfo = () => {
           Chuyển trạng thái từ <span class="font-semibold">{{ getTrangThaiText(hoaDonDetail.trangThaiHoaDon) }}</span>
           sang
           <span class="font-semibold" :style="`color: ${PRIMARY}`">{{ getTrangThaiText(nextStatusInfoToApply.nextState)
-            }}</span>
+          }}</span>
         </p>
         <div class="font-medium text-gray-700 mb-1.5">Ghi chú</div>
         <NInput v-model:value="statusNote" type="textarea" placeholder="Nhập ghi chú (tối đa 220 ký tự)..."
