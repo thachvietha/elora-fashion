@@ -42,10 +42,10 @@ request.interceptors.response.use(
   (response) => response,
   async (error) => {
     const originalRequest = error.config;
-    
+
     if (error.response?.status === 401 && !originalRequest._retry) {
       if (isRefreshing) {
-        return new Promise(function(resolve, reject) {
+        return new Promise(function (resolve, reject) {
           failedQueue.push({ resolve, reject });
         }).then(token => {
           originalRequest.headers['Authorization'] = 'Bearer ' + token;
@@ -78,10 +78,10 @@ request.interceptors.response.use(
           if (newRefreshToken) {
             await AsyncStorage.setItem('refreshToken', newRefreshToken);
           }
-          
+
           request.defaults.headers.common['Authorization'] = 'Bearer ' + newAccessToken;
           originalRequest.headers['Authorization'] = 'Bearer ' + newAccessToken;
-          
+
           processQueue(null, newAccessToken);
           return request(originalRequest);
         } else {
@@ -96,7 +96,7 @@ request.interceptors.response.use(
         isRefreshing = false;
       }
     }
-    
+
     return Promise.reject(error);
   }
 );

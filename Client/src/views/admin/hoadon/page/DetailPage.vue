@@ -93,14 +93,17 @@ const isPaidAll = computed(() => {
   return lichSuThanhToan.value.every(ls => ls.trangThaiThanhToan === 'SUCCESS');
 })
 
+const cannotEditAddress = computed(() => {
+  if (isPaidAll.value) return true
+  if (hoaDonDetail.value?.daDoiDiaChi === 'DA_DOI') return true
+  return false
+})
+
 const canChangeInfo = computed(() => {
   if (!hoaDonDetail.value) return false
-  if (isPaidAll.value) return false
   const isDeliveryOrOnline = hoaDonDetail.value.loaiHoaDon === 'GIAO_HANG' || hoaDonDetail.value.loaiHoaDon === 'TRUC_TUYEN'
-  const isCOD = phuongThucThanhToanText.value === 'Tiền mặt' || isChuaThanhToanToanBo.value
-  const isChuaDoi = hoaDonDetail.value.daDoiDiaChi === 'CHUA_DOI'
-  const isBeforeShipping = ['CHO_XAC_NHAN', 'DA_XAC_NHAN', 'CHO_GIAO_HANG'].includes(hoaDonDetail.value.trangThaiHoaDon)
-  return isDeliveryOrOnline && isCOD && isChuaDoi && isBeforeShipping && canEdit.value
+  const isBeforeShipping = ['CHO_XAC_NHAN'].includes(hoaDonDetail.value.trangThaiHoaDon)
+  return isDeliveryOrOnline && isBeforeShipping && canEdit.value
 })
 
 const showFilter = ref(true)
@@ -779,7 +782,7 @@ const handleSavedInfo = () => {
             <div class="flex justify-between items-start gap-4">
               <span class="text-gray-500 whitespace-nowrap">Email:</span>
               <span class="font-medium text-gray-800 text-right break-all">{{ hoaDonDetail.emailKhachHang || '—'
-              }}</span>
+                }}</span>
             </div>
           </div>
         </NCard>
@@ -809,7 +812,7 @@ const handleSavedInfo = () => {
               <span class="text-gray-500 whitespace-nowrap">Địa chỉ:</span>
               <span class="font-medium text-gray-800 text-right break-words">{{
                 formatAddress(hoaDonDetail.diaChiKhachHang)
-              }}</span>
+                }}</span>
             </div>
             <div class="flex justify-between items-start gap-4">
               <span class="text-gray-500 whitespace-nowrap">Loại đơn:</span>
@@ -959,7 +962,7 @@ const handleSavedInfo = () => {
       :tenKhachHang="hoaDonDetail?.hoVaTenKhachHang || ''" :phuongThucThanhToan="phuongThucThanhToanText"
       :soTienHoan="hoaDonDetail?.tongTienSauGiam || 0" @success="fetchHoaDonDetail" />
 
-    <EditRecipientHoaDonModal v-model:show="showEditRecipientModal" :hoa-don-id="hoaDonId"
+    <EditRecipientHoaDonModal v-model:show="showEditRecipientModal" :hoa-don-id="hoaDonId" :is-paid="cannotEditAddress"
       :old-phi-van-chuyen="hoaDonDetail?.phiVanChuyen || 0" @saved="handleSavedInfo" />
 
     <NModal v-model:show="showStatusModal" preset="card" style="width: 500px" title="Xác nhận chuyển trạng thái">
@@ -968,7 +971,7 @@ const handleSavedInfo = () => {
           Chuyển trạng thái từ <span class="font-semibold">{{ getTrangThaiText(hoaDonDetail.trangThaiHoaDon) }}</span>
           sang
           <span class="font-semibold" :style="`color: ${PRIMARY}`">{{ getTrangThaiText(nextStatusInfoToApply.nextState)
-          }}</span>
+            }}</span>
         </p>
         <div class="font-medium text-gray-700 mb-1.5">Ghi chú</div>
         <NInput v-model:value="statusNote" type="textarea" placeholder="Nhập ghi chú (tối đa 220 ký tự)..."
