@@ -1,6 +1,6 @@
 <script setup lang="ts">
-import { ref } from 'vue'
-import { useRouter } from 'vue-router'
+import { ref, onMounted } from 'vue'
+import { useRouter, useRoute } from 'vue-router'
 import CustomerLayout from '@/components/customer/CustomerLayout.vue'
 import { NButton, NIcon, NSpin, NEmpty, NPagination, NInput, NTag } from 'naive-ui'
 import {
@@ -20,6 +20,7 @@ import {
 import { traCuuDonHang, type DonHangTraCuuItem } from '@/service/api/customer/traCuuDonHang'
 
 const router = useRouter()
+const route = useRoute()
 
 const searchTerm = ref('')
 const loading = ref(false)
@@ -28,6 +29,14 @@ const orders = ref<DonHangTraCuuItem[]>([])
 const totalItems = ref(0)
 const totalPages = ref(0)
 const currentPage = ref(1)
+
+onMounted(() => {
+  const maDonHang = route.query.maDonHang as string
+  if (maDonHang) {
+    searchTerm.value = maDonHang
+    handleSearch()
+  }
+})
 
 function formatPrice(val: number) {
   return new Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND' }).format(val)
@@ -89,8 +98,8 @@ function handlePageChange(page: number) {
   fetchOrders()
 }
 
-function openDetail(id: string) {
-  router.push(`/customer/donhang/${id}`)
+function openDetail(order: DonHangTraCuuItem) {
+  router.push({ path: `/customer/donhang/${order.id}`, query: { public: '1' } })
 }
 </script>
 
@@ -177,7 +186,7 @@ function openDetail(id: string) {
             </div>
 
             <div class="card-footer">
-              <NButton class="btn-detail" size="small" @click="openDetail(order.id)">
+              <NButton class="btn-detail" size="small" @click="openDetail(order)">
                 Xem chi tiết
                 <template #icon>
                   <NIcon :component="ChevronForwardOutline" />

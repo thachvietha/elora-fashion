@@ -1,6 +1,7 @@
 import request from '@/service/request'
 import type { AxiosResponse } from 'axios'
 import type { DefaultResponse } from '@/typings/api/api.common'
+import type { ChiTietDonHangResponse } from '@/service/api/customer/donhang'
 
 export interface DonHangTraCuuItem {
   id: string
@@ -30,4 +31,12 @@ export async function traCuuDonHang(searchTerm: string, page: number = 1, size: 
     totalItems: res.data.data.totalElements || 0,
     totalPages: res.data.data.totalPages || 0,
   }
+}
+
+export async function getPublicOrderDetail(id: string): Promise<ChiTietDonHangResponse> {
+  const res = (await request({
+    url: `/api/v1/public/hoa-don/${id}`,
+    method: 'GET',
+  })) as AxiosResponse<DefaultResponse<ChiTietDonHangResponse>>
+  return res.data.data
 }

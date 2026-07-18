@@ -5,6 +5,7 @@ import lombok.RequiredArgsConstructor;
 import lombok.experimental.FieldDefaults;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 import udpm.hn.server.core.customer.dto.request.TraCuuDonHangRequest;
@@ -22,5 +23,10 @@ public class CustomerHoaDonPublicController {
   @GetMapping("/tra-cuu")
   public ResponseEntity<?> traCuuDonHang(TraCuuDonHangRequest request) {
     return Helper.createResponseEntity(customerHoaDonService.traCuuDonHang(request));
+  }
+
+  @GetMapping("/{id}")
+  public ResponseEntity<?> getDonHangDetail(@PathVariable String id) {
+    return Helper.createResponseEntity(customerHoaDonService.getDonHangDetailPublic(id));
   }
 }

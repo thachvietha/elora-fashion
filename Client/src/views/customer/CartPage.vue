@@ -2,13 +2,35 @@
 import { computed, ref, onMounted } from 'vue'
 import { useRouter } from 'vue-router'
 import { useCartStore } from '@/store/customer/useCart'
+import { useCustomerAuthStore } from '@/store/customerAuth'
 import CustomerLayout from '@/components/customer/CustomerLayout.vue'
 import { NButton, NEmpty, NInputNumber, NIcon, NCheckbox } from 'naive-ui'
 import { TrashOutline, ChevronForwardOutline, ArrowBackOutline, AlertCircleOutline } from '@vicons/ionicons5'
 import { getChiTietSanPham } from '@/service/api/customer/sanpham'
+import request from '@/service/request'
 
 const router = useRouter()
 const cartStore = useCartStore()
+const authStore = useCustomerAuthStore()
+
+const pendingOrderId = ref<string | null>(null)
+const pendingOrderCode = ref<string>('')
+
+onMounted(async () => {
+  if (authStore.isLogin) {
+    try {
+      const res = await request({
+        url: '/api/v1/customer/hoa-don/pending-checkout',
+        method: 'GET',
+      })
+      const data = (res as any).data?.data
+      if (data?.id) {
+        pendingOrderId.value = data.id
+        pendingOrderCode.value = data.maHoaDon
+      }
+    } catch { /* silent */ }
+  }
+})
 
 const items = computed(() => cartStore.items)
 const totalItemsCount = computed(() => cartStore.totalItemsCount)
@@ -141,6 +163,16 @@ function goToCheckout() {
       <div class="cart-header-title">
         <h1>GIỎ HÀNG CỦA BẠN</h1>
         <p v-if="items.length > 0">Có {{ totalItemsCount }} sản phẩm trong giỏ hàng</p>
+      </div>
+
+      <div v-if="pendingOrderId" class="pending-checkout-banner">
+        <NIcon :component="AlertCircleOutline" :size="22" style="flex-shrink:0;color:#A98248" />
+        <div class="banner-text">
+          <span>Bạn có đơn hàng <strong>{{ pendingOrderCode }}</strong> đang chờ thanh toán.</span>
+        </div>
+        <NButton size="small" color="#A98248" @click="router.push(`/customer/checkout?retryOrderId=${pendingOrderId}`)">
+          Thanh toán ngay
+        </NButton>
       </div>
 
       <div v-if="items.length === 0" class="empty-cart-state">
@@ -288,6 +320,23 @@ function goToCheckout() {
   padding: 40px 20px;
   min-height: 80vh;
   font-family: 'Outfit', 'Inter', sans-serif;
+}
+
+.pending-checkout-banner {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 16px 20px;
+  background: #fdf5e6;
+  border: 1px solid #e0c99a;
+  border-radius: 12px;
+  margin-bottom: 24px;
+}
+
+.banner-text {
+  flex: 1;
+  font-size: 14px;
+  color: #5a4020;
 }
 
 .cart-header-title {

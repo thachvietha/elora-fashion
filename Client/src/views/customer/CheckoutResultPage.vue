@@ -1,13 +1,15 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
+import { useCustomerAuthStore } from '@/store/customerAuth'
 import CustomerLayout from '@/components/customer/CustomerLayout.vue'
 import { NButton, NCard, NIcon, NResult } from 'naive-ui'
-import { CheckmarkCircle, CloseCircle, ArrowBack, List, RefreshOutline } from '@vicons/ionicons5'
+import { CheckmarkCircle, CloseCircle, ArrowBack, List, SearchOutline, RefreshOutline } from '@vicons/ionicons5'
 import { taoLaiUrlThanhToan } from '@/service/api/customer/donhang'
 
 const route = useRoute()
 const router = useRouter()
+const authStore = useCustomerAuthStore()
 
 const isSuccess = computed(() => route.query.code === '00')
 const orderCode = computed(() => (route.query.txnRef as string) || '')
@@ -50,7 +52,11 @@ function goToProducts() {
 }
 
 function goToOrders() {
-  router.push('/customer/donhang')
+  if (authStore.isLogin) {
+    router.push('/customer/donhang')
+  } else {
+    router.push({ path: '/customer/tra-cuu-don-hang', query: { maDonHang: orderCode.value } })
+  }
 }
 </script>
 
@@ -131,9 +137,9 @@ function goToOrders() {
 
           <NButton class="btn-primary" size="medium" @click="goToOrders">
             <template #icon>
-              <NIcon><List /></NIcon>
+              <NIcon><component :is="authStore.isLogin ? List : SearchOutline" /></NIcon>
             </template>
-            Xem lịch sử đơn hàng
+            {{ authStore.isLogin ? 'Xem lịch sử đơn hàng' : 'Tra cứu đơn hàng' }}
           </NButton>
         </div>
       </NCard>

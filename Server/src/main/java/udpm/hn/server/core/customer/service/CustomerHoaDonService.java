@@ -27,4 +27,10 @@ public interface CustomerHoaDonService {
       String id, String email, String khachHangId, HttpServletRequest request);
 
   ResponseObject<?> traCuuDonHang(TraCuuDonHangRequest request);
+
+  ResponseObject<?> getCheckoutData(String id, String email, String khachHangId);
+
+  ResponseObject<?> getPendingCheckout(String email, String khachHangId);
+
+  ResponseObject<?> getDonHangDetailPublic(String id);
 }

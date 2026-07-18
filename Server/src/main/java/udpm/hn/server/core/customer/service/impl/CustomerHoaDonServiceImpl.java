@@ -21,6 +21,7 @@ import udpm.hn.server.core.customer.dto.request.CustomerSearchDonHangRequest;
 import udpm.hn.server.core.customer.dto.request.CustomerSuaSanPhamDonHangRequest;
 import udpm.hn.server.core.customer.dto.request.CustomerSuaThongTinGiaoHangRequest;
 import udpm.hn.server.core.customer.dto.request.TraCuuDonHangRequest;
+import udpm.hn.server.core.customer.dto.response.CustomerCheckoutDataResponse;
 import udpm.hn.server.core.customer.dto.response.CustomerDonHangDetailResponse;
 import udpm.hn.server.core.customer.dto.response.CustomerDonHangResponse;
 import udpm.hn.server.core.customer.dto.response.CustomerDonHangSanPhamResponse;
@@ -227,6 +228,36 @@ public class CustomerHoaDonServiceImpl implements CustomerHoaDonService {
   }
 
   @Override
+  public ResponseObject<?> getCheckoutData(String id, String email, String khachHangId) {
+    HoaDon hd = loadAndVerifyOwner(id, email, khachHangId);
+
+    if (hd.getTrangThaiHoaDon() != EntityTrangThaiHoaDon.TAO_MOI)
+      throw new AppException(HttpStatus.BAD_REQUEST, "Đơn hàng không ở trạng thái chờ thanh toán");
+
+    String diaChi = hd.getDiaChiKhachHang();
+    String phieuGiamGiaId = hd.getPhieuGiamGia() != null ? hd.getPhieuGiamGia().getId() : null;
+    String maPhieuGiamGia = hd.getPhieuGiamGia() != null ? hd.getPhieuGiamGia().getMaPhieuGiamGia() : null;
+
+    List<CustomerDonHangSanPhamResponse> items = customerHoaDonRepository.getSanPhamByHoaDonId(id);
+
+    CustomerCheckoutDataResponse data = new CustomerCheckoutDataResponse();
+    data.setId(hd.getId());
+    data.setMaHoaDon(hd.getMaHoaDon());
+    data.setHoVaTen(hd.getHoVaTenKhachHang());
+    data.setSoDienThoai(hd.getSoDienThoaiKhachHang());
+    data.setEmail(hd.getEmailKhachHang());
+    data.setGhiChu(hd.getGhiChu());
+    data.setDiaChi(diaChi);
+    data.setPhiVanChuyen(hd.getPhiVanChuyen());
+    data.setTongTienSauGiam(hd.getTongTienSauGiam());
+    data.setPhieuGiamGiaId(phieuGiamGiaId);
+    data.setMaPhieuGiamGia(maPhieuGiamGia);
+    data.setItems(items);
+
+    return new ResponseObject<>(data, HttpStatus.OK, "Lấy dữ liệu thanh toán thành công");
+  }
+
+  @Override
   @Transactional
   public ResponseObject<?> huyDonHang(String id, String ghiChu, String email, String khachHangId) {
     HoaDon hd = loadAndVerifyOwner(id, email, khachHangId);
@@ -390,9 +421,17 @@ public class CustomerHoaDonServiceImpl implements CustomerHoaDonService {
       String id, String email, String khachHangId, HttpServletRequest request) {
     HoaDon hd = loadAndVerifyOwner(id, email, khachHangId);
 
-    if (hd.getTrangThaiHoaDon() == EntityTrangThaiHoaDon.DA_HUY)
+    if (hd.getTrangThaiHoaDon() == EntityTrangThaiHoaDon.DA_HOAN_THANH
+        || hd.getTrangThaiHoaDon() == EntityTrangThaiHoaDon.DA_GIAO_HANG
+        || hd.getTrangThaiHoaDon() == EntityTrangThaiHoaDon.DANG_GIAO_HANG
+        || hd.getTrangThaiHoaDon() == EntityTrangThaiHoaDon.DA_XAC_NHAN)
       throw new AppException(
-          HttpStatus.BAD_REQUEST, "Đơn hàng đã bị hủy, không thể thanh toán lại");
+          HttpStatus.BAD_REQUEST, "Đơn hàng đã được xử lý, không thể thanh toán lại");
+
+    if (hd.getTrangThaiHoaDon() == EntityTrangThaiHoaDon.DA_HUY) {
+      hd.setTrangThaiHoaDon(EntityTrangThaiHoaDon.TAO_MOI);
+      customerHoaDonRepository.save(hd);
+    }
 
     List<HinhThucThanhToan> dsList =
         hinhThucThanhToanRepository.findAllByHoaDon(hd).orElse(List.of());
@@ -402,8 +441,7 @@ public class CustomerHoaDonServiceImpl implements CustomerHoaDonService {
             .filter(h -> h.getHinhThucThucTe() == EntityHinhThucThucTe.CHUYEN_KHOAN)
             .filter(
                 h ->
-                    h.getTrangThaiThanhToan() == EntityTrangThaiThanhToan.FAILED
-                        || h.getTrangThaiThanhToan() == EntityTrangThaiThanhToan.CANCELLED)
+                    h.getTrangThaiThanhToan() != EntityTrangThaiThanhToan.SUCCESS)
             .findFirst()
             .orElseThrow(
                 () ->
@@ -411,7 +449,6 @@ public class CustomerHoaDonServiceImpl implements CustomerHoaDonService {
                         HttpStatus.BAD_REQUEST,
                         "Không tìm thấy giao dịch cần thanh toán lại hoặc đơn đã được thanh toán"));
 
-    // Reset về PENDING để VNPay return có thể cập nhật lại
     gd.setTrangThaiThanhToan(EntityTrangThaiThanhToan.PENDING);
     gd.setMaGiaoDich(null);
     gd.setThoiGianThanhToan(null);
@@ -447,5 +484,76 @@ public class CustomerHoaDonServiceImpl implements CustomerHoaDonService {
         customerHoaDonRepository.timKiemDonHangPublic(pageable, searchTerm.trim());
     return new ResponseObject<>(
         PageableObject.of(result), HttpStatus.OK, "Tra cứu đơn hàng thành công");
+  }
+
+  @Override
+  public ResponseObject<?> getPendingCheckout(String email, String khachHangId) {
+    HoaDon hd = customerHoaDonRepository.findPendingCheckout(email, khachHangId);
+    if (hd == null) {
+      return new ResponseObject<>(null, HttpStatus.OK, "Không có đơn chờ thanh toán");
+    }
+    Map<String, String> result = new HashMap<>();
+    result.put("id", hd.getId());
+    result.put("maHoaDon", hd.getMaHoaDon());
+    result.put("tongTien", hd.getTongTienSauGiam() != null
+        ? hd.getTongTienSauGiam().add(hd.getPhiVanChuyen() != null ? hd.getPhiVanChuyen() : java.math.BigDecimal.ZERO).toString()
+        : "0");
+    return new ResponseObject<>(result, HttpStatus.OK, "Có đơn chờ thanh toán");
+  }
+
+  @Override
+  public ResponseObject<?> getDonHangDetailPublic(String id) {
+    HoaDon hd = customerHoaDonRepository.findById(id)
+        .orElseThrow(() -> new AppException(HttpStatus.NOT_FOUND, "Không tìm thấy đơn hàng"));
+
+    List<CustomerDonHangSanPhamResponse> sanPhamList =
+        customerHoaDonRepository.getSanPhamByHoaDonId(id);
+
+    CustomerDonHangDetailResponse detail = new CustomerDonHangDetailResponse();
+    detail.setId(hd.getId());
+    detail.setMaHoaDon(hd.getMaHoaDon());
+    detail.setHoVaTenKhachHang(hd.getHoVaTenKhachHang());
+    detail.setSoDienThoaiKhachHang(hd.getSoDienThoaiKhachHang());
+    detail.setEmailKhachHang(hd.getEmailKhachHang());
+    detail.setDiaChiKhachHang(hd.getDiaChiKhachHang());
+    detail.setGhiChu(hd.getGhiChu());
+    detail.setPhiVanChuyen(hd.getPhiVanChuyen());
+    detail.setTongTienTruocGiam(hd.getTongTienTruocGiam());
+    detail.setTongTienGiamGia(hd.getTongTienGiamGia());
+    detail.setTongTienSauGiam(hd.getTongTienSauGiam());
+    detail.setTrangThaiHoaDon(
+        hd.getTrangThaiHoaDon() != null ? hd.getTrangThaiHoaDon().name() : null);
+    detail.setMaPhieuGiamGia(
+        hd.getPhieuGiamGia() != null ? hd.getPhieuGiamGia().getMaPhieuGiamGia() : null);
+    detail.setLoaiGiamGia(
+        hd.getPhieuGiamGia() != null && hd.getPhieuGiamGia().getLoaiGiamGia() != null
+            ? hd.getPhieuGiamGia().getLoaiGiamGia().name()
+            : null);
+    detail.setGiaTriGiamGia(
+        hd.getPhieuGiamGia() != null ? hd.getPhieuGiamGia().getGiaTriGiam() : null);
+    detail.setNgayTao(hd.getNgayTao());
+    detail.setDaDoiDiaChi(hd.getDaDoiDiaChi() != null ? hd.getDaDoiDiaChi().name() : "CHUA_DOI");
+    detail.setLoaiThanhToan(getLoaiThanhToan(hd));
+    detail.setTrangThaiThanhToan(getTrangThaiThanhToan(hd));
+    detail.setSanPhamList(sanPhamList);
+
+    List<CustomerLichSuHoaDonResponse> lichSuList =
+        lichSuHoaDonRepository.findByHoaDon(hd).stream()
+            .sorted((a, b) -> {
+              if (a.getThoiGianHanhDong() == null) return 1;
+              if (b.getThoiGianHanhDong() == null) return -1;
+              return a.getThoiGianHanhDong().compareTo(b.getThoiGianHanhDong());
+            })
+            .map(ls -> new CustomerLichSuHoaDonResponse(
+                ls.getHanhDong(), ls.getGhiChu(),
+                ls.getThoiGianHanhDong() != null
+                    ? ls.getThoiGianHanhDong().atZone(java.time.ZoneId.systemDefault()).toInstant().toEpochMilli()
+                    : null,
+                ls.getTenNguoiThucHien(),
+                ls.getLoaiNguoiThucHien() != null ? ls.getLoaiNguoiThucHien().name() : null))
+            .collect(java.util.stream.Collectors.toList());
+    detail.setLichSuList(lichSuList);
+
+    return new ResponseObject<>(detail, HttpStatus.OK, "Lấy chi tiết đơn hàng thành công");
   }
 }

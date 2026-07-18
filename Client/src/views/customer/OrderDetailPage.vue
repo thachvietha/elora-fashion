@@ -34,6 +34,7 @@ import {
   taoLaiUrlThanhToan,
   type ChiTietDonHangResponse,
 } from '@/service/api/customer/donhang'
+import { getPublicOrderDetail } from '@/service/api/customer/traCuuDonHang'
 
 const route = useRoute()
 const router = useRouter()
@@ -63,11 +64,13 @@ function isStepDone(currentStatus: string, step: string): boolean {
 }
 
 const canEditOrder = computed(() =>
+  !isPublic.value &&
   detail.value?.trangThaiHoaDon === 'CHO_XAC_NHAN' &&
   detail.value?.loaiThanhToan === 'TIEN_MAT'
 )
 
 const canRetryPayment = computed(() =>
+  !isPublic.value &&
   detail.value?.loaiThanhToan === 'CHUYEN_KHOAN' &&
   (detail.value?.trangThaiThanhToan === 'FAILED' || detail.value?.trangThaiThanhToan === 'CANCELLED') &&
   detail.value?.trangThaiHoaDon !== 'DA_HUY'
@@ -143,10 +146,12 @@ async function handleRetryPayment() {
   }
 }
 
+const isPublic = computed(() => route.query.public === '1')
+
 onMounted(async () => {
   const id = route.params.id as string
   try {
-    detail.value = await getChiTietDonHang(id)
+    detail.value = isPublic.value ? await getPublicOrderDetail(id) : await getChiTietDonHang(id)
   } catch (e: any) {
     window.$message?.error(e.message || 'Không thể tải chi tiết đơn hàng')
     router.back()
@@ -157,7 +162,9 @@ onMounted(async () => {
 
 async function reload() {
   if (!detail.value) return
-  detail.value = await getChiTietDonHang(detail.value.id)
+  detail.value = isPublic.value
+    ? await getPublicOrderDetail(detail.value.id)
+    : await getChiTietDonHang(detail.value.id)
 }
 
 // ─── Cancel handlers ──────────────────────────────────────────────────────────
@@ -591,52 +598,54 @@ function editProductTotal(sp: { hoaDonChiTietId: string; donGia: number }) {
                   <span>Cam kết hàng chính hãng 100%</span>
                 </div>
 
-                <!-- Retry VNPay -->
-                <div v-if="canRetryPayment" class="retry-section">
-                  <NDivider style="margin: 16px 0" />
-                  <NButton class="btn-retry-payment" block :loading="retryLoading" @click="confirmRetryPayment">
-                    <template #icon><NIcon><AlertCircleOutline /></NIcon></template>
-                    Thanh toán lại qua VNPay
-                  </NButton>
-                  <p class="retry-hint">Đơn hàng chưa được thanh toán. Nhấn để thử lại.</p>
-                </div>
+                <template v-if="!isPublic">
+                  <!-- Retry VNPay -->
+                  <div v-if="canRetryPayment" class="retry-section">
+                    <NDivider style="margin: 16px 0" />
+                    <NButton class="btn-retry-payment" block :loading="retryLoading" @click="confirmRetryPayment">
+                      <template #icon><NIcon><AlertCircleOutline /></NIcon></template>
+                      Thanh toán lại qua VNPay
+                    </NButton>
+                    <p class="retry-hint">Đơn hàng chưa được thanh toán. Nhấn để thử lại.</p>
+                  </div>
 
-                <!-- Mua lai -->
-                <div v-if="detail.trangThaiHoaDon === 'DA_HOAN_THANH' || detail.trangThaiHoaDon === 'DA_HUY'" class="rebuy-section">
-                  <NDivider style="margin: 16px 0" />
-                  <NButton class="btn-rebuy-detail" block @click="confirmMuaLai">
-                    Mua lại
-                  </NButton>
-                </div>
-
-                <!-- Cancel -->
-                <div v-if="canCancel(detail.trangThaiHoaDon)" class="cancel-section">
-                  <NDivider style="margin: 16px 0" />
-                  <div v-if="!showCancelConfirm">
-                    <NButton class="btn-open-cancel" block @click="showCancelConfirm = true">
-                      <template #icon><NIcon><CloseCircleOutline /></NIcon></template>
-                      Hủy đơn hàng
+                  <!-- Mua lai -->
+                  <div v-if="detail.trangThaiHoaDon === 'DA_HOAN_THANH' || detail.trangThaiHoaDon === 'DA_HUY'" class="rebuy-section">
+                    <NDivider style="margin: 16px 0" />
+                    <NButton class="btn-rebuy-detail" block @click="confirmMuaLai">
+                      Mua lại
                     </NButton>
                   </div>
-                  <div v-else class="cancel-form">
-                    <div class="cancel-warn">
-                      <NIcon :component="AlertCircleOutline" :size="20" style="color:#e8632a;flex-shrink:0" />
-                      <span>Thao tác hủy đơn không thể hoàn tác.</span>
-                    </div>
-                    <textarea
-                      v-model="cancelNote"
-                      class="cancel-textarea"
-                      placeholder="Nhập lý do hủy đơn..."
-                      rows="3"
-                    />
-                    <div class="cancel-btns">
-                      <NButton size="small" @click="showCancelConfirm = false">Không hủy</NButton>
-                      <NButton size="small" class="btn-confirm-cancel" :loading="cancelLoading" @click="confirmCancel">
-                        Xác nhận hủy
+
+                  <!-- Cancel -->
+                  <div v-if="canCancel(detail.trangThaiHoaDon)" class="cancel-section">
+                    <NDivider style="margin: 16px 0" />
+                    <div v-if="!showCancelConfirm">
+                      <NButton class="btn-open-cancel" block @click="showCancelConfirm = true">
+                        <template #icon><NIcon><CloseCircleOutline /></NIcon></template>
+                        Hủy đơn hàng
                       </NButton>
                     </div>
+                    <div v-else class="cancel-form">
+                      <div class="cancel-warn">
+                        <NIcon :component="AlertCircleOutline" :size="20" style="color:#e8632a;flex-shrink:0" />
+                        <span>Thao tác hủy đơn không thể hoàn tác.</span>
+                      </div>
+                      <textarea
+                        v-model="cancelNote"
+                        class="cancel-textarea"
+                        placeholder="Nhập lý do hủy đơn..."
+                        rows="3"
+                      />
+                      <div class="cancel-btns">
+                        <NButton size="small" @click="showCancelConfirm = false">Không hủy</NButton>
+                        <NButton size="small" class="btn-confirm-cancel" :loading="cancelLoading" @click="confirmCancel">
+                          Xác nhận hủy
+                        </NButton>
+                      </div>
+                    </div>
                   </div>
-                </div>
+                </template>
               </div>
             </div>
           </div>
