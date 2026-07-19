@@ -40,3 +40,13 @@ export async function getPublicOrderDetail(id: string): Promise<ChiTietDonHangRe
   })) as AxiosResponse<DefaultResponse<ChiTietDonHangResponse>>
   return res.data.data
 }
+
+export async function huyDonHangPublic(id: string, ghiChu: string) {
+  const res = (await request({
+    url: `/api/v1/public/hoa-don/${id}/huy`,
+    method: 'PUT',
+    data: { ghiChu },
+    headers: { 'Content-Type': 'application/json' },
+  })) as AxiosResponse<DefaultResponse<any>>
+  return res.data.data
+}

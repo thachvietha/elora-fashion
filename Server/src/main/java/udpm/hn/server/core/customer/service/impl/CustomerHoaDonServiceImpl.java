@@ -86,10 +86,15 @@ public class CustomerHoaDonServiceImpl implements CustomerHoaDonService {
         .anyMatch(h -> h.getHinhThucThucTe() == EntityHinhThucThucTe.TIEN_MAT);
   }
 
+  private boolean isVNPay(HoaDon hd) {
+    return hinhThucThanhToanRepository.findAllByHoaDon(hd).orElse(List.of()).stream()
+        .anyMatch(h -> h.getHinhThucThucTe() == EntityHinhThucThucTe.CHUYEN_KHOAN);
+  }
+
   private void kiemTraQuyenSua(HoaDon hd) {
-    if (!isCOD(hd))
+    if (!isCOD(hd) && !isVNPay(hd))
       throw new AppException(
-          HttpStatus.BAD_REQUEST, "Đơn thanh toán chuyển khoản / VNPay không thể chỉnh sửa");
+          HttpStatus.BAD_REQUEST, "Đơn hàng này không thể chỉnh sửa thông tin");
     if (hd.getTrangThaiHoaDon() != EntityTrangThaiHoaDon.CHO_XAC_NHAN)
       throw new AppException(
           HttpStatus.BAD_REQUEST, "Chỉ có thể chỉnh sửa đơn hàng đang chờ xác nhận");
@@ -308,9 +313,10 @@ public class CustomerHoaDonServiceImpl implements CustomerHoaDonService {
       hd.setHoVaTenKhachHang(req.getHoVaTen().trim());
     if (req.getSoDienThoai() != null && !req.getSoDienThoai().isBlank())
       hd.setSoDienThoaiKhachHang(req.getSoDienThoai().trim());
-    if (req.getDiaChi() != null && !req.getDiaChi().isBlank())
+    if (req.getDiaChi() != null && !req.getDiaChi().isBlank() && isCOD(hd))
       hd.setDiaChiKhachHang(req.getDiaChi().trim());
-    if (req.getGhiChu() != null) hd.setGhiChu(req.getGhiChu().trim());
+    if (req.getGhiChu() != null && isCOD(hd))
+      hd.setGhiChu(req.getGhiChu().trim());
 
     hd.setDaDoiDiaChi(EntityDaDoiDiaChi.DA_DOI);
     customerHoaDonRepository.save(hd);
@@ -555,5 +561,25 @@ public class CustomerHoaDonServiceImpl implements CustomerHoaDonService {
     detail.setLichSuList(lichSuList);
 
     return new ResponseObject<>(detail, HttpStatus.OK, "Lấy chi tiết đơn hàng thành công");
+  }
+
+  @Override
+  @Transactional
+  public ResponseObject<?> huyDonHangPublic(String id, String ghiChu) {
+    HoaDon hd = customerHoaDonRepository.findById(id)
+        .orElseThrow(() -> new AppException(HttpStatus.NOT_FOUND, "Không tìm thấy đơn hàng"));
+
+    if (hd.getTrangThaiHoaDon() == EntityTrangThaiHoaDon.DA_GIAO_HANG
+        || hd.getTrangThaiHoaDon() == EntityTrangThaiHoaDon.DA_HOAN_THANH
+        || hd.getTrangThaiHoaDon() == EntityTrangThaiHoaDon.DA_HUY)
+      throw new AppException(HttpStatus.BAD_REQUEST, "Không thể hủy đơn hàng ở trạng thái hiện tại");
+
+    hd.setTrangThaiHoaDon(EntityTrangThaiHoaDon.DA_HUY);
+    customerHoaDonRepository.save(hd);
+
+    lichSuHoaDonRepository.save(
+        buildLichSu(hd, "Khách hàng", EntityLoaiNguoiThucHien.KHACH_HANG, "Khách hàng hủy đơn (không đăng nhập)", ghiChu));
+
+    return new ResponseObject<>(null, HttpStatus.OK, "Hủy đơn hàng thành công");
   }
 }

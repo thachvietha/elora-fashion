@@ -33,4 +33,6 @@ public interface CustomerHoaDonService {
   ResponseObject<?> getPendingCheckout(String email, String khachHangId);
 
   ResponseObject<?> getDonHangDetailPublic(String id);
+
+  ResponseObject<?> huyDonHangPublic(String id, String ghiChu);
 }

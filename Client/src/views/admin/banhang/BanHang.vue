@@ -13,6 +13,7 @@ import AddCustomerModal from './modal/AddCustomerModal.vue'
 import SelectProductModal from './modal/SelectProductModal.vue'
 import EditRecipientModal from './modal/EditRecipientModal.vue'
 import VNPayModal from './modal/VNPayModal.vue'
+import SePayModal from './modal/SePayModal.vue'
 import BetterVoucherModal from './modal/BetterVoucherModal.vue'
 import InvalidDggModal from './modal/InvalidDggModal.vue'
 import QrScannerModal from './modal/QrScannerModal.vue'
@@ -299,6 +300,7 @@ const tongThanhToan = computed(() => {
 watch(activeHoaDonId, async (newId) => {
   selectedIds.value = []
   gioHangPage.value = 1
+  isSePayPaid.value = false
 
   // Reset các số liệu thanh toán và giao hàng
   selectedPtttId.value = null
@@ -818,6 +820,8 @@ const tienThua = computed(() => {
 })
 
 const showVNPayModal = ref(false)
+const showSePayModal = ref(false)
+const isSePayPaid = ref(false)
 
 const handleVNPayConfirm = async () => {
   if (!activeHoaDonId.value || !selectedPtttId.value) return
@@ -1112,7 +1116,11 @@ async function processThanhToan(finalPggId: string | null, finalTienGiam: number
   }
 
   const pttt = ptttList.value.find(p => p.id === selectedPtttId.value)
-  if (pttt && (pttt.tenPhuongThuc?.toLowerCase().includes('vnpay') || pttt.tenPhuongThuc?.toLowerCase().includes('chuyển khoản') || pttt.tenPhuongThuc?.toLowerCase().includes('ck'))) {
+  if (pttt && pttt.tenPhuongThuc?.toLowerCase().includes('vietqr')) {
+    loading.value = false
+    showSePayModal.value = true
+    return
+  } else if (pttt && (pttt.tenPhuongThuc?.toLowerCase().includes('vnpay') || pttt.tenPhuongThuc?.toLowerCase().includes('chuyển khoản') || pttt.tenPhuongThuc?.toLowerCase().includes('ck'))) {
     loading.value = false
     showVNPayModal.value = true
     return
@@ -1205,6 +1213,13 @@ onMounted(() => {
             }
           }
         } catch(e) {}
+      })
+      stompClient?.subscribe('/topic/sepay-sync', (messageStr) => {
+        const orderCode = messageStr.body;
+        if (activeHoaDon.value && orderCode === activeHoaDon.value.maHoaDon) {
+          isSePayPaid.value = true;
+          message.success('Đã nhận được thanh toán từ SePay!');
+        }
       })
     }
   })
@@ -1699,6 +1714,13 @@ const showInvalidDggModal = ref(false)
   </div>
   <EditRecipientModal v-model:show="showEditRecipientModal" :hoa-don-id="activeHoaDonId" @saved="handleSaveRecipient" />
   <QrScannerModal ref="qrScannerRef" @scan="handleScanProduct" />
+  <SePayModal 
+    v-model:show="showSePayModal" 
+    :amount="tongThanhToan" 
+    :order-code="activeHoaDon?.maHoaDon || ''" 
+    :is-paid="isSePayPaid" 
+    @confirm-payment="handleVNPayConfirm"
+  />
   </div>
 </template>
 

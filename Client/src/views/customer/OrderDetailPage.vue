@@ -34,7 +34,7 @@ import {
   taoLaiUrlThanhToan,
   type ChiTietDonHangResponse,
 } from '@/service/api/customer/donhang'
-import { getPublicOrderDetail } from '@/service/api/customer/traCuuDonHang'
+import { getPublicOrderDetail, huyDonHangPublic } from '@/service/api/customer/traCuuDonHang'
 
 const route = useRoute()
 const router = useRouter()
@@ -64,6 +64,12 @@ function isStepDone(currentStatus: string, step: string): boolean {
 }
 
 const canEditOrder = computed(() =>
+  !isPublic.value &&
+  detail.value?.trangThaiHoaDon === 'CHO_XAC_NHAN' &&
+  (detail.value?.loaiThanhToan === 'TIEN_MAT' || detail.value?.loaiThanhToan === 'CHUYEN_KHOAN')
+)
+
+const canEditProducts = computed(() =>
   !isPublic.value &&
   detail.value?.trangThaiHoaDon === 'CHO_XAC_NHAN' &&
   detail.value?.loaiThanhToan === 'TIEN_MAT'
@@ -147,6 +153,7 @@ async function handleRetryPayment() {
 }
 
 const isPublic = computed(() => route.query.public === '1')
+const isVnpayOrder = computed(() => detail.value?.loaiThanhToan === 'CHUYEN_KHOAN')
 
 onMounted(async () => {
   const id = route.params.id as string
@@ -176,7 +183,11 @@ async function confirmCancel() {
   if (!detail.value) return
   cancelLoading.value = true
   try {
-    await huyDonHang(detail.value.id, cancelNote.value)
+    if (isPublic.value) {
+      await huyDonHangPublic(detail.value.id, cancelNote.value)
+    } else {
+      await huyDonHang(detail.value.id, cancelNote.value)
+    }
     window.$message?.success('Đã hủy đơn hàng thành công')
     showCancelConfirm.value = false
     await reload()
@@ -216,7 +227,10 @@ async function saveDelivery() {
   if (!detail.value) return
   deliverySaving.value = true
   try {
-    await suaThongTinGiaoHang(detail.value.id, deliveryForm.value)
+    const form = isVnpayOrder.value
+      ? { hoVaTen: deliveryForm.value.hoVaTen, soDienThoai: deliveryForm.value.soDienThoai }
+      : deliveryForm.value
+    await suaThongTinGiaoHang(detail.value.id, form as any)
     window.$message?.success('Cập nhật thông tin giao hàng thành công')
     editingDelivery.value = false
     await reload()
@@ -403,14 +417,17 @@ function editProductTotal(sp: { hoaDonChiTietId: string; donGia: number }) {
                     <label class="form-label">Số điện thoại</label>
                     <input v-model="deliveryForm.soDienThoai" class="form-input" placeholder="0xxxxxxxxx" />
                   </div>
-                  <div class="form-field">
+                  <div v-if="!isVnpayOrder" class="form-field">
                     <label class="form-label">Địa chỉ</label>
                     <input v-model="deliveryForm.diaChi" class="form-input" placeholder="Địa chỉ giao hàng" />
                   </div>
-                  <div class="form-field">
+                  <div v-if="!isVnpayOrder" class="form-field">
                     <label class="form-label">Ghi chú</label>
                     <input v-model="deliveryForm.ghiChu" class="form-input" placeholder="Ghi chú thêm (tuỳ chọn)" />
                   </div>
+                  <p v-if="isVnpayOrder" class="vnpay-notice">
+                    Đơn đã thanh toán, bạn chỉ được thay đổi thông tin liên hệ.
+                  </p>
                   <div class="edit-actions">
                     <NButton size="small" @click="editingDelivery = false">
                       <template #icon><NIcon><CloseOutline /></NIcon></template>
@@ -428,7 +445,7 @@ function editProductTotal(sp: { hoaDonChiTietId: string; donGia: number }) {
               <div class="card">
                 <div class="card-title-row">
                   <h3 class="card-title">Sản phẩm đã đặt</h3>
-                  <div v-if="canEditOrder">
+                  <div v-if="canEditProducts">
                     <NButton v-if="!editingProducts" size="tiny" text class="btn-edit-link" @click="startEditProducts">
                       <template #icon><NIcon><CreateOutline /></NIcon></template>
                       Chỉnh sửa
@@ -781,6 +798,7 @@ function editProductTotal(sp: { hoaDonChiTietId: string; donGia: number }) {
 
 /* Edit delivery form */
 .edit-delivery-form { display: flex; flex-direction: column; gap: 14px; }
+.vnpay-notice { font-size: 12px; color: #A98248; margin: 0; padding: 6px 10px; background: #fef6ed; border-radius: 6px; }
 .form-field { display: flex; flex-direction: column; gap: 5px; }
 .form-label { font-size: 12px; color: #888; font-weight: 500; }
 .form-input {
