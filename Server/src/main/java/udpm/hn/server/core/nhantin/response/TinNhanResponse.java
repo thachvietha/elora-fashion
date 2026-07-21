@@ -21,5 +21,4 @@ public class TinNhanResponse {
   private String noiDung;
   private Long thoiGianGui;
   private EntityTrangThaiTinNhan trangThai;
-  private List<String> anhUrls; // Danh sách URL ảnh đính kèm
 }

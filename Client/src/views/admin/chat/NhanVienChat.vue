@@ -11,28 +11,25 @@ import {
   NScrollbar,
   NSpin,
   NTabPane,
+  NTooltip,
   NTabs,
 } from 'naive-ui'
 import { Search, Send } from '@vicons/carbon'
-import { CheckmarkDoneOutline, CheckmarkOutline } from '@vicons/ionicons5'
+import { CheckmarkDoneOutline, CheckmarkOutline, PowerOutline } from '@vicons/ionicons5'
 import { Client } from '@stomp/stompjs'
 import SockJS from 'sockjs-client'
 import { local } from '@/utils/storage'
 import { VITE_BASE_URL_CLIENT_SOCKET } from '@/constants/url'
 import type { PhienChatResponse, TinNhanResponse } from '@/api/nhantin.api'
-import {
-  getDanhSachPhienChatChuaNhan,
-  getDanhSachPhienChatChuaNhanTuNhanVien,
-  getMessagesByPhienChat,
-  getPhienChatForNhanVien,
-  markAsRead,
-  nhanPhienChat,
-  sendMessage as sendMessageApi,
-} from '@/api/nhantin.api'
+import { getDanhSachPhienChatChuaNhan, getDanhSachPhienChatChuaNhanTuNhanVien, getMessagesByPhienChat, getPhienChatForNhanVien, markAsRead, nhanPhienChat, sendMessage as sendMessageApi, ketThucPhienChat } from '@/api/nhantin.api'
+import { useAppStore } from '@/store'
+import { useRoute, useRouter } from 'vue-router'
 
 const WS_URL = `${VITE_BASE_URL_CLIENT_SOCKET}/ws`
 
 // ============ STATE ============
+const appStore = useAppStore()
+const primaryColor = computed(() => appStore.primaryColor || '#A88148')
 const chatContacts = ref<PhienChatResponse[]>([])
 const pendingChats = ref<PhienChatResponse[]>([])
 const tiepNhanChats = ref<PhienChatResponse[]>([])
@@ -40,7 +37,9 @@ const messages = ref<TinNhanResponse[]>([])
 const selectedChatId = ref<string | null>(null)
 const searchQuery = ref('')
 const messageInput = ref('')
-const tabValue = ref('mine')
+const route = useRoute()
+const router = useRouter()
+const tabValue = ref((route.query.tab as string) || 'mine')
 const isLoadingContacts = ref(false)
 const isLoadingMessages = ref(false)
 const isSending = ref(false)
@@ -307,6 +306,37 @@ async function handleSendMessage() {
   finally {
     isSending.value = false
   }
+}
+
+async function handleEndChat() {
+  const chatId = selectedChatId.value
+  if (!chatId) return
+  
+  window.$dialog?.warning({
+    title: 'Xác nhận kết thúc',
+    content: 'Bạn có chắc muốn kết thúc cuộc trò chuyện này?',
+    positiveText: 'Xác nhận',
+    negativeText: 'Đóng',
+    onPositiveClick: async () => {
+      try {
+        const res = await ketThucPhienChat(chatId)
+        const data = res.data
+        if (data?.success) {
+          window.$message?.success('Kết thúc cuộc trò chuyện thành công')
+          if (selectedChatId.value === chatId) {
+            selectedChatId.value = null
+            messages.value = []
+          }
+          await loadMyChats()
+        } else {
+          window.$message?.error(data?.message || 'Không thể kết thúc cuộc trò chuyện')
+        }
+      } catch (e) {
+        console.error('Lỗi khi kết thúc trò chuyện:', e)
+        window.$message?.error('Kết thúc cuộc trò chuyện thất bại')
+      }
+    }
+  })
 }
 
 // Gửi ảnh đã bị loại bỏ theo yêu cầu của người dùng
@@ -615,8 +645,9 @@ onMounted(async () => {
   })
 })
 
-watch(tabValue, () => {
-  if (tabValue.value === 'pending') {
+watch(tabValue, (newVal) => {
+  router.replace({ query: { ...route.query, tab: newVal } })
+  if (newVal === 'pending') {
     loadPendingChats()
   }
   else if (tabValue.value === 'tiepNhan') {
@@ -627,7 +658,7 @@ watch(tabValue, () => {
 
 <template>
   <div
-    class="h-[calc(100vh-64px)] flex bg-white dark:bg-gray-900 overflow-hidden relative rounded-lg border border-gray-100 dark:border-gray-800"
+    class="h-[calc(100vh-140px)] flex bg-white dark:bg-gray-900 overflow-hidden relative rounded-lg border border-gray-100 dark:border-gray-800"
   >
     <!-- Left Sidebar - Chat List (Thêm flex-shrink-0 và h-full) -->
     <div
@@ -689,7 +720,7 @@ watch(tabValue, () => {
               class="relative px-4 py-3 rounded-xl cursor-pointer transition-all duration-300 group overflow-hidden"
               :class="
                 selectedChatId === chat.id
-                  ? 'bg-blue-50/70 dark:bg-blue-950/20 shadow-sm border border-blue-100/50 dark:border-blue-900/20 translate-x-1'
+                  ? 'bg-amber-50/70 dark:bg-amber-950/20 shadow-sm border border-amber-100/50 dark:border-amber-900/20 translate-x-1'
                   : 'hover:bg-white dark:hover:bg-gray-800/80 border border-transparent hover:translate-x-0.5'
               "
               @click="tabValue === 'tiepNhan' ? handleNhanPhienChat(chat.id) : selectChat(chat.id)"
@@ -697,7 +728,8 @@ watch(tabValue, () => {
               <!-- Left active indicator pill -->
               <div
                 v-if="selectedChatId === chat.id"
-                class="absolute left-0 top-3 bottom-3 w-1 bg-gradient-to-b from-blue-500 to-indigo-600 rounded-r-full"
+                class="absolute left-0 top-3 bottom-3 w-1 rounded-r-full"
+                :style="{ backgroundColor: primaryColor }"
               />
               <div class="flex items-center gap-3">
                 <!-- Avatar with Badge -->
@@ -821,6 +853,22 @@ watch(tabValue, () => {
               </div>
             </div>
           </div>
+          <div>
+            <NTooltip v-if="selectedChatId" trigger="hover">
+              <template #trigger>
+                <NButton 
+                  text
+                  :style="{ color: primaryColor, fontSize: '24px' }"
+                  @click="handleEndChat"
+                >
+                  <template #icon>
+                    <NIcon><PowerOutline /></NIcon>
+                  </template>
+                </NButton>
+              </template>
+              Kết thúc phiên chat
+            </NTooltip>
+          </div>
         </div>
 
         <!-- Messages Area -->
@@ -851,7 +899,7 @@ watch(tabValue, () => {
                 <div class="flex-shrink-0 flex items-end">
                   <NAvatar
                     v-if="msg.loaiNguoiGui === 'NHAN_VIEN'"
-                    :src="`https://ui-avatars.com/api/?name=${encodeURIComponent(getNhanVienName())}&background=3b82f6&color=fff`"
+                    :src="`https://ui-avatars.com/api/?name=${encodeURIComponent(getNhanVienName())}&background=${primaryColor.replace('#', '')}&color=fff`"
                     :size="28"
                     round
                     class="shadow-sm"
@@ -876,9 +924,10 @@ watch(tabValue, () => {
                     class="px-4.5 py-3 break-words text-[14.5px] leading-relaxed shadow-sm hover:shadow-md transition-all duration-200"
                     :class="
                       msg.loaiNguoiGui === 'NHAN_VIEN'
-                        ? 'bg-gradient-to-tr from-blue-500 to-indigo-600 dark:from-blue-600 dark:to-indigo-700 text-white rounded-2xl rounded-tr-none'
+                        ? 'text-white rounded-2xl rounded-tr-none'
                         : 'bg-white dark:bg-zinc-800 text-gray-800 dark:text-zinc-100 rounded-2xl rounded-tl-none border border-gray-200/60 dark:border-zinc-700/80'
                     "
+                    :style="msg.loaiNguoiGui === 'NHAN_VIEN' ? { backgroundColor: primaryColor } : {}"
                   >
                     {{ msg.noiDung }}
                   </div>
@@ -907,7 +956,7 @@ watch(tabValue, () => {
                       {{ formatMsgTime(msg.thoiGianGui) }}
                     </span>
                     <template v-if="msg.loaiNguoiGui === 'NHAN_VIEN'">
-                      <NIcon v-if="msg.trangThai === 'DA_XEM'" size="14" class="text-blue-500 opacity-90">
+                      <NIcon v-if="msg.trangThai === 'DA_XEM'" size="14" class="opacity-90" :style="{ color: primaryColor }">
                         <CheckmarkDoneOutline />
                       </NIcon>
                       <NIcon v-else size="14" class="text-gray-400/80 dark:text-gray-600">
@@ -923,12 +972,14 @@ watch(tabValue, () => {
 
         <!-- Message Input (Thêm flex-shrink-0 để luôn nằm dưới cùng) -->
         <div
-          class="flex-shrink-0 p-4 bg-white dark:bg-zinc-900 border-t border-gray-100 dark:border-zinc-800"
+          class="flex-shrink-0 pl-6 py-4 pr-[90px] bg-white dark:bg-zinc-900 border-t border-gray-100 dark:border-zinc-800"
         >
-          <div class="flex items-end gap-3 max-w-5xl mx-auto">
+          <div class="flex items-center gap-3 w-full">
             <!-- Input Field (Chức năng gửi ảnh đã bị loại bỏ) -->
             <div
-              class="flex-1 bg-gray-50 dark:bg-zinc-800/80 border border-gray-200/80 dark:border-zinc-700/80 focus-within:border-blue-400 dark:focus-within:border-blue-500 focus-within:ring-2 focus-within:ring-blue-100 dark:focus-within:ring-blue-900/20 rounded-2xl px-2 py-1 relative transition-all duration-200"
+              class="flex-1 bg-gray-50 dark:bg-zinc-800/80 border border-gray-200/80 dark:border-zinc-700/80 focus-within:ring-2 rounded-2xl px-2 py-1 relative transition-all duration-200"
+              :style="{ '--tw-ring-color': primaryColor + '33', '--tw-border-color': primaryColor }"
+              style="border-color: var(--tw-border-color, transparent);"
             >
               <NInput
                 v-model:value="messageInput"
@@ -943,12 +994,13 @@ watch(tabValue, () => {
 
             <!-- Send Button -->
             <button
-              class="mb-1 p-3 flex-shrink-0 rounded-xl transition-all duration-200 flex items-center justify-center"
+              class="p-3 flex-shrink-0 rounded-xl transition-all duration-200 flex items-center justify-center"
               :class="
                 messageInput.trim()
-                  ? 'bg-gradient-to-r from-blue-500 to-indigo-600 hover:from-blue-600 hover:to-indigo-700 text-white shadow-md hover:-translate-y-0.5 hover:shadow-lg active:scale-95'
+                  ? 'text-white shadow-md hover:-translate-y-0.5 hover:shadow-lg active:scale-95'
                   : 'bg-gray-100 text-gray-400 cursor-not-allowed dark:bg-zinc-800 dark:text-zinc-600'
               "
+              :style="messageInput.trim() ? { backgroundColor: primaryColor } : {}"
               :disabled="!messageInput.trim() || isSending"
               @click="handleSendMessage"
             >
@@ -967,7 +1019,8 @@ watch(tabValue, () => {
             class="text-center bg-white dark:bg-gray-900 p-10 rounded-2xl shadow-sm border border-gray-100 dark:border-gray-800 max-w-sm"
           >
             <div
-              class="w-20 h-20 bg-blue-50 dark:bg-blue-900/30 rounded-full flex items-center justify-center mx-auto mb-5 text-3xl"
+              class="w-20 h-20 rounded-full flex items-center justify-center mx-auto mb-5 text-3xl"
+              :style="{ backgroundColor: primaryColor + '20' }"
             >
               💬
             </div>
@@ -997,7 +1050,7 @@ body {
 <style scoped>
 :deep(.n-tabs) {
   --n-tab-text-color: currentColor;
-  --n-bar-color: #3b82f6;
+  --n-bar-color: v-bind('primaryColor');
 }
 
 :deep(.n-input__textarea) {

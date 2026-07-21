@@ -21,6 +21,8 @@ public interface TinNhanRepository extends JpaRepository<TinNhan, String> {
 
     long countByPhienChatId(String phienChatId);
 
+    long countByPhienChatIdAndLoaiNguoiGui(String phienChatId, EntityLoaiNguoiGui loaiNguoiGui);
+
     List<TinNhan> findByPhienChatIdAndNguoiGuiIdNotAndTrangThaiTinNhan(String phienChatId, String nguoiGuiId, EntityTrangThaiTinNhan trangThai);
 
     Optional<TinNhan> findFirstByPhienChatIdAndLoaiNguoiGuiOrderByNgayTaoDesc(String phienChatId, EntityLoaiNguoiGui loaiNguoiGui);

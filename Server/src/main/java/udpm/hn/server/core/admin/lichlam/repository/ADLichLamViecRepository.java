@@ -19,5 +19,20 @@ public interface ADLichLamViecRepository extends LichLamViecRepository {
   Optional<LichLamViec> findByDateAndCaLamId(
       @Param("date") LocalDate date, @Param("caLamId") String caLamId);
 
+  @Query(
+      """
+      SELECT llv
+      FROM LichLamViec llv
+      LEFT JOIN llv.caLam cl
+      WHERE llv.ngayLamViec = :date
+        AND NOT EXISTS (
+          SELECT 1
+          FROM LichLamViecNhanVien lvn
+          WHERE lvn.lichLamViec = llv
+        )
+      ORDER BY cl.thoiGianBatDau ASC, llv.ngayTao ASC
+      """)
+  List<LichLamViec> findTodaySchedulesWithoutEmployees(@Param("date") LocalDate date);
+
   List<CaLam> findAllByTrangThai(int trangThai);
 }

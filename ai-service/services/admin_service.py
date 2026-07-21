@@ -1,5 +1,10 @@
 import os
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
+
+try:
+    from zoneinfo import ZoneInfo
+except ImportError:
+    ZoneInfo = None
 
 
 LOW_STOCK_THRESHOLD = int(os.environ.get("LOW_STOCK_THRESHOLD", "10"))
@@ -7,6 +12,8 @@ FORECAST_DAYS_THRESHOLD = int(os.environ.get("FORECAST_DAYS_THRESHOLD", "7"))
 URGENT_ORDER_WINDOW_HOURS = float(os.environ.get("URGENT_ORDER_WINDOW_HOURS", "2"))
 HIGH_VALUE_ORDER_THRESHOLD = float(os.environ.get("HIGH_VALUE_ORDER_THRESHOLD", "5000000"))
 PROACTIVE_ADMIN_INTERVAL_MINUTES = int(os.environ.get("PROACTIVE_ADMIN_INTERVAL_MINUTES", "30"))
+ADMIN_PENDING_CHAT_URL = "http://localhost:9980/nhan-vien-chat?tab=tiepNhan"
+VIETNAM_TZ = ZoneInfo("Asia/Ho_Chi_Minh") if ZoneInfo else timezone(timedelta(hours=7))
 
 
 def to_number(value, default=0):
@@ -55,7 +62,7 @@ def parse_datetime(value):
         return None
 
     if parsed.tzinfo is None:
-        return parsed.replace(tzinfo=timezone.utc)
+        return parsed.replace(tzinfo=VIETNAM_TZ)
     return parsed
 
 
@@ -63,14 +70,14 @@ def format_datetime(value):
     parsed = parse_datetime(value) if isinstance(value, str) else value
     if not parsed:
         return "Chưa rõ thời gian"
-    return parsed.astimezone().strftime("%d/%m/%Y %H:%M")
+    return parsed.astimezone(VIETNAM_TZ).strftime("%d/%m/%Y %H:%M")
 
 
 def hours_until(value, now=None):
     parsed = parse_datetime(value)
     if not parsed:
         return None
-    reference = now or datetime.now(timezone.utc)
+    reference = now or datetime.now(VIETNAM_TZ)
     return (parsed - reference).total_seconds() / 3600
 
 
@@ -99,64 +106,71 @@ def build_item_link(item, fallback_link=""):
     )
 
 
+def link_text(url, default_label="Xem chi tiết"):
+    if not url:
+        return ""
+    if "/ban-hang" in url:
+        label = "Danh sách tại quầy"
+    elif "/hoa-don/" in url:
+        label = "Chi tiết đơn hàng"
+    elif "/san-pham/" in url and "/chi-tiet" in url:
+        label = "Chi tiết sản phẩm"
+    elif "/lich-lam-viec" in url:
+        label = "Thiết lập lịch làm việc"
+    elif "/nhan-vien-chat" in url:
+        label = "Tiếp nhận chat"
+    else:
+        label = default_label
+    return f"[{label}]({url})"
+
+
 def build_admin_summary(admin_data):
-    generated_at = pick_first(
-        admin_data,
-        ["generatedAt", "generated_at", "timestamp", "capturedAt"],
-        datetime.now().astimezone().isoformat(),
-    )
     links = admin_data.get("links") if isinstance(admin_data.get("links"), dict) else {}
 
     orders = ensure_list(admin_data.get("orders"))
+    product_variants = ensure_list(admin_data.get("productVariants") or admin_data.get("variants"))
+    shift_schedules = ensure_list(admin_data.get("shiftSchedules") or admin_data.get("schedules"))
     chat_sessions = ensure_list(admin_data.get("chatSessions") or admin_data.get("pendingChats"))
-    refund_requests = ensure_list(admin_data.get("refundRequests"))
-    return_requests = ensure_list(admin_data.get("returnRequests"))
-    complaints = ensure_list(admin_data.get("complaints"))
-    internal_tasks = ensure_list(admin_data.get("internalTasks") or admin_data.get("tasks"))
 
-    new_orders = [order for order in orders if normalize_status(order, ["NEW", "PENDING_CONFIRMATION", "UNCONFIRMED"])]
-    paid_unpacked_orders = [
-        order
-        for order in orders
-        if truthy(pick_first(order, ["paid", "isPaid"], False))
-        and not truthy(pick_first(order, ["packed", "isPacked"], False))
-    ]
-    due_today_orders = [
-        order
-        for order in orders
-        if is_due_today(pick_first(order, ["shippingDeadline", "deliveryDeadline", "dueAt", "deadlineAt"]))
-    ]
-    overdue_orders = [
-        order
-        for order in orders
-        if is_overdue(pick_first(order, ["shippingDeadline", "deliveryDeadline", "dueAt", "deadlineAt"]))
-    ]
     waiting_chats = [
         chat for chat in chat_sessions if normalize_status(chat, ["WAITING_AGENT", "PENDING_AGENT", "WAITING_RESPONSE"])
     ]
-    open_refunds = [item for item in refund_requests if not normalize_status(item, ["DONE", "RESOLVED", "CLOSED"])]
-    open_returns = [item for item in return_requests if not normalize_status(item, ["DONE", "RESOLVED", "CLOSED"])]
-    open_complaints = [item for item in complaints if not normalize_status(item, ["DONE", "RESOLVED", "CLOSED"])]
-    due_internal_tasks = [
-        task for task in internal_tasks if is_due_today(pick_first(task, ["dueAt", "deadlineAt", "dueDate"]))
+    counter_pending_orders = [
+        order for order in orders
+        if pick_first(order, ["summaryType", "typeGroup"], "") == "COUNTER_PENDING"
+        or (
+            str(pick_first(order, ["type", "loaiHoaDon"], "")).upper() == "TAI_QUAY"
+            and normalize_status(order, ["TAO_MOI"])
+        )
+    ]
+    online_incomplete_orders = [
+        order for order in orders
+        if pick_first(order, ["summaryType", "typeGroup"], "") == "ONLINE_INCOMPLETE"
+        or (
+            str(pick_first(order, ["type", "loaiHoaDon"], "")).upper() in {"TRUC_TUYEN", "GIAO_HANG", "ONLINE"}
+            and not normalize_status(order, ["DA_HOAN_THANH", "DA_HUY", "COMPLETED", "CANCELLED"])
+        )
+    ]
+    low_stock_details = [
+        item for item in product_variants
+        if int(to_number(pick_first(item, ["availableStock", "soLuong", "stock"], 0))) < 5
+    ]
+    shift_issue_types = {"NO_SCHEDULE_CREATED", "NO_EMPLOYEE_ASSIGNED", "ASSIGNED_BUT_NOT_RECEIVED"}
+    shift_issues = [
+        item for item in shift_schedules
+        if normalize_status(item, shift_issue_types)
+        or pick_first(item, ["issueType"], "") in shift_issue_types
     ]
 
     summary_items = [
-        ("Đơn hàng mới cần xác nhận", len(new_orders), links.get("newOrders") or links.get("orders")),
-        ("Đơn đã thanh toán nhưng chưa đóng gói", len(paid_unpacked_orders), links.get("paidUnpackedOrders") or links.get("orders")),
-        ("Đơn sắp tới hạn hoặc tới hạn trong hôm nay", len(due_today_orders), links.get("dueTodayOrders") or links.get("orders")),
-        ("Đơn đã quá hạn giao", len(overdue_orders), links.get("overdueOrders") or links.get("orders")),
-        ("Yêu cầu hoàn tiền chưa xử lý", len(open_refunds), links.get("refundRequests")),
-        ("Yêu cầu đổi trả chưa xử lý", len(open_returns), links.get("returnRequests")),
-        ("Khiếu nại chưa xử lý", len(open_complaints), links.get("complaints")),
-        ("Phiên chat đang chờ nhân viên", len(waiting_chats), links.get("pendingChats") or links.get("chatSessions")),
-        ("Công việc nội bộ đến hạn trong ngày", len(due_internal_tasks), links.get("tasks") or links.get("internalTasks")),
+        ("Hóa đơn tại quầy", len(counter_pending_orders), links.get("counterOrders") or links.get("counterOrdersUrl")),
+        ("Hóa đơn online chưa hoàn thành", len(online_incomplete_orders), links.get("orders")),
+        ("Sản phẩm chi tiết tồn dưới 5", len(low_stock_details), links.get("productDetails")),
+        ("Ca/lịch làm cần bổ sung nhân viên", len(shift_issues), links.get("shiftSchedules")),
+        ("Phiên chat đang chờ nhân viên", len(waiting_chats), links.get("pendingChats") or links.get("chatSessions") or ADMIN_PENDING_CHAT_URL),
     ]
 
-    lines = [
-        "TỔNG HỢP ĐẦU VIỆC TRONG NGÀY:",
-        f"- Thời điểm tổng hợp: {format_datetime(generated_at)}",
-    ]
+    lines = ["TỔNG HỢP ĐẦU VIỆC TRONG NGÀY:"]
 
     has_data = False
     for label, count, link in summary_items:
@@ -165,7 +179,7 @@ def build_admin_summary(admin_data):
         has_data = True
         line = f"- {label}: {count}"
         if link:
-            line += f" | Link: {link}"
+            line += f" | {link_text(link, 'Xem danh sách')}"
         lines.append(line)
 
     if not has_data:
@@ -267,7 +281,8 @@ def build_inventory_alerts(admin_data):
 
     lines = [
         "CẢNH BÁO TỒN KHO:",
-        f"- Ngưỡng cảnh báo mặc định: {LOW_STOCK_THRESHOLD}",
+        "- Ngưỡng cảnh báo sản phẩm chi tiết: tồn khả dụng dưới 5",
+        f"- Ngưỡng cảnh báo mặc định khác: {LOW_STOCK_THRESHOLD}",
         f"- Ngưỡng dự báo số ngày còn hàng: {FORECAST_DAYS_THRESHOLD}",
     ]
 
@@ -295,7 +310,139 @@ def build_inventory_alerts(admin_data):
         if item["avg_daily_sales"] > 0:
             line += f" | TB bán/ngày: {item['avg_daily_sales']:.1f}"
         if item["link"]:
-            line += f" | Link: {item['link']}"
+            line += f" | {link_text(item['link'], 'Chi tiết sản phẩm')}"
+        lines.append(line)
+
+    return "\n".join(lines)
+
+
+def build_today_order_alerts(admin_data):
+    orders = ensure_list(admin_data.get("orders"))
+    if not orders:
+        return ""
+
+    counter_orders = [
+        order for order in orders
+        if pick_first(order, ["summaryType", "typeGroup"], "") == "COUNTER_PENDING"
+        or (
+            str(pick_first(order, ["type", "loaiHoaDon"], "")).upper() == "TAI_QUAY"
+            and normalize_status(order, ["TAO_MOI"])
+        )
+    ]
+    online_orders = [
+        order for order in orders
+        if pick_first(order, ["summaryType", "typeGroup"], "") == "ONLINE_INCOMPLETE"
+        or (
+            str(pick_first(order, ["type", "loaiHoaDon"], "")).upper() in {"TRUC_TUYEN", "GIAO_HANG", "ONLINE"}
+            and not normalize_status(order, ["DA_HOAN_THANH", "DA_HUY", "COMPLETED", "CANCELLED"])
+        )
+    ]
+
+    if not counter_orders and not online_orders:
+        return ""
+
+    lines = [
+        "HÓA ĐƠN CẦN THEO DÕI:",
+        f"- Hóa đơn tại quầy: {len(counter_orders)}",
+        f"- Hóa đơn online chưa hoàn thành: {len(online_orders)}",
+    ]
+
+    for order in counter_orders[:5]:
+        code = pick_first(order, ["orderCode", "maHoaDon", "id"], "Chưa có mã")
+        status = pick_first(order, ["status", "trangThai"], "Chưa rõ")
+        line = f"- Tại quầy {code} | Trạng thái: {status}"
+        link = build_item_link(order)
+        if link:
+            line += f" | {link_text(link, 'Danh sách tại quầy')}"
+        lines.append(line)
+
+    for order in online_orders[:10]:
+        code = pick_first(order, ["orderCode", "maHoaDon", "id"], "Chưa có mã")
+        status = pick_first(order, ["status", "trangThai"], "Chưa rõ")
+        order_type = pick_first(order, ["type", "loaiHoaDon"], "ONLINE")
+        line = f"- Online {code} | Loại: {order_type} | Trạng thái: {status}"
+        link = build_item_link(order)
+        if link:
+            line += f" | {link_text(link, 'Chi tiết đơn hàng')}"
+        lines.append(line)
+
+    return "\n".join(lines)
+
+
+def build_shift_schedule_alerts(admin_data):
+    shift_schedules = ensure_list(admin_data.get("shiftSchedules") or admin_data.get("schedules"))
+    if not shift_schedules:
+        return ""
+
+    shift_issue_types = {"NO_SCHEDULE_CREATED", "NO_EMPLOYEE_ASSIGNED", "ASSIGNED_BUT_NOT_RECEIVED"}
+    issue_items = [
+        item for item in shift_schedules
+        if normalize_status(item, shift_issue_types)
+        or pick_first(item, ["issueType"], "") in shift_issue_types
+    ]
+    if not issue_items:
+        return ""
+
+    lines = [
+        "CẢNH BÁO CA LÀM:",
+        f"- Tổng ca/lịch làm cần chú ý: {len(issue_items)}",
+    ]
+
+    for item in issue_items[:10]:
+        issue_type = pick_first(item, ["issueType", "status"], "")
+        if issue_type == "NO_SCHEDULE_CREATED":
+            reason = "Chưa tạo lịch làm việc hôm nay"
+        elif issue_type == "NO_EMPLOYEE_ASSIGNED":
+            reason = "Chưa add nhân viên vào ca"
+        elif issue_type == "ASSIGNED_BUT_NOT_RECEIVED":
+            reason = "Đã phân nhân viên nhưng chưa nhận ca"
+        else:
+            reason = "Cần kiểm tra phân ca"
+
+        shift_name = pick_first(item, ["shiftName", "tenCaLam"], "Ca làm")
+        date = pick_first(item, ["date", "ngayLamViec"], "")
+        start_time = pick_first(item, ["startTime", "gioBatDau"], "")
+        end_time = pick_first(item, ["endTime", "gioKetThuc"], "")
+        employee_name = pick_first(item, ["employeeName", "tenNhanVien"], "")
+        line = f"- {shift_name}"
+        if date:
+            line += f" | Ngày: {date}"
+        if start_time or end_time:
+            line += f" | Giờ: {start_time} - {end_time}"
+        if employee_name:
+            line += f" | Nhân viên: {employee_name}"
+        line += f" | Lý do: {reason}"
+        link = build_item_link(item)
+        if link:
+            line += f" | {link_text(link, 'Thiết lập lịch làm việc')}"
+        lines.append(line)
+
+    return "\n".join(lines)
+
+
+def build_pending_chat_alerts(admin_data):
+    chat_sessions = ensure_list(admin_data.get("chatSessions") or admin_data.get("pendingChats"))
+    waiting_chats = [
+        chat for chat in chat_sessions
+        if normalize_status(chat, ["WAITING_AGENT", "PENDING_AGENT", "WAITING_RESPONSE"])
+    ]
+    if not waiting_chats:
+        return ""
+
+    lines = [
+        "CHAT NHÂN VIÊN CẦN TIẾP NHẬN:",
+        f"- Tổng phiên chat đang chờ nhân viên: {len(waiting_chats)}",
+    ]
+
+    for chat in waiting_chats[:10]:
+        customer_name = pick_first(chat, ["customerName", "tenKhachHang", "name"], "Khách hàng")
+        unread_count = int(to_number(pick_first(chat, ["unreadCount", "soTinNhanChuaDoc"], 0)))
+        line = f"- {customer_name}"
+        if unread_count > 0:
+            line += f" | Tin chưa đọc: {unread_count}"
+        link = build_item_link(chat, ADMIN_PENDING_CHAT_URL)
+        if link:
+            line += f" | {link_text(link, 'Tiếp nhận chat')}"
         lines.append(line)
 
     return "\n".join(lines)
@@ -427,7 +574,7 @@ def build_urgent_orders(admin_data):
         if item["deadline"]:
             line += f" | Hạn xử lý: {format_datetime(item['deadline'])}"
         if item["link"]:
-            line += f" | Link: {item['link']}"
+            line += f" | {link_text(item['link'], 'Chi tiết đơn hàng')}"
         lines.append(line)
 
     return "\n".join(lines)
@@ -445,6 +592,10 @@ def build_admin_realtime_context(admin_context="", admin_data=None):
     if isinstance(admin_data, dict) and admin_data:
         sections.append(build_admin_summary(admin_data))
 
+        order_section = build_today_order_alerts(admin_data)
+        if order_section:
+            sections.append(order_section)
+
         inventory_section = build_inventory_alerts(admin_data)
         if inventory_section:
             sections.append(inventory_section)
@@ -452,6 +603,14 @@ def build_admin_realtime_context(admin_context="", admin_data=None):
         urgent_orders_section = build_urgent_orders(admin_data)
         if urgent_orders_section:
             sections.append(urgent_orders_section)
+
+        shift_section = build_shift_schedule_alerts(admin_data)
+        if shift_section:
+            sections.append(shift_section)
+
+        pending_chat_section = build_pending_chat_alerts(admin_data)
+        if pending_chat_section:
+            sections.append(pending_chat_section)
 
     return "\n\n".join(section for section in sections if section).strip()
 
@@ -492,7 +651,7 @@ def build_admin_action_items(admin_data):
             f"({top_order['priority']}: {', '.join(top_order['reasons'])})"
         )
         if top_order["link"]:
-            action += f" | Link: {top_order['link']}"
+            action += f" | {link_text(top_order['link'], 'Chi tiết đơn hàng')}"
         actions.append(action)
 
     if low_stock_items:
@@ -502,7 +661,7 @@ def build_admin_action_items(admin_data):
             f"tồn khả dụng còn {top_stock['available_stock']}, mức {top_stock['level']}"
         )
         if top_stock["link"]:
-            action += f" | Link: {top_stock['link']}"
+            action += f" | {link_text(top_stock['link'], 'Chi tiết sản phẩm')}"
         actions.append(action)
 
     waiting_chats = [
@@ -510,23 +669,45 @@ def build_admin_action_items(admin_data):
         if normalize_status(chat, ["WAITING_AGENT", "PENDING_AGENT", "WAITING_RESPONSE"])
     ]
     if waiting_chats:
-        actions.append(f"Đang có {len(waiting_chats)} phiên chat chờ nhân viên phản hồi.")
+        actions.append(f"Đang có {len(waiting_chats)} phiên chat chờ nhân viên tiếp nhận. | {link_text(ADMIN_PENDING_CHAT_URL, 'Tiếp nhận chat')}")
+
+    shift_issue_types = {"NO_SCHEDULE_CREATED", "NO_EMPLOYEE_ASSIGNED", "ASSIGNED_BUT_NOT_RECEIVED"}
+    shift_issues = [
+        item for item in ensure_list(admin_data.get("shiftSchedules") or admin_data.get("schedules"))
+        if normalize_status(item, shift_issue_types)
+        or pick_first(item, ["issueType"], "") in shift_issue_types
+    ]
+    if shift_issues:
+        top_shift = shift_issues[0]
+        issue_type = pick_first(top_shift, ["issueType", "status"], "")
+        if issue_type == "NO_SCHEDULE_CREATED":
+            reason = "chưa tạo lịch làm việc hôm nay"
+        elif issue_type == "NO_EMPLOYEE_ASSIGNED":
+            reason = "chưa add nhân viên vào ca"
+        else:
+            reason = "chưa nhận ca"
+        action = f"Kiểm tra {pick_first(top_shift, ['shiftName', 'tenCaLam'], 'ca làm')} vì {reason}"
+        link = build_item_link(top_shift)
+        if link:
+            action += f" | {link_text(link, 'Thiết lập lịch làm việc')}"
+        actions.append(action)
 
     return actions[:3]
 
 
-def build_proactive_admin_digest(admin_context="", admin_data=None):
+def build_proactive_admin_digest(admin_context="", admin_data=None, include_auto_header=True):
     generated_at = pick_first(
         admin_data if isinstance(admin_data, dict) else {},
         ["generatedAt", "generated_at", "timestamp", "capturedAt"],
-        datetime.now().astimezone().isoformat(),
+        datetime.now(VIETNAM_TZ).isoformat(),
     )
 
-    sections = [
-        "AI HỖ TRỢ ADMIN",
-        f"- Tự động nhắc: mỗi {PROACTIVE_ADMIN_INTERVAL_MINUTES} phút",
-        f"- Thời điểm tổng hợp: {format_datetime(generated_at)}",
-    ]
+    sections = ["AI HỖ TRỢ ADMIN"]
+    if include_auto_header:
+        sections.extend([
+            f"- Tự động nhắc: mỗi {PROACTIVE_ADMIN_INTERVAL_MINUTES} phút",
+            f"- Thời điểm tổng hợp: {format_datetime(generated_at)}",
+        ])
 
     realtime_context = build_admin_realtime_context(admin_context, admin_data)
     if realtime_context:
