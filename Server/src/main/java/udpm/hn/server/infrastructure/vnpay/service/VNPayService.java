@@ -16,6 +16,7 @@ import udpm.hn.server.core.admin.banhang.repository.ADBanHangRepository;
 import udpm.hn.server.entity.HinhThucThanhToan;
 import udpm.hn.server.entity.HoaDon;
 import udpm.hn.server.entity.HoaDonChiTiet;
+import udpm.hn.server.infrastructure.constant.EntityTrangThaiHoaDon;
 import udpm.hn.server.infrastructure.constant.EntityTrangThaiThanhToan;
 import udpm.hn.server.infrastructure.email.AccountEmailService;
 import udpm.hn.server.infrastructure.vnpay.config.VNPayConfig;
@@ -69,15 +70,18 @@ public class VNPayService {
     vnpParams.put("vnp_ReturnUrl", vnPayConfig.getReturnUrl());
     vnpParams.put("vnp_IpAddr", ipAddress);
     vnpParams.put("vnp_CreateDate", createDate);
+    vnpParams.put("vnp_ExpireDate", VNPayUtil.getExpireDateTime());
 
-    // Fix cứng NCB để vào thẳng form nhập thẻ ATM (bỏ qua màn QR)
-    vnpParams.put("vnp_BankCode", "NCB");
+    if (bankCode != null && !bankCode.isEmpty()) {
+      vnpParams.put("vnp_BankCode", bankCode);
+    }
     // Build query + hashData
     String[] parts = VNPayUtil.buildQueryString(vnpParams).split("\\|");
     String queryString = parts[0];
     String hashData = parts[1];
 
     String secureHash = VNPayUtil.hmacSHA512(vnPayConfig.getHashSecret(), hashData);
+    log.debug("VNPAY createPaymentUrl - TmnCode: {}, HashData: {}", vnPayConfig.getTmnCode(), hashData);
     String paymentUrl =
         vnPayConfig.getPayUrl() + "?" + queryString + "&vnp_SecureHash=" + secureHash;
 
@@ -352,6 +356,20 @@ public class VNPayService {
 
       thanhToan.setThoiGianThanhToan(thoiGianThanhToan);
       hinhThucThanhToanRepository.save(thanhToan);
+
+      // Chuyển hóa đơn từ TAO_MOI sang CHO_XAC_NHAN
+      if (hoaDon.getTrangThaiHoaDon() == EntityTrangThaiHoaDon.TAO_MOI) {
+        hoaDon.setTrangThaiHoaDon(EntityTrangThaiHoaDon.CHO_XAC_NHAN);
+        hoaDonRepository.save(hoaDon);
+        udpm.hn.server.entity.LichSuHoaDon ls = new udpm.hn.server.entity.LichSuHoaDon();
+        ls.setHoaDon(hoaDon);
+        ls.setHanhDong("Chờ xác nhận");
+        ls.setThoiGianHanhDong(java.time.LocalDateTime.now());
+        ls.setLoaiNguoiThucHien(udpm.hn.server.infrastructure.constant.EntityLoaiNguoiThucHien.HE_THONG);
+        ls.setTenNguoiThucHien("VNPay");
+        lichSuHoaDonRepository.save(ls);
+      }
+
       List<HoaDonChiTiet> chiTietPhieuDatLichList = hoaDonChiTietRepository.findByHoaDon(hoaDon);
 
     } catch (Exception e) {
@@ -383,6 +401,20 @@ public class VNPayService {
       thanhToan.setThoiGianThanhToan(thoiGianThanhToan);
       hinhThucThanhToanRepository.save(thanhToan);
 
+      // Hủy đơn nếu chưa xác nhận
+      if (hoaDon.getTrangThaiHoaDon() == EntityTrangThaiHoaDon.TAO_MOI) {
+        hoaDon.setTrangThaiHoaDon(EntityTrangThaiHoaDon.DA_HUY);
+        hoaDonRepository.save(hoaDon);
+        udpm.hn.server.entity.LichSuHoaDon ls = new udpm.hn.server.entity.LichSuHoaDon();
+        ls.setHoaDon(hoaDon);
+        ls.setHanhDong("Đã hủy");
+        ls.setThoiGianHanhDong(java.time.LocalDateTime.now());
+        ls.setLoaiNguoiThucHien(udpm.hn.server.infrastructure.constant.EntityLoaiNguoiThucHien.HE_THONG);
+        ls.setTenNguoiThucHien("VNPay");
+        ls.setGhiChu("Khách hàng hủy thanh toán VNPay");
+        lichSuHoaDonRepository.save(ls);
+      }
+
     } catch (Exception e) {
       log.error("❌ Update payment failed - txnRef: {}", txnRef, e);
     }
@@ -411,6 +443,20 @@ public class VNPayService {
 
       thanhToan.setThoiGianThanhToan(thoiGianThanhToan);
       hinhThucThanhToanRepository.save(thanhToan);
+
+      // Hủy đơn nếu chưa xác nhận
+      if (hoaDon.getTrangThaiHoaDon() == EntityTrangThaiHoaDon.TAO_MOI) {
+        hoaDon.setTrangThaiHoaDon(EntityTrangThaiHoaDon.DA_HUY);
+        hoaDonRepository.save(hoaDon);
+        udpm.hn.server.entity.LichSuHoaDon ls = new udpm.hn.server.entity.LichSuHoaDon();
+        ls.setHoaDon(hoaDon);
+        ls.setHanhDong("Đã hủy");
+        ls.setThoiGianHanhDong(java.time.LocalDateTime.now());
+        ls.setLoaiNguoiThucHien(udpm.hn.server.infrastructure.constant.EntityLoaiNguoiThucHien.HE_THONG);
+        ls.setTenNguoiThucHien("VNPay");
+        ls.setGhiChu("Thanh toán VNPay thất bại");
+        lichSuHoaDonRepository.save(ls);
+      }
 
     } catch (Exception e) {
       log.error("❌ Update payment failed - txnRef: {}", txnRef, e);

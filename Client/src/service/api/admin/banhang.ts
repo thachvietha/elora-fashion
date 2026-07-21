@@ -473,6 +473,7 @@ export interface KhachHangInfoResponse {
   emailKhachHang: string;
   idKhachHang?: string;
   ghiChu: string;
+  diaChiKhachHang?: string;
   diaChiList: {
     data: DiaChiKhachHangBanHangResponse[];
     totalPages: number;

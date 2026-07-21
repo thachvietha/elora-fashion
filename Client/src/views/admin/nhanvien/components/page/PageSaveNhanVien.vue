@@ -98,6 +98,7 @@ function validateNgaySinhManual(value: number | null | undefined): string {
       ? 1
       : 0)
   if (age < 18) return 'Nhân viên phải đủ 18 tuổi'
+  if (age > 65) return 'Nhân viên không được quá 65 tuổi'
   return ''
 }
 
@@ -446,6 +447,7 @@ const rules = {
             ? 1
             : 0)
         if (age < 18) return new Error('Nhân viên phải đủ 18 tuổi')
+        if (age > 65) return new Error('Nhân viên không được quá 65 tuổi')
         return true
       },
       trigger: ['blur', 'change'],

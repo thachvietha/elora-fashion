@@ -20,6 +20,7 @@ import udpm.hn.server.core.common.base.ResponseObject;
 import udpm.hn.server.core.customer.dto.request.CustomerSearchDonHangRequest;
 import udpm.hn.server.core.customer.dto.request.CustomerSuaSanPhamDonHangRequest;
 import udpm.hn.server.core.customer.dto.request.CustomerSuaThongTinGiaoHangRequest;
+import udpm.hn.server.core.customer.dto.request.TraCuuDonHangRequest;
 import udpm.hn.server.core.customer.dto.response.CustomerDonHangDetailResponse;
 import udpm.hn.server.core.customer.dto.response.CustomerDonHangResponse;
 import udpm.hn.server.core.customer.dto.response.CustomerDonHangSanPhamResponse;
@@ -32,10 +33,12 @@ import udpm.hn.server.entity.HoaDonChiTiet;
 import udpm.hn.server.entity.LichSuHoaDon;
 import udpm.hn.server.entity.SanPhamChiTiet;
 import udpm.hn.server.exception.AppException;
+import udpm.hn.server.infrastructure.constant.EntityDaDoiDiaChi;
 import udpm.hn.server.infrastructure.constant.EntityHinhThucThucTe;
 import udpm.hn.server.infrastructure.constant.EntityLoaiNguoiThucHien;
 import udpm.hn.server.infrastructure.constant.EntityTrangThaiHoaDon;
 import udpm.hn.server.infrastructure.constant.EntityTrangThaiThanhToan;
+import udpm.hn.server.infrastructure.email.EmailService;
 import udpm.hn.server.infrastructure.vnpay.service.VNPayService;
 import udpm.hn.server.repository.HinhThucThanhToanRepository;
 import udpm.hn.server.repository.HoaDonChiTietRepository;
@@ -55,6 +58,7 @@ public class CustomerHoaDonServiceImpl implements CustomerHoaDonService {
   SanPhamChiTietRepository sanPhamChiTietRepository;
   KhachHangRepository khachHangRepository;
   VNPayService vnPayService;
+  EmailService emailService;
 
   // ─── helpers ──────────────────────────────────────────────────────────────
 
@@ -190,6 +194,7 @@ public class CustomerHoaDonServiceImpl implements CustomerHoaDonService {
     detail.setNgayTao(hd.getNgayTao());
     detail.setLoaiThanhToan(getLoaiThanhToan(hd));
     detail.setTrangThaiThanhToan(getTrangThaiThanhToan(hd));
+    detail.setDaDoiDiaChi(hd.getDaDoiDiaChi() != null ? hd.getDaDoiDiaChi().name() : "CHUA_DOI");
     detail.setSanPhamList(sanPhamList);
 
     List<CustomerLichSuHoaDonResponse> lichSuList =
@@ -226,8 +231,10 @@ public class CustomerHoaDonServiceImpl implements CustomerHoaDonService {
   public ResponseObject<?> huyDonHang(String id, String ghiChu, String email, String khachHangId) {
     HoaDon hd = loadAndVerifyOwner(id, email, khachHangId);
 
-    if (hd.getTrangThaiHoaDon() != EntityTrangThaiHoaDon.CHO_XAC_NHAN)
-      throw new AppException(HttpStatus.BAD_REQUEST, "Chỉ có thể hủy đơn hàng đang chờ xác nhận");
+    if (hd.getTrangThaiHoaDon() == EntityTrangThaiHoaDon.DA_GIAO_HANG
+        || hd.getTrangThaiHoaDon() == EntityTrangThaiHoaDon.DA_HOAN_THANH
+        || hd.getTrangThaiHoaDon() == EntityTrangThaiHoaDon.DA_HUY)
+      throw new AppException(HttpStatus.BAD_REQUEST, "Không thể hủy đơn hàng ở trạng thái hiện tại");
 
     hd.setTrangThaiHoaDon(EntityTrangThaiHoaDon.DA_HUY);
     customerHoaDonRepository.save(hd);
@@ -258,6 +265,9 @@ public class CustomerHoaDonServiceImpl implements CustomerHoaDonService {
     HoaDon hd = loadAndVerifyOwner(id, email, khachHangId);
     kiemTraQuyenSua(hd);
 
+    if (hd.getDaDoiDiaChi() == EntityDaDoiDiaChi.DA_DOI)
+      throw new AppException(HttpStatus.BAD_REQUEST, "Bạn chỉ được chỉnh sửa địa chỉ 1 lần");
+
     String thongTinCu =
         String.format(
             "Tên: %s | SĐT: %s | Địa chỉ: %s",
@@ -271,6 +281,7 @@ public class CustomerHoaDonServiceImpl implements CustomerHoaDonService {
       hd.setDiaChiKhachHang(req.getDiaChi().trim());
     if (req.getGhiChu() != null) hd.setGhiChu(req.getGhiChu().trim());
 
+    hd.setDaDoiDiaChi(EntityDaDoiDiaChi.DA_DOI);
     customerHoaDonRepository.save(hd);
 
     String thongTinMoi =
@@ -286,6 +297,20 @@ public class CustomerHoaDonServiceImpl implements CustomerHoaDonService {
             EntityLoaiNguoiThucHien.KHACH_HANG,
             "Cập nhật thông tin giao hàng",
             "Trước: " + thongTinCu + "\nSau: " + thongTinMoi));
+
+    emailService.sendEmail(
+        hd.getEmailKhachHang(),
+        "Thông báo thay đổi thông tin giao hàng – " + hd.getMaHoaDon(),
+        "<div style='font-family:sans-serif;max-width:600px;margin:0 auto;padding:32px;background:#fafaf8;'>"
+            + "<h2 style='color:#A88148;'>Xác nhận thay đổi thông tin giao hàng</h2>"
+            + "<p>Đơn hàng <strong>" + hd.getMaHoaDon() + "</strong> đã được cập nhật thông tin giao hàng:</p>"
+            + "<div style='background:#fff;padding:20px;border-radius:8px;margin:16px 0;'>"
+            + "<p><strong>Trước:</strong><br/>" + thongTinCu.replace(" | ", "<br/>") + "</p>"
+            + "<hr style='border:none;border-top:1px solid #eee;margin:12px 0;'/>"
+            + "<p><strong>Sau:</strong><br/>" + thongTinMoi.replace(" | ", "<br/>") + "</p>"
+            + "</div>"
+            + "<p style='color:#888;font-size:13px;'>Mọi thắc mắc xin liên hệ hotline của Elora Fashion.</p>"
+            + "</div>");
 
     return new ResponseObject<>(null, HttpStatus.OK, "Cập nhật thông tin giao hàng thành công");
   }
@@ -407,5 +432,20 @@ public class CustomerHoaDonServiceImpl implements CustomerHoaDonService {
     Map<String, String> data = new HashMap<>();
     data.put("paymentUrl", paymentUrl);
     return new ResponseObject<>(data, HttpStatus.OK, "Tạo URL thanh toán thành công");
+  }
+
+  @Override
+  public ResponseObject<?> traCuuDonHang(TraCuuDonHangRequest request) {
+    String searchTerm = request.getSearchTerm();
+    if (searchTerm == null || searchTerm.isBlank()) {
+      return new ResponseObject<>(null, HttpStatus.BAD_REQUEST, "Vui lòng nhập số điện thoại hoặc mã đơn hàng");
+    }
+    int page = Math.max(1, request.getPage()) - 1;
+    int size = request.getSize() > 0 ? request.getSize() : 10;
+    PageRequest pageable = PageRequest.of(page, size);
+    Page<CustomerDonHangResponse> result =
+        customerHoaDonRepository.timKiemDonHangPublic(pageable, searchTerm.trim());
+    return new ResponseObject<>(
+        PageableObject.of(result), HttpStatus.OK, "Tra cứu đơn hàng thành công");
   }
 }

@@ -153,10 +153,16 @@ async function loadPhuongForIndex(index: number, maTinhThanh: string) {
 }
 
 function handleSubmit() {
+  // Chặn sớm ở đây (trước khi mở modal xác nhận) để user không phải xác nhận xong
+  // mới bị báo thiếu địa chỉ.
+  if (!isEdit.value && addressList.value.length === 0) {
+    window.$message.warning('Vui lòng thêm ít nhất 1 địa chỉ cho khách hàng')
+    return
+  }
   showConfirmModal.value = true
 }
 
-// Validate tuổi >= 15
+// Validate tuổi từ 13 đến 85
 const validateAge = (timestamp: number | null) => {
   if (!timestamp) return true
   const birthDate = new Date(timestamp)
@@ -166,7 +172,7 @@ const validateAge = (timestamp: number | null) => {
   if (monthDiff < 0 || (monthDiff === 0 && today.getDate() < birthDate.getDate())) {
     age--
   }
-  return age >= 15
+  return age >= 13 && age <= 85
 }
 
 async function submitForm() {
@@ -179,7 +185,15 @@ async function submitForm() {
 
   // Kiểm tra tuổi trước khi submit
   if (formModel.value.ngaySinh && !validateAge(formModel.value.ngaySinh)) {
-    window.$message.error('Khách hàng phải từ đủ 15 tuổi trở lên')
+    window.$message.error('Khách hàng phải từ đủ 13 tuổi đến 85 tuổi')
+    return
+  }
+
+  // Bắt buộc phải có ít nhất 1 địa chỉ khi THÊM MỚI khách hàng.
+  // Giữ lại check này ở đây (ngoài handleSubmit) làm lớp phòng thủ thứ 2,
+  // phòng trường hợp addressList thay đổi giữa lúc mở modal xác nhận và lúc bấm "Đồng ý".
+  if (!isEdit.value && addressList.value.length === 0) {
+    window.$message.warning('Vui lòng thêm ít nhất 1 địa chỉ cho khách hàng')
     return
   }
 
@@ -278,16 +292,27 @@ function closeAddressForm() {
   phuongOptionsMap.value = {}
 }
 
+// FIX: trước đây nếu địa chỉ đang bấm là mặc định DUY NHẤT (không có địa chỉ nào khác
+// đang mặc định), hàm sẽ toggle (bật/tắt) được luôn -> cho phép tắt mặc định của chính nó,
+// dẫn tới 0 địa chỉ mặc định. Giờ chỉ cho BẬT trong trường hợp đó, không cho TẮT.
 function handleSetMacDinh(index: number) {
   const hasOtherDefault = addressForms.value.some((f, i) => i !== index && f.diaChiMacDinh)
+
   if (!hasOtherDefault) {
-    addressForms.value[index].diaChiMacDinh = !addressForms.value[index].diaChiMacDinh
+    if (addressForms.value[index].diaChiMacDinh) {
+      // Đây là địa chỉ mặc định duy nhất -> không cho tắt
+      window.$message.warning('Phải có ít nhất 1 địa chỉ mặc định')
+      return
+    }
+    addressForms.value[index].diaChiMacDinh = true
     return
   }
+
   if (addressForms.value[index].diaChiMacDinh) {
     addressForms.value[index].diaChiMacDinh = false
     return
   }
+
   addressForms.value.forEach((f) => (f.diaChiMacDinh = false))
   addressForms.value[index].diaChiMacDinh = true
 }
@@ -354,6 +379,13 @@ async function saveAddress() {
       window.$message.warning(`${label}: Địa chỉ không được chứa ký tự đặc biệt`)
       return
     }
+  }
+
+  // Bảo vệ thêm: trong toàn bộ các form đang thêm, phải có đúng 1 địa chỉ mặc định.
+  const soMacDinh = addressForms.value.filter((f) => f.diaChiMacDinh).length
+  if (soMacDinh === 0) {
+    window.$message.warning('Vui lòng chọn 1 địa chỉ mặc định')
+    return
   }
 
   try {
@@ -488,7 +520,7 @@ const rules: FormRules = {
         const birthDay = new Date(birthDate.getFullYear(), birthDate.getMonth(), birthDate.getDate()).getTime()
         if (birthDay > today) return new Error('Ngày sinh không được là ngày trong tương lai')
         if (birthDay === today) return new Error('Ngày sinh không được là ngày hôm nay')
-        if (!validateAge(value)) return new Error('Khách hàng phải từ đủ 15 tuổi trở lên')
+        if (!validateAge(value)) return new Error('Khách hàng phải từ đủ 13 tuổi đến 85 tuổi')
         return true
       },
       trigger: ['blur', 'change'],

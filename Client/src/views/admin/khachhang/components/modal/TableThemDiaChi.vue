@@ -491,7 +491,7 @@ onMounted(() => {
 </style>
 
 <style>
-/* Khi không có ca làm, ẩn form thêm nhanh và chỉ hiện 1 cột */
+
 body.is-read-only .address-grid {
   grid-template-columns: 1fr !important;
 }

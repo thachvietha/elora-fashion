@@ -551,7 +551,8 @@ public class HoaDonServiceImpl implements HoaDonService {
             String mes = "Đã giao hàng";
             hoaDon.setTrangThaiHoaDon(EntityTrangThaiHoaDon.DA_GIAO_HANG);
             lichSuHoaDonService.luuLichSuHoaDon(hoaDon, mes, Helper.normalizeSpace(request.getGhiChu()));
-            if (hoaDon.getLoaiHoaDon().equals(EntityLoaiHoaDon.TRUC_TUYEN)) {
+            if (hoaDon.getLoaiHoaDon().equals(EntityLoaiHoaDon.TRUC_TUYEN) 
+                    || hoaDon.getLoaiHoaDon().equals(EntityLoaiHoaDon.GIAO_HANG)) {
                 Optional<HinhThucThanhToan> hinhThucThanhToanOptional = hinhThucThanhToanRepository.findByHoaDon(hoaDon);
                 if (!hinhThucThanhToanOptional.isPresent()) {
                     return new ResponseObject<>(null, HttpStatus.NOT_FOUND,
@@ -563,6 +564,8 @@ public class HoaDonServiceImpl implements HoaDonService {
                     hinhThucThanhToan.setTrangThaiThanhToan(EntityTrangThaiThanhToan.SUCCESS);
                     hinhThucThanhToan.setThoiGianThanhToan(LocalDateTime.now());
                     hinhThucThanhToanRepository.save(hinhThucThanhToan);
+                    hoaDon.setThoiGianThanhToan(LocalDateTime.now());
+                    aDHoaDonRepository.save(hoaDon);
                 }
             }
             return new ResponseObject<>(null, HttpStatus.OK, mes);

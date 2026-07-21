@@ -203,6 +203,7 @@ public interface ADBanHangRepository extends HoaDonRepository {
         WHERE ha.la_anh_chinh = true
           AND spct.trang_thai = 0
            and sp.trang_thai = 0
+           AND spct.so_luong > 0
           AND (
               :#{#request.tenOrMa} IS NULL
               OR sp.ten_san_pham LIKE CONCAT('%', :#{#request.tenOrMa}, '%')
@@ -240,6 +241,7 @@ public interface ADBanHangRepository extends HoaDonRepository {
         WHERE ha.la_anh_chinh = true
           AND spct.trang_thai = 0
           and sp.trang_thai = 0
+          AND spct.so_luong > 0
           AND (
               :#{#request.tenOrMa} IS NULL
               OR sp.ten_san_pham LIKE CONCAT('%', :#{#request.tenOrMa}, '%')

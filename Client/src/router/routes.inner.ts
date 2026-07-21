@@ -141,11 +141,31 @@ export const routes: RouteRecordRaw[] = [
         },
       },
       {
-        path: 'vouchers',
-        name: 'customerVouchers',
-        component: () => import('@/views/customer/VoucherPage.vue'),
+        path: 'tin-tuc',
+        name: 'customerNews',
+        component: () => import('@/views/customer/TinTucPage.vue'),
         meta: {
-          title: 'Săn Voucher - Elora Fashion',
+          title: 'Tin tức - Elora Fashion',
+          requiresAuth: false,
+          withoutTab: true,
+        },
+      },
+      {
+        path: 'lien-he',
+        name: 'customerContact',
+        component: () => import('@/views/customer/LienHePage.vue'),
+        meta: {
+          title: 'Liên hệ - Elora Fashion',
+          requiresAuth: false,
+          withoutTab: true,
+        },
+      },
+      {
+        path: 'tra-cuu-don-hang',
+        name: 'customerOrderLookup',
+        component: () => import('@/views/customer/TraCuuDonHangPage.vue'),
+        meta: {
+          title: 'Tra cứu đơn hàng - Elora Fashion',
           requiresAuth: false,
           withoutTab: true,
         },

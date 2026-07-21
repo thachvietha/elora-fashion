@@ -19,6 +19,19 @@ function formatPrice(val: number) {
   return new Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND' }).format(val)
 }
 
+function confirmRetryPayment() {
+  window.$dialog?.warning({
+    title: 'Thanh toán lại',
+    content: 'Bạn sẽ được chuyển đến cổng thanh toán VNPay để thực hiện thanh toán.',
+    positiveText: 'Tiếp tục',
+    negativeText: 'Hủy',
+    positiveButtonProps: { color: '#A98248' },
+    onPositiveClick: async () => {
+      await handleRetryPayment()
+    },
+  })
+}
+
 async function handleRetryPayment() {
   if (!orderCode.value) return
   retryLoading.value = true
@@ -101,7 +114,7 @@ function goToOrders() {
             class="btn-retry"
             size="large"
             :loading="retryLoading"
-            @click="handleRetryPayment"
+            @click="confirmRetryPayment"
           >
             <template #icon><NIcon><RefreshOutline /></NIcon></template>
             Thử thanh toán lại

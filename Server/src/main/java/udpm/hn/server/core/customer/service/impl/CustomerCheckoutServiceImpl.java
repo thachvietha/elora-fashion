@@ -49,9 +49,12 @@ public class CustomerCheckoutServiceImpl implements CustomerCheckoutService {
     }
 
     // 1. Tạo thực thể hóa đơn
+    String method = request.getPaymentMethod();
+    boolean isVnpay = "VNPAY".equalsIgnoreCase(method);
+
     HoaDon hoaDon = new HoaDon();
     hoaDon.setLoaiHoaDon(EntityLoaiHoaDon.TRUC_TUYEN);
-    hoaDon.setTrangThaiHoaDon(EntityTrangThaiHoaDon.CHO_XAC_NHAN);
+    hoaDon.setTrangThaiHoaDon(isVnpay ? EntityTrangThaiHoaDon.TAO_MOI : EntityTrangThaiHoaDon.CHO_XAC_NHAN);
     hoaDon.setHoVaTenKhachHang(request.getHoVaTen());
 
     // Link với KhachHang nếu user đang đăng nhập
@@ -205,7 +208,7 @@ public class CustomerCheckoutServiceImpl implements CustomerCheckoutService {
     LichSuHoaDon lichSu = new LichSuHoaDon();
     lichSu.setHoaDon(hoaDon);
     lichSu.setThoiGianHanhDong(LocalDateTime.now());
-    lichSu.setHanhDong("Chờ xác nhận");
+    lichSu.setHanhDong(isVnpay ? "Chờ thanh toán" : "Chờ xác nhận");
     lichSu.setTenNguoiThucHien(request.getHoVaTen());
     lichSu.setLoaiNguoiThucHien(
         udpm.hn.server.infrastructure.constant.EntityLoaiNguoiThucHien.KHACH_HANG);
@@ -213,8 +216,7 @@ public class CustomerCheckoutServiceImpl implements CustomerCheckoutService {
 
     // 5. Xử lý phương thức thanh toán
     String paymentUrl = "";
-    String method = request.getPaymentMethod();
-    if ("VNPAY".equalsIgnoreCase(method)) {
+    if (isVnpay) {
       // Lấy hoặc tạo PTTT VNPay
       PhuongThucThanhToan pttt =
           phuongThucThanhToanRepository.findByTenPhuongThucContainingIgnoreCase("VNPAY").stream()

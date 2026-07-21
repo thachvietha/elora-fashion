@@ -12,6 +12,7 @@ const props = defineProps<{
   show: boolean
   hoaDonId: string | null
   oldPhiVanChuyen: number
+  isPaid?: boolean
 }>()
 
 const emit = defineEmits<{
@@ -26,8 +27,13 @@ const loading = ref(false)
 const customerInfo = ref<KhachHangInfoResponse | null>(null)
 const showAddAddress = ref(false)
 
-// Kiểm tra có phải khách vãng lai (không có idKhachHang)
-const isGuestCustomer = computed(() => !customerInfo.value?.idKhachHang)
+// Dùng form địa chỉ trực tiếp nếu là khách vãng lai hoặc khách hàng không có địa chỉ nào trong DB
+const useGuestAddressForm = computed(() => {
+  if (!customerInfo.value) return false;
+  if (!customerInfo.value.idKhachHang) return true;
+  if (!customerInfo.value.diaChiList?.data || customerInfo.value.diaChiList.data.length === 0) return true;
+  return false;
+})
 
 // --- Dữ liệu tỉnh/xã cho khách vãng lai ---
 const tinhThanhOptions = ref<{ label: string; value: string }[]>([])
@@ -70,11 +76,13 @@ async function loadPhuongXa(maTinh: string) {
   }
 }
 
-watch(() => guestAddress.value.maTinhThanh, (val) => {
+watch(() => guestAddress.value.maTinhThanh, (val, oldVal) => {
   if (val) {
     const tinh = tinhThanhOptions.value.find(t => t.value === val)
     guestAddress.value.tinhThanh = tinh?.label || ''
-    loadPhuongXa(val)
+    if (val !== oldVal) {
+      loadPhuongXa(val)
+    }
   }
 })
 
@@ -231,9 +239,44 @@ const fetchThongTin = async () => {
         totalPages.value = res.diaChiList.totalPages
       }
 
-      // Nếu là khách vãng lai, load danh sách tỉnh/thành
-      if (!res.idKhachHang) {
-        loadTinhThanh()
+      if (useGuestAddressForm.value) {
+        await loadTinhThanh();
+        if (res.diaChiKhachHang) {
+          try {
+            const parsed = JSON.parse(res.diaChiKhachHang);
+            guestAddress.value.maTinhThanh = parsed.maTinhThanh;
+            guestAddress.value.tinhThanh = parsed.tinhThanh;
+            guestAddress.value.diaChiChiTiet = parsed.diaChiChiTiet;
+            if (parsed.maTinhThanh) {
+              await loadPhuongXa(parsed.maTinhThanh);
+              guestAddress.value.maPhuongXa = parsed.maPhuongXa;
+              guestAddress.value.phuongXa = parsed.phuongXa;
+            }
+          } catch(e) {
+            // Trường hợp không phải JSON (là địa chỉ string cũ)
+            const parts = res.diaChiKhachHang.split(',').map((p: string) => p.trim());
+            if (parts.length >= 3) {
+              const tinhThanhStr = parts[parts.length - 1];
+              const phuongXaStr = parts[parts.length - 2];
+              const chiTietStr = parts.slice(0, parts.length - 2).join(', ');
+              
+              const matchedTinh = tinhThanhOptions.value.find(t => t.label.toLowerCase() === tinhThanhStr.toLowerCase());
+              if (matchedTinh) {
+                guestAddress.value.maTinhThanh = matchedTinh.value;
+                guestAddress.value.tinhThanh = matchedTinh.label;
+                await loadPhuongXa(matchedTinh.value);
+                const matchedXa = phuongXaOptions.value.find(x => x.label.toLowerCase() === phuongXaStr.toLowerCase());
+                if (matchedXa) {
+                  guestAddress.value.maPhuongXa = matchedXa.value;
+                  guestAddress.value.phuongXa = matchedXa.label;
+                }
+              }
+              guestAddress.value.diaChiChiTiet = chiTietStr;
+            } else {
+              guestAddress.value.diaChiChiTiet = res.diaChiKhachHang;
+            }
+          }
+        }
       }
     }
   } catch (error: any) {
@@ -247,7 +290,6 @@ watch(() => props.show, (newVal) => {
   if (newVal) {
     page.value = 1
     editRecipientForm.value.addressId = null
-    // Reset địa chỉ khách vãng lai
     guestAddress.value = {
       maTinhThanh: null,
       tinhThanh: '',
@@ -294,37 +336,49 @@ const handleSave = async () => {
   let payload: any = {}
   let addressString = ''
 
-  if (isGuestCustomer.value) {
-    try {
-      await guestFormRef.value?.validate()
-    } catch {
-      return
+  if (useGuestAddressForm.value) {
+    if (!props.isPaid) {
+      try {
+        await guestFormRef.value?.validate()
+      } catch {
+        return
+      }
     }
-    addressForShipping = {
-      tinhThanh: guestAddress.value.tinhThanh,
-      phuongXa: guestAddress.value.phuongXa,
-      diaChiChiTiet: guestAddress.value.diaChiChiTiet.trim(),
+    if (!props.isPaid) {
+      addressForShipping = {
+        tinhThanh: guestAddress.value.tinhThanh,
+        phuongXa: guestAddress.value.phuongXa,
+        diaChiChiTiet: guestAddress.value.diaChiChiTiet.trim(),
+      }
+      const addressJson = JSON.stringify({
+        maTinhThanh: guestAddress.value.maTinhThanh,
+        ...addressForShipping
+      })
+      payload = {
+        hoVaTenKhachHang: editRecipientForm.value.name,
+        soDienThoaiKhachHang: editRecipientForm.value.phone,
+        emailKhachHang: editRecipientForm.value.email || '',
+        diaChiId: null,
+        diaChiKhachHang: addressJson,
+        ghiChu: editRecipientForm.value.note
+      }
+      addressString = `${addressForShipping.diaChiChiTiet}, ${addressForShipping.phuongXa}, ${addressForShipping.tinhThanh}`
+    } else {
+      payload = {
+        hoVaTenKhachHang: editRecipientForm.value.name,
+        soDienThoaiKhachHang: editRecipientForm.value.phone,
+        emailKhachHang: editRecipientForm.value.email || '',
+        diaChiId: null,
+        ghiChu: editRecipientForm.value.note
+      }
     }
-    const addressJson = JSON.stringify({
-      maTinhThanh: guestAddress.value.maTinhThanh,
-      ...addressForShipping
-    })
-    payload = {
-      hoVaTenKhachHang: editRecipientForm.value.name,
-      soDienThoaiKhachHang: editRecipientForm.value.phone,
-      emailKhachHang: editRecipientForm.value.email || '',
-      diaChiId: null,
-      diaChiKhachHang: addressJson,
-      ghiChu: editRecipientForm.value.note
-    }
-    addressString = `${addressForShipping.diaChiChiTiet}, ${addressForShipping.phuongXa}, ${addressForShipping.tinhThanh}`
   } else {
-    if (!editRecipientForm.value.addressId) {
+    if (!editRecipientForm.value.addressId && !props.isPaid) {
       message.warning('Vui lòng chọn địa chỉ giao hàng')
       return
     }
     const selectedAddress = customerInfo.value?.diaChiList?.data?.find(a => a.id === editRecipientForm.value.addressId)
-    if (selectedAddress) {
+    if (selectedAddress && !props.isPaid) {
       addressForShipping = {
         tinhThanh: selectedAddress.tinhThanh,
         phuongXa: selectedAddress.phuongXa,
@@ -336,24 +390,26 @@ const handleSave = async () => {
       hoVaTenKhachHang: editRecipientForm.value.name,
       soDienThoaiKhachHang: editRecipientForm.value.phone,
       emailKhachHang: editRecipientForm.value.email || '',
-      diaChiId: editRecipientForm.value.addressId,
+      diaChiId: props.isPaid ? undefined : editRecipientForm.value.addressId,
       ghiChu: editRecipientForm.value.note
     }
   }
 
   loading.value = true
   let newPhiVanChuyen = props.oldPhiVanChuyen
-  try {
-    const feeRes = await tinhPhiVanChuyen({
-      address: addressForShipping.diaChiChiTiet,
-      district: addressForShipping.phuongXa,
-      province: addressForShipping.tinhThanh
-    })
-    if (feeRes?.data?.fee?.fee !== undefined) {
-      newPhiVanChuyen = feeRes.data.fee.fee
+  if (!props.isPaid) {
+    try {
+      const feeRes = await tinhPhiVanChuyen({
+        address: addressForShipping.diaChiChiTiet,
+        district: addressForShipping.phuongXa,
+        province: addressForShipping.tinhThanh
+      })
+      if (feeRes?.data?.fee?.fee !== undefined) {
+        newPhiVanChuyen = feeRes.data.fee.fee
+      }
+    } catch (e: any) {
+      console.error('Không thể tính toán phí giao hàng mới:', e)
     }
-  } catch (e: any) {
-    console.error('Không thể tính toán phí giao hàng mới:', e)
   }
   loading.value = false
 
@@ -440,14 +496,20 @@ const handleCancel = () => {
         <div v-if="loading" class="absolute inset-0 bg-white/50 z-10 flex items-center justify-center">
           <div class="animate-spin w-6 h-6 border-2 border-[#A88148] border-t-transparent rounded-full"></div>
         </div>
+
+        <div v-if="isPaid" class="absolute inset-0 bg-white/60 z-[5] flex items-center justify-center rounded-lg backdrop-blur-[1px]">
+          <div class="bg-yellow-50 text-yellow-800 text-sm px-4 py-2 border border-yellow-200 rounded-md shadow-sm font-medium flex items-center gap-2">
+            <icon-park-outline-info /> Không thể thay đổi địa chỉ giao hàng.
+          </div>
+        </div>
         
         <div class="flex justify-between items-center mb-3">
           <div class="font-bold text-sm">Giao đến địa chỉ:</div>
-          <n-button v-if="!isGuestCustomer" size="small" type="primary" dashed @click="showAddAddress = true" color="#A88148">Thêm địa chỉ mới</n-button>
+          <n-button v-if="!useGuestAddressForm" size="small" type="primary" dashed @click="showAddAddress = true" color="#A88148" :disabled="isPaid">Thêm địa chỉ mới</n-button>
         </div>
 
         <!-- Khách vãng lai: nhập địa chỉ trực tiếp -->
-        <div v-if="isGuestCustomer" class="flex flex-col gap-1">
+        <div v-if="useGuestAddressForm" class="flex flex-col gap-1">
           <n-form ref="guestFormRef" :model="guestAddress" :rules="rulesGuestAddress">
             <div class="grid grid-cols-2 gap-3">
               <div>

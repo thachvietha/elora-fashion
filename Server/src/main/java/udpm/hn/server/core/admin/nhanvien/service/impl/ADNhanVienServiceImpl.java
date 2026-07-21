@@ -96,9 +96,9 @@ public class ADNhanVienServiceImpl implements ADNhanVienService {
 
     Pageable pageable = Helper.createPageable(request, "ngay_tao");
     return new ResponseObject<>(
-        PageableObject.of(adNhanVienExtendRepository.getAllNhanVien(pageable, request)),
-        HttpStatus.OK,
-        "Lấy thành công nhan vien thành công");
+            PageableObject.of(adNhanVienExtendRepository.getAllNhanVien(pageable, request)),
+            HttpStatus.OK,
+            "Lấy thành công nhan vien thành công");
   }
 
   @Override
@@ -109,12 +109,12 @@ public class ADNhanVienServiceImpl implements ADNhanVienService {
     }
 
     if (adNhanVienExtendRepository.existsByEmailIgnoreCase(
-        Helper.normalizeSpace(request.getEmail()))) {
+            Helper.normalizeSpace(request.getEmail()))) {
       return new ResponseObject<>(null, HttpStatus.CONFLICT, "Email này đã tồn tại trong hệ thống");
     } else if (adNhanVienExtendRepository.existsBySoDienThoai(
-        Helper.normalizeSpace(request.getSoDienThoai()))) {
+            Helper.normalizeSpace(request.getSoDienThoai()))) {
       return new ResponseObject<>(
-          null, HttpStatus.CONFLICT, "Số điện thoại này đã tồn tại trong hệ thống");
+              null, HttpStatus.CONFLICT, "Số điện thoại này đã tồn tại trong hệ thống");
     }
     VaiTro vaiTro = vaiTroOptional.get();
     NhanVien nhanVien = new NhanVien();
@@ -158,12 +158,12 @@ public class ADNhanVienServiceImpl implements ADNhanVienService {
     }
 
     if (adNhanVienExtendRepository.existsByEmailIgnoreCaseAndIdNot(
-        Helper.normalizeSpace(request.getEmail()), nhanVien.getId())) {
+            Helper.normalizeSpace(request.getEmail()), nhanVien.getId())) {
       return new ResponseObject<>(null, HttpStatus.CONFLICT, "Email này đã tồn tại trong hệ thống");
     } else if (adNhanVienExtendRepository.existsBySoDienThoaiAndIdNot(
-        Helper.normalizeSpace(request.getSoDienThoai()), nhanVien.getId())) {
+            Helper.normalizeSpace(request.getSoDienThoai()), nhanVien.getId())) {
       return new ResponseObject<>(
-          null, HttpStatus.CONFLICT, "Số điện thoại này đã tồn tại trong hệ thống");
+              null, HttpStatus.CONFLICT, "Số điện thoại này đã tồn tại trong hệ thống");
     }
     VaiTro vaiTro = vaiTroOptional.get();
 
@@ -225,7 +225,7 @@ public class ADNhanVienServiceImpl implements ADNhanVienService {
   @Override
   public ResponseObject<?> getDataVaiTroCombobox() {
     return ResponseObject.successForward(
-        adVaiTroExtendRepository.getVaiTroCombobox(), "Lấy data vai tro thành công");
+            adVaiTroExtendRepository.getVaiTroCombobox(), "Lấy data vai tro thành công");
   }
 
   @Override
@@ -236,18 +236,18 @@ public class ADNhanVienServiceImpl implements ADNhanVienService {
     }
     NhanVien nhanVien = nhanVienOptional.get();
     return new ResponseObject<>(
-        new NhanVienDTOResponse(
-            nhanVien.getId(),
-            nhanVien.getHoVaTen(),
-            nhanVien.getSoDienThoai(),
-            nhanVien.getEmail(),
-            nhanVien.getNgaySinh(),
-            nhanVien.getGioiTinh(),
-            nhanVien.getAnhNhanVien(),
-            nhanVien.getDiaChi(),
-            nhanVien.getVaiTro().getId()),
-        HttpStatus.OK,
-        "Detail thành công nhân viên");
+            new NhanVienDTOResponse(
+                    nhanVien.getId(),
+                    nhanVien.getHoVaTen(),
+                    nhanVien.getSoDienThoai(),
+                    nhanVien.getEmail(),
+                    nhanVien.getNgaySinh(),
+                    nhanVien.getGioiTinh(),
+                    nhanVien.getAnhNhanVien(),
+                    nhanVien.getDiaChi(),
+                    nhanVien.getVaiTro().getId()),
+            HttpStatus.OK,
+            "Detail thành công nhân viên");
   }
 
   @Override
@@ -327,15 +327,15 @@ public class ADNhanVienServiceImpl implements ADNhanVienService {
 
       // ================= HEADER =================
       String[] headers = {
-        "STT",
-        "Ảnh",
-        "Họ và tên",
-        "Vai trò",
-        "Giới tính",
-        "Ngày sinh",
-        "Liên hệ",
-        "Địa chỉ",
-        "Trạng thái"
+              "STT",
+              "Ảnh",
+              "Họ và tên",
+              "Vai trò",
+              "Giới tính",
+              "Ngày sinh",
+              "Liên hệ",
+              "Địa chỉ",
+              "Trạng thái"
       };
 
       Row headerRow = sheet.createRow(1);
@@ -421,7 +421,7 @@ public class ADNhanVienServiceImpl implements ADNhanVienService {
         // Ngày sinh
         if (obj.getNgaySinh() != null) {
           row.getCell(5)
-              .setCellValue(DateTimeFormatter.ofPattern("dd-MM-yyyy").format(obj.getNgaySinh()));
+                  .setCellValue(DateTimeFormatter.ofPattern("dd-MM-yyyy").format(obj.getNgaySinh()));
         }
 
         // Liên hệ
@@ -446,9 +446,9 @@ public class ADNhanVienServiceImpl implements ADNhanVienService {
             String province = node.path("province").path("name").asText("");
 
             diaChiText =
-                Stream.of(detail, ward, province)
-                    .filter(s -> s != null && !s.isBlank())
-                    .collect(Collectors.joining(", "));
+                    Stream.of(detail, ward, province)
+                            .filter(s -> s != null && !s.isBlank())
+                            .collect(Collectors.joining(", "));
           } catch (Exception e) {
             diaChiText = obj.getDiaChi();
           }
@@ -459,10 +459,10 @@ public class ADNhanVienServiceImpl implements ADNhanVienService {
 
         // Trạng thái
         row.getCell(8)
-            .setCellValue(
-                obj.getTrangThai() != null && obj.getTrangThai() == 0
-                    ? "Hoạt động"
-                    : "Ngừng hoạt động");
+                .setCellValue(
+                        obj.getTrangThai() != null && obj.getTrangThai() == 0
+                                ? "Hoạt động"
+                                : "Ngừng hoạt động");
 
         rowIndex++;
       }
@@ -486,7 +486,7 @@ public class ADNhanVienServiceImpl implements ADNhanVienService {
     List<ProvinceResponse> provinces = addressService.getProvinces();
 
     try (Workbook workbook = new XSSFWorkbook();
-        ByteArrayOutputStream out = new ByteArrayOutputStream()) {
+         ByteArrayOutputStream out = new ByteArrayOutputStream()) {
 
       Sheet sheet = workbook.createSheet("NhanVien");
       Sheet hiddenSheet = workbook.createSheet("DATA");
@@ -532,12 +532,12 @@ public class ADNhanVienServiceImpl implements ADNhanVienService {
 
       // ===== BỎ CCCD, CÁC CỘT SAU DỊCH LÙI 1 =====
       String[] mainColumns = {
-        "Họ và tên", // col 0
-        "Ngày sinh (dd-MM-yyyy)", // col 1
-        "Giới tính", // col 2
-        "Số điện thoại", // col 3
-        "Email", // col 4
-        "Vai trò" // col 5
+              "Họ và tên", // col 0
+              "Ngày sinh (dd-MM-yyyy)", // col 1
+              "Giới tính", // col 2
+              "Số điện thoại", // col 3
+              "Email", // col 4
+              "Vai trò" // col 5
       };
 
       for (int i = 0; i < mainColumns.length; i++) {
@@ -556,9 +556,9 @@ public class ADNhanVienServiceImpl implements ADNhanVienService {
       sheet.addMergedRegion(new CellRangeAddress(1, 1, 6, 8));
 
       String[] subAddress = {
-        "Tỉnh thành", // col 6
-        "Phường xã", // col 7
-        "Địa chỉ chi tiết" // col 8
+              "Tỉnh thành", // col 6
+              "Phường xã", // col 7
+              "Địa chỉ chi tiết" // col 8
       };
 
       for (int i = 0; i < subAddress.length; i++) {
@@ -654,12 +654,12 @@ public class ADNhanVienServiceImpl implements ADNhanVienService {
         Name namedRange = workbook.createName();
         namedRange.setNameName(provinceKey);
         namedRange.setRefersToFormula(
-            "DATA!$"
-                + CellReference.convertNumToColString(currentCol)
-                + "$1:$"
-                + CellReference.convertNumToColString(currentCol)
-                + "$"
-                + wards.size());
+                "DATA!$"
+                        + CellReference.convertNumToColString(currentCol)
+                        + "$1:$"
+                        + CellReference.convertNumToColString(currentCol)
+                        + "$"
+                        + wards.size());
 
         provinceRowIndex++;
         currentCol++;
@@ -671,28 +671,28 @@ public class ADNhanVienServiceImpl implements ADNhanVienService {
 
       // Giới tính: col 2
       sheet.addValidationData(
-          helper.createValidation(
-              helper.createFormulaListConstraint("DATA!$A$1:$A$2"),
-              new CellRangeAddressList(3, 1000, 2, 2)));
+              helper.createValidation(
+                      helper.createFormulaListConstraint("DATA!$A$1:$A$2"),
+                      new CellRangeAddressList(3, 1000, 2, 2)));
 
       // Vai trò: col 5
       sheet.addValidationData(
-          helper.createValidation(
-              helper.createFormulaListConstraint("DATA!$B$1:$B$" + vaiTroList.size()),
-              new CellRangeAddressList(3, 1000, 5, 5)));
+              helper.createValidation(
+                      helper.createFormulaListConstraint("DATA!$B$1:$B$" + vaiTroList.size()),
+                      new CellRangeAddressList(3, 1000, 5, 5)));
 
       // Tỉnh: col 6
       sheet.addValidationData(
-          helper.createValidation(
-              helper.createFormulaListConstraint("DATA!$C$1:$C$" + provinceRowIndex),
-              new CellRangeAddressList(3, 1000, 6, 6)));
+              helper.createValidation(
+                      helper.createFormulaListConstraint("DATA!$C$1:$C$" + provinceRowIndex),
+                      new CellRangeAddressList(3, 1000, 6, 6)));
 
       // Phường: col 7, INDIRECT theo $G4 (col 6)
       sheet.addValidationData(
-          helper.createValidation(
-              helper.createFormulaListConstraint(
-                  "INDIRECT(SUBSTITUTE(SUBSTITUTE($G4,\" \",\"_\"),\"-\",\"_\"))"),
-              new CellRangeAddressList(3, 1000, 7, 7)));
+              helper.createValidation(
+                      helper.createFormulaListConstraint(
+                              "INDIRECT(SUBSTITUTE(SUBSTITUTE($G4,\" \",\"_\"),\"-\",\"_\"))"),
+                      new CellRangeAddressList(3, 1000, 7, 7)));
 
       workbook.write(out);
       return new ByteArrayResource(out.toByteArray());
@@ -716,16 +716,16 @@ public class ADNhanVienServiceImpl implements ADNhanVienService {
       // ===== LOAD PROVINCES 1 LẦN =====
       List<ProvinceResponse> provinces = addressService.getProvinces();
       Map<String, ProvinceResponse> provinceMap =
-          provinces.stream()
-              .collect(
-                  Collectors.toMap(
-                      p ->
-                          p.getName()
-                              .replaceFirst("(?i)^tỉnh\\s+", "")
-                              .replaceFirst("(?i)^thành phố\\s+", "")
-                              .toLowerCase()
-                              .trim(),
-                      p -> p));
+              provinces.stream()
+                      .collect(
+                              Collectors.toMap(
+                                      p ->
+                                              p.getName()
+                                                      .replaceFirst("(?i)^tỉnh\\s+", "")
+                                                      .replaceFirst("(?i)^thành phố\\s+", "")
+                                                      .toLowerCase()
+                                                      .trim(),
+                                      p -> p));
 
       Map<String, List<WardResponse>> wardCache = new HashMap<>();
 
@@ -778,7 +778,7 @@ public class ADNhanVienServiceImpl implements ADNhanVienService {
         }
         if (!hoTenNorm.matches("^[a-zA-ZÀ-ỹ\\s]+$")) {
           throw new RuntimeException(
-              "Họ tên không được chứa số hoặc ký tự đặc biệt tại dòng " + rowIndex);
+                  "Họ tên không được chứa số hoặc ký tự đặc biệt tại dòng " + rowIndex);
         }
 
         // ===== VALIDATE NGÀY SINH =====
@@ -792,21 +792,24 @@ public class ADNhanVienServiceImpl implements ADNhanVienService {
         } catch (Exception e) {
           try {
             ngaySinh =
-                LocalDate.parse(ngaySinhStr.trim(), DateTimeFormatter.ofPattern("yyyy-MM-dd"));
+                    LocalDate.parse(ngaySinhStr.trim(), DateTimeFormatter.ofPattern("yyyy-MM-dd"));
           } catch (Exception ex) {
             throw new RuntimeException(
-                "Sai định dạng ngày sinh tại dòng " + rowIndex + " (dd-MM-yyyy hoặc yyyy-MM-dd)");
+                    "Sai định dạng ngày sinh tại dòng " + rowIndex + " (dd-MM-yyyy hoặc yyyy-MM-dd)");
           }
         }
         if (ngaySinh.isAfter(LocalDate.now())) {
           throw new RuntimeException(
-              "Ngày sinh không được là ngày trong tương lai tại dòng " + rowIndex);
+                  "Ngày sinh không được là ngày trong tương lai tại dòng " + rowIndex);
         }
         if (ngaySinh.isEqual(LocalDate.now())) {
           throw new RuntimeException("Ngày sinh không được là ngày hôm nay tại dòng " + rowIndex);
         }
         if (ngaySinh.isAfter(LocalDate.now().minusYears(18))) {
           throw new RuntimeException("Nhân viên phải đủ 18 tuổi tại dòng " + rowIndex);
+        }
+        if (ngaySinh.isBefore(LocalDate.now().minusYears(65))) {
+          throw new RuntimeException("Nhân viên không được quá 65 tuổi tại dòng " + rowIndex);
         }
 
         // ===== VALIDATE GIỚI TÍNH =====
@@ -819,19 +822,19 @@ public class ADNhanVienServiceImpl implements ADNhanVienService {
         else if (gt.equalsIgnoreCase("Nữ")) gioiTinh = EntityGioiTinh.NU;
         else
           throw new RuntimeException(
-              "Giới tính chỉ chấp nhận 'Nam' hoặc 'Nữ' tại dòng " + rowIndex);
+                  "Giới tính chỉ chấp nhận 'Nam' hoặc 'Nữ' tại dòng " + rowIndex);
 
         // ===== VALIDATE VAI TRÒ =====
         if (vaiTroStr == null || vaiTroStr.isBlank()) {
           throw new RuntimeException("Vai trò không được để trống tại dòng " + rowIndex);
         }
         VaiTro vaiTro =
-            adVaiTroExtendRepository
-                .findByTenVaiTroIgnoreCase(vaiTroStr.trim())
-                .orElseThrow(
-                    () ->
-                        new RuntimeException(
-                            "Không tìm thấy vai trò '" + vaiTroStr + "' tại dòng " + rowIndex));
+                adVaiTroExtendRepository
+                        .findByTenVaiTroIgnoreCase(vaiTroStr.trim())
+                        .orElseThrow(
+                                () ->
+                                        new RuntimeException(
+                                                "Không tìm thấy vai trò '" + vaiTroStr + "' tại dòng " + rowIndex));
 
         // ===== NORMALIZE =====
         String emailNorm = email != null ? Helper.normalizeSpace(email.toLowerCase()) : null;
@@ -858,16 +861,16 @@ public class ADNhanVienServiceImpl implements ADNhanVienService {
           throw new RuntimeException("Tỉnh/thành phố không được để trống tại dòng " + rowIndex);
         }
         provinceName =
-            provinceName
-                .trim()
-                .replaceFirst("(?i)^tỉnh\\s+", "")
-                .replaceFirst("(?i)^thành phố\\s+", "")
-                .trim();
+                provinceName
+                        .trim()
+                        .replaceFirst("(?i)^tỉnh\\s+", "")
+                        .replaceFirst("(?i)^thành phố\\s+", "")
+                        .trim();
 
         ProvinceResponse province = provinceMap.get(provinceName.toLowerCase());
         if (province == null) {
           throw new RuntimeException(
-              "Tỉnh '" + provinceName + "' không tồn tại tại dòng " + rowIndex);
+                  "Tỉnh '" + provinceName + "' không tồn tại tại dòng " + rowIndex);
         }
 
         if (wardName == null || wardName.isBlank()) {
@@ -884,13 +887,13 @@ public class ADNhanVienServiceImpl implements ADNhanVienService {
         }
         List<WardResponse> wards = wardCache.get(provinceCode);
         WardResponse ward =
-            wards.stream()
-                .filter(w -> w.getName().equalsIgnoreCase(wardName))
-                .findFirst()
-                .orElseThrow(
-                    () ->
-                        new RuntimeException(
-                            "Phường/xã '" + wardName + "' không tồn tại tại dòng " + rowIndex));
+                wards.stream()
+                        .filter(w -> w.getName().equalsIgnoreCase(wardName))
+                        .findFirst()
+                        .orElseThrow(
+                                () ->
+                                        new RuntimeException(
+                                                "Phường/xã '" + wardName + "' không tồn tại tại dòng " + rowIndex));
 
         // Check trùng trong file
         if (!emailsInFile.add(emailNorm)) {
@@ -906,17 +909,17 @@ public class ADNhanVienServiceImpl implements ADNhanVienService {
         }
         if (adNhanVienExtendRepository.existsBySoDienThoai(sdtNorm)) {
           throw new RuntimeException(
-              "Số điện thoại đã tồn tại trong hệ thống tại dòng " + rowIndex);
+                  "Số điện thoại đã tồn tại trong hệ thống tại dòng " + rowIndex);
         }
 
         // Build JSON địa chỉ
         Map<String, Object> diaChiMap = new HashMap<>();
         diaChiMap.put("detail", detail.trim());
         diaChiMap.put(
-            "province",
-            Map.of("code", String.valueOf(province.getCode()), "name", province.getName()));
+                "province",
+                Map.of("code", String.valueOf(province.getCode()), "name", province.getName()));
         diaChiMap.put(
-            "ward", Map.of("code", String.valueOf(ward.getCode()), "name", ward.getName()));
+                "ward", Map.of("code", String.valueOf(ward.getCode()), "name", ward.getName()));
         String diaChiJson = objectMapper.writeValueAsString(diaChiMap);
 
         // Tạo nhân viên

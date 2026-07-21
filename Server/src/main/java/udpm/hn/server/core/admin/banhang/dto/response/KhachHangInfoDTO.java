@@ -22,6 +22,7 @@ public class KhachHangInfoDTO {
   String emailKhachHang;
   String idKhachHang;
   String ghiChu;
+  String diaChiKhachHang;
 
   PageableObject<ADDiaChiKhachHangBanHangResponse> diaChiList;
 }

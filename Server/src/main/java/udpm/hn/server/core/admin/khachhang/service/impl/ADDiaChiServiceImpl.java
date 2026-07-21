@@ -1,5 +1,6 @@
 package udpm.hn.server.core.admin.khachhang.service.impl;
 
+import java.util.List;
 import java.util.Optional;
 import lombok.AccessLevel;
 import lombok.RequiredArgsConstructor;
@@ -35,9 +36,9 @@ public class ADDiaChiServiceImpl implements ADDiaChiService {
 
     Pageable pageable = Helper.createPageable(request, "ngay_tao");
     return new ResponseObject<>(
-        PageableObject.of(adDiaChiRepository.getAllDiaChiKhachHang(pageable, request)),
-        HttpStatus.OK,
-        "Lấy thành công khách hàng thành công");
+            PageableObject.of(adDiaChiRepository.getAllDiaChiKhachHang(pageable, request)),
+            HttpStatus.OK,
+            "Lấy thành công khách hàng thành công");
   }
 
   @Transactional
@@ -46,27 +47,46 @@ public class ADDiaChiServiceImpl implements ADDiaChiService {
     DiaChi diaChi = new DiaChi();
     String diaChiChiTiet = Helper.normalizeSpace(request.getDiaChiChiTiet());
     String idKhachHang = request.getKhachHangId() != null ? request.getKhachHangId() : null;
+
+    // Giá trị mặc định thực sự sẽ dùng để lưu (có thể bị ép bên dưới)
+    boolean diaChiMacDinh = Boolean.TRUE.equals(request.getDiaChiMacDinh());
+
     if (idKhachHang == null) {
       if (adDiaChiRepository.existsByDiaChiChiTietIgnoreCaseAndMaPhuongXaAndMaTinhThanhAndIdNot(
-          diaChiChiTiet, request.getMaPhuongXa(), request.getMaTinhThanh(), diaChi.getId())) {
+              diaChiChiTiet, request.getMaPhuongXa(), request.getMaTinhThanh(), diaChi.getId())) {
         return new ResponseObject<>(null, HttpStatus.CONFLICT, "Địa chỉ này đã tồn tại ");
       }
+
+      // Địa chỉ CHƯA gắn với bất kỳ khách hàng nào thì khái niệm "mặc định" chưa có ý nghĩa
+      // (vì mặc định luôn là mặc định của MỘT khách hàng cụ thể). Ép về false bất kể FE gửi gì
+      // lên, tránh trường hợp nhiều địa chỉ "mồ côi" cùng được đánh dấu mặc định, hoặc
+      // resetDiaChiMacDinh(null) làm reset chéo mặc định của các phiên tạo khách hàng khác đang
+      // chạy song song. Việc chốt "địa chỉ nào là mặc định" sẽ diễn ra duy nhất ở bước gắn địa chỉ
+      // vào khách hàng (addKhachHang / updateKhachHang trong ADKhachHangServiceImpl).
+      diaChiMacDinh = false;
     } else {
 
       if (adDiaChiRepository
-          .existsByDiaChiChiTietIgnoreCaseAndMaPhuongXaAndMaTinhThanhAndKhachHangIdAndIdNot(
-              diaChiChiTiet,
-              request.getMaPhuongXa(),
-              request.getMaTinhThanh(),
-              idKhachHang,
-              diaChi.getId())) {
+              .existsByDiaChiChiTietIgnoreCaseAndMaPhuongXaAndMaTinhThanhAndKhachHangIdAndIdNot(
+                      diaChiChiTiet,
+                      request.getMaPhuongXa(),
+                      request.getMaTinhThanh(),
+                      idKhachHang,
+                      diaChi.getId())) {
         return new ResponseObject<>(null, HttpStatus.CONFLICT, "Địa chỉ này đã tồn tại ");
       }
       Optional<KhachHang> khachHangOptional =
-          adKhachHangRepository.findById(request.getKhachHangId());
+              adKhachHangRepository.findById(request.getKhachHangId());
       if (khachHangOptional.isPresent()) {
         KhachHang khachHang = khachHangOptional.get();
         diaChi.setKhachHang(khachHang);
+      }
+
+      // Nếu đây là địa chỉ ĐẦU TIÊN của khách hàng thì luôn phải là mặc định,
+      // bất kể FE gửi giá trị gì lên (đồng bộ với luồng importKhachHang).
+      List<DiaChi> existingAddresses = adDiaChiRepository.findByKhachHang_Id(idKhachHang);
+      if (existingAddresses == null || existingAddresses.isEmpty()) {
+        diaChiMacDinh = true;
       }
     }
 
@@ -75,10 +95,14 @@ public class ADDiaChiServiceImpl implements ADDiaChiService {
     diaChi.setPhuongXa(request.getPhuongXa());
     diaChi.setMaPhuongXa(request.getMaPhuongXa());
     diaChi.setDiaChiChiTiet(diaChiChiTiet);
-    if (Boolean.TRUE.equals(request.getDiaChiMacDinh())) {
+
+    // resetDiaChiMacDinh chỉ còn được gọi khi idKhachHang != null (đã gắn khách hàng thật),
+    // tránh trường hợp id null gây reset chéo mặc định của các khách hàng/phiên khác.
+    if (diaChiMacDinh && idKhachHang != null) {
       adDiaChiRepository.resetDiaChiMacDinh(idKhachHang);
     }
-    diaChi.setDiaChiMacDinh(request.getDiaChiMacDinh());
+    diaChi.setDiaChiMacDinh(diaChiMacDinh);
+
     DiaChi savedDiaChi = adDiaChiRepository.save(diaChi);
     return new ResponseObject<>(savedDiaChi.getId(), HttpStatus.CREATED, "Tạo địa chỉ thành công");
   }
@@ -100,7 +124,7 @@ public class ADDiaChiServiceImpl implements ADDiaChiService {
   @Transactional
   @Override
   public ResponseObject<?> updateDiaChiKhachHang(
-      ADAddAndUpdateDiaChiKhachHangRequest request, String id) {
+          ADAddAndUpdateDiaChiKhachHangRequest request, String id) {
     Optional<DiaChi> diaChiOptional = adDiaChiRepository.findById(id);
     if (!diaChiOptional.isPresent()) {
       return new ResponseObject<>(null, HttpStatus.CONFLICT, "Không tìm thấy địa chỉ");
@@ -110,17 +134,17 @@ public class ADDiaChiServiceImpl implements ADDiaChiService {
     String idKhachHang = diaChi.getKhachHang() != null ? diaChi.getKhachHang().getId() : null;
     if (idKhachHang == null) {
       if (adDiaChiRepository.existsByDiaChiChiTietIgnoreCaseAndMaPhuongXaAndMaTinhThanhAndIdNot(
-          diaChiChiTiet, request.getMaPhuongXa(), request.getMaTinhThanh(), diaChi.getId())) {
+              diaChiChiTiet, request.getMaPhuongXa(), request.getMaTinhThanh(), diaChi.getId())) {
         return new ResponseObject<>(null, HttpStatus.CONFLICT, "Địa chỉ này đã tồn tại");
       }
     } else {
       if (adDiaChiRepository
-          .existsByDiaChiChiTietIgnoreCaseAndMaPhuongXaAndMaTinhThanhAndKhachHangIdAndIdNot(
-              diaChiChiTiet,
-              request.getMaPhuongXa(),
-              request.getMaTinhThanh(),
-              idKhachHang,
-              diaChi.getId())) {
+              .existsByDiaChiChiTietIgnoreCaseAndMaPhuongXaAndMaTinhThanhAndKhachHangIdAndIdNot(
+                      diaChiChiTiet,
+                      request.getMaPhuongXa(),
+                      request.getMaTinhThanh(),
+                      idKhachHang,
+                      diaChi.getId())) {
         return new ResponseObject<>(null, HttpStatus.CONFLICT, "Địa chỉ này đã tồn tại");
       }
     }
@@ -130,13 +154,22 @@ public class ADDiaChiServiceImpl implements ADDiaChiService {
     diaChi.setMaPhuongXa(request.getMaPhuongXa());
     diaChi.setDiaChiChiTiet(diaChiChiTiet);
 
-    if (Boolean.TRUE.equals(request.getDiaChiMacDinh()) && !diaChi.getDiaChiMacDinh()) {
+    // So sánh an toàn (null-safe): coi null là "chưa phải mặc định"
+    boolean currentMacDinh = Boolean.TRUE.equals(diaChi.getDiaChiMacDinh());
+    boolean requestMacDinh = Boolean.TRUE.equals(request.getDiaChiMacDinh());
 
-      adDiaChiRepository.resetDiaChiMacDinh(idKhachHang);
-      diaChi.setDiaChiMacDinh(request.getDiaChiMacDinh());
-    } else if (diaChi.getDiaChiMacDinh().equals(request.getDiaChiMacDinh())) {
-      diaChi.setDiaChiMacDinh(request.getDiaChiMacDinh());
+    if (requestMacDinh && !currentMacDinh) {
+      // Chuyển địa chỉ này thành mặc định -> reset các địa chỉ mặc định cũ của KH
+      if (idKhachHang != null) {
+        adDiaChiRepository.resetDiaChiMacDinh(idKhachHang);
+      }
+      diaChi.setDiaChiMacDinh(true);
+    } else if (requestMacDinh == currentMacDinh) {
+      // Giữ nguyên trạng thái mặc định (true giữ true, false giữ false)
+      diaChi.setDiaChiMacDinh(requestMacDinh);
     } else {
+      // currentMacDinh = true, requestMacDinh = false:
+      // không cho phép bỏ mặc định trực tiếp mà không chỉ định địa chỉ khác làm mặc định thay thế
       return new ResponseObject<>(null, HttpStatus.CONFLICT, "Phải có 1 địa chỉ mặc định");
     }
 
@@ -157,7 +190,12 @@ public class ADDiaChiServiceImpl implements ADDiaChiService {
 
     if (idKhachHang == null) {
       return new ResponseObject<>(
-          null, HttpStatus.BAD_REQUEST, "Địa chỉ không thuộc khách hàng nào");
+              null, HttpStatus.BAD_REQUEST, "Địa chỉ không thuộc khách hàng nào");
+    }
+
+    if (diaChi.getTrangThai() != null && diaChi.getTrangThai().equals(EntityStatus.INACTIVE)) {
+      return new ResponseObject<>(
+              null, HttpStatus.CONFLICT, "Không thể đặt mặc định cho địa chỉ đang ngưng hoạt động");
     }
 
     // Bỏ mặc định tất cả địa chỉ của khách hàng này
