@@ -1,9 +1,11 @@
 <script setup lang="ts">
-import { ref, computed, onMounted } from 'vue'
+import { ref, computed, onMounted, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import CustomerLayout from '@/components/customer/CustomerLayout.vue'
-import { NButton, NIcon, NSpin, NDivider, NTag, NInputNumber } from 'naive-ui'
+import { NButton, NIcon, NSpin, NDivider, NTag, NInputNumber, NSelect, NFormItem, NInput } from 'naive-ui'
 import { useCartStore } from '@/store/customer/useCart'
+import { fetchTinhThanhPho, fetchPhuongXaQuanHuyen } from '@/service/api/admin/khachhang'
+import { getShippingFee } from '@/service/api/customer/checkout'
 import {
   ArrowBackOutline,
   ReceiptOutline,
@@ -49,8 +51,47 @@ const cancelLoading = ref(false)
 
 // ─── Edit delivery ────────────────────────────────────────────────────────────
 const editingDelivery = ref(false)
-const deliveryForm = ref({ hoVaTen: '', soDienThoai: '', diaChi: '', ghiChu: '' })
+const deliveryForm = ref({ hoVaTen: '', soDienThoai: '', diaChi: '', ghiChu: '', phiVanChuyen: 0, diaChiChiTiet: '', tinhThanh: '', maTinhThanh: null as string | null, phuongXa: '', maPhuongXa: null as string | null })
 const deliverySaving = ref(false)
+const tinhThanhPhoOptions = ref<any[]>([])
+const phuongOptions = ref<any[]>([])
+const loadingShipFee = ref(false)
+
+async function loadTinhThanhPho() {
+  try {
+    const res = await fetchTinhThanhPho()
+    tinhThanhPhoOptions.value = res.map((p: any) => ({
+      label: p.label || p.name || p.tenTinhThanh,
+      value: p.value || p.code || p.id,
+    }))
+  } catch { tinhThanhPhoOptions.value = [] }
+}
+
+watch(() => deliveryForm.value.maTinhThanh, async (newVal) => {
+  phuongOptions.value = []
+  deliveryForm.value.maPhuongXa = null
+  deliveryForm.value.phuongXa = ''
+  if (!newVal) return
+  try {
+    const res = await fetchPhuongXaQuanHuyen(newVal)
+    phuongOptions.value = res.map((p: any) => ({
+      label: p.label || p.name || p.tenPhuongXa,
+      value: p.value || p.code || p.id,
+    }))
+  } catch { phuongOptions.value = [] }
+})
+
+watch(() => deliveryForm.value.maPhuongXa, async (newVal) => {
+  if (!newVal || !deliveryForm.value.tinhThanh) return
+  loadingShipFee.value = true
+  try {
+    const selectedPhuong = phuongOptions.value.find(p => p.value === newVal)
+    if (selectedPhuong) deliveryForm.value.phuongXa = selectedPhuong.label
+    const fee = await getShippingFee({ province: deliveryForm.value.tinhThanh, district: deliveryForm.value.phuongXa })
+    deliveryForm.value.phiVanChuyen = fee
+  } catch { loadingShipFee.value = false }
+  finally { loadingShipFee.value = false }
+})
 
 // ─── Edit products ────────────────────────────────────────────────────────────
 const editingProducts = ref(false)
@@ -58,6 +99,24 @@ const productEditQty = ref<Record<string, number>>({}) // hoaDonChiTietId → so
 const productSaving = ref(false)
 
 const ORDER_STEPS = ['CHO_XAC_NHAN', 'DA_XAC_NHAN', 'DANG_GIAO_HANG', 'DA_GIAO_HANG', 'DA_HOAN_THANH']
+
+const stepHanhDongMap: Record<string, string> = {
+  'Chờ xác nhận': 'CHO_XAC_NHAN',
+  'Đã xác nhận': 'DA_XAC_NHAN',
+  'Đang giao hàng': 'DANG_GIAO_HANG',
+  'Đã giao hàng': 'DA_GIAO_HANG',
+  'Đã hoàn thành': 'DA_HOAN_THANH',
+}
+
+const stepTimes = computed(() => {
+  const map: Record<string, number> = {}
+  if (!detail.value?.lichSuList) return map
+  for (const ls of detail.value.lichSuList) {
+    const step = stepHanhDongMap[ls.hanhDong]
+    if (step && !map[step]) map[step] = ls.thoiGian ?? 0
+  }
+  return map
+})
 
 function isStepDone(currentStatus: string, step: string): boolean {
   return ORDER_STEPS.indexOf(step) <= ORDER_STEPS.indexOf(currentStatus)
@@ -210,8 +269,15 @@ function startEditDelivery() {
     soDienThoai: detail.value.soDienThoaiKhachHang,
     diaChi: detail.value.diaChiKhachHang,
     ghiChu: detail.value.ghiChu ?? '',
+    phiVanChuyen: detail.value.phiVanChuyen ?? 0,
+    diaChiChiTiet: '',
+    tinhThanh: '',
+    maTinhThanh: null,
+    phuongXa: '',
+    maPhuongXa: null,
   }
   editingDelivery.value = true
+  loadTinhThanhPho()
 }
 
 function confirmSaveDelivery() {
@@ -231,11 +297,26 @@ async function saveDelivery() {
   if (!detail.value) return
   deliverySaving.value = true
   try {
-    const form = isVnpayOrder.value
-      ? { hoVaTen: deliveryForm.value.hoVaTen, soDienThoai: deliveryForm.value.soDienThoai }
-      : deliveryForm.value
     const fn = isPublic.value ? suaThongTinGiaoHangPublic : suaThongTinGiaoHang
-    await fn(detail.value.id, form as any)
+    if (isVnpayOrder.value) {
+      await fn(detail.value.id, { hoVaTen: deliveryForm.value.hoVaTen, soDienThoai: deliveryForm.value.soDienThoai })
+    } else {
+      const form: any = {
+        hoVaTen: deliveryForm.value.hoVaTen,
+        soDienThoai: deliveryForm.value.soDienThoai,
+        ghiChu: deliveryForm.value.ghiChu,
+        phiVanChuyen: deliveryForm.value.phiVanChuyen,
+      }
+      if (deliveryForm.value.diaChiChiTiet) {
+        form.diaChiChiTiet = deliveryForm.value.diaChiChiTiet
+        form.tinhThanh = deliveryForm.value.tinhThanh
+        form.quanHuyen = deliveryForm.value.phuongXa
+        form.phuongXa = ''
+      } else if (deliveryForm.value.diaChi) {
+        form.diaChi = deliveryForm.value.diaChi
+      }
+      await fn(detail.value.id, form)
+    }
     window.$message?.success('Cập nhật thông tin giao hàng thành công')
     editingDelivery.value = false
     await reload()
@@ -366,6 +447,7 @@ function editProductTotal(sp: { hoaDonChiTietId: string; donGia: number }) {
                 <NIcon :component="getStatusInfo(step).icon" :size="14" />
               </div>
               <div class="step-label">{{ getStatusInfo(step).label }}</div>
+              <div v-if="stepTimes[step]" class="step-time">{{ formatDate(stepTimes[step]) }}</div>
               <div v-if="i < ORDER_STEPS.length - 1" class="step-line" :class="{ done: isStepDone(detail.trangThaiHoaDon, step) && detail.trangThaiHoaDon !== step }" />
             </div>
           </div>
@@ -424,14 +506,46 @@ function editProductTotal(sp: { hoaDonChiTietId: string; donGia: number }) {
                     <label class="form-label">Số điện thoại</label>
                     <input v-model="deliveryForm.soDienThoai" class="form-input" placeholder="0xxxxxxxxx" />
                   </div>
-                  <div v-if="!isVnpayOrder" class="form-field">
-                    <label class="form-label">Địa chỉ</label>
-                    <input v-model="deliveryForm.diaChi" class="form-input" placeholder="Địa chỉ giao hàng" />
-                  </div>
-                  <div v-if="!isVnpayOrder" class="form-field">
-                    <label class="form-label">Ghi chú</label>
-                    <input v-model="deliveryForm.ghiChu" class="form-input" placeholder="Ghi chú thêm (tuỳ chọn)" />
-                  </div>
+                  <template v-if="!isVnpayOrder">
+                    <div class="form-field">
+                      <label class="form-label">Tỉnh/Thành phố</label>
+                      <NSelect
+                        v-model:value="deliveryForm.maTinhThanh"
+                        :options="tinhThanhPhoOptions"
+                        placeholder="Chọn Tỉnh/Thành phố"
+                        filterable
+                        clearable
+                        @update:value="(val: any) => { const opt = tinhThanhPhoOptions.find(o => o.value === val); if (opt) deliveryForm.tinhThanh = opt.label }"
+                      />
+                    </div>
+                    <div class="form-field">
+                      <label class="form-label">Quận/Huyện/Xã</label>
+                      <NSelect
+                        v-model:value="deliveryForm.maPhuongXa"
+                        :options="phuongOptions"
+                        placeholder="Chọn Quận/Huyện/Xã"
+                        filterable
+                        clearable
+                        :disabled="!deliveryForm.maTinhThanh"
+                        :loading="loadingShipFee"
+                      />
+                    </div>
+                    <div class="form-field">
+                      <label class="form-label">Số nhà, Tên đường</label>
+                      <input v-model="deliveryForm.diaChiChiTiet" class="form-input" placeholder="Nhập số nhà, tên đường..." />
+                    </div>
+                    <div class="form-field">
+                      <label class="form-label">Phí vận chuyển</label>
+                      <div class="fee-display">
+                        <span v-if="loadingShipFee" class="fee-loading">Đang tính...</span>
+                        <span v-else class="fee-value">{{ formatPrice(deliveryForm.phiVanChuyen) }}</span>
+                      </div>
+                    </div>
+                    <div class="form-field">
+                      <label class="form-label">Ghi chú</label>
+                      <input v-model="deliveryForm.ghiChu" class="form-input" placeholder="Ghi chú thêm (tuỳ chọn)" />
+                    </div>
+                  </template>
                   <p v-if="isVnpayOrder" class="vnpay-notice">
                     Đơn đã thanh toán, bạn chỉ được thay đổi thông tin liên hệ.
                   </p>
@@ -754,6 +868,7 @@ function editProductTotal(sp: { hoaDonChiTietId: string; donGia: number }) {
 .step-dot.active { background: #fff; border-color: #A88148; color: #A88148; box-shadow: 0 0 0 4px rgba(168,129,72,0.15); }
 
 .step-label { font-size: 11px; color: #888; text-align: center; margin-top: 6px; max-width: 80px; line-height: 1.3; }
+.step-time { font-size: 10px; color: #999; text-align: center; margin-top: 2px; max-width: 80px; line-height: 1.2; }
 
 .step-line {
   position: absolute;
@@ -817,6 +932,10 @@ function editProductTotal(sp: { hoaDonChiTietId: string; donGia: number }) {
   color: #1a1a1a;
 }
 .form-input:focus { border-color: #A88148; }
+
+.fee-display { padding: 9px 0; }
+.fee-loading { font-size: 13px; color: #999; font-style: italic; }
+.fee-value { font-size: 15px; font-weight: 700; color: #A88148; }
 
 .edit-actions { display: flex; gap: 8px; justify-content: flex-end; margin-top: 4px; }
 

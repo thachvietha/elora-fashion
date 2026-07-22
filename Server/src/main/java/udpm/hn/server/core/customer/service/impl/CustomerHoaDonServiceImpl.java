@@ -313,10 +313,24 @@ public class CustomerHoaDonServiceImpl implements CustomerHoaDonService {
       hd.setHoVaTenKhachHang(req.getHoVaTen().trim());
     if (req.getSoDienThoai() != null && !req.getSoDienThoai().isBlank())
       hd.setSoDienThoaiKhachHang(req.getSoDienThoai().trim());
-    if (req.getDiaChi() != null && !req.getDiaChi().isBlank() && isCOD(hd))
-      hd.setDiaChiKhachHang(req.getDiaChi().trim());
     if (req.getGhiChu() != null && isCOD(hd))
       hd.setGhiChu(req.getGhiChu().trim());
+    if (req.getPhiVanChuyen() != null && isCOD(hd))
+      hd.setPhiVanChuyen(req.getPhiVanChuyen());
+
+    if (isCOD(hd)) {
+      if (req.getDiaChiChiTiet() != null && !req.getDiaChiChiTiet().isBlank()) {
+        String phuongXa = req.getPhuongXa() != null && !req.getPhuongXa().isBlank()
+            ? req.getPhuongXa() : "";
+        String fullAddress = req.getDiaChiChiTiet()
+            + (phuongXa.isEmpty() ? "" : ", " + phuongXa)
+            + ", " + req.getQuanHuyen()
+            + ", " + req.getTinhThanh();
+        hd.setDiaChiKhachHang(fullAddress);
+      } else if (req.getDiaChi() != null && !req.getDiaChi().isBlank()) {
+        hd.setDiaChiKhachHang(req.getDiaChi().trim());
+      }
+    }
 
     hd.setDaDoiDiaChi(EntityDaDoiDiaChi.DA_DOI);
     customerHoaDonRepository.save(hd);
@@ -353,7 +367,6 @@ public class CustomerHoaDonServiceImpl implements CustomerHoaDonService {
   }
 
   @Override
-  @Transactional
   public ResponseObject<?> suaSanPhamDonHang(
       String id, CustomerSuaSanPhamDonHangRequest req, String email, String khachHangId) {
     HoaDon hd = loadAndVerifyOwner(id, email, khachHangId);
@@ -653,10 +666,24 @@ public class CustomerHoaDonServiceImpl implements CustomerHoaDonService {
       hd.setHoVaTenKhachHang(req.getHoVaTen().trim());
     if (req.getSoDienThoai() != null && !req.getSoDienThoai().isBlank())
       hd.setSoDienThoaiKhachHang(req.getSoDienThoai().trim());
-    if (req.getDiaChi() != null && !req.getDiaChi().isBlank() && isCOD(hd))
-      hd.setDiaChiKhachHang(req.getDiaChi().trim());
     if (req.getGhiChu() != null && isCOD(hd))
       hd.setGhiChu(req.getGhiChu().trim());
+    if (req.getPhiVanChuyen() != null && isCOD(hd))
+      hd.setPhiVanChuyen(req.getPhiVanChuyen());
+
+    if (isCOD(hd)) {
+      if (req.getDiaChiChiTiet() != null && !req.getDiaChiChiTiet().isBlank()) {
+        String phuongXa = req.getPhuongXa() != null && !req.getPhuongXa().isBlank()
+            ? req.getPhuongXa() : "";
+        String fullAddress = req.getDiaChiChiTiet()
+            + (phuongXa.isEmpty() ? "" : ", " + phuongXa)
+            + ", " + req.getQuanHuyen()
+            + ", " + req.getTinhThanh();
+        hd.setDiaChiKhachHang(fullAddress);
+      } else if (req.getDiaChi() != null && !req.getDiaChi().isBlank()) {
+        hd.setDiaChiKhachHang(req.getDiaChi().trim());
+      }
+    }
 
     hd.setDaDoiDiaChi(EntityDaDoiDiaChi.DA_DOI);
     customerHoaDonRepository.save(hd);
