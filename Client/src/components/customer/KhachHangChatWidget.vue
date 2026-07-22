@@ -1,7 +1,7 @@
 <script setup lang="ts">
-import { ref, onMounted, nextTick, computed } from 'vue'
+import { ref, onMounted, nextTick, computed, watch } from 'vue'
 import { marked } from 'marked'
-import { ChatboxEllipsesOutline, CloseOutline, FlashOutline, PeopleOutline, SendOutline, PowerOutline } from '@vicons/ionicons5'
+import { ChatboxEllipsesOutline, CloseOutline, FlashOutline, PeopleOutline, SendOutline } from '@vicons/ionicons5'
 import { useCustomerAuthStore } from '@/store/customerAuth'
 import { useAppStore } from '@/store'
 import {
@@ -62,6 +62,10 @@ const shouldShowStaffHandoff = computed(() => {
   })
 })
 
+const hasCustomerMessage = computed(() =>
+  messages.value.some((msg) => msg.loaiNguoiGui === 'KHACH_HANG')
+)
+
 // Socket setup
 const { changePhienChat } = useChatSocket(socketPhienChatId, (msg) => {
   if (!messages.value.some((m) => m.id === msg.id)) {
@@ -81,7 +85,7 @@ const { changePhienChat } = useChatSocket(socketPhienChatId, (msg) => {
     staffAvatar.value = statusMsg.nhanVienAvatar || null
   } else if (statusMsg.type === 'SESSION_ENDED' || statusMsg.type === 'SESSION_EXPIRED') {
     console.log('Nhận được sự kiện kết thúc phiên chat từ Backend:', statusMsg.type)
-    if (customerStore.isLogin && statusMsg.canRate !== false) {
+    if (customerStore.isLogin && statusMsg.canRate !== false && hasCustomerMessage.value) {
       isRating.value = true
     } else {
       clearCurrentSession()
@@ -98,6 +102,7 @@ const scrollToBottom = async () => {
 }
 
 const loadSession = async () => {
+  let loadedClosedSession = false
   if (customerStore.isLogin && customerStore.userInfo?.id) {
     try {
       const res: any = await getPhienChatAiByKhachHang(customerStore.userInfo.id)
@@ -107,10 +112,8 @@ const loadSession = async () => {
         conversationMode.value = finalData.loaiPhienChat || 'AI'
         
         // Nếu load lên phiên chat đã đóng (chưa đánh giá), hiện form đánh giá
-        const closedStatuses = ['KET_THUC_DO_QUA_HAN', 'KHACH_HANG_KET_THUC', 'NHAN_VIEN_KET_THUC', 'HE_THONG_KET_THUC']
-        if (finalData.trangThaiPhienChat && closedStatuses.includes(finalData.trangThaiPhienChat)) {
-          isRating.value = true
-        }
+        const closedStatuses = ['KET_THUC_DO_QUA_HAN', 'HE_THONG_KET_THUC']
+        loadedClosedSession = Boolean(finalData.trangThaiPhienChat && closedStatuses.includes(finalData.trangThaiPhienChat))
       }
     } catch (error) {
       console.error('Không tải được phiên chat AI', error)
@@ -148,6 +151,14 @@ const loadSession = async () => {
   }
 
   await loadMessages()
+  if (loadedClosedSession) {
+    if (hasCustomerMessage.value) {
+      isRating.value = true
+    } else {
+      clearCurrentSession()
+      return
+    }
+  }
   changePhienChat(phienChatId.value)
 }
 
@@ -295,7 +306,7 @@ const handleEndChat = async () => {
       if (phienChatId.value) {
         const res: any = await ketThucPhienChat(phienChatId.value)
         const responseData = res?.data?.data || res?.data
-        const canRate = responseData?.canRate !== false // Mặc định là true nếu không có field
+        const canRate = responseData?.canRate !== false && hasCustomerMessage.value
 
         if (customerStore.isLogin && canRate) {
           isRating.value = true
@@ -312,6 +323,12 @@ const handleEndChat = async () => {
 
 const submitRating = async () => {
   if (!phienChatId.value) return
+  if (!hasCustomerMessage.value) {
+    clearCurrentSession()
+    isRating.value = false
+    isOpen.value = false
+    return
+  }
   try {
     await danhGiaPhienChat({
       phienChatId: phienChatId.value,
@@ -344,6 +361,16 @@ const submitRating = async () => {
 
 onMounted(() => {
   loadSession()
+})
+
+watch(() => customerStore.isLogin, (newVal, oldVal) => {
+  if (newVal !== oldVal) {
+    clearCurrentSession()
+    if (!newVal) {
+      isOpen.value = false // Đóng chat khi đăng xuất
+    }
+    loadSession()
+  }
 })
 </script>
 
@@ -381,9 +408,6 @@ onMounted(() => {
           </div>
         </div>
         <div class="header-actions" style="display: flex; gap: 4px">
-          <n-button v-if="phienChatId && !isRating" text style="color: white; font-size: 20px" @click="handleEndChat" title="Kết thúc trò chuyện">
-            <template #icon><n-icon><PowerOutline /></n-icon></template>
-          </n-button>
           <n-button text style="color: white; font-size: 24px" @click="isOpen = false">
             <template #icon><n-icon><CloseOutline /></n-icon></template>
           </n-button>

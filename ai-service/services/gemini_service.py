@@ -47,6 +47,16 @@ ADMIN_PROACTIVE_DIGEST_ACTIONS = {
     "GENERATE_ADMIN_DIGEST",
     "PROACTIVE_ADMIN_DIGEST",
 }
+ADMIN_SUMMARY_REQUEST_KEYWORDS = [
+    "hom nay toi can xu ly",
+    "hom nay can xu ly",
+    "can xu ly nhung viec gi",
+    "can xu ly viec gi",
+    "tom tat cong viec",
+    "tong hop cong viec",
+    "dau viec trong ngay",
+    "viec trong ngay",
+]
 
 
 def build_gemini_url(model):
@@ -75,6 +85,10 @@ AGENT_WAITING_RESPONSE = (
 )
 AGENT_ALREADY_SUPPORTING_RESPONSE = (
     "Nhân viên đang hỗ trợ phiên này. Vui lòng chờ phản hồi trong giây lát."
+)
+NONSENSE_AGENT_RESPONSE = (
+    "Mình chưa hiểu rõ nội dung bạn vừa gửi. Hệ thống sẽ kết nối bạn với nhân viên hỗ trợ "
+    "để được tư vấn trực tiếp."
 )
 
 BLOCKED_KEYWORDS = [
@@ -193,6 +207,60 @@ LOW_CONFIDENCE_HINTS = [
     "ho tro",
 ]
 
+CUSTOMER_DOMAIN_KEYWORDS = [
+    "chao",
+    "hello",
+    "helo",
+    "hi",
+    "ok",
+    "oke",
+    "cam on",
+    "thanks",
+    "thank",
+    "quan",
+    "ao",
+    "vay",
+    "dam",
+    "san pham",
+    "size",
+    "mau",
+    "chat lieu",
+    "gia",
+    "tien",
+    "ship",
+    "van chuyen",
+    "giao hang",
+    "doi",
+    "tra",
+    "hoan tien",
+    "voucher",
+    "khuyen mai",
+    "dat hang",
+    "mua hang",
+    "gio hang",
+    "thanh toan",
+    "don hang",
+    "cua hang",
+    "shop",
+    "dia chi",
+    "nhan vien",
+    "tu van vien",
+    "support",
+    "cskh",
+]
+
+KEYBOARD_NOISE_PATTERNS = [
+    "asdf",
+    "qwer",
+    "zxcv",
+    "hjkl",
+    "lkj",
+    "asd",
+    "abcd",
+    "xyz",
+    "test",
+]
+
 
 def normalize_text(message):
     text = (message or "").strip().lower()
@@ -212,6 +280,69 @@ def normalize_text(message):
     for source, target in replacements.items():
         padded_text = padded_text.replace(source, target)
     return padded_text.strip()
+
+
+def has_vietnamese_or_latin_vowel(text):
+    return any(char in text for char in "aeiouy")
+
+
+def has_repeated_short_pattern(text):
+    for pattern_size in (2, 3, 4):
+        if len(text) < pattern_size * 2:
+            continue
+        pattern = text[:pattern_size]
+        repeated = pattern * (len(text) // pattern_size)
+        if text == repeated or text.startswith(repeated[:len(text) - pattern_size + 1]):
+            return True
+    return False
+
+
+def is_nonsense_message(message):
+    raw_text = (message or "").strip().lower()
+    normalized_message = normalize_text(message)
+    if not raw_text:
+        return False
+
+    if not normalized_message:
+        return True
+
+    if any(keyword in normalized_message for keyword in CUSTOMER_DOMAIN_KEYWORDS):
+        return False
+
+    compact_raw = re.sub(r"[^a-z0-9]", "", normalize_text(raw_text))
+    if not compact_raw:
+        return True
+
+    if compact_raw.isdigit():
+        return True
+
+    if len(compact_raw) >= 4 and len(set(compact_raw)) <= 2:
+        return True
+
+    if has_repeated_short_pattern(compact_raw):
+        return True
+
+    if any(pattern in compact_raw for pattern in KEYBOARD_NOISE_PATTERNS):
+        return True
+
+    tokens = normalized_message.split()
+    if len(compact_raw) <= 2 and compact_raw not in {"hi", "ok"}:
+        return True
+
+    if len(tokens) == 1 and len(compact_raw) >= 4:
+        return True
+
+    no_vowel_tokens = [
+        token for token in tokens
+        if len(token) >= 3 and not has_vietnamese_or_latin_vowel(token)
+    ]
+    if tokens and len(no_vowel_tokens) / len(tokens) >= 0.6:
+        return True
+
+    if len(tokens) == 1 and len(tokens[0]) >= 12 and not has_vietnamese_or_latin_vowel(tokens[0]):
+        return True
+
+    return False
 
 
 def make_response(
@@ -416,14 +547,14 @@ def get_admin_rule_based_response(message="", admin_context="", admin_data=None)
     )
 
 
-def generate_admin_proactive_digest(admin_context="", admin_data=None):
+def generate_admin_proactive_digest(admin_context="", admin_data=None, include_auto_header=True):
     generated_at = pick_first(
         admin_data if isinstance(admin_data, dict) else {},
         ["generatedAt", "generated_at", "timestamp", "capturedAt"],
         datetime.now().astimezone().isoformat(),
     )
     return make_response(
-        build_proactive_admin_digest(admin_context, admin_data),
+        build_proactive_admin_digest(admin_context, admin_data, include_auto_header=include_auto_header),
         intent="ADMIN_PROACTIVE_DIGEST",
         confidence=1.0,
         next_status=STATUS_AI_SUPPORTING,
@@ -435,6 +566,13 @@ def generate_admin_proactive_digest(admin_context="", admin_data=None):
             "generatedAt": generated_at,
         },
     )
+
+
+def is_admin_summary_request(message):
+    normalized_message = normalize_text(message)
+    if not normalized_message:
+        return False
+    return any(keyword in normalized_message for keyword in ADMIN_SUMMARY_REQUEST_KEYWORDS)
 
 
 def build_contents(history, user_message):
@@ -496,6 +634,17 @@ def build_agent_confirmation_response(confidence):
     )
 
 
+def build_nonsense_agent_response():
+    return make_response(
+        NONSENSE_AGENT_RESPONSE,
+        intent="NONSENSE_MESSAGE",
+        confidence=1.0,
+        next_status=STATUS_WAITING_AGENT,
+        actions=["ENQUEUE_AGENT_REQUEST"],
+        meta={"autoEscalated": True, "reason": "nonsense_message"},
+    )
+
+
 def handle_chat_action(action, current_status):
     if action == "REQUEST_AGENT_CONFIRMED":
         return make_response(
@@ -531,8 +680,14 @@ def generate_chat_response(user_message, history, action="", chat_status="", is_
     current_status = (chat_status or STATUS_AI_SUPPORTING).strip() or STATUS_AI_SUPPORTING
     normalized_message = normalize_text(user_message)
 
-    if is_admin and action.strip().upper() in ADMIN_PROACTIVE_DIGEST_ACTIONS:
-        return generate_admin_proactive_digest(admin_context, admin_data)
+    if is_admin:
+        is_auto_digest_action = action.strip().upper() in ADMIN_PROACTIVE_DIGEST_ACTIONS
+        if is_auto_digest_action or is_admin_summary_request(user_message):
+            return generate_admin_proactive_digest(
+                admin_context,
+                admin_data,
+                include_auto_header=is_auto_digest_action,
+            )
 
     if not is_admin:
         action_response = handle_chat_action(action.strip(), current_status)
@@ -569,6 +724,8 @@ def generate_chat_response(user_message, history, action="", chat_status="", is_
     if not is_admin:
         if is_explicit_agent_request(user_message):
             return build_agent_confirmation_response(0.98)
+        if is_nonsense_message(user_message):
+            return build_nonsense_agent_response()
 
     if not GEMINI_API_KEY:
         print("GEMINI_API_KEY is not set, falling back to rule-based parser.")

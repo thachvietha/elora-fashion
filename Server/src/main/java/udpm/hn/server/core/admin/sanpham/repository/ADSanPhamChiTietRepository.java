@@ -1,6 +1,7 @@
 package udpm.hn.server.core.admin.sanpham.repository;
 
 import java.math.BigDecimal;
+import java.util.List;
 import java.util.Optional;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -10,6 +11,8 @@ import org.springframework.stereotype.Repository;
 import udpm.hn.server.core.admin.sanpham.dto.request.SearchSanPhamChiTietRequest;
 import udpm.hn.server.core.admin.sanpham.dto.response.SanPhamChiTietDetailResponse;
 import udpm.hn.server.core.admin.sanpham.dto.response.SanPhamChiTietResponse;
+import udpm.hn.server.entity.SanPhamChiTiet;
+import udpm.hn.server.infrastructure.constant.EntityStatus;
 import udpm.hn.server.repository.SanPhamChiTietRepository;
 
 @Repository
@@ -26,6 +29,19 @@ public interface ADSanPhamChiTietRepository extends SanPhamChiTietRepository {
   Integer getNextMaSanPhamChiTietSequence();
 
   boolean existsByMaSanPhamChiTiet(String maSanPhamChiTiet);
+
+  @Query(
+      """
+      SELECT spct
+      FROM SanPhamChiTiet spct
+      LEFT JOIN spct.sanPham sp
+      WHERE spct.trangThai = :trangThai
+        AND sp.trangThai = :trangThai
+        AND spct.soLuong < :threshold
+      ORDER BY spct.soLuong ASC, spct.ngayTao DESC
+      """)
+  List<SanPhamChiTiet> findLowStockDetails(
+      @Param("threshold") Long threshold, @Param("trangThai") EntityStatus trangThai);
 
   @Query(
       value =

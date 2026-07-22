@@ -42,11 +42,21 @@ const { changePhienChat } = useChatSocket(socketPhienChatId, (msg) => {
   }
 })
 
-const scrollToBottom = async () => {
-  await nextTick()
-  if (messagesEndRef.value) {
-    messagesEndRef.value.scrollIntoView({ behavior: 'smooth' })
+const doScroll = () => {
+  if (chatWindowRef.value) {
+    const chatBody = chatWindowRef.value.querySelector('.chat-body') as HTMLElement
+    if (chatBody) {
+      chatBody.scrollTop = chatBody.scrollHeight
+    }
   }
+}
+
+const scrollToBottom = () => {
+  nextTick(() => {
+    doScroll()
+    setTimeout(doScroll, 100)
+    setTimeout(doScroll, 500)
+  })
 }
 
 const loadSession = async () => {
@@ -156,6 +166,13 @@ watch(() => authStore.userInfo?.id, (newId) => {
     loadSession()
   }
 }, { immediate: true })
+
+// Khi mở widget, tự cuộn xuống cuối
+watch(isOpen, (val) => {
+  if (val) {
+    scrollToBottom()
+  }
+})
 </script>
 
 <template>
@@ -241,7 +258,6 @@ watch(() => authStore.userInfo?.id, (newId) => {
         <div class="faq-tags">
           <span class="faq-tag" @click="selectFaq('Hôm nay tôi cần xử lý những việc gì?')">Tóm tắt công việc</span>
           <span class="faq-tag" @click="selectFaq('Ca làm hiện tại của tôi như thế nào?')">Ca làm hiện tại</span>
-          <span class="faq-tag" @click="selectFaq('Hiện tại có bao nhiêu hóa đơn chờ tại quầy?')">Hóa đơn chờ</span>
         </div>
       </div>
 

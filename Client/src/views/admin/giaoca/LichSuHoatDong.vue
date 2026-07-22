@@ -134,8 +134,9 @@ const columns = [
   {
     title: 'Doanh thu ca',
     key: 'doanhThu',
+    width: 180,
     render: (row: any) => {
-      return h('div', { class: 'flex flex-col items-end' }, [
+      return h('div', { class: 'flex flex-col items-end whitespace-nowrap' }, [
         h(NText, { strong: true, class: 'text-lg mb-1' }, { default: () => formatMoney(row.tongDoanhThu) }),
         h(NText, { depth: 3, size: 'small', class: 'text-[#52c41a]' }, { default: () => `Tiền mặt: ${formatMoney(row.tienMat)}` }),
         h(NText, { depth: 3, size: 'small', class: 'text-[#1890ff]' }, { default: () => `Chuyển khoản: ${formatMoney(row.tienChuyenKhoan)}` })

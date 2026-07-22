@@ -16,6 +16,7 @@ import udpm.hn.server.core.admin.banhang.dto.response.PhieuGiamGiaGoiYResponse;
 import udpm.hn.server.core.admin.banhang.dto.response.PhieuGiamGiaThichHopResponse;
 import udpm.hn.server.core.admin.banhang.dto.response.PhuongThucThanhToanResponse;
 import udpm.hn.server.entity.HoaDon;
+import udpm.hn.server.infrastructure.constant.EntityLoaiHoaDon;
 import udpm.hn.server.infrastructure.constant.EntityStatus;
 import udpm.hn.server.infrastructure.constant.EntityTrangThaiHoaDon;
 import udpm.hn.server.repository.HoaDonRepository;
@@ -24,10 +25,33 @@ public interface ADBanHangRepository extends HoaDonRepository {
   Long countByTrangThaiHoaDonAndTrangThai(
       EntityTrangThaiHoaDon trangThaiHoaDon, EntityStatus entityStatus);
 
+  Long countByTrangThaiHoaDonAndTrangThaiAndLoaiHoaDonIsNull(
+      EntityTrangThaiHoaDon trangThaiHoaDon, EntityStatus entityStatus);
+
   List<HoaDon> findByTrangThaiHoaDon(EntityTrangThaiHoaDon trangThaiHoaDon);
 
   List<HoaDon> findByTrangThaiHoaDonAndTrangThai(
       EntityTrangThaiHoaDon trangThaiHoaDon, EntityStatus trangThai);
+
+  List<HoaDon> findByTrangThaiHoaDonAndTrangThaiAndLoaiHoaDonIsNull(
+      EntityTrangThaiHoaDon trangThaiHoaDon, EntityStatus trangThai);
+
+  List<HoaDon> findByLoaiHoaDonAndTrangThaiHoaDonAndTrangThai(
+      EntityLoaiHoaDon loaiHoaDon, EntityTrangThaiHoaDon trangThaiHoaDon, EntityStatus trangThai);
+
+  @Query(
+      """
+      SELECT hd
+      FROM HoaDon hd
+      WHERE hd.trangThai = :trangThai
+        AND hd.loaiHoaDon <> :loaiTaiQuay
+        AND hd.trangThaiHoaDon NOT IN :excludedStatuses
+      ORDER BY hd.ngayTao DESC
+      """)
+  List<HoaDon> findOnlineIncompleteOrders(
+      @Param("trangThai") EntityStatus trangThai,
+      @Param("loaiTaiQuay") EntityLoaiHoaDon loaiTaiQuay,
+      @Param("excludedStatuses") List<EntityTrangThaiHoaDon> excludedStatuses);
 
   // @Query(value = """
   // SELECT

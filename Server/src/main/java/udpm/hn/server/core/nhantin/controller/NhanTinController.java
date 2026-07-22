@@ -132,6 +132,11 @@ public class NhanTinController {
         return Helper.createResponseEntity(nhanTinService.sendAiMessage(request));
     }
 
+    @GetMapping("/ai/admin/today-summary-data")
+    public ResponseEntity<?> getAdminTodaySummaryData() {
+        return Helper.createResponseEntity(nhanTinService.getAdminTodaySummaryData());
+    }
+
     @PostMapping("/upload-anh")
     public ResponseEntity<?> uploadAnh(@RequestParam("file") MultipartFile file) {
         try {

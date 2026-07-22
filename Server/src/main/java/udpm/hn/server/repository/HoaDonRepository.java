@@ -16,9 +16,25 @@ import java.util.Optional;
 @Repository
 public interface HoaDonRepository extends JpaRepository<HoaDon,String> {
     
-    @Query("SELECT COALESCE(SUM(ht.soTien), 0) FROM HinhThucThanhToan ht JOIN ht.hoaDon hd JOIN ht.phuongThucThanhToan pt " +
-           "WHERE hd.thoiGianHoanThanh BETWEEN :tuThoiGian AND :denThoiGian AND pt.tenPhuongThuc LIKE %:tenPhuongThuc% AND ht.trangThaiThanhToan = 'SUCCESS'")
-    BigDecimal sumTienThanhToanByTimeRangeAndTenPhuongThuc(@Param("tuThoiGian") LocalDateTime tuThoiGian, @Param("denThoiGian") LocalDateTime denThoiGian, @Param("tenPhuongThuc") String tenPhuongThuc);
+    @Query("SELECT COALESCE(SUM(ht.soTien), 0) FROM HinhThucThanhToan ht JOIN ht.hoaDon hd " +
+           "WHERE ht.thoiGianThanhToan BETWEEN :tuThoiGian AND :denThoiGian " +
+           "AND hd.nhanVien.id = :nhanVienId " +
+           "AND ht.hinhThucThucTe = :hinhThucThucTe " +
+           "AND ht.trangThaiThanhToan = 'SUCCESS'")
+    BigDecimal sumTienThanhToanByTimeRangeAndNhanVienAndHinhThucThucTe(
+            @Param("tuThoiGian") LocalDateTime tuThoiGian,
+            @Param("denThoiGian") LocalDateTime denThoiGian,
+            @Param("nhanVienId") String nhanVienId,
+            @Param("hinhThucThucTe") udpm.hn.server.infrastructure.constant.EntityHinhThucThucTe hinhThucThucTe);
+
+    @Query("SELECT COALESCE(SUM(ht.soTien), 0) FROM HinhThucThanhToan ht " +
+           "WHERE ht.thoiGianThanhToan BETWEEN :tuThoiGian AND :denThoiGian " +
+           "AND ht.hinhThucThucTe = :hinhThucThucTe " +
+           "AND ht.trangThaiThanhToan = 'SUCCESS'")
+    BigDecimal sumTienThanhToanByTimeRangeAndHinhThucThucTe(
+            @Param("tuThoiGian") LocalDateTime tuThoiGian,
+            @Param("denThoiGian") LocalDateTime denThoiGian,
+            @Param("hinhThucThucTe") udpm.hn.server.infrastructure.constant.EntityHinhThucThucTe hinhThucThucTe);
 
     @Query("SELECT COALESCE(SUM(hd.tongTienSauGiam), 0) FROM HoaDon hd WHERE hd.thoiGianHoanThanh BETWEEN :tuThoiGian AND :denThoiGian AND hd.trangThaiHoaDon = :trangThai")
     BigDecimal sumTongTienHoanByTimeRange(@Param("tuThoiGian") LocalDateTime tuThoiGian, @Param("denThoiGian") LocalDateTime denThoiGian, @Param("trangThai") udpm.hn.server.infrastructure.constant.EntityTrangThaiHoaDon trangThai);

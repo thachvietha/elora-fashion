@@ -27,7 +27,7 @@ public interface PhienChatRepository extends JpaRepository<PhienChat, String> {
             FROM PhienChat pc
             JOIN PhanCongChat pcc ON pc.id = pcc.phienChat.id
             WHERE pcc.nhanVien.id = :nhanVienId
-            AND pc.trangThaiPhienChat NOT IN (udpm.hn.server.infrastructure.constant.EntityTrangThaiPhienChat.KHACH_HANG_KET_THUC, udpm.hn.server.infrastructure.constant.EntityTrangThaiPhienChat.NHAN_VIEN_KET_THUC, udpm.hn.server.infrastructure.constant.EntityTrangThaiPhienChat.KET_THUC_DO_QUA_HAN, udpm.hn.server.infrastructure.constant.EntityTrangThaiPhienChat.HE_THONG_KET_THUC, udpm.hn.server.infrastructure.constant.EntityTrangThaiPhienChat.DA_HUY)
+            AND pc.trangThaiPhienChat NOT IN (udpm.hn.server.infrastructure.constant.EntityTrangThaiPhienChat.KET_THUC_DO_QUA_HAN, udpm.hn.server.infrastructure.constant.EntityTrangThaiPhienChat.HE_THONG_KET_THUC)
             ORDER BY pc.lanCuoiHoatDong DESC
             """)
     List<PhienChatResponse> getPhienChatForNhanVien(@Param("nhanVienId") String nhanVienId);
@@ -43,7 +43,7 @@ public interface PhienChatRepository extends JpaRepository<PhienChat, String> {
             FROM PhienChat pc
             JOIN PhanCongChat pcc ON pc.id = pcc.phienChat.id
             WHERE pcc.nhanVien.id = :nhanVienId
-            AND pc.trangThaiPhienChat IN (udpm.hn.server.infrastructure.constant.EntityTrangThaiPhienChat.KHACH_HANG_KET_THUC, udpm.hn.server.infrastructure.constant.EntityTrangThaiPhienChat.NHAN_VIEN_KET_THUC, udpm.hn.server.infrastructure.constant.EntityTrangThaiPhienChat.KET_THUC_DO_QUA_HAN, udpm.hn.server.infrastructure.constant.EntityTrangThaiPhienChat.HE_THONG_KET_THUC, udpm.hn.server.infrastructure.constant.EntityTrangThaiPhienChat.DA_HUY)
+            AND pc.trangThaiPhienChat IN (udpm.hn.server.infrastructure.constant.EntityTrangThaiPhienChat.KET_THUC_DO_QUA_HAN, udpm.hn.server.infrastructure.constant.EntityTrangThaiPhienChat.HE_THONG_KET_THUC)
             ORDER BY pc.lanCuoiHoatDong DESC
             """)
     List<PhienChatResponse> getClosedPhienChatForNhanVien(@Param("nhanVienId") String nhanVienId);
@@ -58,7 +58,7 @@ public interface PhienChatRepository extends JpaRepository<PhienChat, String> {
             )
             FROM PhienChat pc
             WHERE pc.khachHang.id = :khachHangId
-            AND pc.trangThaiPhienChat IN (udpm.hn.server.infrastructure.constant.EntityTrangThaiPhienChat.KHACH_HANG_KET_THUC, udpm.hn.server.infrastructure.constant.EntityTrangThaiPhienChat.KET_THUC_DO_QUA_HAN, udpm.hn.server.infrastructure.constant.EntityTrangThaiPhienChat.HE_THONG_KET_THUC, udpm.hn.server.infrastructure.constant.EntityTrangThaiPhienChat.DA_HUY)
+            AND pc.trangThaiPhienChat IN (udpm.hn.server.infrastructure.constant.EntityTrangThaiPhienChat.KET_THUC_DO_QUA_HAN, udpm.hn.server.infrastructure.constant.EntityTrangThaiPhienChat.HE_THONG_KET_THUC)
             ORDER BY pc.lanCuoiHoatDong DESC
             """)
     List<PhienChatResponse> getClosedPhienChatByKhachHangId(@Param("khachHangId") String khachHangId);

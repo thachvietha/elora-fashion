@@ -21,6 +21,7 @@ import udpm.hn.server.exception.AppException;
 import udpm.hn.server.infrastructure.constant.EntityTrangThaiGiaoCa;
 import udpm.hn.server.infrastructure.constant.EntityTrangThaiHoaDon;
 import udpm.hn.server.infrastructure.constant.EntityTrangThaiPhienChat;
+import udpm.hn.server.infrastructure.constant.EntityHinhThucThucTe;
 import udpm.hn.server.repository.GiaoCaRepository;
 import udpm.hn.server.repository.LichLamViecRepository;
 import udpm.hn.server.repository.NhanVienRepository;
@@ -66,25 +67,26 @@ public class GiaoCaServiceImpl implements GiaoCaService {
 
         GiaoCaResponse response = new GiaoCaResponse();
 
-        // Find expected tienMatBanGiao from previous shift
         Optional<GiaoCa> previousGiaoCa = giaoCaRepository.findFirstByTrangThaiGiaoCaOrderByThoiGianKetThucCaDesc(EntityTrangThaiGiaoCa.DA_KET_CA);
-        if (previousGiaoCa.isPresent()) {
-            response.setTienMatBanGiaoCaTruoc(previousGiaoCa.get().getTienMatBanGiao() != null ? previousGiaoCa.get().getTienMatBanGiao() : BigDecimal.ZERO);
-            response.setTienChuyenKhoanBanGiaoCaTruoc(previousGiaoCa.get().getTienChuyenKhoanBanGiao() != null ? previousGiaoCa.get().getTienChuyenKhoanBanGiao() : BigDecimal.ZERO);
-        } else {
-            response.setTienMatBanGiaoCaTruoc(BigDecimal.ZERO);
-            response.setTienChuyenKhoanBanGiaoCaTruoc(BigDecimal.ZERO);
-        }
 
         if (optionalGiaoCa.isPresent()) {
             // Đang có ca DANG_LAM
             GiaoCa giaoCa = optionalGiaoCa.get();
+            HandoverAmounts handoverAmounts = calculateExpectedHandoverAmounts(
+                    previousGiaoCa,
+                    giaoCa.getThoiGianNhanCa() != null ? giaoCa.getThoiGianNhanCa() : LocalDateTime.now()
+            );
+            response.setTienMatBanGiaoCaTruoc(handoverAmounts.tienMat());
+            response.setTienChuyenKhoanBanGiaoCaTruoc(handoverAmounts.tienChuyenKhoan());
             mapToResponse(giaoCa, response);
             calculateTemporaryRevenue(giaoCa, response);
             response.setTienMatHeThong(calculateTienMatHeThong(giaoCa, response));
         } else {
             // Chưa nhận ca - tìm lịch làm việc hôm nay của nhân viên này
             response.setTrangThaiGiaoCa(EntityTrangThaiGiaoCa.CHUA_NHAN);
+            HandoverAmounts handoverAmounts = calculateExpectedHandoverAmounts(previousGiaoCa, LocalDateTime.now());
+            response.setTienMatBanGiaoCaTruoc(handoverAmounts.tienMat());
+            response.setTienChuyenKhoanBanGiaoCaTruoc(handoverAmounts.tienChuyenKhoan());
 
             // Tìm LichLamViec của nhân viên này cho ngày hôm nay
             List<LichLamViec> todaySchedules = lichLamViecRepository
@@ -185,13 +187,10 @@ public class GiaoCaServiceImpl implements GiaoCaService {
             throw AppException.badRequest("Ca này đã được nhận trước đó.");
         }
 
-        BigDecimal expectedTienDauCa = BigDecimal.ZERO;
-        BigDecimal expectedTienChuyenKhoanDauCa = BigDecimal.ZERO;
         Optional<GiaoCa> previousGiaoCa = giaoCaRepository.findFirstByTrangThaiGiaoCaOrderByThoiGianKetThucCaDesc(EntityTrangThaiGiaoCa.DA_KET_CA);
-        if (previousGiaoCa.isPresent()) {
-            expectedTienDauCa = previousGiaoCa.get().getTienMatBanGiao() != null ? previousGiaoCa.get().getTienMatBanGiao() : BigDecimal.ZERO;
-            expectedTienChuyenKhoanDauCa = previousGiaoCa.get().getTienChuyenKhoanBanGiao() != null ? previousGiaoCa.get().getTienChuyenKhoanBanGiao() : BigDecimal.ZERO;
-        }
+        HandoverAmounts handoverAmounts = calculateExpectedHandoverAmounts(previousGiaoCa, LocalDateTime.now());
+        BigDecimal expectedTienDauCa = handoverAmounts.tienMat();
+        BigDecimal expectedTienChuyenKhoanDauCa = handoverAmounts.tienChuyenKhoan();
 
         if (request.getTienMat() == null || request.getTienMat().compareTo(expectedTienDauCa) != 0) {
             throw AppException.badRequest("Số tiền mặt đầu ca không khớp với số tiền bàn giao từ ca trước.");
@@ -218,6 +217,40 @@ public class GiaoCaServiceImpl implements GiaoCaService {
         publishShiftChange(nhanVienId, response);
 
         return ResponseObject.successForward(response, "Nhận ca thành công");
+    }
+
+    private HandoverAmounts calculateExpectedHandoverAmounts(Optional<GiaoCa> previousGiaoCa, LocalDateTime receiveTime) {
+        BigDecimal previousCash = BigDecimal.ZERO;
+        BigDecimal previousTransfer = BigDecimal.ZERO;
+        LocalDateTime fromTime = receiveTime.toLocalDate().atStartOfDay();
+
+        if (previousGiaoCa.isPresent()) {
+            GiaoCa previous = previousGiaoCa.get();
+            previousCash = previous.getTienMatBanGiao() != null ? previous.getTienMatBanGiao() : BigDecimal.ZERO;
+            previousTransfer = previous.getTienChuyenKhoanBanGiao() != null ? previous.getTienChuyenKhoanBanGiao() : BigDecimal.ZERO;
+            if (previous.getThoiGianKetThucCa() != null) {
+                fromTime = previous.getThoiGianKetThucCa();
+            }
+        }
+
+        BigDecimal pendingCash = hoaDonRepository.sumTienThanhToanByTimeRangeAndHinhThucThucTe(
+                fromTime,
+                receiveTime,
+                EntityHinhThucThucTe.TIEN_MAT
+        );
+        BigDecimal pendingTransfer = hoaDonRepository.sumTienThanhToanByTimeRangeAndHinhThucThucTe(
+                fromTime,
+                receiveTime,
+                EntityHinhThucThucTe.CHUYEN_KHOAN
+        );
+
+        return new HandoverAmounts(
+                previousCash.add(pendingCash != null ? pendingCash : BigDecimal.ZERO),
+                previousTransfer.add(pendingTransfer != null ? pendingTransfer : BigDecimal.ZERO)
+        );
+    }
+
+    private record HandoverAmounts(BigDecimal tienMat, BigDecimal tienChuyenKhoan) {
     }
 
     @Override
@@ -509,7 +542,7 @@ public class GiaoCaServiceImpl implements GiaoCaService {
     }
 
     private void calculateTemporaryRevenue(GiaoCa giaoCa, GiaoCaResponse response) {
-        if (giaoCa.getId() == null || giaoCa.getThoiGianNhanCa() == null) {
+        if (giaoCa.getId() == null || giaoCa.getThoiGianNhanCa() == null || giaoCa.getNhanVien() == null) {
             response.setDoanhThuTamTinh(BigDecimal.ZERO);
             response.setTongTienMat(BigDecimal.ZERO);
             response.setTongTienChuyenKhoan(BigDecimal.ZERO);
@@ -519,9 +552,12 @@ public class GiaoCaServiceImpl implements GiaoCaService {
 
         LocalDateTime tuThoiGian = giaoCa.getThoiGianNhanCa();
         LocalDateTime denThoiGian = giaoCa.getThoiGianKetThucCa() != null ? giaoCa.getThoiGianKetThucCa() : LocalDateTime.now();
+        String nhanVienId = giaoCa.getNhanVien().getId();
 
-        BigDecimal tongTienMat = hoaDonRepository.sumTienThanhToanByTimeRangeAndTenPhuongThuc(tuThoiGian, denThoiGian, "Tiền mặt");
-        BigDecimal tongTienChuyenKhoan = hoaDonRepository.sumTienThanhToanByTimeRangeAndTenPhuongThuc(tuThoiGian, denThoiGian, "Chuyển khoản");
+        BigDecimal tongTienMat = hoaDonRepository.sumTienThanhToanByTimeRangeAndNhanVienAndHinhThucThucTe(
+                tuThoiGian, denThoiGian, nhanVienId, EntityHinhThucThucTe.TIEN_MAT);
+        BigDecimal tongTienChuyenKhoan = hoaDonRepository.sumTienThanhToanByTimeRangeAndNhanVienAndHinhThucThucTe(
+                tuThoiGian, denThoiGian, nhanVienId, EntityHinhThucThucTe.CHUYEN_KHOAN);
         BigDecimal tongTienHoan = BigDecimal.ZERO; // Refund logic can be added later
 
         response.setTongTienMat(tongTienMat != null ? tongTienMat : BigDecimal.ZERO);
@@ -561,13 +597,14 @@ public class GiaoCaServiceImpl implements GiaoCaService {
     }
 
     private void closeShiftAutomatically(GiaoCa giaoCa, LocalDateTime closedAt) {
+        giaoCa.setThoiGianKetThucCa(closedAt);
+
         GiaoCaResponse tempRes = new GiaoCaResponse();
         calculateTemporaryRevenue(giaoCa, tempRes);
 
         BigDecimal tienHoan = tempRes.getTongTienHoan();
         BigDecimal tienMatHeThong = calculateTienMatHeThong(giaoCa, tempRes);
 
-        giaoCa.setThoiGianKetThucCa(closedAt);
         giaoCa.setTrangThaiGiaoCa(EntityTrangThaiGiaoCa.DA_KET_CA);
         giaoCa.setTienMatHeThong(tienMatHeThong);
         giaoCa.setTienMatBanGiao(tienMatHeThong);
@@ -662,13 +699,13 @@ public class GiaoCaServiceImpl implements GiaoCaService {
             LocalDateTime scheduledEnd = getScheduledShiftEndTime(giaoCa);
             if (scheduledEnd != null && !now.isBefore(scheduledEnd)) {
                 log.info("Auto closing expired shift: {}", giaoCa.getId());
-                closeShiftAutomatically(giaoCa, now);
+                closeShiftAutomatically(giaoCa, scheduledEnd);
             }
         }
 
         // Handle missed shifts (KHONG_NHAN_CA)
         LocalDate today = now.toLocalDate();
-        List<LichLamViecNhanVien> unreceivedSchedules = lichLamViecNhanVienRepository.findUnreceivedSchedules(today.minusDays(2), today);
+        List<LichLamViecNhanVien> unreceivedSchedules = lichLamViecNhanVienRepository.findUnreceivedSchedules(today, today);
         for (LichLamViecNhanVien llvnv : unreceivedSchedules) {
             LichLamViec lich = llvnv.getLichLamViec();
             if (lich == null || lich.getCaLam() == null || lich.getNgayLamViec() == null) continue;

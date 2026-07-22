@@ -10,6 +10,7 @@ import udpm.hn.server.core.nhantin.response.PhienChatResponse;
 import udpm.hn.server.core.nhantin.response.TinNhanResponse;
 
 import java.util.List;
+import java.util.Map;
 
 public interface NhanTinService {
     ResponseObject<TinNhanResponse> sendMessage(SendMessageRequest request);
@@ -52,4 +53,6 @@ public interface NhanTinService {
     ResponseObject<List<TinNhanResponse>> getMessagesByPhienChatAiID(String phienChatAiId);
 
     ResponseObject<TinNhanResponse> sendAiMessage(SendMessageRequest request);
+
+    ResponseObject<Map<String, Object>> getAdminTodaySummaryData();
 }

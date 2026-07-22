@@ -102,7 +102,7 @@ public class BanHangServiceImpl implements BanHangService {
 
   @Override
   public ResponseObject<?> taoHoaDonCho() {
-    if (aDBanHangRepository.countByTrangThaiHoaDonAndTrangThai(
+    if (aDBanHangRepository.countByTrangThaiHoaDonAndTrangThaiAndLoaiHoaDonIsNull(
         EntityTrangThaiHoaDon.TAO_MOI, EntityStatus.ACTIVE) >= 5) {
       return new ResponseObject<>(
           null, HttpStatus.BAD_REQUEST, "Chỉ được tạo tối đa 5 hóa đơn chờ");
@@ -117,7 +117,7 @@ public class BanHangServiceImpl implements BanHangService {
 
   @Override
   public ResponseObject<?> dahhSachHoaDonCho() {
-    List<HoaDon> hoaDons = aDBanHangRepository.findByTrangThaiHoaDonAndTrangThai(
+    List<HoaDon> hoaDons = aDBanHangRepository.findByTrangThaiHoaDonAndTrangThaiAndLoaiHoaDonIsNull(
         EntityTrangThaiHoaDon.TAO_MOI, EntityStatus.ACTIVE);
 
     List<DanhSachHoaDonChoResponse> listResponse = hoaDons.stream()
@@ -791,17 +791,20 @@ public class BanHangServiceImpl implements BanHangService {
     hoaDon.setTongTienSauGiam(
         hoaDon.getTongTienTruocGiam().subtract(request.getSoTienGiamGia()));
     LocalDateTime now = LocalDateTime.now();
-    if (phuongThucThanhToan.getMaPhuongThuc().contains("PAY_COD") && hoaDon.getLoaiHoaDon().equals(EntityLoaiHoaDon.GIAO_HANG)) {
+    if (phuongThucThanhToan.getMaPhuongThuc().contains("PAY_COD")
+        && hoaDon.getLoaiHoaDon().equals(EntityLoaiHoaDon.GIAO_HANG)) {
       HinhThucThanhToan hinhThucThanhToan = new HinhThucThanhToan();
       hinhThucThanhToan.setPhuongThucThanhToan(phuongThucThanhToan);
       hinhThucThanhToan.setThoiGianThanhToan(now);
-      BigDecimal tongTienCanThanhToan = hoaDon.getTongTienSauGiam().add(hoaDon.getPhiVanChuyen() != null ? hoaDon.getPhiVanChuyen() : BigDecimal.ZERO);
+      BigDecimal tongTienCanThanhToan = hoaDon.getTongTienSauGiam()
+          .add(hoaDon.getPhiVanChuyen() != null ? hoaDon.getPhiVanChuyen() : BigDecimal.ZERO);
       hinhThucThanhToan.setSoTien(tongTienCanThanhToan);
       hinhThucThanhToan.setHinhThucThucTe(EntityHinhThucThucTe.TIEN_MAT);
       hinhThucThanhToan.setHoaDon(hoaDon);
       hinhThucThanhToan.setTrangThaiThanhToan(EntityTrangThaiThanhToan.PENDING);
       hinhThucThanhToanRepository.save(hinhThucThanhToan);
     } else {
+      hoaDon.setThoiGianThanhToan(now);
       if (request.getCaHai().equals(Boolean.FALSE)) {
         boolean tmCk = request.getTienMat() != null;
         HinhThucThanhToan hinhThucThanhToan = new HinhThucThanhToan();
@@ -835,7 +838,7 @@ public class BanHangServiceImpl implements BanHangService {
     }
     if (request.getLoaiHoaDon().equals(EntityLoaiHoaDon.TAI_QUAY)) {
       hoaDon.setTrangThaiHoaDon(EntityTrangThaiHoaDon.DA_HOAN_THANH);
-      hoaDon.setThoiGianThanhToan(now);
+
       hoaDon.setThoiGianHoanThanh(now);
       LichSuHoaDon lichSuHoaDon = new LichSuHoaDon();
       lichSuHoaDon.setHoaDon(hoaDon);
@@ -844,7 +847,7 @@ public class BanHangServiceImpl implements BanHangService {
       lichSuHoaDonRepository.save(lichSuHoaDon);
     } else if (request.getLoaiHoaDon().equals(EntityLoaiHoaDon.GIAO_HANG)) {
       hoaDon.setTrangThaiHoaDon(EntityTrangThaiHoaDon.DA_XAC_NHAN);
-      hoaDon.setThoiGianThanhToan(now);
+
       hoaDon.setPhiVanChuyen(request.getPhiVanChuyen());
       LichSuHoaDon lichSuHoaDon = new LichSuHoaDon();
       lichSuHoaDon.setHoaDon(hoaDon);
