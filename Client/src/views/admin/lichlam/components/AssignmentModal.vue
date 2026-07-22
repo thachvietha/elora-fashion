@@ -20,13 +20,16 @@ interface Props {
 
 const props = defineProps<Props>()
 
+// Đồng bộ với rule nghiệp vụ ở backend (LichLamServiceImpl.MIN_DAYS_BEFORE_SCHEDULE):
+// phải xếp ca trước tối thiểu 1 ngày làm việc -> KHÔNG được sửa ca của hôm nay hoặc quá khứ,
+// bất kể giờ bắt đầu ca là mấy giờ. Không dùng giờ bắt đầu ca để quyết định được-sửa-hay-không nữa
+// (tránh lệch rule so với backend, dễ bị soi lúc bảo vệ).
+const MIN_DAYS_BEFORE_SCHEDULE = 1
+
 const isPastDate = computed(() => {
   if (!props.date) return false
-  if (props.shift && props.shift.thoiGianBatDau) {
-    const startDateTimeStr = `${props.date} ${props.shift.thoiGianBatDau}`
-    return dayjs().isAfter(dayjs(startDateTimeStr))
-  }
-  return dayjs(props.date).isBefore(dayjs().startOf('day'))
+  const earliestAllowedDate = dayjs().startOf('day').add(MIN_DAYS_BEFORE_SCHEDULE, 'day')
+  return dayjs(props.date).isBefore(earliestAllowedDate)
 })
 const canEdit = computed(() => isAdmin.value && !isPastDate.value)
 const emit = defineEmits<{

@@ -198,7 +198,7 @@
                     <div class="grid-2">
                         <div class="inner-card">
                             <div class="chart-title">
-                                <span>Top sản phẩm bán chạy</span>
+                                <span>Top 5 sản phẩm bán chạy</span>
                             </div>
                             <div class="tbl-wrap">
                                 <table class="tbl">
