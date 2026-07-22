@@ -102,7 +102,7 @@ public class BanHangServiceImpl implements BanHangService {
 
   @Override
   public ResponseObject<?> taoHoaDonCho() {
-    if (aDBanHangRepository.countByTrangThaiHoaDonAndTrangThaiAndLoaiHoaDonIsNull(
+    if (aDBanHangRepository.countHoaDonChoBanHang(
         EntityTrangThaiHoaDon.TAO_MOI, EntityStatus.ACTIVE) >= 5) {
       return new ResponseObject<>(
           null, HttpStatus.BAD_REQUEST, "Chỉ được tạo tối đa 5 hóa đơn chờ");
@@ -117,7 +117,7 @@ public class BanHangServiceImpl implements BanHangService {
 
   @Override
   public ResponseObject<?> dahhSachHoaDonCho() {
-    List<HoaDon> hoaDons = aDBanHangRepository.findByTrangThaiHoaDonAndTrangThaiAndLoaiHoaDonIsNull(
+    List<HoaDon> hoaDons = aDBanHangRepository.findHoaDonChoBanHang(
         EntityTrangThaiHoaDon.TAO_MOI, EntityStatus.ACTIVE);
 
     List<DanhSachHoaDonChoResponse> listResponse = hoaDons.stream()
