@@ -414,7 +414,7 @@ onMounted(() => { fetchCustomers() })
                   </template>
                 </NButton>
               </template>
-              <span>Xuất Excel</span>
+              <span>Xuất excel</span>
             </NTooltip>
 
             <NTooltip trigger="hover" style="--n-color: #A88148; background-color: #A88148; color: white;">
@@ -430,7 +430,7 @@ onMounted(() => { fetchCustomers() })
                   </template>
                 </NButton>
               </template>
-              <span>Thêm khách hàng mới</span>
+              <span>Thêm mới khách hàng</span>
             </NTooltip>
           </div>
         </div>

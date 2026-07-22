@@ -151,7 +151,7 @@ const columns: DataTableColumns<CaLamResponse> = [
     render: (row) => {
       const map: Record<string, { label: string, type: 'success' | 'error' }> = {
         '0': { label: 'Hoạt động', type: 'success' },
-        '1': { label: 'Ngưng HĐ', type: 'error' },
+        '1': { label: 'Ngưng hoạt động', type: 'error' },
       }
       const s = map[String(row.trangThai)] || { label: '-', type: 'info' as any }
       return h(NTag, { type: s.type, size: 'small', round: true }, { default: () => s.label })
@@ -274,7 +274,7 @@ onMounted(() => { fetchCaLam() })
                     </template>
                   </NButton>
                 </template>
-                <span>Thêm cấu hình mới</span>
+                <span>Thêm ca làm mới</span>
               </NTooltip>
             </div>
           </div>

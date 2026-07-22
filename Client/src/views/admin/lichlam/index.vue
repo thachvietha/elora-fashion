@@ -59,7 +59,8 @@ const datePickerValue = ref<any>([
 const datePickerShow = ref(false)
 const activeShifts = ref<CaLamResponse[]>([])
 const schedules = ref<LichLamResponse[]>([])
-const viewMode = ref<'grid' | 'list'>('list')
+// Mặc định vào màn xếp lịch hiện dạng "Lịch biểu" (grid) thay vì "Danh sách" (list).
+const viewMode = ref<'grid' | 'list'>('grid')
 const timeScope = ref<'day' | 'week' | 'month'>('week')
 const isLoading = ref(false)
 const searchQuery = ref('')
@@ -478,7 +479,7 @@ const listColumns = computed<any>(() => [
                     <template #icon><Download theme="outline" fill="#fff" size="18" /></template>
                   </n-button>
                 </template>
-                Tải Template
+                Tải template
               </n-tooltip>
 
               <n-upload action="" :show-file-list="false" @before-upload="handleImportExcel">
@@ -490,7 +491,7 @@ const listColumns = computed<any>(() => [
                       <template #icon><Upload theme="outline" fill="#fff" size="18" /></template>
                     </n-button>
                   </template>
-                  Import Excel
+                  Import excel
                 </n-tooltip>
               </n-upload>
             </template>
