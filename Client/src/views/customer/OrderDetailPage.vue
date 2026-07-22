@@ -27,6 +27,7 @@ import {
   TimeOutline,
   BusinessOutline,
   SettingsOutline,
+  CubeOutline,
 } from '@vicons/ionicons5'
 import {
   getChiTietDonHang,
@@ -98,11 +99,12 @@ const editingProducts = ref(false)
 const productEditQty = ref<Record<string, number>>({}) // hoaDonChiTietId → soLuongMoi
 const productSaving = ref(false)
 
-const ORDER_STEPS = ['CHO_XAC_NHAN', 'DA_XAC_NHAN', 'DANG_GIAO_HANG', 'DA_GIAO_HANG', 'DA_HOAN_THANH']
+const ORDER_STEPS = ['CHO_XAC_NHAN', 'DA_XAC_NHAN', 'CHO_GIAO_HANG', 'DANG_GIAO_HANG', 'DA_GIAO_HANG', 'DA_HOAN_THANH']
 
 const stepHanhDongMap: Record<string, string> = {
   'Chờ xác nhận': 'CHO_XAC_NHAN',
   'Đã xác nhận': 'DA_XAC_NHAN',
+  'Chờ giao hàng': 'CHO_GIAO_HANG',
   'Đang giao hàng': 'DANG_GIAO_HANG',
   'Đã giao hàng': 'DA_GIAO_HANG',
   'Đã hoàn thành': 'DA_HOAN_THANH',
@@ -394,15 +396,16 @@ function getStatusInfo(status: string): StatusInfo {
     TAO_MOI:        { label: 'Chờ thanh toán',  color: 'warning', icon: HourglassOutline },
     CHO_XAC_NHAN:   { label: 'Chờ xác nhận',    color: 'warning', icon: HourglassOutline },
     DA_XAC_NHAN:    { label: 'Đã xác nhận',     color: 'info',    icon: CheckmarkCircleOutline },
-    DANG_GIAO_HANG: { label: 'Đang vận chuyển', color: 'primary', icon: CarOutline },
+    CHO_GIAO_HANG:  { label: 'Chờ giao hàng',   color: 'warning', icon: CubeOutline },
+    DANG_GIAO_HANG: { label: 'Đang giao hàng',  color: 'primary', icon: CarOutline },
     DA_GIAO_HANG:   { label: 'Đã giao hàng',    color: 'success', icon: BagCheckOutline },
-    DA_HOAN_THANH:  { label: 'Hoàn thành',      color: 'success', icon: CheckmarkCircleOutline },
+    DA_HOAN_THANH:  { label: 'Đã hoàn thành',   color: 'success', icon: CheckmarkCircleOutline },
     DA_HUY:         { label: 'Đã hủy',          color: 'error',   icon: CloseCircleOutline },
   }
   return map[status] || { label: status, color: 'default', icon: AlertCircleOutline }
 }
 
-function canCancel(status: string) { return status === 'CHO_XAC_NHAN' || status === 'DA_XAC_NHAN' || status === 'DANG_GIAO_HANG' }
+function canCancel(status: string) { return status === 'CHO_XAC_NHAN' || status === 'DA_XAC_NHAN' || status === 'CHO_GIAO_HANG' || status === 'DANG_GIAO_HANG' }
 
 function editProductTotal(sp: { hoaDonChiTietId: string; donGia: number }) {
   return formatPrice((productEditQty.value[sp.hoaDonChiTietId] ?? 0) * sp.donGia)
