@@ -25,9 +25,15 @@ public interface ADBanHangRepository extends HoaDonRepository {
   Long countByTrangThaiHoaDonAndTrangThai(
       EntityTrangThaiHoaDon trangThaiHoaDon, EntityStatus entityStatus);
 
+  Long countByTrangThaiHoaDonAndTrangThaiAndLoaiHoaDonIsNull(
+      EntityTrangThaiHoaDon trangThaiHoaDon, EntityStatus entityStatus);
+
   List<HoaDon> findByTrangThaiHoaDon(EntityTrangThaiHoaDon trangThaiHoaDon);
 
   List<HoaDon> findByTrangThaiHoaDonAndTrangThai(
+      EntityTrangThaiHoaDon trangThaiHoaDon, EntityStatus trangThai);
+
+  List<HoaDon> findByTrangThaiHoaDonAndTrangThaiAndLoaiHoaDonIsNull(
       EntityTrangThaiHoaDon trangThaiHoaDon, EntityStatus trangThai);
 
   List<HoaDon> findByLoaiHoaDonAndTrangThaiHoaDonAndTrangThai(
