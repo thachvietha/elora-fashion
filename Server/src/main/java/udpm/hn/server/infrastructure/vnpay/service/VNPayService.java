@@ -19,6 +19,7 @@ import udpm.hn.server.entity.HoaDonChiTiet;
 import udpm.hn.server.infrastructure.constant.EntityTrangThaiHoaDon;
 import udpm.hn.server.infrastructure.constant.EntityTrangThaiThanhToan;
 import udpm.hn.server.infrastructure.email.AccountEmailService;
+import udpm.hn.server.infrastructure.email.EmailService;
 import udpm.hn.server.infrastructure.vnpay.config.VNPayConfig;
 import udpm.hn.server.infrastructure.vnpay.util.VNPayUtil;
 import udpm.hn.server.repository.HinhThucThanhToanRepository;
@@ -40,6 +41,7 @@ public class VNPayService {
   //  private final SuatDatSanRepository suatDatSanRepository;
   //  private final ADChiTietDichVuHoaDonExtendRepository chiTietDichVuRepository;
   private final AccountEmailService accountEmailService;
+  private final EmailService emailService;
   private final LichSuHoaDonRepository lichSuHoaDonRepository;
 
   // ============================================================
@@ -160,19 +162,40 @@ public class VNPayService {
       log.info(
           "IPN received - txnRef: {}, responseCode: {}, amount: {}", txnRef, responseCode, amount);
 
-      // TODO: Tìm đơn hàng theo txnRef trong DB
-      // TODO: Kiểm tra amount khớp với đơn hàng
-      // TODO: Kiểm tra trạng thái đơn hàng chưa được cập nhật
-      // TODO: Cập nhật trạng thái đơn hàng
+      HoaDon hoaDon = hoaDonRepository.findById(txnRef).orElse(null);
+      if (hoaDon == null) {
+        log.warn("IPN - Order not found: {}", txnRef);
+        result.put("RspCode", "01");
+        result.put("Message", "Order not found");
+        return result;
+      }
+
+      long dbAmount = hoaDon.getTongTienSauGiam()
+          .add(hoaDon.getPhiVanChuyen() != null ? hoaDon.getPhiVanChuyen() : java.math.BigDecimal.ZERO)
+          .longValue();
+      if (amount != dbAmount) {
+        log.warn("IPN - Amount mismatch for {}: expected {}, got {}", txnRef, dbAmount, amount);
+        result.put("RspCode", "02");
+        result.put("Message", "Amount mismatch");
+        return result;
+      }
+
+      if (hoaDon.getTrangThaiHoaDon() != EntityTrangThaiHoaDon.TAO_MOI) {
+        log.warn("IPN - Order {} already processed (status: {})", txnRef, hoaDon.getTrangThaiHoaDon());
+        result.put("RspCode", "00");
+        result.put("Message", "Order already processed");
+        return result;
+      }
 
       if ("00".equals(responseCode) && "00".equals(transactionStatus)) {
-        // Thanh toán thành công → cập nhật DB ở đây
-        log.info("Payment SUCCESS for txnRef: {}", txnRef);
+        updatePaymentSuccess(txnRef, params.get("vnp_TransactionNo"), params.get("vnp_PayDate"), amount);
+        log.info("IPN - Payment SUCCESS for txnRef: {}", txnRef);
         result.put("RspCode", "00");
         result.put("Message", "Confirm Success");
       } else {
-        log.warn("Payment FAILED for txnRef: {}, code: {}", txnRef, responseCode);
-        result.put("RspCode", "00"); // Vẫn trả 00 để VNPAY biết đã nhận
+        updatePaymentFailed(txnRef, params.get("vnp_TransactionNo"), params.get("vnp_PayDate"), amount);
+        log.warn("IPN - Payment FAILED for txnRef: {}, code: {}", txnRef, responseCode);
+        result.put("RspCode", "00");
         result.put("Message", "Confirm Success");
       }
 
@@ -371,6 +394,36 @@ public class VNPayService {
       }
 
       List<HoaDonChiTiet> chiTietPhieuDatLichList = hoaDonChiTietRepository.findByHoaDon(hoaDon);
+
+      // Gửi email xác nhận thanh toán
+      if (hoaDon.getEmailKhachHang() != null && !hoaDon.getEmailKhachHang().isBlank()) {
+        java.text.NumberFormat format = java.text.NumberFormat.getCurrencyInstance(new java.util.Locale("vi", "VN"));
+        String totalStr = format.format(hoaDon.getTongTienSauGiam() != null
+            ? hoaDon.getTongTienSauGiam().add(hoaDon.getPhiVanChuyen() != null ? hoaDon.getPhiVanChuyen() : java.math.BigDecimal.ZERO)
+            : java.math.BigDecimal.ZERO);
+        emailService.sendEmail(
+            hoaDon.getEmailKhachHang(),
+            "Xác nhận thanh toán – " + hoaDon.getMaHoaDon() + " - Elora Fashion",
+            "<div style='font-family:sans-serif;max-width:600px;margin:0 auto;'>"
+            + "<div style='background:linear-gradient(135deg,#1a0f00,#A98248);padding:24px 32px;text-align:center;border-radius:12px 12px 0 0;'>"
+            + "<h1 style='color:#fff;margin:0;font-size:20px;letter-spacing:2px;'>ELORA FASHION</h1>"
+            + "</div>"
+            + "<div style='background:#fff;padding:32px;border:1px solid #e0d5c0;border-top:none;'>"
+            + "<h2 style='color:#A98148;margin:0 0 16px;font-size:18px;'>Thanh toán thành công</h2>"
+            + "<p style='color:#555;'>Cảm ơn bạn đã thanh toán đơn hàng tại Elora Fashion.</p>"
+            + "<div style='background:#faf8f5;padding:16px;border-radius:8px;margin:16px 0;'>"
+            + "<p style='margin:4px 0;'><strong>Mã đơn hàng:</strong> " + hoaDon.getMaHoaDon() + "</p>"
+            + "<p style='margin:4px 0;'><strong>Trạng thái:</strong> Chờ xác nhận</p>"
+            + "<p style='margin:4px 0;'><strong>Phương thức:</strong> VNPay - Chuyển khoản</p>"
+            + "<p style='margin:4px 0;'><strong>Tổng tiền:</strong> " + totalStr + "</p>"
+            + "</div>"
+            + "<p style='color:#888;font-size:13px;'>Chúng tôi sẽ xử lý đơn hàng và gửi thông báo khi có cập nhật.</p>"
+            + "</div>"
+            + "<div style='background:#1a0f00;padding:16px;text-align:center;border-radius:0 0 12px 12px;'>"
+            + "<p style='color:#A98248;font-size:12px;margin:0;'>© Elora Fashion</p>"
+            + "</div>"
+            + "</div>");
+      }
 
     } catch (Exception e) {
       log.error("❌ Update payment failed - txnRef: {}", txnRef, e);

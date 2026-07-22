@@ -35,4 +35,14 @@ public interface CustomerHoaDonService {
   ResponseObject<?> getDonHangDetailPublic(String id);
 
   ResponseObject<?> huyDonHangPublic(String id, String ghiChu);
+
+  ResponseObject<?> taoLaiUrlThanhToanPublic(String id, HttpServletRequest request);
+
+  ResponseObject<?> suaThongTinGiaoHangPublic(String id, CustomerSuaThongTinGiaoHangRequest req);
+
+  ResponseObject<?> suaSanPhamDonHangPublic(String id, CustomerSuaSanPhamDonHangRequest req);
+
+  ResponseObject<?> getPendingCheckoutPublic(String id);
+
+  ResponseObject<?> getCheckoutDataPublic(String id);
 }

@@ -175,9 +175,25 @@ export async function getCheckoutData(id: string): Promise<CheckoutDataResponse>
   return res.data.data as CheckoutDataResponse
 }
 
+export async function getCheckoutDataPublic(id: string): Promise<CheckoutDataResponse> {
+  const res = await request({
+    url: `/api/v1/public/hoa-don/${id}/checkout-data`,
+    method: 'GET',
+  })
+  return res.data.data as CheckoutDataResponse
+}
+
 export async function taoLaiUrlThanhToan(id: string): Promise<{ paymentUrl: string }> {
   const res = (await request({
     url: `/api/v1/customer/hoa-don/${id}/thanh-toan-lai`,
+    method: 'PUT',
+  })) as AxiosResponse<DefaultResponse<{ paymentUrl: string }>>
+  return res.data.data
+}
+
+export async function taoLaiUrlThanhToanPublic(id: string): Promise<{ paymentUrl: string }> {
+  const res = (await request({
+    url: `/api/v1/public/hoa-don/${id}/thanh-toan-lai`,
     method: 'PUT',
   })) as AxiosResponse<DefaultResponse<{ paymentUrl: string }>>
   return res.data.data

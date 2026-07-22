@@ -508,6 +508,55 @@ public class CustomerHoaDonServiceImpl implements CustomerHoaDonService {
   }
 
   @Override
+  @Transactional
+  public ResponseObject<?> taoLaiUrlThanhToanPublic(String id, HttpServletRequest request) {
+    HoaDon hd = customerHoaDonRepository.findById(id)
+        .orElseThrow(() -> new AppException(HttpStatus.NOT_FOUND, "Không tìm thấy đơn hàng"));
+
+    if (hd.getKhachHang() != null)
+      throw new AppException(HttpStatus.FORBIDDEN, "Vui lòng đăng nhập để thanh toán lại");
+
+    if (hd.getTrangThaiHoaDon() == EntityTrangThaiHoaDon.DA_HOAN_THANH
+        || hd.getTrangThaiHoaDon() == EntityTrangThaiHoaDon.DA_GIAO_HANG
+        || hd.getTrangThaiHoaDon() == EntityTrangThaiHoaDon.DANG_GIAO_HANG
+        || hd.getTrangThaiHoaDon() == EntityTrangThaiHoaDon.DA_XAC_NHAN)
+      throw new AppException(HttpStatus.BAD_REQUEST, "Đơn hàng đã được xử lý, không thể thanh toán lại");
+
+    if (hd.getTrangThaiHoaDon() == EntityTrangThaiHoaDon.DA_HUY) {
+      hd.setTrangThaiHoaDon(EntityTrangThaiHoaDon.TAO_MOI);
+      customerHoaDonRepository.save(hd);
+    }
+
+    List<HinhThucThanhToan> dsList =
+        hinhThucThanhToanRepository.findAllByHoaDon(hd).orElse(List.of());
+
+    HinhThucThanhToan gd =
+        dsList.stream()
+            .filter(h -> h.getHinhThucThucTe() == EntityHinhThucThucTe.CHUYEN_KHOAN)
+            .filter(h -> h.getTrangThaiThanhToan() != EntityTrangThaiThanhToan.SUCCESS)
+            .findFirst()
+            .orElseThrow(() -> new AppException(HttpStatus.BAD_REQUEST,
+                "Không tìm thấy giao dịch cần thanh toán lại hoặc đơn đã được thanh toán"));
+
+    gd.setTrangThaiThanhToan(EntityTrangThaiThanhToan.PENDING);
+    gd.setMaGiaoDich(null);
+    gd.setThoiGianThanhToan(null);
+    hinhThucThanhToanRepository.save(gd);
+
+    BigDecimal soTienThanhToanLai =
+        hd.getTongTienSauGiam()
+            .add(hd.getPhiVanChuyen() != null ? hd.getPhiVanChuyen() : BigDecimal.ZERO);
+    String paymentUrl = vnPayService.createPaymentUrl(
+        soTienThanhToanLai.longValue(),
+        "Thanh toan lai don hang " + hd.getMaHoaDon(),
+        hd.getId(), "", "vn", request);
+
+    Map<String, String> data = new HashMap<>();
+    data.put("paymentUrl", paymentUrl);
+    return new ResponseObject<>(data, HttpStatus.OK, "Tạo URL thanh toán thành công");
+  }
+
+  @Override
   public ResponseObject<?> getDonHangDetailPublic(String id) {
     HoaDon hd = customerHoaDonRepository.findById(id)
         .orElseThrow(() -> new AppException(HttpStatus.NOT_FOUND, "Không tìm thấy đơn hàng"));
@@ -581,5 +630,164 @@ public class CustomerHoaDonServiceImpl implements CustomerHoaDonService {
         buildLichSu(hd, "Khách hàng", EntityLoaiNguoiThucHien.KHACH_HANG, "Khách hàng hủy đơn (không đăng nhập)", ghiChu));
 
     return new ResponseObject<>(null, HttpStatus.OK, "Hủy đơn hàng thành công");
+  }
+
+  @Override
+  @Transactional
+  public ResponseObject<?> suaThongTinGiaoHangPublic(
+      String id, CustomerSuaThongTinGiaoHangRequest req) {
+    HoaDon hd = customerHoaDonRepository.findById(id)
+        .orElseThrow(() -> new AppException(HttpStatus.NOT_FOUND, "Không tìm thấy đơn hàng"));
+
+    kiemTraQuyenSua(hd);
+
+    if (hd.getDaDoiDiaChi() == EntityDaDoiDiaChi.DA_DOI)
+      throw new AppException(HttpStatus.BAD_REQUEST, "Bạn chỉ được chỉnh sửa địa chỉ 1 lần");
+
+    String thongTinCu =
+        String.format(
+            "Tên: %s | SĐT: %s | Địa chỉ: %s",
+            hd.getHoVaTenKhachHang(), hd.getSoDienThoaiKhachHang(), hd.getDiaChiKhachHang());
+
+    if (req.getHoVaTen() != null && !req.getHoVaTen().isBlank())
+      hd.setHoVaTenKhachHang(req.getHoVaTen().trim());
+    if (req.getSoDienThoai() != null && !req.getSoDienThoai().isBlank())
+      hd.setSoDienThoaiKhachHang(req.getSoDienThoai().trim());
+    if (req.getDiaChi() != null && !req.getDiaChi().isBlank() && isCOD(hd))
+      hd.setDiaChiKhachHang(req.getDiaChi().trim());
+    if (req.getGhiChu() != null && isCOD(hd))
+      hd.setGhiChu(req.getGhiChu().trim());
+
+    hd.setDaDoiDiaChi(EntityDaDoiDiaChi.DA_DOI);
+    customerHoaDonRepository.save(hd);
+
+    String thongTinMoi =
+        String.format(
+            "Tên: %s | SĐT: %s | Địa chỉ: %s",
+            hd.getHoVaTenKhachHang(), hd.getSoDienThoaiKhachHang(), hd.getDiaChiKhachHang());
+
+    lichSuHoaDonRepository.save(
+        buildLichSu(
+            hd, "Khách hàng", EntityLoaiNguoiThucHien.KHACH_HANG,
+            "Cập nhật thông tin giao hàng",
+            "Trước: " + thongTinCu + "\nSau: " + thongTinMoi));
+
+    return new ResponseObject<>(null, HttpStatus.OK, "Cập nhật thông tin giao hàng thành công");
+  }
+
+  @Override
+  @Transactional
+  public ResponseObject<?> suaSanPhamDonHangPublic(
+      String id, CustomerSuaSanPhamDonHangRequest req) {
+    HoaDon hd = customerHoaDonRepository.findById(id)
+        .orElseThrow(() -> new AppException(HttpStatus.NOT_FOUND, "Không tìm thấy đơn hàng"));
+
+    kiemTraQuyenSua(hd);
+
+    if (req.getItems() == null || req.getItems().isEmpty())
+      throw new AppException(HttpStatus.BAD_REQUEST, "Danh sách sản phẩm không được rỗng");
+
+    long soItemHopLe =
+        req.getItems().stream()
+            .filter(i -> i.getSoLuongMoi() != null && i.getSoLuongMoi() >= 1)
+            .count();
+    if (soItemHopLe < 1)
+      throw new AppException(
+          HttpStatus.BAD_REQUEST,
+          "Đơn hàng phải còn ít nhất 1 sản phẩm với số lượng tối thiểu là 1");
+
+    List<HoaDonChiTiet> chiTietList = hoaDonChiTietRepository.findByHoaDon(hd);
+    List<String> logLines = new ArrayList<>();
+
+    for (CustomerSuaSanPhamDonHangRequest.Item item : req.getItems()) {
+      HoaDonChiTiet ct =
+          chiTietList.stream()
+              .filter(c -> c.getId().equals(item.getHoaDonChiTietId()))
+              .findFirst()
+              .orElseThrow(
+                  () ->
+                      new AppException(
+                          HttpStatus.NOT_FOUND,
+                          "Không tìm thấy dòng sản phẩm trong đơn: " + item.getHoaDonChiTietId()));
+
+      long slCu = ct.getSoLuong();
+      long slMoi = item.getSoLuongMoi();
+
+      if (slMoi <= 0) {
+        SanPhamChiTiet spct = ct.getSanPhamChiTiet();
+        hoaDonChiTietRepository.delete(ct);
+        logLines.add("Xóa: " + spct.getMaSanPhamChiTiet() + " (SL: " + slCu + ")");
+      } else if (slMoi != slCu) {
+        SanPhamChiTiet spct = ct.getSanPhamChiTiet();
+        long diff = slMoi - slCu;
+        if (diff > 0 && spct.getSoLuong() < diff)
+          throw new AppException(
+              HttpStatus.BAD_REQUEST,
+              "Sản phẩm " + spct.getMaSanPhamChiTiet() + " không đủ tồn kho");
+
+        ct.setSoLuong(slMoi);
+        ct.setThanhTien(ct.getDonGia().multiply(BigDecimal.valueOf(slMoi)));
+        hoaDonChiTietRepository.save(ct);
+        logLines.add(spct.getMaSanPhamChiTiet() + ": " + slCu + " → " + slMoi);
+      }
+    }
+
+    recalculateTongTien(hd);
+
+    lichSuHoaDonRepository.save(
+        buildLichSu(
+            hd, "Khách hàng", EntityLoaiNguoiThucHien.KHACH_HANG,
+            "Chỉnh sửa sản phẩm trong đơn",
+            String.join("; ", logLines)));
+
+    return new ResponseObject<>(null, HttpStatus.OK, "Cập nhật sản phẩm thành công");
+  }
+
+  @Override
+  public ResponseObject<?> getPendingCheckoutPublic(String id) {
+    HoaDon hd = customerHoaDonRepository.findById(id)
+        .orElseThrow(() -> new AppException(HttpStatus.NOT_FOUND, "Không tìm thấy đơn hàng"));
+
+    if (hd.getTrangThaiHoaDon() != EntityTrangThaiHoaDon.TAO_MOI)
+      return new ResponseObject<>(null, HttpStatus.OK, "Đơn hàng không còn chờ thanh toán");
+
+    Map<String, String> result = new HashMap<>();
+    result.put("id", hd.getId());
+    result.put("maHoaDon", hd.getMaHoaDon());
+    result.put("tongTien", hd.getTongTienSauGiam() != null
+        ? hd.getTongTienSauGiam().add(hd.getPhiVanChuyen() != null ? hd.getPhiVanChuyen() : java.math.BigDecimal.ZERO).toString()
+        : "0");
+    return new ResponseObject<>(result, HttpStatus.OK, "Có đơn chờ thanh toán");
+  }
+
+  @Override
+  public ResponseObject<?> getCheckoutDataPublic(String id) {
+    HoaDon hd = customerHoaDonRepository.findById(id)
+        .orElseThrow(() -> new AppException(HttpStatus.NOT_FOUND, "Không tìm thấy đơn hàng"));
+
+    if (hd.getTrangThaiHoaDon() != EntityTrangThaiHoaDon.TAO_MOI)
+      throw new AppException(HttpStatus.BAD_REQUEST, "Đơn hàng không ở trạng thái chờ thanh toán");
+
+    String diaChi = hd.getDiaChiKhachHang();
+    String phieuGiamGiaId = hd.getPhieuGiamGia() != null ? hd.getPhieuGiamGia().getId() : null;
+    String maPhieuGiamGia = hd.getPhieuGiamGia() != null ? hd.getPhieuGiamGia().getMaPhieuGiamGia() : null;
+
+    List<CustomerDonHangSanPhamResponse> items = customerHoaDonRepository.getSanPhamByHoaDonId(id);
+
+    CustomerCheckoutDataResponse data = new CustomerCheckoutDataResponse();
+    data.setId(hd.getId());
+    data.setMaHoaDon(hd.getMaHoaDon());
+    data.setHoVaTen(hd.getHoVaTenKhachHang());
+    data.setSoDienThoai(hd.getSoDienThoaiKhachHang());
+    data.setEmail(hd.getEmailKhachHang());
+    data.setGhiChu(hd.getGhiChu());
+    data.setDiaChi(diaChi);
+    data.setPhiVanChuyen(hd.getPhiVanChuyen());
+    data.setTongTienSauGiam(hd.getTongTienSauGiam());
+    data.setPhieuGiamGiaId(phieuGiamGiaId);
+    data.setMaPhieuGiamGia(maPhieuGiamGia);
+    data.setItems(items);
+
+    return new ResponseObject<>(data, HttpStatus.OK, "Lấy dữ liệu thanh toán thành công");
   }
 }

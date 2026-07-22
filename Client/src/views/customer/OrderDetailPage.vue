@@ -34,7 +34,7 @@ import {
   taoLaiUrlThanhToan,
   type ChiTietDonHangResponse,
 } from '@/service/api/customer/donhang'
-import { getPublicOrderDetail, huyDonHangPublic } from '@/service/api/customer/traCuuDonHang'
+import { getPublicOrderDetail, huyDonHangPublic, taoLaiUrlThanhToanPublic, suaThongTinGiaoHangPublic, suaSanPhamDonHangPublic } from '@/service/api/customer/traCuuDonHang'
 
 const route = useRoute()
 const router = useRouter()
@@ -64,22 +64,19 @@ function isStepDone(currentStatus: string, step: string): boolean {
 }
 
 const canEditOrder = computed(() =>
-  !isPublic.value &&
   detail.value?.trangThaiHoaDon === 'CHO_XAC_NHAN' &&
   (detail.value?.loaiThanhToan === 'TIEN_MAT' || detail.value?.loaiThanhToan === 'CHUYEN_KHOAN')
 )
 
 const canEditProducts = computed(() =>
-  !isPublic.value &&
   detail.value?.trangThaiHoaDon === 'CHO_XAC_NHAN' &&
   detail.value?.loaiThanhToan === 'TIEN_MAT'
 )
 
 const canRetryPayment = computed(() =>
-  !isPublic.value &&
   detail.value?.loaiThanhToan === 'CHUYEN_KHOAN' &&
-  (detail.value?.trangThaiThanhToan === 'FAILED' || detail.value?.trangThaiThanhToan === 'CANCELLED') &&
-  detail.value?.trangThaiHoaDon !== 'DA_HUY'
+  detail.value?.trangThaiThanhToan !== 'SUCCESS' &&
+  (detail.value?.trangThaiHoaDon === 'TAO_MOI' || detail.value?.trangThaiHoaDon === 'DA_HUY')
 )
 
 const retryLoading = ref(false)
@@ -143,7 +140,13 @@ async function handleRetryPayment() {
   if (!detail.value) return
   retryLoading.value = true
   try {
-    const data = await taoLaiUrlThanhToan(detail.value.id)
+    const fn = isPublic.value ? taoLaiUrlThanhToanPublic : taoLaiUrlThanhToan
+    const data = await fn(detail.value.id)
+    localStorage.setItem('payment_timeout', JSON.stringify({
+      orderCode: detail.value.id,
+      maHoaDon: detail.value.maHoaDon,
+      deadline: Date.now() + 5 * 60 * 1000
+    }))
     window.location.href = data.paymentUrl
   } catch (e: any) {
     window.$message?.error(e.message || 'Không thể tạo lại URL thanh toán')
@@ -189,6 +192,7 @@ async function confirmCancel() {
       await huyDonHang(detail.value.id, cancelNote.value)
     }
     window.$message?.success('Đã hủy đơn hàng thành công')
+    localStorage.removeItem('pending_checkout')
     showCancelConfirm.value = false
     await reload()
   } catch (e: any) {
@@ -230,7 +234,8 @@ async function saveDelivery() {
     const form = isVnpayOrder.value
       ? { hoVaTen: deliveryForm.value.hoVaTen, soDienThoai: deliveryForm.value.soDienThoai }
       : deliveryForm.value
-    await suaThongTinGiaoHang(detail.value.id, form as any)
+    const fn = isPublic.value ? suaThongTinGiaoHangPublic : suaThongTinGiaoHang
+    await fn(detail.value.id, form as any)
     window.$message?.success('Cập nhật thông tin giao hàng thành công')
     editingDelivery.value = false
     await reload()
@@ -278,7 +283,8 @@ async function saveProducts() {
   }
   productSaving.value = true
   try {
-    await suaSanPhamDonHang(detail.value.id, { items })
+    const fn = isPublic.value ? suaSanPhamDonHangPublic : suaSanPhamDonHang
+    await fn(detail.value.id, { items })
     window.$message?.success('Cập nhật sản phẩm thành công')
     editingProducts.value = false
     await reload()
@@ -304,7 +310,8 @@ function formatDate(ts: number) {
 interface StatusInfo { label: string; color: 'default' | 'info' | 'warning' | 'success' | 'error' | 'primary'; icon: any }
 function getStatusInfo(status: string): StatusInfo {
   const map: Record<string, StatusInfo> = {
-    CHO_XAC_NHAN:   { label: 'Chờ xác nhận',   color: 'warning', icon: HourglassOutline },
+    TAO_MOI:        { label: 'Chờ thanh toán',  color: 'warning', icon: HourglassOutline },
+    CHO_XAC_NHAN:   { label: 'Chờ xác nhận',    color: 'warning', icon: HourglassOutline },
     DA_XAC_NHAN:    { label: 'Đã xác nhận',     color: 'info',    icon: CheckmarkCircleOutline },
     DANG_GIAO_HANG: { label: 'Đang vận chuyển', color: 'primary', icon: CarOutline },
     DA_GIAO_HANG:   { label: 'Đã giao hàng',    color: 'success', icon: BagCheckOutline },
@@ -615,7 +622,6 @@ function editProductTotal(sp: { hoaDonChiTietId: string; donGia: number }) {
                   <span>Cam kết hàng chính hãng 100%</span>
                 </div>
 
-                <template v-if="!isPublic">
                   <!-- Retry VNPay -->
                   <div v-if="canRetryPayment" class="retry-section">
                     <NDivider style="margin: 16px 0" />
@@ -627,7 +633,7 @@ function editProductTotal(sp: { hoaDonChiTietId: string; donGia: number }) {
                   </div>
 
                   <!-- Mua lai -->
-                  <div v-if="detail.trangThaiHoaDon === 'DA_HOAN_THANH' || detail.trangThaiHoaDon === 'DA_HUY'" class="rebuy-section">
+                  <div v-if="!isPublic && (detail.trangThaiHoaDon === 'DA_HOAN_THANH' || detail.trangThaiHoaDon === 'DA_HUY')" class="rebuy-section">
                     <NDivider style="margin: 16px 0" />
                     <NButton class="btn-rebuy-detail" block @click="confirmMuaLai">
                       Mua lại
@@ -662,7 +668,6 @@ function editProductTotal(sp: { hoaDonChiTietId: string; donGia: number }) {
                       </div>
                     </div>
                   </div>
-                </template>
               </div>
             </div>
           </div>
@@ -892,13 +897,13 @@ function editProductTotal(sp: { hoaDonChiTietId: string; donGia: number }) {
 
 /* Retry payment */
 .btn-retry-payment {
-  background: #1a56db;
+  background: #A98248;
   color: #fff;
   border: none;
   width: 100%;
   font-weight: 600;
 }
-.btn-retry-payment:hover { background: #1645b8; }
+.btn-retry-payment:hover { background: #8f6c38; }
 .retry-hint { font-size: 12px; color: #888; text-align: center; margin-top: 8px; }
 
 /* Rebuy */

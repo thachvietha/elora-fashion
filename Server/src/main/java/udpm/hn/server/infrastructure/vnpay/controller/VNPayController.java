@@ -86,6 +86,14 @@ public class VNPayController {
       log.error("Error finding HoaDon for VNPay redirect", e);
     }
 
+    String maHoaDon = "";
+    try {
+      HoaDon hd = hoaDonRepository.findById(txnRef).orElse(null);
+      if (hd != null) maHoaDon = hd.getMaHoaDon();
+    } catch (Exception e) {
+      log.error("Error finding HoaDon for maHoaDon", e);
+    }
+
     String feUrl =
         "http://localhost:9980"
             + redirectPath
@@ -93,6 +101,8 @@ public class VNPayController {
             + responseCode
             + "&txnRef="
             + txnRef
+            + "&maHoaDon="
+            + (maHoaDon.isEmpty() ? txnRef : maHoaDon)
             + "&isValid="
             + isValid
             + "&amount="

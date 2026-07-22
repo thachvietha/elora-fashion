@@ -7,6 +7,7 @@ import CustomerLayout from '@/components/customer/CustomerLayout.vue'
 import { NButton, NEmpty, NInputNumber, NIcon, NCheckbox } from 'naive-ui'
 import { TrashOutline, ChevronForwardOutline, ArrowBackOutline, AlertCircleOutline } from '@vicons/ionicons5'
 import { getChiTietSanPham } from '@/service/api/customer/sanpham'
+import { getPendingCheckoutPublic } from '@/service/api/customer/traCuuDonHang'
 import request from '@/service/request'
 
 const router = useRouter()
@@ -27,6 +28,21 @@ onMounted(async () => {
       if (data?.id) {
         pendingOrderId.value = data.id
         pendingOrderCode.value = data.maHoaDon
+      }
+    } catch { /* silent */ }
+  } else {
+    // Guest: check localStorage for pending order
+    try {
+      const raw = localStorage.getItem('pending_checkout')
+      if (raw) {
+        const parsed = JSON.parse(raw)
+        if (parsed?.id) {
+          const data = await getPendingCheckoutPublic(parsed.id)
+          if (data?.id) {
+            pendingOrderId.value = data.id
+            pendingOrderCode.value = data.maHoaDon
+          }
+        }
       }
     } catch { /* silent */ }
   }

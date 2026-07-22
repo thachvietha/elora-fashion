@@ -1,11 +1,12 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed, ref, onMounted, onUnmounted } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useCustomerAuthStore } from '@/store/customerAuth'
 import CustomerLayout from '@/components/customer/CustomerLayout.vue'
 import { NButton, NCard, NIcon, NResult } from 'naive-ui'
-import { CheckmarkCircle, CloseCircle, ArrowBack, List, SearchOutline, RefreshOutline } from '@vicons/ionicons5'
+import { CheckmarkCircle, CloseCircle, ArrowBack, List, SearchOutline, RefreshOutline, TimeOutline } from '@vicons/ionicons5'
 import { taoLaiUrlThanhToan } from '@/service/api/customer/donhang'
+import { taoLaiUrlThanhToanPublic } from '@/service/api/customer/traCuuDonHang'
 
 const route = useRoute()
 const router = useRouter()
@@ -14,8 +15,56 @@ const authStore = useCustomerAuthStore()
 const isSuccess = computed(() => route.query.code === '00')
 const orderCode = computed(() => (route.query.txnRef as string) || '')
 const amount = computed(() => Number(route.query.amount || 0))
+const maHoaDonDisplay = computed(() => (route.query.maHoaDon as string) || orderCode.value)
 
 const retryLoading = ref(false)
+const countdown = ref('')
+let countdownTimer: ReturnType<typeof setInterval> | null = null
+
+function formatCountdown(ms: number) {
+  if (ms <= 0) return 'Đã hết thời gian thanh toán'
+  const m = Math.floor(ms / 60000)
+  const s = Math.floor((ms % 60000) / 1000)
+  return `${m}:${s.toString().padStart(2, '0')}`
+}
+
+function startCountdown() {
+  stopCountdown()
+  const raw = localStorage.getItem('payment_timeout')
+  if (!raw) return
+  try {
+    const { deadline } = JSON.parse(raw)
+    countdownTimer = setInterval(() => {
+      const remaining = deadline - Date.now()
+      countdown.value = formatCountdown(remaining)
+      if (remaining <= 0) stopCountdown()
+    }, 1000)
+  } catch { /* ignore */ }
+}
+
+function stopCountdown() {
+  if (countdownTimer) {
+    clearInterval(countdownTimer)
+    countdownTimer = null
+  }
+}
+
+function clearTimeoutStorage() {
+  localStorage.removeItem('payment_timeout')
+  localStorage.removeItem('pending_checkout')
+  stopCountdown()
+  countdown.value = ''
+}
+
+onMounted(() => {
+  if (isSuccess.value) {
+    clearTimeoutStorage()
+  } else {
+    startCountdown()
+  }
+})
+
+onUnmounted(() => stopCountdown())
 
 function formatPrice(val: number) {
   return new Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND' }).format(val)
@@ -38,7 +87,13 @@ async function handleRetryPayment() {
   if (!orderCode.value) return
   retryLoading.value = true
   try {
-    const data = await taoLaiUrlThanhToan(orderCode.value)
+    const fn = authStore.isLogin ? taoLaiUrlThanhToan : taoLaiUrlThanhToanPublic
+    const data = await fn(orderCode.value)
+    localStorage.setItem('payment_timeout', JSON.stringify({
+      orderCode: orderCode.value,
+      maHoaDon: maHoaDonDisplay.value,
+      deadline: Date.now() + 5 * 60 * 1000
+    }))
     window.location.href = data.paymentUrl
   } catch (e: any) {
     window.$message?.error(e.message || 'Không thể tạo lại URL thanh toán')
@@ -55,7 +110,7 @@ function goToOrders() {
   if (authStore.isLogin) {
     router.push('/customer/donhang')
   } else {
-    router.push({ path: '/customer/tra-cuu-don-hang', query: { maDonHang: orderCode.value } })
+    router.push({ path: '/customer/tra-cuu-don-hang', query: { maDonHang: maHoaDonDisplay.value } })
   }
 }
 </script>
@@ -80,7 +135,7 @@ function goToOrders() {
           <div class="order-details-box">
             <div class="detail-row">
               <span class="label">Mã hóa đơn/Giao dịch:</span>
-              <span class="val highlight">{{ orderCode }}</span>
+              <span class="val highlight">{{ maHoaDonDisplay }}</span>
             </div>
             <div class="detail-row" v-if="amount > 0">
               <span class="label">Tổng số tiền thanh toán:</span>
@@ -109,11 +164,16 @@ function goToOrders() {
           <div class="order-details-box failed">
             <div class="detail-row">
               <span class="label">Mã hóa đơn:</span>
-              <span class="val highlight">{{ orderCode }}</span>
+              <span class="val highlight">{{ maHoaDonDisplay }}</span>
             </div>
             <p style="margin-top:12px;color:#666;font-size:13px;line-height:1.6">
               Đơn hàng vẫn được lưu lại. Bạn có thể thử thanh toán lại hoặc liên hệ nhân viên để chuyển sang COD.
             </p>
+          </div>
+
+          <div v-if="countdown" class="countdown-bar">
+            <NIcon size="18" color="#e8632a"><TimeOutline /></NIcon>
+            <span>{{ countdown }}</span>
           </div>
 
           <NButton
@@ -268,6 +328,21 @@ function goToOrders() {
 
 .btn-outline:hover {
   background: #fdfbf7;
+}
+
+.countdown-bar {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 10px;
+  margin-bottom: 12px;
+  background: #fff5f0;
+  border: 1px solid #fadbd8;
+  border-radius: 8px;
+  font-size: 15px;
+  font-weight: 700;
+  color: #e8632a;
 }
 
 .btn-retry {

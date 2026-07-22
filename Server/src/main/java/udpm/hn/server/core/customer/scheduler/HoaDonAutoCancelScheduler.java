@@ -27,7 +27,7 @@ public class HoaDonAutoCancelScheduler {
   @Scheduled(fixedRate = 60_000)
   public void autoCancelPendingCheckout() {
     try {
-      long deadline = System.currentTimeMillis() - 5L * 60 * 1000;
+      LocalDateTime deadline = LocalDateTime.now().minusMinutes(5);
       List<HoaDon> pendingList = hoaDonRepository.findPendingAutoCancel(
           EntityTrangThaiHoaDon.TAO_MOI, deadline);
 

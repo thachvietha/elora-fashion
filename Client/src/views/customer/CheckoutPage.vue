@@ -33,7 +33,7 @@ import {
 } from '@/service/api/customer/checkout'
 import type { VoucherResponse } from '@/service/api/customer/checkout'
 import { getChiTietSanPham } from '@/service/api/customer/sanpham'
-import { getCheckoutData, taoLaiUrlThanhToan } from '@/service/api/customer/donhang'
+import { getCheckoutData, getCheckoutDataPublic, taoLaiUrlThanhToan, taoLaiUrlThanhToanPublic } from '@/service/api/customer/donhang'
 import {
   getCustomerAddresses,
   createCustomerAddress,
@@ -130,10 +130,10 @@ const formRules = {
 
 // Lifecycle
 onMounted(async () => {
-  // Retry mode: load order data and prefill
+  // Retry mode (from CheckoutResultPage or direct URL)
   if (retryOrderId) {
     try {
-      const data = await getCheckoutData(retryOrderId)
+      const data = await (authStore.isLogin ? getCheckoutData(retryOrderId) : getCheckoutDataPublic(retryOrderId))
       retryCheckoutData.value = data
       retryItems.value = (data.items || []).map((sp: any) => ({
         variantId: sp.sanPhamChiTietId,
@@ -150,7 +150,6 @@ onMounted(async () => {
         image: sp.anhSanPham ?? '',
         stock: sp.soLuongTonKho ?? 999,
       }))
-
       formModel.value.hoVaTen = data.hoVaTen
       formModel.value.soDienThoai = data.soDienThoai
       formModel.value.email = data.email
@@ -166,6 +165,46 @@ onMounted(async () => {
     }
     await loadTinhThanhPho()
     return
+  }
+
+  // Nếu có đơn chờ trong localStorage, hỏi user muốn tiếp tục hay mua mới
+  const pendingFromStorage = (() => {
+    try {
+      const raw = localStorage.getItem('payment_timeout')
+      if (!raw) return null
+      const parsed = JSON.parse(raw)
+      return { id: parsed.orderCode, maHoaDon: parsed.maHoaDon || parsed.orderCode }
+    } catch { return null }
+  })()
+  if (pendingFromStorage) {
+    await new Promise<void>((resolve) => {
+      window.$dialog?.warning({
+        title: 'Đơn hàng đang chờ thanh toán',
+        content: 'Bạn có đơn hàng chưa thanh toán xong. Bạn muốn tiếp tục thanh toán hay mua hàng mới?',
+        positiveText: 'Tiếp tục thanh toán',
+        negativeText: 'Mua hàng mới',
+        positiveButtonProps: { color: '#A98248' },
+        negativeButtonProps: { color: '#888' },
+        onPositiveClick: () => {
+          router.replace(`/customer/donhang/${pendingFromStorage.id}?public=1`)
+          resolve()
+        },
+        onNegativeClick: () => {
+          localStorage.removeItem('payment_timeout')
+          localStorage.removeItem('pending_checkout')
+          resolve()
+        },
+        onClose: () => {
+          router.replace(`/customer/donhang/${pendingFromStorage.id}?public=1`)
+          resolve()
+        },
+        onMaskClick: () => {
+          router.replace(`/customer/donhang/${pendingFromStorage.id}?public=1`)
+          resolve()
+        },
+      })
+    })
+    if (localStorage.getItem('payment_timeout')) return
   }
 
   if (checkoutItems.value.length === 0) {
@@ -572,7 +611,12 @@ async function handleCheckout() {
   if (isRetryMode.value) {
     submitLoading.value = true
     try {
-      const data = await taoLaiUrlThanhToan(retryOrderId!)
+      const data = await (authStore.isLogin ? taoLaiUrlThanhToan(retryOrderId!) : taoLaiUrlThanhToanPublic(retryOrderId!))
+      localStorage.setItem('payment_timeout', JSON.stringify({
+        orderCode: retryOrderId!,
+        maHoaDon: retryCheckoutData.value?.maHoaDon || retryOrderId!,
+        deadline: Date.now() + 5 * 60 * 1000
+      }))
       window.location.href = data.paymentUrl
     } catch (e: any) {
       window.$message?.error(e.message || 'Không thể tạo URL thanh toán')
@@ -639,10 +683,21 @@ async function handleCheckout() {
     const response = await submitCheckout(reqData)
     window.$message?.success('Đặt đơn hàng thành công!')
 
+    // Lưu pending checkout cho guest
+    localStorage.setItem('pending_checkout', JSON.stringify({
+      id: response.orderId,
+      maHoaDon: response.orderCode,
+    }))
+
     // Chỉ xoá giỏ hàng nếu không phải buy-now mode
     if (!buyNowItem) cartStore.clearCart()
 
     if (formModel.value.paymentMethod === 'VNPAY' && response.paymentUrl) {
+      localStorage.setItem('payment_timeout', JSON.stringify({
+        orderCode: response.orderId,
+        maHoaDon: response.orderCode,
+        deadline: Date.now() + 5 * 60 * 1000
+      }))
       window.location.href = response.paymentUrl
     } else {
       // Redirect to COD success page
@@ -650,7 +705,8 @@ async function handleCheckout() {
         path: '/customer/checkout/result',
         query: {
           code: '00',
-          txnRef: response.orderCode,
+          txnRef: response.orderId,
+          maHoaDon: response.orderCode,
           amount: String(response.totalAmount),
           isValid: 'true'
         }
