@@ -272,6 +272,19 @@ public class CustomerHoaDonServiceImpl implements CustomerHoaDonService {
         || hd.getTrangThaiHoaDon() == EntityTrangThaiHoaDon.DA_HUY)
       throw new AppException(HttpStatus.BAD_REQUEST, "Không thể hủy đơn hàng ở trạng thái hiện tại");
 
+    // Hoàn tồn kho nếu đã trừ (từ DA_XAC_NHAN trở đi)
+    EntityTrangThaiHoaDon trangThai = hd.getTrangThaiHoaDon();
+    if (trangThai == EntityTrangThaiHoaDon.DA_XAC_NHAN
+        || trangThai == EntityTrangThaiHoaDon.CHO_GIAO_HANG
+        || trangThai == EntityTrangThaiHoaDon.DANG_GIAO_HANG) {
+      List<HoaDonChiTiet> dsCt = hoaDonChiTietRepository.findByHoaDon(hd);
+      for (HoaDonChiTiet ct : dsCt) {
+        SanPhamChiTiet spct = ct.getSanPhamChiTiet();
+        spct.setSoLuong(spct.getSoLuong() + ct.getSoLuong());
+        sanPhamChiTietRepository.save(spct);
+      }
+    }
+
     hd.setTrangThaiHoaDon(EntityTrangThaiHoaDon.DA_HUY);
     customerHoaDonRepository.save(hd);
 
@@ -635,6 +648,19 @@ public class CustomerHoaDonServiceImpl implements CustomerHoaDonService {
         || hd.getTrangThaiHoaDon() == EntityTrangThaiHoaDon.DA_HOAN_THANH
         || hd.getTrangThaiHoaDon() == EntityTrangThaiHoaDon.DA_HUY)
       throw new AppException(HttpStatus.BAD_REQUEST, "Không thể hủy đơn hàng ở trạng thái hiện tại");
+
+    // Hoàn tồn kho nếu đã trừ (từ DA_XAC_NHAN trở đi)
+    EntityTrangThaiHoaDon trangThai = hd.getTrangThaiHoaDon();
+    if (trangThai == EntityTrangThaiHoaDon.DA_XAC_NHAN
+        || trangThai == EntityTrangThaiHoaDon.CHO_GIAO_HANG
+        || trangThai == EntityTrangThaiHoaDon.DANG_GIAO_HANG) {
+      List<HoaDonChiTiet> dsCt = hoaDonChiTietRepository.findByHoaDon(hd);
+      for (HoaDonChiTiet ct : dsCt) {
+        SanPhamChiTiet spct = ct.getSanPhamChiTiet();
+        spct.setSoLuong(spct.getSoLuong() + ct.getSoLuong());
+        sanPhamChiTietRepository.save(spct);
+      }
+    }
 
     hd.setTrangThaiHoaDon(EntityTrangThaiHoaDon.DA_HUY);
     customerHoaDonRepository.save(hd);
