@@ -47,11 +47,11 @@ import java.util.stream.Collectors;
 @FieldDefaults(level = AccessLevel.PRIVATE, makeFinal = true)
 public class LichLamServiceImpl implements LichLamService {
 
-  ADLichLamViecRepository adLichLamViecRepository;
-  ADLichLamViecNhanVienRepository adLichLamViecNhanVienRepository;
-  CaLamRepository caLamRepository;
-  NhanVienRepository nhanVienRepository;
-  SimpMessagingTemplate messagingTemplate;
+    ADLichLamViecRepository adLichLamViecRepository;
+    ADLichLamViecNhanVienRepository adLichLamViecNhanVienRepository;
+    CaLamRepository caLamRepository;
+    NhanVienRepository nhanVienRepository;
+    SimpMessagingTemplate messagingTemplate;
 
     private static final int TEMPLATE_LAST_ROW = 500;
     private static final int TEMPLATE_HEADER_ROW = 2;
@@ -59,82 +59,110 @@ public class LichLamServiceImpl implements LichLamService {
     private static final DateTimeFormatter DATE_FORMATTER = DateTimeFormatter.ofPattern("dd-MM-yyyy");
 
     // Múi giờ Việt Nam - dùng để tính "hôm nay" thay vì phụ thuộc vào timezone mặc định của server (JVM).
-    // Tránh trường hợp server chạy ở UTC hoặc múi giờ khác khiến ngày "hôm nay" bị lệch so với người dùng ở VN,
-    // dẫn tới việc chọn đúng ngày hôm nay vẫn bị báo lỗi "ngày trong quá khứ".
+    // Tránh trường hợp server chạy ở UTC hoặc múi giờ khác khiến ngày "hôm nay" bị lệch so với người dùng ở VN.
     private static final ZoneId VN_ZONE = ZoneId.of("Asia/Ho_Chi_Minh");
+
+    // ==================== RULE NGHIỆP VỤ: THÔNG BÁO TRƯỚC KHI XẾP CA ====================
+    // Quy định: phải xếp/import ca trước tối thiểu MIN_DAYS_BEFORE_SCHEDULE ngày làm việc,
+    // để nhân viên có thời gian sắp xếp lịch cá nhân trước khi ca diễn ra.
+    // => Không xếp/import được cho HÔM NAY, chỉ được từ ngày mai (hôm nay + MIN_DAYS_BEFORE_SCHEDULE) trở đi.
+    // Rule này là NGUỒN DUY NHẤT, áp dụng thống nhất cho: xếp tay (saveLichLam),
+    // import Excel (importLichLam), và sao chép lịch (copyPreviousWeek/copyPreviousMonth).
+    // Nếu sau này cần đổi số ngày báo trước, chỉ cần sửa hằng số này.
+    private static final int MIN_DAYS_BEFORE_SCHEDULE = 1;
+
+    /**
+     * Ngày sớm nhất được phép xếp/import ca, tính theo giờ Việt Nam (không phụ thuộc giờ máy client).
+     */
+    private LocalDate earliestAllowedScheduleDate() {
+        return LocalDate.now(VN_ZONE).plusDays(MIN_DAYS_BEFORE_SCHEDULE);
+    }
+
+    /**
+     * Kiểm tra một ngày có hợp lệ để xếp/import ca hay không (>= ngày sớm nhất được phép).
+     */
+    private boolean isValidScheduleDate(LocalDate date) {
+        return !date.isBefore(earliestAllowedScheduleDate());
+    }
+
+    private String scheduleDateErrorMessage() {
+        return "Phải xếp ca trước tối thiểu " + MIN_DAYS_BEFORE_SCHEDULE
+                + " ngày làm việc (chỉ được xếp từ ngày "
+                + earliestAllowedScheduleDate().format(DATE_FORMATTER) + " trở đi)";
+    }
 
     // ==================== GET ====================
 
-  @Override
-  public ResponseObject<?> getLichLam(String startDate, String endDate) {
-    try {
-      LocalDate start = LocalDate.parse(startDate);
-      LocalDate end = LocalDate.parse(endDate);
+    @Override
+    public ResponseObject<?> getLichLam(String startDate, String endDate) {
+        try {
+            LocalDate start = LocalDate.parse(startDate);
+            LocalDate end = LocalDate.parse(endDate);
 
-      List<LichLamViec> schedules = adLichLamViecRepository.findByNgayLamViecBetween(start, end);
-      List<String> scheduleIds =
-          schedules.stream().map(LichLamViec::getId).collect(Collectors.toList());
+            List<LichLamViec> schedules = adLichLamViecRepository.findByNgayLamViecBetween(start, end);
+            List<String> scheduleIds =
+                    schedules.stream().map(LichLamViec::getId).collect(Collectors.toList());
 
-      List<LichLamViecNhanVien> assignments =
-          scheduleIds.isEmpty()
-              ? new ArrayList<>()
-              : adLichLamViecNhanVienRepository.findByLichLamViecIdIn(scheduleIds);
+            List<LichLamViecNhanVien> assignments =
+                    scheduleIds.isEmpty()
+                            ? new ArrayList<>()
+                            : adLichLamViecNhanVienRepository.findByLichLamViecIdIn(scheduleIds);
 
-      Map<String, List<LichLamViecNhanVien>> assignmentMap =
-          assignments.stream().collect(Collectors.groupingBy(a -> a.getLichLamViec().getId()));
+            Map<String, List<LichLamViecNhanVien>> assignmentMap =
+                    assignments.stream().collect(Collectors.groupingBy(a -> a.getLichLamViec().getId()));
 
-      List<LichLamResponse> responses =
-          schedules.stream()
-              .map(
-                  s -> {
-                    LichLamResponse response = new LichLamResponse();
-                    response.setId(s.getId());
-                    response.setNgayLamViec(s.getNgayLamViec());
-                    response.setMoTa(s.getMoTa());
-                    if (s.getCaLam() != null) {
-                      response.setCaLamId(s.getCaLam().getId());
-                      response.setTenCaLam(s.getCaLam().getTenCaLam());
-                      response.setThoiGianBatDau(
-                          s.getCaLam().getThoiGianBatDau() != null
-                              ? s.getCaLam().getThoiGianBatDau().toString()
-                              : "");
-                      response.setThoiGianKetThuc(
-                          s.getCaLam().getThoiGianKetThuc() != null
-                              ? s.getCaLam().getThoiGianKetThuc().toString()
-                              : "");
-                      response.setMaMau(s.getCaLam().getMaMau());
-                    }
-                    List<LichLamViecNhanVien> sAssignments =
-                        assignmentMap.getOrDefault(s.getId(), new ArrayList<>());
-                    List<LichLamResponse.NhanVienInfo> nvInfos =
-                        sAssignments.stream()
+            List<LichLamResponse> responses =
+                    schedules.stream()
                             .map(
-                                a -> {
-                                  NhanVien nv = a.getNhanVien();
-                                  LichLamResponse.NhanVienInfo info =
-                                      new LichLamResponse.NhanVienInfo();
-                                  if (nv != null) {
-                                    info.setId(nv.getId());
-                                    info.setMaNhanVien(nv.getMaNhanVien());
-                                    info.setHoVaTen(nv.getHoVaTen());
-                                    info.setAnhNhanVien(nv.getAnhNhanVien());
-                                    info.setSoDienThoai(nv.getSoDienThoai());
-                                    info.setEmail(nv.getEmail());
-                                  }
-                                  return info;
-                                })
+                                    s -> {
+                                        LichLamResponse response = new LichLamResponse();
+                                        response.setId(s.getId());
+                                        response.setNgayLamViec(s.getNgayLamViec());
+                                        response.setMoTa(s.getMoTa());
+                                        if (s.getCaLam() != null) {
+                                            response.setCaLamId(s.getCaLam().getId());
+                                            response.setTenCaLam(s.getCaLam().getTenCaLam());
+                                            response.setThoiGianBatDau(
+                                                    s.getCaLam().getThoiGianBatDau() != null
+                                                            ? s.getCaLam().getThoiGianBatDau().toString()
+                                                            : "");
+                                            response.setThoiGianKetThuc(
+                                                    s.getCaLam().getThoiGianKetThuc() != null
+                                                            ? s.getCaLam().getThoiGianKetThuc().toString()
+                                                            : "");
+                                            response.setMaMau(s.getCaLam().getMaMau());
+                                        }
+                                        List<LichLamViecNhanVien> sAssignments =
+                                                assignmentMap.getOrDefault(s.getId(), new ArrayList<>());
+                                        List<LichLamResponse.NhanVienInfo> nvInfos =
+                                                sAssignments.stream()
+                                                        .map(
+                                                                a -> {
+                                                                    NhanVien nv = a.getNhanVien();
+                                                                    LichLamResponse.NhanVienInfo info =
+                                                                            new LichLamResponse.NhanVienInfo();
+                                                                    if (nv != null) {
+                                                                        info.setId(nv.getId());
+                                                                        info.setMaNhanVien(nv.getMaNhanVien());
+                                                                        info.setHoVaTen(nv.getHoVaTen());
+                                                                        info.setAnhNhanVien(nv.getAnhNhanVien());
+                                                                        info.setSoDienThoai(nv.getSoDienThoai());
+                                                                        info.setEmail(nv.getEmail());
+                                                                    }
+                                                                    return info;
+                                                                })
+                                                        .collect(Collectors.toList());
+                                        response.setNhanViens(nvInfos);
+                                        return response;
+                                    })
                             .collect(Collectors.toList());
-                    response.setNhanViens(nvInfos);
-                    return response;
-                  })
-              .collect(Collectors.toList());
 
-      return new ResponseObject<>(responses, HttpStatus.OK, "Lấy lịch làm việc thành công");
-    } catch (Exception e) {
-      return new ResponseObject<>(
-          null, HttpStatus.BAD_REQUEST, "Định dạng ngày không hợp lệ: " + e.getMessage());
+            return new ResponseObject<>(responses, HttpStatus.OK, "Lấy lịch làm việc thành công");
+        } catch (Exception e) {
+            return new ResponseObject<>(
+                    null, HttpStatus.BAD_REQUEST, "Định dạng ngày không hợp lệ: " + e.getMessage());
+        }
     }
-  }
 
     // ==================== SAVE ====================
 
@@ -143,255 +171,262 @@ public class LichLamServiceImpl implements LichLamService {
     public ResponseObject<?> saveLichLam(SaveLichLamRequest request) {
         try {
             LocalDate date = LocalDate.parse(request.getNgayLamViec());
-            if (date.isBefore(LocalDate.now(VN_ZONE))) {
-                return new ResponseObject<>(null, HttpStatus.BAD_REQUEST, "Không thể phân ca cho ngày trong quá khứ");
+            if (!isValidScheduleDate(date)) {
+                return new ResponseObject<>(null, HttpStatus.BAD_REQUEST, scheduleDateErrorMessage());
             }
             String caLamId = request.getCaLamId();
             Optional<LichLamViec> existingScheduleOpt = adLichLamViecRepository.findByDateAndCaLamId(date, caLamId);
 
-      if (request.getNhanVienIds() == null || request.getNhanVienIds().isEmpty()) {
-        if (existingScheduleOpt.isPresent()) {
-          LichLamViec schedule = existingScheduleOpt.get();
-          adLichLamViecNhanVienRepository.deleteByLichLamViecId(schedule.getId());
-          adLichLamViecRepository.delete(schedule);
+            if (request.getNhanVienIds() == null || request.getNhanVienIds().isEmpty()) {
+                if (existingScheduleOpt.isPresent()) {
+                    LichLamViec schedule = existingScheduleOpt.get();
+                    adLichLamViecNhanVienRepository.deleteByLichLamViecId(schedule.getId());
+                    adLichLamViecRepository.delete(schedule);
+                }
+                return new ResponseObject<>(null, HttpStatus.OK, "Xóa phân ca thành công");
+            }
+
+            Optional<CaLam> caLamOpt = caLamRepository.findById(caLamId);
+            if (!caLamOpt.isPresent()) {
+                return new ResponseObject<>(null, HttpStatus.BAD_REQUEST, "Ca làm việc không tồn tại");
+            }
+
+            LichLamViec schedule =
+                    existingScheduleOpt.orElseGet(
+                            () -> {
+                                LichLamViec newSchedule = new LichLamViec();
+                                newSchedule.setNgayLamViec(date);
+                                newSchedule.setCaLam(caLamOpt.get());
+                                return newSchedule;
+                            });
+            schedule.setMoTa(request.getMoTa());
+            schedule = adLichLamViecRepository.save(schedule);
+
+            adLichLamViecNhanVienRepository.deleteByLichLamViecId(schedule.getId());
+
+            List<LichLamViecNhanVien> newAssignments = new ArrayList<>();
+            for (String nvId : request.getNhanVienIds()) {
+                Optional<NhanVien> nvOpt = nhanVienRepository.findById(nvId);
+                if (nvOpt.isPresent()) {
+                    LichLamViecNhanVien a = new LichLamViecNhanVien();
+                    a.setLichLamViec(schedule);
+                    a.setNhanVien(nvOpt.get());
+                    newAssignments.add(a);
+                }
+            }
+            if (!newAssignments.isEmpty()) {
+                adLichLamViecNhanVienRepository.saveAll(newAssignments);
+            }
+            messagingTemplate.convertAndSend("/topic/giao-ca", "LichLamViecChanged");
+            return new ResponseObject<>(null, HttpStatus.OK, "Cập nhật phân ca thành công");
+        } catch (Exception e) {
+            return new ResponseObject<>(
+                    null, HttpStatus.BAD_REQUEST, "Lỗi khi lưu phân ca: " + e.getMessage());
         }
-        return new ResponseObject<>(null, HttpStatus.OK, "Xóa phân ca thành công");
-      }
-
-      Optional<CaLam> caLamOpt = caLamRepository.findById(caLamId);
-      if (!caLamOpt.isPresent()) {
-        return new ResponseObject<>(null, HttpStatus.BAD_REQUEST, "Ca làm việc không tồn tại");
-      }
-
-      LichLamViec schedule =
-          existingScheduleOpt.orElseGet(
-              () -> {
-                LichLamViec newSchedule = new LichLamViec();
-                newSchedule.setNgayLamViec(date);
-                newSchedule.setCaLam(caLamOpt.get());
-                return newSchedule;
-              });
-      schedule.setMoTa(request.getMoTa());
-      schedule = adLichLamViecRepository.save(schedule);
-
-      adLichLamViecNhanVienRepository.deleteByLichLamViecId(schedule.getId());
-
-      List<LichLamViecNhanVien> newAssignments = new ArrayList<>();
-      for (String nvId : request.getNhanVienIds()) {
-        Optional<NhanVien> nvOpt = nhanVienRepository.findById(nvId);
-        if (nvOpt.isPresent()) {
-          LichLamViecNhanVien a = new LichLamViecNhanVien();
-          a.setLichLamViec(schedule);
-          a.setNhanVien(nvOpt.get());
-          newAssignments.add(a);
-        }
-      }
-      if (!newAssignments.isEmpty()) {
-        adLichLamViecNhanVienRepository.saveAll(newAssignments);
-      }
-      messagingTemplate.convertAndSend("/topic/giao-ca", "LichLamViecChanged");
-      return new ResponseObject<>(null, HttpStatus.OK, "Cập nhật phân ca thành công");
-    } catch (Exception e) {
-      return new ResponseObject<>(
-          null, HttpStatus.BAD_REQUEST, "Lỗi khi lưu phân ca: " + e.getMessage());
     }
-  }
 
-  // ==================== COPY WEEK ====================
+    // ==================== COPY WEEK ====================
 
-  @Override
-  @Transactional
-  public ResponseObject<?> copyPreviousWeek(CopyWeekRequest request) {
-    try {
-      LocalDate currentStart = LocalDate.parse(request.getCurrentWeekStartDate());
-      LocalDate prevStart = currentStart.minusDays(7);
-      LocalDate prevEnd = currentStart.minusDays(1);
+    @Override
+    @Transactional
+    public ResponseObject<?> copyPreviousWeek(CopyWeekRequest request) {
+        try {
+            LocalDate currentStart = LocalDate.parse(request.getCurrentWeekStartDate());
+            LocalDate prevStart = currentStart.minusDays(7);
+            LocalDate prevEnd = currentStart.minusDays(1);
 
-      List<LichLamViec> prevSchedules =
-          adLichLamViecRepository.findByNgayLamViecBetween(prevStart, prevEnd);
-      List<String> prevScheduleIds =
-          prevSchedules.stream().map(LichLamViec::getId).collect(Collectors.toList());
+            List<LichLamViec> prevSchedules =
+                    adLichLamViecRepository.findByNgayLamViecBetween(prevStart, prevEnd);
+            List<String> prevScheduleIds =
+                    prevSchedules.stream().map(LichLamViec::getId).collect(Collectors.toList());
 
-      List<LichLamViecNhanVien> prevAssignments =
-          prevScheduleIds.isEmpty()
-              ? new ArrayList<>()
-              : adLichLamViecNhanVienRepository.findByLichLamViecIdIn(prevScheduleIds);
+            List<LichLamViecNhanVien> prevAssignments =
+                    prevScheduleIds.isEmpty()
+                            ? new ArrayList<>()
+                            : adLichLamViecNhanVienRepository.findByLichLamViecIdIn(prevScheduleIds);
 
-      Map<String, List<LichLamViecNhanVien>> prevAssignmentMap =
-          prevAssignments.stream().collect(Collectors.groupingBy(a -> a.getLichLamViec().getId()));
+            Map<String, List<LichLamViecNhanVien>> prevAssignmentMap =
+                    prevAssignments.stream().collect(Collectors.groupingBy(a -> a.getLichLamViec().getId()));
 
-      for (int i = 0; i < 7; i++) {
-        LocalDate targetDate = currentStart.plusDays(i);
-        LocalDate sourceDate = prevStart.plusDays(i);
+            for (int i = 0; i < 7; i++) {
+                LocalDate targetDate = currentStart.plusDays(i);
+                LocalDate sourceDate = prevStart.plusDays(i);
 
-        List<LichLamViec> daySchedules =
-            prevSchedules.stream()
-                .filter(s -> s.getNgayLamViec().equals(sourceDate))
-                .collect(Collectors.toList());
+                // Bỏ qua các ngày đích không đủ điều kiện báo trước (hôm nay hoặc quá khứ) -
+                // không ghi đè / xóa lịch đã có sẵn của những ngày đó.
+                if (!isValidScheduleDate(targetDate)) continue;
 
-        for (LichLamViec sourceSchedule : daySchedules) {
-          CaLam caLam = sourceSchedule.getCaLam();
-          if (caLam == null) continue;
+                List<LichLamViec> daySchedules =
+                        prevSchedules.stream()
+                                .filter(s -> s.getNgayLamViec().equals(sourceDate))
+                                .collect(Collectors.toList());
 
-          List<LichLamViecNhanVien> sourceDayAssignments =
-              prevAssignmentMap.getOrDefault(sourceSchedule.getId(), new ArrayList<>());
-          List<String> nvIds =
-              sourceDayAssignments.stream()
-                  .map(a -> a.getNhanVien().getId())
-                  .collect(Collectors.toList());
+                for (LichLamViec sourceSchedule : daySchedules) {
+                    CaLam caLam = sourceSchedule.getCaLam();
+                    if (caLam == null) continue;
 
-          Optional<LichLamViec> existingTargetScheduleOpt =
-              adLichLamViecRepository.findByDateAndCaLamId(targetDate, caLam.getId());
+                    List<LichLamViecNhanVien> sourceDayAssignments =
+                            prevAssignmentMap.getOrDefault(sourceSchedule.getId(), new ArrayList<>());
+                    List<String> nvIds =
+                            sourceDayAssignments.stream()
+                                    .map(a -> a.getNhanVien().getId())
+                                    .collect(Collectors.toList());
 
-          if (nvIds.isEmpty()) {
-            if (existingTargetScheduleOpt.isPresent()) {
-              LichLamViec schedule = existingTargetScheduleOpt.get();
-              adLichLamViecNhanVienRepository.deleteByLichLamViecId(schedule.getId());
-              adLichLamViecRepository.delete(schedule);
+                    Optional<LichLamViec> existingTargetScheduleOpt =
+                            adLichLamViecRepository.findByDateAndCaLamId(targetDate, caLam.getId());
+
+                    if (nvIds.isEmpty()) {
+                        if (existingTargetScheduleOpt.isPresent()) {
+                            LichLamViec schedule = existingTargetScheduleOpt.get();
+                            adLichLamViecNhanVienRepository.deleteByLichLamViecId(schedule.getId());
+                            adLichLamViecRepository.delete(schedule);
+                        }
+                        continue;
+                    }
+
+                    LichLamViec targetSchedule =
+                            existingTargetScheduleOpt.orElseGet(
+                                    () -> {
+                                        LichLamViec newSchedule = new LichLamViec();
+                                        newSchedule.setNgayLamViec(targetDate);
+                                        newSchedule.setCaLam(caLam);
+                                        return newSchedule;
+                                    });
+                    targetSchedule.setMoTa(sourceSchedule.getMoTa());
+                    targetSchedule = adLichLamViecRepository.save(targetSchedule);
+
+                    adLichLamViecNhanVienRepository.deleteByLichLamViecId(targetSchedule.getId());
+
+                    List<LichLamViecNhanVien> targetAssignments = new ArrayList<>();
+                    for (String nvId : nvIds) {
+                        Optional<NhanVien> nvOpt = nhanVienRepository.findById(nvId);
+                        if (nvOpt.isPresent()) {
+                            LichLamViecNhanVien a = new LichLamViecNhanVien();
+                            a.setLichLamViec(targetSchedule);
+                            a.setNhanVien(nvOpt.get());
+                            targetAssignments.add(a);
+                        }
+                    }
+                    if (!targetAssignments.isEmpty()) {
+                        adLichLamViecNhanVienRepository.saveAll(targetAssignments);
+                    }
+                }
             }
-            continue;
-          }
-
-          LichLamViec targetSchedule =
-              existingTargetScheduleOpt.orElseGet(
-                  () -> {
-                    LichLamViec newSchedule = new LichLamViec();
-                    newSchedule.setNgayLamViec(targetDate);
-                    newSchedule.setCaLam(caLam);
-                    return newSchedule;
-                  });
-          targetSchedule.setMoTa(sourceSchedule.getMoTa());
-          targetSchedule = adLichLamViecRepository.save(targetSchedule);
-
-          adLichLamViecNhanVienRepository.deleteByLichLamViecId(targetSchedule.getId());
-
-          List<LichLamViecNhanVien> targetAssignments = new ArrayList<>();
-          for (String nvId : nvIds) {
-            Optional<NhanVien> nvOpt = nhanVienRepository.findById(nvId);
-            if (nvOpt.isPresent()) {
-              LichLamViecNhanVien a = new LichLamViecNhanVien();
-              a.setLichLamViec(targetSchedule);
-              a.setNhanVien(nvOpt.get());
-              targetAssignments.add(a);
-            }
-          }
-          if (!targetAssignments.isEmpty()) {
-            adLichLamViecNhanVienRepository.saveAll(targetAssignments);
-          }
+            messagingTemplate.convertAndSend("/topic/giao-ca", "LichLamViecChanged");
+            return new ResponseObject<>(
+                    null, HttpStatus.OK, "Sao chép lịch làm việc tuần trước thành công");
+        } catch (Exception e) {
+            return new ResponseObject<>(
+                    null, HttpStatus.BAD_REQUEST, "Lỗi khi sao chép lịch: " + e.getMessage());
         }
-      }
-      messagingTemplate.convertAndSend("/topic/giao-ca", "LichLamViecChanged");
-      return new ResponseObject<>(
-          null, HttpStatus.OK, "Sao chép lịch làm việc tuần trước thành công");
-    } catch (Exception e) {
-      return new ResponseObject<>(
-          null, HttpStatus.BAD_REQUEST, "Lỗi khi sao chép lịch: " + e.getMessage());
     }
-  }
 
-  // ==================== COPY MONTH ====================
+    // ==================== COPY MONTH ====================
 
-  @Override
-  @Transactional
-  public ResponseObject<?> copyPreviousMonth(CopyMonthRequest request) {
-    try {
-      LocalDate currentStart = LocalDate.parse(request.getCurrentMonthStartDate());
-      LocalDate prevStart = currentStart.minusMonths(1);
-      LocalDate prevEnd = currentStart.minusDays(1);
+    @Override
+    @Transactional
+    public ResponseObject<?> copyPreviousMonth(CopyMonthRequest request) {
+        try {
+            LocalDate currentStart = LocalDate.parse(request.getCurrentMonthStartDate());
+            LocalDate prevStart = currentStart.minusMonths(1);
+            LocalDate prevEnd = currentStart.minusDays(1);
 
-      List<LichLamViec> prevSchedules =
-          adLichLamViecRepository.findByNgayLamViecBetween(prevStart, prevEnd);
-      List<String> prevScheduleIds =
-          prevSchedules.stream().map(LichLamViec::getId).collect(Collectors.toList());
+            List<LichLamViec> prevSchedules =
+                    adLichLamViecRepository.findByNgayLamViecBetween(prevStart, prevEnd);
+            List<String> prevScheduleIds =
+                    prevSchedules.stream().map(LichLamViec::getId).collect(Collectors.toList());
 
-      List<LichLamViecNhanVien> prevAssignments =
-          prevScheduleIds.isEmpty()
-              ? new ArrayList<>()
-              : adLichLamViecNhanVienRepository.findByLichLamViecIdIn(prevScheduleIds);
+            List<LichLamViecNhanVien> prevAssignments =
+                    prevScheduleIds.isEmpty()
+                            ? new ArrayList<>()
+                            : adLichLamViecNhanVienRepository.findByLichLamViecIdIn(prevScheduleIds);
 
-      Map<String, List<LichLamViecNhanVien>> prevAssignmentMap =
-          prevAssignments.stream().collect(Collectors.groupingBy(a -> a.getLichLamViec().getId()));
+            Map<String, List<LichLamViecNhanVien>> prevAssignmentMap =
+                    prevAssignments.stream().collect(Collectors.groupingBy(a -> a.getLichLamViec().getId()));
 
-      int daysInCurrentMonth = currentStart.lengthOfMonth();
+            int daysInCurrentMonth = currentStart.lengthOfMonth();
 
-      for (int i = 0; i < daysInCurrentMonth; i++) {
-        LocalDate targetDate = currentStart.plusDays(i);
-        LocalDate sourceDate = prevStart.plusDays(i);
+            for (int i = 0; i < daysInCurrentMonth; i++) {
+                LocalDate targetDate = currentStart.plusDays(i);
+                LocalDate sourceDate = prevStart.plusDays(i);
 
-        if (sourceDate.getMonth() != prevStart.getMonth()) continue;
+                if (sourceDate.getMonth() != prevStart.getMonth()) continue;
 
-        List<LichLamViec> daySchedules =
-            prevSchedules.stream()
-                .filter(s -> s.getNgayLamViec().equals(sourceDate))
-                .collect(Collectors.toList());
+                // Bỏ qua các ngày đích không đủ điều kiện báo trước (hôm nay hoặc quá khứ).
+                if (!isValidScheduleDate(targetDate)) continue;
 
-        for (LichLamViec sourceSchedule : daySchedules) {
-          CaLam caLam = sourceSchedule.getCaLam();
-          if (caLam == null) continue;
+                List<LichLamViec> daySchedules =
+                        prevSchedules.stream()
+                                .filter(s -> s.getNgayLamViec().equals(sourceDate))
+                                .collect(Collectors.toList());
 
-          List<LichLamViecNhanVien> sourceDayAssignments =
-              prevAssignmentMap.getOrDefault(sourceSchedule.getId(), new ArrayList<>());
-          List<String> nvIds =
-              sourceDayAssignments.stream()
-                  .map(a -> a.getNhanVien().getId())
-                  .collect(Collectors.toList());
+                for (LichLamViec sourceSchedule : daySchedules) {
+                    CaLam caLam = sourceSchedule.getCaLam();
+                    if (caLam == null) continue;
 
-          Optional<LichLamViec> existingTargetScheduleOpt =
-              adLichLamViecRepository.findByDateAndCaLamId(targetDate, caLam.getId());
+                    List<LichLamViecNhanVien> sourceDayAssignments =
+                            prevAssignmentMap.getOrDefault(sourceSchedule.getId(), new ArrayList<>());
+                    List<String> nvIds =
+                            sourceDayAssignments.stream()
+                                    .map(a -> a.getNhanVien().getId())
+                                    .collect(Collectors.toList());
 
-          if (nvIds.isEmpty()) {
-            if (existingTargetScheduleOpt.isPresent()) {
-              LichLamViec schedule = existingTargetScheduleOpt.get();
-              adLichLamViecNhanVienRepository.deleteByLichLamViecId(schedule.getId());
-              adLichLamViecRepository.delete(schedule);
+                    Optional<LichLamViec> existingTargetScheduleOpt =
+                            adLichLamViecRepository.findByDateAndCaLamId(targetDate, caLam.getId());
+
+                    if (nvIds.isEmpty()) {
+                        if (existingTargetScheduleOpt.isPresent()) {
+                            LichLamViec schedule = existingTargetScheduleOpt.get();
+                            adLichLamViecNhanVienRepository.deleteByLichLamViecId(schedule.getId());
+                            adLichLamViecRepository.delete(schedule);
+                        }
+                        continue;
+                    }
+
+                    LichLamViec targetSchedule =
+                            existingTargetScheduleOpt.orElseGet(
+                                    () -> {
+                                        LichLamViec newSchedule = new LichLamViec();
+                                        newSchedule.setNgayLamViec(targetDate);
+                                        newSchedule.setCaLam(caLam);
+                                        return newSchedule;
+                                    });
+                    targetSchedule.setMoTa(sourceSchedule.getMoTa());
+                    targetSchedule = adLichLamViecRepository.save(targetSchedule);
+
+                    adLichLamViecNhanVienRepository.deleteByLichLamViecId(targetSchedule.getId());
+
+                    List<LichLamViecNhanVien> targetAssignments = new ArrayList<>();
+                    for (String nvId : nvIds) {
+                        Optional<NhanVien> nvOpt = nhanVienRepository.findById(nvId);
+                        if (nvOpt.isPresent()) {
+                            LichLamViecNhanVien a = new LichLamViecNhanVien();
+                            a.setLichLamViec(targetSchedule);
+                            a.setNhanVien(nvOpt.get());
+                            targetAssignments.add(a);
+                        }
+                    }
+                    if (!targetAssignments.isEmpty()) {
+                        adLichLamViecNhanVienRepository.saveAll(targetAssignments);
+                    }
+                }
             }
-            continue;
-          }
-
-          LichLamViec targetSchedule =
-              existingTargetScheduleOpt.orElseGet(
-                  () -> {
-                    LichLamViec newSchedule = new LichLamViec();
-                    newSchedule.setNgayLamViec(targetDate);
-                    newSchedule.setCaLam(caLam);
-                    return newSchedule;
-                  });
-          targetSchedule.setMoTa(sourceSchedule.getMoTa());
-          targetSchedule = adLichLamViecRepository.save(targetSchedule);
-
-          adLichLamViecNhanVienRepository.deleteByLichLamViecId(targetSchedule.getId());
-
-          List<LichLamViecNhanVien> targetAssignments = new ArrayList<>();
-          for (String nvId : nvIds) {
-            Optional<NhanVien> nvOpt = nhanVienRepository.findById(nvId);
-            if (nvOpt.isPresent()) {
-              LichLamViecNhanVien a = new LichLamViecNhanVien();
-              a.setLichLamViec(targetSchedule);
-              a.setNhanVien(nvOpt.get());
-              targetAssignments.add(a);
-            }
-          }
-          if (!targetAssignments.isEmpty()) {
-            adLichLamViecNhanVienRepository.saveAll(targetAssignments);
-          }
+            messagingTemplate.convertAndSend("/topic/giao-ca", "LichLamViecChanged");
+            return new ResponseObject<>(
+                    null, HttpStatus.OK, "Sao chép lịch làm việc tháng trước thành công");
+        } catch (Exception e) {
+            return new ResponseObject<>(
+                    null, HttpStatus.BAD_REQUEST, "Lỗi khi sao chép lịch: " + e.getMessage());
         }
-      }
-      messagingTemplate.convertAndSend("/topic/giao-ca", "LichLamViecChanged");
-      return new ResponseObject<>(
-          null, HttpStatus.OK, "Sao chép lịch làm việc tháng trước thành công");
-    } catch (Exception e) {
-      return new ResponseObject<>(
-          null, HttpStatus.BAD_REQUEST, "Lỗi khi sao chép lịch: " + e.getMessage());
     }
-  }
 
     @Override
     public ByteArrayResource downloadTemplate() {
         try (XSSFWorkbook workbook = new XSSFWorkbook();
              ByteArrayOutputStream out = new ByteArrayOutputStream()) {
 
-      XSSFSheet sheet = workbook.createSheet("LichLamViec");
-      XSSFSheet hiddenSheet = workbook.createSheet("DATA");
+            XSSFSheet sheet = workbook.createSheet("LichLamViec");
+            XSSFSheet hiddenSheet = workbook.createSheet("DATA");
 
             XSSFCellStyle titleStyle = workbook.createCellStyle();
             Font titleFont = workbook.createFont();
@@ -422,6 +457,11 @@ public class LichLamServiceImpl implements LichLamService {
             noteRow.setHeightInPoints(18);
             Cell noteCell = noteRow.createCell(0);
             noteCell.setCellStyle(noteStyle);
+            // Lưu ý cho người dùng: rule ngày được enforce THẬT SỰ ở backend lúc import (theo giờ VN),
+            // không còn dùng Excel data validation kiểu Date/TODAY() vì phụ thuộc giờ máy + locale client
+            // (dễ gây false-positive: chọn ngày tương lai vẫn báo lỗi).
+            noteCell.setCellValue(
+                    "Lưu ý: Cột 'Ngày làm việc' nhập theo định dạng dd-mm-yyyy.");
             sheet.addMergedRegion(new CellRangeAddress(1, 1, 0, 4));
 
             XSSFCellStyle headerStyle = workbook.createCellStyle();
@@ -520,25 +560,14 @@ public class LichLamServiceImpl implements LichLamService {
             DataValidationHelper dvHelper = sheet.getDataValidationHelper();
 
             // ----- Cột Ngày làm việc (cột A, index 0) -----
-            // Đây KHÔNG phải combobox — createDateConstraint chỉ ràng buộc giá trị nhập/paste
-            // phải là ngày >= hôm nay, Excel không hiện dropdown list cho kiểu constraint này.
-            // Nếu muốn có "combo chọn ngày" thật sự (dropdown liệt kê sẵn các ngày), cần build
-            // danh sách ngày cố định (VD: 30-60 ngày tới) trong sheet DATA rồi dùng
-            // createFormulaListConstraint giống như 2 cột dưới. Ở đây giữ nguyên kiểu Date
-            // validation vì số ngày có thể chọn là vô hạn, không hợp lý để liệt kê hết vào 1 dropdown.
-            // Lưu ý: TODAY() ở đây được Excel tính theo đồng hồ hệ thống của MÁY ĐANG MỞ FILE,
-            // không phải theo server backend — nếu người dùng vẫn bị chặn dù chọn đúng ngày hôm nay,
-            // hãy kiểm tra lại giờ hệ thống trên máy tính đang mở file Excel.
-            DataValidationConstraint dateConstraint = dvHelper.createDateConstraint(
-                    DataValidationConstraint.OperatorType.GREATER_OR_EQUAL,
-                    "TODAY()", null, "dd-mm-yyyy");
-            DataValidation dateValidation = dvHelper.createValidation(
-                    dateConstraint, new CellRangeAddressList(TEMPLATE_FIRST_DATA_ROW, TEMPLATE_LAST_ROW, 0, 0));
-            dateValidation.setShowErrorBox(true);
-            dateValidation.createErrorBox("Lỗi", "Vui lòng chọn ngày hợp lệ (từ hôm nay trở đi)!");
-            // Bật gợi ý để người dùng biết cần double-click / dùng date picker của Excel (Ctrl+;)
-            dateValidation.setSuppressDropDownArrow(false);
-            sheet.addValidationData(dateValidation);
+            // KHÔNG dùng Excel data validation kiểu DATE nữa (kể cả BETWEEN khoảng cố định): validation
+            // kiểu DATE của Excel chỉ chấp nhận ô có giá trị NGÀY THẬT (date serial), trong khi dữ liệu
+            // copy-paste vào ô thường vẫn chỉ là TEXT trông giống ngày -> Excel báo lỗi "sai định dạng"
+            // dù nhìn y hệt dd-mm-yyyy và nằm trong khoảng hợp lệ (false-positive khi paste).
+            // Ở đây chỉ giữ style hiển thị dd-mm-yyyy (dateStyle, gán ở vòng lặp tạo row bên dưới),
+            // không ràng buộc kiểu dữ liệu ở Excel nữa. Validate ngày THẬT SỰ nằm ở backend:
+            // parseNgay() (chấp nhận cả cell date thật lẫn text dd-MM-yyyy) và isValidScheduleDate()
+            // (chặn ngày không đủ báo trước, tính theo VN_ZONE) trong importLichLam().
 
             if (!caLams.isEmpty()) {
                 DataValidationConstraint caLamConstraint = dvHelper.createFormulaListConstraint(
@@ -573,14 +602,14 @@ public class LichLamServiceImpl implements LichLamService {
 
             sheet.protectSheet("lichlamviec");
 
-      workbook.setSheetHidden(workbook.getSheetIndex(hiddenSheet), true);
-      workbook.write(out);
-      return new ByteArrayResource(out.toByteArray());
+            workbook.setSheetHidden(workbook.getSheetIndex(hiddenSheet), true);
+            workbook.write(out);
+            return new ByteArrayResource(out.toByteArray());
 
-    } catch (IOException e) {
-      throw new RuntimeException("Lỗi tạo template Excel lịch làm việc", e);
+        } catch (IOException e) {
+            throw new RuntimeException("Lỗi tạo template Excel lịch làm việc", e);
+        }
     }
-  }
 
     // ==================== IMPORT ====================
     // Cấu trúc mới: Ngày làm việc | Tên ca làm | Nhân viên ("Mã NV - Họ và tên") | Mô tả
@@ -588,11 +617,11 @@ public class LichLamServiceImpl implements LichLamService {
     // Nhân viên mới không có trong danh sách nên không thể gõ/paste sai được; nếu thiếu, phải vào
     // màn Quản lý nhân viên thêm trước rồi mới tải lại template để import ca cho người đó.
 
-  @Override
-  @Transactional
-  public ResponseObject<?> importLichLam(MultipartFile file) {
-    try (XSSFWorkbook workbook = new XSSFWorkbook(file.getInputStream())) {
-      Sheet sheet = workbook.getSheetAt(0);
+    @Override
+    @Transactional
+    public ResponseObject<?> importLichLam(MultipartFile file) {
+        try (XSSFWorkbook workbook = new XSSFWorkbook(file.getInputStream())) {
+            Sheet sheet = workbook.getSheetAt(0);
 
             List<CaLam> caLams = caLamRepository.findAll();
             Map<String, CaLam> caLamByTen = caLams.stream()
@@ -631,8 +660,8 @@ public class LichLamServiceImpl implements LichLamService {
                 if (isBlank(ngayStr))
                     throw new RuntimeException("Ngày làm việc không được để trống tại dòng " + displayRow);
                 LocalDate ngayLamViec = parseNgay(row.getCell(0), ngayStr, displayRow);
-                if (ngayLamViec.isBefore(LocalDate.now(VN_ZONE)))
-                    throw new RuntimeException("Không thể import lịch cho ngày trong quá khứ tại dòng " + displayRow);
+                if (!isValidScheduleDate(ngayLamViec))
+                    throw new RuntimeException(scheduleDateErrorMessage() + " (dòng " + displayRow + ")");
 
                 if (isBlank(tenCaLam))
                     throw new RuntimeException("Tên ca làm không được để trống tại dòng " + displayRow);
@@ -692,10 +721,10 @@ public class LichLamServiceImpl implements LichLamService {
             messagingTemplate.convertAndSend("/topic/giao-ca", "LichLamViecChanged");
             return new ResponseObject<>(null, HttpStatus.OK, "Import lịch làm việc thành công");
 
-    } catch (Exception e) {
-      return new ResponseObject<>(null, HttpStatus.BAD_REQUEST, "Lỗi import: " + e.getMessage());
+        } catch (Exception e) {
+            return new ResponseObject<>(null, HttpStatus.BAD_REQUEST, "Lỗi import: " + e.getMessage());
+        }
     }
-  }
 
 
 

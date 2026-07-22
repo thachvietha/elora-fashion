@@ -321,7 +321,7 @@ export const staticRoutes: AppRoute.RowRoute[] = [
   {
     name: 'khachHang',
     path: '/tai-khoan/khach-hang',
-    title: 'Khách hàng',
+    title: 'Quản lý khách hàng',
     requiresAuth: true,
     icon: 'icon-park-outline:peoples',
     componentPath: '/admin/khachhang/KhachHang.vue',
