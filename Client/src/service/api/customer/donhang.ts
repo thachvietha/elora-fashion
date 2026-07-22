@@ -77,6 +77,14 @@ export interface SuaThongTinGiaoHangRequest {
   soDienThoai?: string
   diaChi?: string
   ghiChu?: string
+  phiVanChuyen?: number
+  tinhThanh?: string
+  tinhThanhCode?: string
+  quanHuyen?: string
+  quanHuyenCode?: string
+  phuongXa?: string
+  phuongXaCode?: string
+  diaChiChiTiet?: string
 }
 
 export interface SuaSanPhamItemRequest {
