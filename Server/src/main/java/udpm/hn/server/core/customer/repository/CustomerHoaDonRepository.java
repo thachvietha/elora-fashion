@@ -5,6 +5,7 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
+import udpm.hn.server.entity.HoaDon;
 import udpm.hn.server.core.customer.dto.response.CustomerDonHangResponse;
 import udpm.hn.server.core.customer.dto.response.CustomerDonHangSanPhamResponse;
 import udpm.hn.server.repository.HoaDonRepository;
@@ -94,6 +95,7 @@ public interface CustomerHoaDonRepository extends HoaDonRepository {
             LEFT JOIN hoa_don_chi_tiet hdct ON hdct.hoa_don_id = hd.id
             WHERE hd.trang_thai = 0
               AND hd.loai_hoa_don = 'TRUC_TUYEN'
+              AND hd.khach_hang_id IS NULL
               AND (
                 hd.so_dien_thoai_khach_hang = :searchTerm
                 OR hd.ma_hoa_don LIKE CONCAT('%', :searchTerm, '%')
@@ -107,6 +109,7 @@ public interface CustomerHoaDonRepository extends HoaDonRepository {
             FROM hoa_don hd
             WHERE hd.trang_thai = 0
               AND hd.loai_hoa_don = 'TRUC_TUYEN'
+              AND hd.khach_hang_id IS NULL
               AND (
                 hd.so_dien_thoai_khach_hang = :searchTerm
                 OR hd.ma_hoa_don LIKE CONCAT('%', :searchTerm, '%')
@@ -141,4 +144,19 @@ public interface CustomerHoaDonRepository extends HoaDonRepository {
             """,
       nativeQuery = true)
   List<CustomerDonHangSanPhamResponse> getSanPhamByHoaDonId(@Param("hoaDonId") String hoaDonId);
+
+  @Query(
+      value =
+          """
+            SELECT hd.* FROM hoa_don hd
+            WHERE hd.trang_thai = 0
+              AND hd.loai_hoa_don = 'TRUC_TUYEN'
+              AND hd.trang_thai_hoa_don = 'TAO_MOI'
+              AND (hd.khach_hang_id = :khachHangId OR hd.email_khach_hang = :email)
+            ORDER BY hd.ngay_tao DESC
+            LIMIT 1
+            """,
+      nativeQuery = true)
+  HoaDon findPendingCheckout(
+      @Param("email") String email, @Param("khachHangId") String khachHangId);
 }

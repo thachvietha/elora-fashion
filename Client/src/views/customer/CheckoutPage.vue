@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { ref, onMounted, computed, watch } from 'vue'
-import { useRouter } from 'vue-router'
+import { useRouter, useRoute } from 'vue-router'
 import { useCartStore } from '@/store/customer/useCart'
 import { useCustomerAuthStore } from '@/store/customerAuth'
 import CustomerLayout from '@/components/customer/CustomerLayout.vue'
@@ -33,6 +33,7 @@ import {
 } from '@/service/api/customer/checkout'
 import type { VoucherResponse } from '@/service/api/customer/checkout'
 import { getChiTietSanPham } from '@/service/api/customer/sanpham'
+import { getCheckoutData, getCheckoutDataPublic, taoLaiUrlThanhToan, taoLaiUrlThanhToanPublic } from '@/service/api/customer/donhang'
 import {
   getCustomerAddresses,
   createCustomerAddress,
@@ -50,15 +51,22 @@ import {
 } from '@vicons/ionicons5'
 
 const router = useRouter()
+const route = useRoute()
 const cartStore = useCartStore()
 const authStore = useCustomerAuthStore()
 
 // Buy Now mode — item passed via route state, không lưu vào giỏ hàng
 const buyNowItem = window.history.state?.buyNow ?? null
 
+// Retry payment mode — order ID from query
+const retryOrderId = route.query.retryOrderId as string | undefined
+
 const checkoutItems = computed(() =>
-  buyNowItem ? [buyNowItem] : cartStore.selectedItems
+  buyNowItem ? [buyNowItem] : retryOrderId ? retryItems.value : cartStore.selectedItems
 )
+const retryItems = ref<any[]>([])
+const retryCheckoutData = ref<any>(null)
+const isRetryMode = computed(() => !!retryOrderId && !!retryCheckoutData.value)
 
 // Giá thay đổi kể từ lúc thêm vào giỏ
 const priceChangedIds = ref<Set<string>>(new Set())
@@ -122,6 +130,83 @@ const formRules = {
 
 // Lifecycle
 onMounted(async () => {
+  // Retry mode (from CheckoutResultPage or direct URL)
+  if (retryOrderId) {
+    try {
+      const data = await (authStore.isLogin ? getCheckoutData(retryOrderId) : getCheckoutDataPublic(retryOrderId))
+      retryCheckoutData.value = data
+      retryItems.value = (data.items || []).map((sp: any) => ({
+        variantId: sp.sanPhamChiTietId,
+        sanPhamId: sp.sanPhamChiTietId,
+        productName: sp.tenSanPham,
+        maSanPhamChiTiet: '',
+        mauSac: sp.tenMauSac,
+        kichCo: sp.tenKichCo,
+        giaBan: sp.donGia,
+        giaSauGiam: null,
+        giaBanKhiThem: sp.donGia,
+        giaSauGiamKhiThem: null,
+        soLuong: sp.soLuong,
+        image: sp.anhSanPham ?? '',
+        stock: sp.soLuongTonKho ?? 999,
+      }))
+      formModel.value.hoVaTen = data.hoVaTen
+      formModel.value.soDienThoai = data.soDienThoai
+      formModel.value.email = data.email
+      formModel.value.ghiChu = data.ghiChu ?? ''
+      formModel.value.diaChiChiTiet = data.diaChi ?? ''
+      formModel.value.paymentMethod = 'VNPAY'
+      shippingFee.value = data.phiVanChuyen ?? 0
+      if (data.phieuGiamGiaId) selectedVoucherId.value = data.phieuGiamGiaId
+    } catch (e: any) {
+      window.$message?.error(e.message || 'Không thể tải dữ liệu đơn hàng')
+      router.push('/customer/donhang')
+      return
+    }
+    await loadTinhThanhPho()
+    return
+  }
+
+  // Nếu có đơn chờ trong localStorage, hỏi user muốn tiếp tục hay mua mới
+  const pendingFromStorage = (() => {
+    try {
+      const raw = localStorage.getItem('payment_timeout')
+      if (!raw) return null
+      const parsed = JSON.parse(raw)
+      return { id: parsed.orderCode, maHoaDon: parsed.maHoaDon || parsed.orderCode }
+    } catch { return null }
+  })()
+  if (pendingFromStorage) {
+    await new Promise<void>((resolve) => {
+      window.$dialog?.warning({
+        title: 'Đơn hàng đang chờ thanh toán',
+        content: 'Bạn có đơn hàng chưa thanh toán xong. Bạn muốn tiếp tục thanh toán hay mua hàng mới?',
+        positiveText: 'Tiếp tục thanh toán',
+        negativeText: 'Mua hàng mới',
+        positiveButtonProps: { color: '#A98248' },
+        negativeButtonProps: { color: '#888' },
+        onPositiveClick: () => {
+          router.replace(`/customer/donhang/${pendingFromStorage.id}?public=1`)
+          resolve()
+        },
+        onNegativeClick: () => {
+          localStorage.removeItem('payment_timeout')
+          localStorage.removeItem('pending_checkout')
+          resolve()
+        },
+        onClose: () => {
+          router.replace(`/customer/donhang/${pendingFromStorage.id}?public=1`)
+          resolve()
+        },
+        onMaskClick: () => {
+          router.replace(`/customer/donhang/${pendingFromStorage.id}?public=1`)
+          resolve()
+        },
+      })
+    })
+    if (localStorage.getItem('payment_timeout')) return
+  }
+
   if (checkoutItems.value.length === 0) {
     window.$message?.warning('Giỏ hàng của bạn đang trống!')
     router.push('/customer/cart')
@@ -457,6 +542,10 @@ const discountAmount = computed(() => calculateVoucherDiscount(selectedVoucher.v
 
 // Final Payment Amount
 const finalAmount = computed(() => {
+  if (isRetryMode.value && retryCheckoutData.value) {
+    const data = retryCheckoutData.value
+    return (data.tongTienSauGiam ?? 0) + (data.phiVanChuyen ?? 0)
+  }
   return Math.max(0, checkoutSubtotal.value - discountAmount.value) + shippingFee.value
 })
 
@@ -492,6 +581,19 @@ function filterVN(pattern: string, option: any) {
 
 // Checkout Submit
 function confirmCheckout() {
+  if (isRetryMode.value) {
+    window.$dialog?.info({
+      title: 'Thanh toán lại đơn hàng',
+      content: `Đơn hàng ${retryCheckoutData.value?.maHoaDon}\nTổng thanh toán: ${formatPrice(finalAmount.value)}`,
+      positiveText: 'Thanh toán',
+      negativeText: 'Hủy',
+      positiveButtonProps: { color: '#A98248' },
+      onPositiveClick: async () => {
+        await handleCheckout()
+      },
+    })
+    return
+  }
   const method = formModel.value.paymentMethod === 'VNPAY' ? 'VNPay (chuyển khoản)' : 'COD (tiền mặt)'
   window.$dialog?.info({
     title: 'Xác nhận đặt hàng',
@@ -506,6 +608,24 @@ function confirmCheckout() {
 }
 
 async function handleCheckout() {
+  if (isRetryMode.value) {
+    submitLoading.value = true
+    try {
+      const data = await (authStore.isLogin ? taoLaiUrlThanhToan(retryOrderId!) : taoLaiUrlThanhToanPublic(retryOrderId!))
+      localStorage.setItem('payment_timeout', JSON.stringify({
+        orderCode: retryOrderId!,
+        maHoaDon: retryCheckoutData.value?.maHoaDon || retryOrderId!,
+        deadline: Date.now() + 5 * 60 * 1000
+      }))
+      window.location.href = data.paymentUrl
+    } catch (e: any) {
+      window.$message?.error(e.message || 'Không thể tạo URL thanh toán')
+    } finally {
+      submitLoading.value = false
+    }
+    return
+  }
+
   try {
     await formRef.value?.validate()
   } catch (err) {
@@ -563,10 +683,21 @@ async function handleCheckout() {
     const response = await submitCheckout(reqData)
     window.$message?.success('Đặt đơn hàng thành công!')
 
+    // Lưu pending checkout cho guest
+    localStorage.setItem('pending_checkout', JSON.stringify({
+      id: response.orderId,
+      maHoaDon: response.orderCode,
+    }))
+
     // Chỉ xoá giỏ hàng nếu không phải buy-now mode
     if (!buyNowItem) cartStore.clearCart()
 
     if (formModel.value.paymentMethod === 'VNPAY' && response.paymentUrl) {
+      localStorage.setItem('payment_timeout', JSON.stringify({
+        orderCode: response.orderId,
+        maHoaDon: response.orderCode,
+        deadline: Date.now() + 5 * 60 * 1000
+      }))
       window.location.href = response.paymentUrl
     } else {
       // Redirect to COD success page
@@ -574,7 +705,8 @@ async function handleCheckout() {
         path: '/customer/checkout/result',
         query: {
           code: '00',
-          txnRef: response.orderCode,
+          txnRef: response.orderId,
+          maHoaDon: response.orderCode,
           amount: String(response.totalAmount),
           isValid: 'true'
         }
@@ -846,6 +978,10 @@ function handleVNPayCancel() {
               </div>
 
               <!-- Checkout Submit Button -->
+              <div v-if="isRetryMode" class="retry-notice">
+                <NIcon :component="AlertCircleOutline" :size="18" />
+                <span>Đơn hàng <strong>{{ retryCheckoutData?.maHoaDon }}</strong> đang chờ thanh toán. Nhấn <strong>Thanh toán lại</strong> để tiếp tục.</span>
+              </div>
               <NButton
                 class="btn-place-order"
                 size="large"
@@ -853,7 +989,7 @@ function handleVNPayCancel() {
                 @click="confirmCheckout"
                 :disabled="checkoutItems.length === 0"
               >
-                XÁC NHẬN ĐẶT HÀNG
+                {{ isRetryMode ? 'THANH TOÁN LẠI' : 'XÁC NHẬN ĐẶT HÀNG' }}
               </NButton>
 
               <div class="security-badge-footer">
@@ -1257,6 +1393,19 @@ function handleVNPayCancel() {
   font-weight: 700;
   letter-spacing: 0.5px;
   height: 48px;
+}
+
+.retry-notice {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 16px;
+  background: #fff8e1;
+  border: 1px solid #ffe58f;
+  border-radius: 8px;
+  font-size: 13px;
+  color: #92610a;
+  margin-top: 16px;
 }
 
 .security-badge-footer {

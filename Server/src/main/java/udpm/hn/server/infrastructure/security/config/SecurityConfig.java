@@ -166,8 +166,17 @@ public class SecurityConfig {
                 .requestMatchers(Helper.appendWildcard(MappingConstants.API_ADMIN_PREFIX))
                 .hasAuthority(Role.ADMIN.name())
 
+                // PUBLIC CUSTOMER ENDPOINTS
+                .requestMatchers(
+                    "/api/v1/customer/checkout/**",
+                    "/api/v1/customer/san-pham/**",
+                    "/api/v1/customer/trang-chu/**",
+                    "/api/v1/customer/gio-hang/**",
+                    "/api/v1/public/**")
+                .permitAll()
+
                 // AUTHENTICATED CUSTOMER ENDPOINTS
-                .requestMatchers("/api/customer/**")
+                .requestMatchers("/api/v1/customer/**")
                 .authenticated()
 
                 // OTHER

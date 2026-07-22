@@ -1,73 +1,16 @@
-# Giải Thích Chi Tiết Về Quan Hệ Hoá Đơn, Sân Và Dịch Vụ
+| **KIỂM TRA LUỒNG – TRA CỨU & GUEST** |
+| LG_C01 | Luồng guest tra cứu → xem chi tiết → hủy đơn | Kiểm tra toàn bộ luồng guest: tra cứu → xem → hủy đơn COD | Bước 1: Vào Tra cứu đơn hàng<br>Bước 2: Nhập SĐT/mã đơn<br>Bước 3: Xem chi tiết đơn<br>Bước 4: Click Hủy đơn hàng<br>Bước 5: Nhập lý do → xác nhận | SĐT: 0987654321<br>Lý do: Thay đổi nhu cầu | Guest tra cứu thành công, xem được chi tiết, hủy đơn thành công, trạng thái DA_HUY | | | | | | | | | | Ngô Việt Hoàng |
+| LG_C02 | Luồng đặt hàng không đăng nhập → COD thành công | Kiểm tra luồng mua hàng không cần đăng nhập | Bước 1: Chọn SP → thêm giỏ<br>Bước 2: Checkout (không đăng nhập)<br>Bước 3: Nhập thông tin<br>Bước 4: Chọn COD → Đặt hàng<br>Bước 5: Kiểm tra kết quả | Họ tên: Nguyễn Văn A<br>SĐT: 0987654321<br>Địa chỉ: HN<br>PT: Tiền mặt | Đặt hàng thành công dù không đăng nhập, nhận mã đơn | | | | | | | | | | Ngô Việt Hoàng |
+| LG_C03 | Luồng guest tra cứu không tìm thấy → thử lại | Kiểm tra guest nhập sai mã → thử lại với mã đúng | Bước 1: Nhập mã sai → thấy thông báo<br>Bước 2: Nhập mã đúng → tìm thấy đơn | Mã sai → Mã đúng | Bước 1: Thông báo Không tìm thấy<br>Bước 2: Hiển thị đơn hàng | | | | | | | | | | Ngô Việt Hoàng |
 
-Tài liệu này giải thích cấu trúc hiện tại và phương án nâng cấp để đáp ứng nhu cầu thanh toán linh hoạt (thanh toán lẻ hoặc thanh toán gộp nhiều sân).
-
-## 1. Cấu trúc hiện tại (Mô hình 1:1)
-
-Trong phiên bản hiện tại, quan hệ đang được thiết lập như sau:
-- **Suất đặt (`ChiTietPhieuDatLich`) 1:1 Hoá đơn (`HoaDon`)**: Mỗi lần thanh toán chỉ tương ứng với một sân duy nhất.
-- **Dịch vụ (`HoaDonChiTiet`) N:1 Hoá đơn (`HoaDon`)**: Các dịch vụ (nước uống, đồ ăn) được gắn trực tiếp vào hoá đơn.
-
-### Ưu điểm:
-- **Đơn giản**: Vì mỗi hoá đơn chỉ có một sân, nên tất cả dịch vụ trong hoá đơn đó chắc chắn là của sân đó. Bạn không cần thêm trường `chi_tiet_phieu_dat_lich_id` trong bảng dịch vụ mà vẫn biết "dịch vụ này của sân nào".
-
-### Nhược điểm:
-- **Không gộp được**: Bạn không thể thanh toán 2-3 sân cùng một lúc trong một tờ hoá đơn duy nhất. Nếu khách đá 3 sân và muốn trả tiền một lần, hệ thống sẽ phải in ra 3 hoá đơn riêng biệt.
-
----
-
-## 2. Phân tích sự mâu thuẫn (Điểm nghẽn Logic)
-
-Bạn đã nhận định rất chính xác. Việc để **cả hai quan hệ đều là 1-1** sẽ tạo ra một mâu thuẫn toán học:
-1.  **HoaDon (1 — 1) PhieuDatLich**: Có nghĩa là 1 Phiếu đặt chỉ được có tối đa 1 Hoá đơn.
-2.  **HoaDon (1 — 1) ChiTietPhieuDatLich**: Có nghĩa là 1 Hoá đơn chỉ được chứa 1 Sân.
-
-**Bắc cầu lại:** Hệ thống của bạn hiện tại bắt buộc **1 Phiếu đặt chỉ được có tối đa 1 Sân.**
-
-### Điều gì xảy ra nếu khách đặt 3 sân (Sân 1, Sân 2, Sân 3) trong 1 Phiếu?
-- Bạn chỉ có **1 Hoá đơn duy nhất** (do quy tắc 1-1 với PhieuDatLich).
-- Hoá đơn này sẽ gắn vào **Sân 1** (do quy tắc 1-1 với ChiTietPhieuDatLich).
-- Vậy **Sân 2 và Sân 3** sẽ không có chỗ để gắn hoá đơn vào, dẫn đến dữ liệu bị lỗi hoặc không thể thanh toán được cho 2 sân còn lại.
-
----
-
-## 3. Giải pháp sửa lỗi quan hệ "Sai"
-
-Tuỳ vào việc bạn muốn "Gộp" hay "Tách" mà chúng ta sẽ sửa như sau:
-
-### Phương án 1: Thanh toán GỘP (Ưu tiên)
-*Nếu bạn muốn 1 hoá đơn in ra có đủ cả 3 sân:*
-- **PhieuDatLich (1 — 1) HoaDon**: Giữ nguyên (1 phiếu - 1 bill tổng).
-- **ChiTietPhieuDatLich (Many — 1) HoaDon**: Sửa `@OneToOne` thành **`@ManyToOne`**. Nhiều sân chung một mã hoá đơn.
-
-### Phương án 2: Thanh toán LẺ
-*Nếu bạn muốn mỗi sân trả tiền riêng, in bill riêng:*
-- **ChiTietPhieuDatLich (1 — 1) HoaDon**: Giữ nguyên (mỗi sân 1 bill).
-- **HoaDon (Many — 1) PhieuDatLich**: Sửa `@OneToOne` thành **`@ManyToOne`**. Một phiếu lớn có nhiều hoá đơn nhỏ bên trong.
-
----
-
-## 3. Giải pháp nâng cấp (Mô hình N:1 Linh hoạt)
-
-Để hỗ trợ cả hai kịch bản trên một cách chuyên nghiệp, chúng ta cần thay đổi cấu trúc như sau:
-
-### Thay đổi thực thể (Entities):
-1.  **`ChiTietPhieuDatLich`**: Đổi quan hệ với `HoaDon` từ `@OneToOne` sang **`@ManyToOne`**.
-    *   *Ý nghĩa*: Nhiều suất đặt có thể dùng chung một mã hoá đơn.
-2.  **`HoaDonChiTiet`**: Khôi phục lại trường **`chi_tiet_phieu_dat_lich_id`**.
-    *   *Ý nghĩa*: Đánh dấu chính xác món đồ này được gọi cho sân nào.
-
-### Quy trình thanh toán mới:
-- **Thanh toán lẻ**: Chọn 1 sân -> Tạo hoá đơn -> Gắn các dịch vụ của sân đó vào hoá đơn này.
-- **Thanh toán gộp**: Chọn nhiều sân -> Tạo 1 hoá đơn duy nhất -> Gắn tất cả suất đặt và tất cả dịch vụ của các sân đó vào hoá đơn này (vẫn giữ vết dịch vụ nào của sân nào thông qua ID).
-
-## 4. Tổng kết
-
-| Tính năng | Cấu trúc hiện tại | Cấu trúc đề xuất (Nên dùng) |
-| :--- | :--- | :--- |
-| Thanh toán 1 sân | ✅ Có | ✅ Có |
-| Thanh toán nhiều sân gộp | ❌ Không | ✅ Có |
-| Biết dịch vụ của sân nào | ✅ Có (do 1 hóa đơn chỉ có 1 sân) | ✅ Có (thông qua liên kết trực tiếp) |
-| Độ linh hoạt | Thấp | Cao |
-
-**Kết luận**: Để đáp ứng trọn vẹn yêu cầu của bạn (đặc biệt là việc gộp nhiều sân hoặc tách lẻ tuỳ ý), tôi khuyến nghị chúng ta nên chuyển sang **Mô hình N:1 (Nhiều sân - Một hoá đơn)** và khôi phục liên kết dịch vụ-sân.
+| **KIỂM TRA LUỒNG – BÁN HÀNG ONLINE** |
+| LBHOL_C01 | Luồng mua hàng COD hoàn chỉnh | Kiểm tra toàn bộ luồng: chọn SP → giỏ → checkout → COD → đặt hàng → xem chi tiết | Bước 1: Chọn SP → thêm giỏ<br>Bước 2: Vào giỏ → checkout<br>Bước 3: Nhập thông tin → COD → đặt hàng<br>Bước 4: Xem kết quả<br>Bước 5: Tra cứu lại đơn | Số lượng: 1<br>Thanh toán: COD | Tạo đơn thành công, trạng thái CHO_XAC_NHAN, tra cứu lại thấy thông tin đúng | | | | | | | | | | Ngô Việt Hoàng |
+| LBHOL_C02 | Luồng mua hàng VNPay hoàn chỉnh (thanh toán thành công) | Kiểm tra toàn bộ luồng VNPay từ đầu đến cuối thành công | Bước 1: Chọn SP → giỏ → checkout<br>Bước 2: Nhập thông tin → VNPay → Đặt hàng<br>Bước 3: Thanh toán trên VNPay<br>Bước 4: Quay lại trang kết quả | Số lượng: 1<br>Thanh toán: VNPay → success | Tạo đơn VNPay, thanh toán thành công, trạng thái CHO_XAC_NHAN, email xác nhận | | | | | | | | | | Ngô Việt Hoàng |
+| LBHOL_C03 | Luồng VNPay không thanh toán → auto-cancel | Kiểm tra luồng: tạo đơn VNPay → không thanh toán → chờ 5 phút → đơn bị hủy | Bước 1: Tạo đơn VNPay<br>Bước 2: Không thanh toán<br>Bước 3: Chờ 5 phút<br>Bước 4: Kiểm tra trạng thái | N/A | Đơn tự động hủy sau 5 phút, tồn kho hoàn lại | | | | | | | | | | Ngô Việt Hoàng |
+| LBHOL_C04 | Luồng COD đặt hàng → hủy đơn → kiểm tra tồn kho | Kiểm tra luồng hủy đơn COD và hoàn tồn kho | Bước 1: Đặt hàng COD<br>Bước 2: Vào chi tiết → Hủy đơn<br>Bước 3: Kiểm tra tồn kho SP | Lý do: Thay đổi nhu cầu | Đơn DA_HUY, tồn kho sản phẩm tăng lại đúng số lượng đã hủy | | | | | | | | | | Ngô Việt Hoàng |
+| LBHOL_C05 | Luồng VNPay thất bại → thanh toán lại → thành công | Kiểm tra luồng phục hồi đơn VNPay thất bại | Bước 1: Tạo đơn VNPay → hủy thanh toán<br>Bước 2: Vào chi tiết → Thanh toán lại<br>Bước 3: Thanh toán thành công lần 2 | N/A | Thanh toán lại thành công, đơn chuyển CHO_XAC_NHAN | | | | | | | | | | Ngô Việt Hoàng |
+| LBHOL_C06 | Luồng sửa thông tin GH COD | Kiểm tra luồng sửa thông tin giao hàng đơn COD | Bước 1: Đặt hàng COD<br>Bước 2: Sửa tên, SĐT, địa chỉ<br>Bước 3: Kiểm tra thông tin mới<br>Bước 4: Xem email thông báo | Thông tin mới | Sửa thành công, email gửi thông báo, DB cập nhật | | | | | | | | | | Ngô Việt Hoàng |
+| LBHOL_C07 | Luồng sửa thông tin GH VNPay (giới hạn) | Kiểm tra luồng sửa thông tin GH đơn VNPay bị giới hạn | Bước 1: Đặt hàng VNPay (đã thanh toán)<br>Bước 2: Sửa tên, SĐT (không sửa được địa chỉ)<br>Bước 3: Lưu | Tên mới, SĐT mới | Chỉ sửa được tên và SĐT, địa chỉ giữ nguyên, email thông báo | | | | | | | | | | Ngô Việt Hoàng |
+| LBHOL_C08 | Luồng pending banner → thanh toán ngay → VNPay success | Kiểm tra luồng phát hiện đơn pending và thanh toán lại | Bước 1: Tạo đơn VNPay → không thanh toán<br>Bước 2: Vào giỏ hàng → thấy banner<br>Bước 3: Click Thanh toán ngay<br>Bước 4: Thanh toán VNPay thành công | N/A | Banner hiển thị, redirect checkout với retryOrderId, thanh toán thành công | | | | | | | | | | Ngô Việt Hoàng |
+| LBHOL_C09 | Luồng đặt hàng → nhận email xác nhận | Kiểm tra email tự động gửi sau đặt hàng | Bước 1: Đặt hàng COD thành công<br>Bước 2: Kiểm tra email trong hộp thư đến<br>Bước 3: Xác minh nội dung email | N/A | Email xác nhận đặt hàng gửi trong vòng 5 phút, nội dung chính xác | | | | | | | | | | Ngô Việt Hoàng |
+| LBHOL_C10 | Luồng guest đặt hàng → tra cứu → hủy → nhận email | Kiểm tra toàn bộ luồng khách hàng vãng lai | Bước 1: Guest đặt hàng COD<br>Bước 2: Nhận email xác nhận<br>Bước 3: Tra cứu đơn bằng SĐT<br>Bước 4: Hủy đơn<br>Bước 5: Nhận email hủy đơn | SĐT: 0987654321<br>Lý do: Thay đổi nhu cầu | Guest hoàn thành toàn bộ luồng: đặt hàng → tra cứu → hủy → nhận email | | | | | | | | | | Ngô Việt Hoàng |

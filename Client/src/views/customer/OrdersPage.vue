@@ -210,7 +210,8 @@ interface StatusInfo {
 
 function getStatusInfo(status: string): StatusInfo {
   const map: Record<string, StatusInfo> = {
-    CHO_XAC_NHAN:   { label: 'Chờ xác nhận',    color: 'warning', icon: HourglassOutline },
+    TAO_MOI:        { label: 'Chờ thanh toán',   color: 'warning', icon: HourglassOutline },
+    CHO_XAC_NHAN:   { label: 'Chờ xác nhận',     color: 'warning', icon: HourglassOutline },
     DA_XAC_NHAN:    { label: 'Đã xác nhận',      color: 'info',    icon: CheckmarkCircleOutline },
     DANG_GIAO_HANG: { label: 'Đang vận chuyển',  color: 'primary', icon: CarOutline },
     DA_GIAO_HANG:   { label: 'Đã giao hàng',     color: 'success', icon: BagCheckOutline },
