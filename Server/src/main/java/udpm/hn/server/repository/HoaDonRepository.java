@@ -47,7 +47,7 @@ public interface HoaDonRepository extends JpaRepository<HoaDon,String> {
     @Query("SELECT hd FROM HoaDon hd WHERE hd.trangThaiHoaDon = :trangThai AND hd.ngayTao < :deadline")
     List<HoaDon> findPendingAutoCancel(
         @Param("trangThai") udpm.hn.server.infrastructure.constant.EntityTrangThaiHoaDon trangThai,
-        @Param("deadline") LocalDateTime deadline);
+        @Param("deadline") Long deadline);
 
     java.util.Optional<HoaDon> findByMaHoaDonIgnoreCase(String maHoaDon);
 }
