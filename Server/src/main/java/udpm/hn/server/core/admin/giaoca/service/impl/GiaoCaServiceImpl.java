@@ -408,7 +408,7 @@ public class GiaoCaServiceImpl implements GiaoCaService {
     }
 
     @Transactional
-    private void clearEmployeeChatHistoryAtShiftEnd(GiaoCa giaoCa) {
+    protected void clearEmployeeChatHistoryAtShiftEnd(GiaoCa giaoCa) {
         if (giaoCa.getNhanVien() == null || giaoCa.getThoiGianKetThucCa() == null) {
             return;
         }
