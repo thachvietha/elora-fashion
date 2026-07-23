@@ -1,9 +1,11 @@
 <script setup lang="ts">
-import { ref, computed, onMounted } from 'vue'
+import { ref, computed, onMounted, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import CustomerLayout from '@/components/customer/CustomerLayout.vue'
-import { NButton, NIcon, NSpin, NDivider, NTag, NInputNumber } from 'naive-ui'
+import { NButton, NIcon, NSpin, NDivider, NTag, NInputNumber, NSelect, NFormItem, NInput } from 'naive-ui'
 import { useCartStore } from '@/store/customer/useCart'
+import { fetchTinhThanhPho, fetchPhuongXaQuanHuyen } from '@/service/api/admin/khachhang'
+import { getShippingFee } from '@/service/api/customer/checkout'
 import {
   ArrowBackOutline,
   ReceiptOutline,
@@ -25,6 +27,7 @@ import {
   TimeOutline,
   BusinessOutline,
   SettingsOutline,
+  CubeOutline,
 } from '@vicons/ionicons5'
 import {
   getChiTietDonHang,
@@ -34,6 +37,7 @@ import {
   taoLaiUrlThanhToan,
   type ChiTietDonHangResponse,
 } from '@/service/api/customer/donhang'
+import { getPublicOrderDetail, huyDonHangPublic, taoLaiUrlThanhToanPublic, suaThongTinGiaoHangPublic, suaSanPhamDonHangPublic } from '@/service/api/customer/traCuuDonHang'
 
 const route = useRoute()
 const router = useRouter()
@@ -48,15 +52,73 @@ const cancelLoading = ref(false)
 
 // ─── Edit delivery ────────────────────────────────────────────────────────────
 const editingDelivery = ref(false)
-const deliveryForm = ref({ hoVaTen: '', soDienThoai: '', diaChi: '', ghiChu: '' })
+const deliveryForm = ref({ hoVaTen: '', soDienThoai: '', diaChi: '', ghiChu: '', phiVanChuyen: 0, diaChiChiTiet: '', tinhThanh: '', maTinhThanh: null as string | null, phuongXa: '', maPhuongXa: null as string | null })
 const deliverySaving = ref(false)
+const tinhThanhPhoOptions = ref<any[]>([])
+const phuongOptions = ref<any[]>([])
+const loadingShipFee = ref(false)
+
+async function loadTinhThanhPho() {
+  try {
+    const res = await fetchTinhThanhPho()
+    tinhThanhPhoOptions.value = res.map((p: any) => ({
+      label: p.label || p.name || p.tenTinhThanh,
+      value: p.value || p.code || p.id,
+    }))
+  } catch { tinhThanhPhoOptions.value = [] }
+}
+
+watch(() => deliveryForm.value.maTinhThanh, async (newVal) => {
+  phuongOptions.value = []
+  deliveryForm.value.maPhuongXa = null
+  deliveryForm.value.phuongXa = ''
+  if (!newVal) return
+  try {
+    const res = await fetchPhuongXaQuanHuyen(newVal)
+    phuongOptions.value = res.map((p: any) => ({
+      label: p.label || p.name || p.tenPhuongXa,
+      value: p.value || p.code || p.id,
+    }))
+  } catch { phuongOptions.value = [] }
+})
+
+watch(() => deliveryForm.value.maPhuongXa, async (newVal) => {
+  if (!newVal || !deliveryForm.value.tinhThanh) return
+  loadingShipFee.value = true
+  try {
+    const selectedPhuong = phuongOptions.value.find(p => p.value === newVal)
+    if (selectedPhuong) deliveryForm.value.phuongXa = selectedPhuong.label
+    const fee = await getShippingFee({ province: deliveryForm.value.tinhThanh, district: deliveryForm.value.phuongXa })
+    deliveryForm.value.phiVanChuyen = fee
+  } catch { loadingShipFee.value = false }
+  finally { loadingShipFee.value = false }
+})
 
 // ─── Edit products ────────────────────────────────────────────────────────────
 const editingProducts = ref(false)
 const productEditQty = ref<Record<string, number>>({}) // hoaDonChiTietId → soLuongMoi
 const productSaving = ref(false)
 
-const ORDER_STEPS = ['CHO_XAC_NHAN', 'DA_XAC_NHAN', 'DANG_GIAO_HANG', 'DA_GIAO_HANG', 'DA_HOAN_THANH']
+const ORDER_STEPS = ['CHO_XAC_NHAN', 'DA_XAC_NHAN', 'CHO_GIAO_HANG', 'DANG_GIAO_HANG', 'DA_GIAO_HANG', 'DA_HOAN_THANH']
+
+const stepHanhDongMap: Record<string, string> = {
+  'Chờ xác nhận': 'CHO_XAC_NHAN',
+  'Đã xác nhận': 'DA_XAC_NHAN',
+  'Chờ giao hàng': 'CHO_GIAO_HANG',
+  'Đang giao hàng': 'DANG_GIAO_HANG',
+  'Đã giao hàng': 'DA_GIAO_HANG',
+  'Đã hoàn thành': 'DA_HOAN_THANH',
+}
+
+const stepTimes = computed(() => {
+  const map: Record<string, number> = {}
+  if (!detail.value?.lichSuList) return map
+  for (const ls of detail.value.lichSuList) {
+    const step = stepHanhDongMap[ls.hanhDong]
+    if (step && !map[step]) map[step] = ls.thoiGian ?? 0
+  }
+  return map
+})
 
 function isStepDone(currentStatus: string, step: string): boolean {
   return ORDER_STEPS.indexOf(step) <= ORDER_STEPS.indexOf(currentStatus)
@@ -64,13 +126,18 @@ function isStepDone(currentStatus: string, step: string): boolean {
 
 const canEditOrder = computed(() =>
   detail.value?.trangThaiHoaDon === 'CHO_XAC_NHAN' &&
+  (detail.value?.loaiThanhToan === 'TIEN_MAT' || detail.value?.loaiThanhToan === 'CHUYEN_KHOAN')
+)
+
+const canEditProducts = computed(() =>
+  detail.value?.trangThaiHoaDon === 'CHO_XAC_NHAN' &&
   detail.value?.loaiThanhToan === 'TIEN_MAT'
 )
 
 const canRetryPayment = computed(() =>
   detail.value?.loaiThanhToan === 'CHUYEN_KHOAN' &&
-  (detail.value?.trangThaiThanhToan === 'FAILED' || detail.value?.trangThaiThanhToan === 'CANCELLED') &&
-  detail.value?.trangThaiHoaDon !== 'DA_HUY'
+  detail.value?.trangThaiThanhToan !== 'SUCCESS' &&
+  (detail.value?.trangThaiHoaDon === 'TAO_MOI' || detail.value?.trangThaiHoaDon === 'DA_HUY')
 )
 
 const retryLoading = ref(false)
@@ -134,7 +201,13 @@ async function handleRetryPayment() {
   if (!detail.value) return
   retryLoading.value = true
   try {
-    const data = await taoLaiUrlThanhToan(detail.value.id)
+    const fn = isPublic.value ? taoLaiUrlThanhToanPublic : taoLaiUrlThanhToan
+    const data = await fn(detail.value.id)
+    localStorage.setItem('payment_timeout', JSON.stringify({
+      orderCode: detail.value.id,
+      maHoaDon: detail.value.maHoaDon,
+      deadline: Date.now() + 5 * 60 * 1000
+    }))
     window.location.href = data.paymentUrl
   } catch (e: any) {
     window.$message?.error(e.message || 'Không thể tạo lại URL thanh toán')
@@ -143,10 +216,13 @@ async function handleRetryPayment() {
   }
 }
 
+const isPublic = computed(() => route.query.public === '1')
+const isVnpayOrder = computed(() => detail.value?.loaiThanhToan === 'CHUYEN_KHOAN')
+
 onMounted(async () => {
   const id = route.params.id as string
   try {
-    detail.value = await getChiTietDonHang(id)
+    detail.value = isPublic.value ? await getPublicOrderDetail(id) : await getChiTietDonHang(id)
   } catch (e: any) {
     window.$message?.error(e.message || 'Không thể tải chi tiết đơn hàng')
     router.back()
@@ -157,7 +233,9 @@ onMounted(async () => {
 
 async function reload() {
   if (!detail.value) return
-  detail.value = await getChiTietDonHang(detail.value.id)
+  detail.value = isPublic.value
+    ? await getPublicOrderDetail(detail.value.id)
+    : await getChiTietDonHang(detail.value.id)
 }
 
 // ─── Cancel handlers ──────────────────────────────────────────────────────────
@@ -169,8 +247,13 @@ async function confirmCancel() {
   if (!detail.value) return
   cancelLoading.value = true
   try {
-    await huyDonHang(detail.value.id, cancelNote.value)
+    if (isPublic.value) {
+      await huyDonHangPublic(detail.value.id, cancelNote.value)
+    } else {
+      await huyDonHang(detail.value.id, cancelNote.value)
+    }
     window.$message?.success('Đã hủy đơn hàng thành công')
+    localStorage.removeItem('pending_checkout')
     showCancelConfirm.value = false
     await reload()
   } catch (e: any) {
@@ -188,8 +271,15 @@ function startEditDelivery() {
     soDienThoai: detail.value.soDienThoaiKhachHang,
     diaChi: detail.value.diaChiKhachHang,
     ghiChu: detail.value.ghiChu ?? '',
+    phiVanChuyen: detail.value.phiVanChuyen ?? 0,
+    diaChiChiTiet: '',
+    tinhThanh: '',
+    maTinhThanh: null,
+    phuongXa: '',
+    maPhuongXa: null,
   }
   editingDelivery.value = true
+  loadTinhThanhPho()
 }
 
 function confirmSaveDelivery() {
@@ -209,7 +299,26 @@ async function saveDelivery() {
   if (!detail.value) return
   deliverySaving.value = true
   try {
-    await suaThongTinGiaoHang(detail.value.id, deliveryForm.value)
+    const fn = isPublic.value ? suaThongTinGiaoHangPublic : suaThongTinGiaoHang
+    if (isVnpayOrder.value) {
+      await fn(detail.value.id, { hoVaTen: deliveryForm.value.hoVaTen, soDienThoai: deliveryForm.value.soDienThoai })
+    } else {
+      const form: any = {
+        hoVaTen: deliveryForm.value.hoVaTen,
+        soDienThoai: deliveryForm.value.soDienThoai,
+        ghiChu: deliveryForm.value.ghiChu,
+        phiVanChuyen: deliveryForm.value.phiVanChuyen,
+      }
+      if (deliveryForm.value.diaChiChiTiet) {
+        form.diaChiChiTiet = deliveryForm.value.diaChiChiTiet
+        form.tinhThanh = deliveryForm.value.tinhThanh
+        form.quanHuyen = deliveryForm.value.phuongXa
+        form.phuongXa = ''
+      } else if (deliveryForm.value.diaChi) {
+        form.diaChi = deliveryForm.value.diaChi
+      }
+      await fn(detail.value.id, form)
+    }
     window.$message?.success('Cập nhật thông tin giao hàng thành công')
     editingDelivery.value = false
     await reload()
@@ -257,7 +366,8 @@ async function saveProducts() {
   }
   productSaving.value = true
   try {
-    await suaSanPhamDonHang(detail.value.id, { items })
+    const fn = isPublic.value ? suaSanPhamDonHangPublic : suaSanPhamDonHang
+    await fn(detail.value.id, { items })
     window.$message?.success('Cập nhật sản phẩm thành công')
     editingProducts.value = false
     await reload()
@@ -283,17 +393,19 @@ function formatDate(ts: number) {
 interface StatusInfo { label: string; color: 'default' | 'info' | 'warning' | 'success' | 'error' | 'primary'; icon: any }
 function getStatusInfo(status: string): StatusInfo {
   const map: Record<string, StatusInfo> = {
-    CHO_XAC_NHAN:   { label: 'Chờ xác nhận',   color: 'warning', icon: HourglassOutline },
+    TAO_MOI:        { label: 'Chờ thanh toán',  color: 'warning', icon: HourglassOutline },
+    CHO_XAC_NHAN:   { label: 'Chờ xác nhận',    color: 'warning', icon: HourglassOutline },
     DA_XAC_NHAN:    { label: 'Đã xác nhận',     color: 'info',    icon: CheckmarkCircleOutline },
-    DANG_GIAO_HANG: { label: 'Đang vận chuyển', color: 'primary', icon: CarOutline },
+    CHO_GIAO_HANG:  { label: 'Chờ giao hàng',   color: 'warning', icon: CubeOutline },
+    DANG_GIAO_HANG: { label: 'Đang giao hàng',  color: 'primary', icon: CarOutline },
     DA_GIAO_HANG:   { label: 'Đã giao hàng',    color: 'success', icon: BagCheckOutline },
-    DA_HOAN_THANH:  { label: 'Hoàn thành',      color: 'success', icon: CheckmarkCircleOutline },
+    DA_HOAN_THANH:  { label: 'Đã hoàn thành',   color: 'success', icon: CheckmarkCircleOutline },
     DA_HUY:         { label: 'Đã hủy',          color: 'error',   icon: CloseCircleOutline },
   }
   return map[status] || { label: status, color: 'default', icon: AlertCircleOutline }
 }
 
-function canCancel(status: string) { return status === 'CHO_XAC_NHAN' || status === 'DA_XAC_NHAN' || status === 'DANG_GIAO_HANG' }
+function canCancel(status: string) { return status === 'CHO_XAC_NHAN' || status === 'DA_XAC_NHAN' || status === 'CHO_GIAO_HANG' || status === 'DANG_GIAO_HANG' }
 
 function editProductTotal(sp: { hoaDonChiTietId: string; donGia: number }) {
   return formatPrice((productEditQty.value[sp.hoaDonChiTietId] ?? 0) * sp.donGia)
@@ -338,6 +450,7 @@ function editProductTotal(sp: { hoaDonChiTietId: string; donGia: number }) {
                 <NIcon :component="getStatusInfo(step).icon" :size="14" />
               </div>
               <div class="step-label">{{ getStatusInfo(step).label }}</div>
+              <div v-if="stepTimes[step]" class="step-time">{{ formatDate(stepTimes[step]) }}</div>
               <div v-if="i < ORDER_STEPS.length - 1" class="step-line" :class="{ done: isStepDone(detail.trangThaiHoaDon, step) && detail.trangThaiHoaDon !== step }" />
             </div>
           </div>
@@ -396,14 +509,49 @@ function editProductTotal(sp: { hoaDonChiTietId: string; donGia: number }) {
                     <label class="form-label">Số điện thoại</label>
                     <input v-model="deliveryForm.soDienThoai" class="form-input" placeholder="0xxxxxxxxx" />
                   </div>
-                  <div class="form-field">
-                    <label class="form-label">Địa chỉ</label>
-                    <input v-model="deliveryForm.diaChi" class="form-input" placeholder="Địa chỉ giao hàng" />
-                  </div>
-                  <div class="form-field">
-                    <label class="form-label">Ghi chú</label>
-                    <input v-model="deliveryForm.ghiChu" class="form-input" placeholder="Ghi chú thêm (tuỳ chọn)" />
-                  </div>
+                  <template v-if="!isVnpayOrder">
+                    <div class="form-field">
+                      <label class="form-label">Tỉnh/Thành phố</label>
+                      <NSelect
+                        v-model:value="deliveryForm.maTinhThanh"
+                        :options="tinhThanhPhoOptions"
+                        placeholder="Chọn Tỉnh/Thành phố"
+                        filterable
+                        clearable
+                        @update:value="(val: any) => { const opt = tinhThanhPhoOptions.find(o => o.value === val); if (opt) deliveryForm.tinhThanh = opt.label }"
+                      />
+                    </div>
+                    <div class="form-field">
+                      <label class="form-label">Quận/Huyện/Xã</label>
+                      <NSelect
+                        v-model:value="deliveryForm.maPhuongXa"
+                        :options="phuongOptions"
+                        placeholder="Chọn Quận/Huyện/Xã"
+                        filterable
+                        clearable
+                        :disabled="!deliveryForm.maTinhThanh"
+                        :loading="loadingShipFee"
+                      />
+                    </div>
+                    <div class="form-field">
+                      <label class="form-label">Số nhà, Tên đường</label>
+                      <input v-model="deliveryForm.diaChiChiTiet" class="form-input" placeholder="Nhập số nhà, tên đường..." />
+                    </div>
+                    <div class="form-field">
+                      <label class="form-label">Phí vận chuyển</label>
+                      <div class="fee-display">
+                        <span v-if="loadingShipFee" class="fee-loading">Đang tính...</span>
+                        <span v-else class="fee-value">{{ formatPrice(deliveryForm.phiVanChuyen) }}</span>
+                      </div>
+                    </div>
+                    <div class="form-field">
+                      <label class="form-label">Ghi chú</label>
+                      <input v-model="deliveryForm.ghiChu" class="form-input" placeholder="Ghi chú thêm (tuỳ chọn)" />
+                    </div>
+                  </template>
+                  <p v-if="isVnpayOrder" class="vnpay-notice">
+                    Đơn đã thanh toán, bạn chỉ được thay đổi thông tin liên hệ.
+                  </p>
                   <div class="edit-actions">
                     <NButton size="small" @click="editingDelivery = false">
                       <template #icon><NIcon><CloseOutline /></NIcon></template>
@@ -421,7 +569,7 @@ function editProductTotal(sp: { hoaDonChiTietId: string; donGia: number }) {
               <div class="card">
                 <div class="card-title-row">
                   <h3 class="card-title">Sản phẩm đã đặt</h3>
-                  <div v-if="canEditOrder">
+                  <div v-if="canEditProducts">
                     <NButton v-if="!editingProducts" size="tiny" text class="btn-edit-link" @click="startEditProducts">
                       <template #icon><NIcon><CreateOutline /></NIcon></template>
                       Chỉnh sửa
@@ -591,52 +739,52 @@ function editProductTotal(sp: { hoaDonChiTietId: string; donGia: number }) {
                   <span>Cam kết hàng chính hãng 100%</span>
                 </div>
 
-                <!-- Retry VNPay -->
-                <div v-if="canRetryPayment" class="retry-section">
-                  <NDivider style="margin: 16px 0" />
-                  <NButton class="btn-retry-payment" block :loading="retryLoading" @click="confirmRetryPayment">
-                    <template #icon><NIcon><AlertCircleOutline /></NIcon></template>
-                    Thanh toán lại qua VNPay
-                  </NButton>
-                  <p class="retry-hint">Đơn hàng chưa được thanh toán. Nhấn để thử lại.</p>
-                </div>
+                  <!-- Retry VNPay -->
+                  <div v-if="canRetryPayment" class="retry-section">
+                    <NDivider style="margin: 16px 0" />
+                    <NButton class="btn-retry-payment" block :loading="retryLoading" @click="confirmRetryPayment">
+                      <template #icon><NIcon><AlertCircleOutline /></NIcon></template>
+                      Thanh toán lại qua VNPay
+                    </NButton>
+                    <p class="retry-hint">Đơn hàng chưa được thanh toán. Nhấn để thử lại.</p>
+                  </div>
 
-                <!-- Mua lai -->
-                <div v-if="detail.trangThaiHoaDon === 'DA_HOAN_THANH' || detail.trangThaiHoaDon === 'DA_HUY'" class="rebuy-section">
-                  <NDivider style="margin: 16px 0" />
-                  <NButton class="btn-rebuy-detail" block @click="confirmMuaLai">
-                    Mua lại
-                  </NButton>
-                </div>
-
-                <!-- Cancel -->
-                <div v-if="canCancel(detail.trangThaiHoaDon)" class="cancel-section">
-                  <NDivider style="margin: 16px 0" />
-                  <div v-if="!showCancelConfirm">
-                    <NButton class="btn-open-cancel" block @click="showCancelConfirm = true">
-                      <template #icon><NIcon><CloseCircleOutline /></NIcon></template>
-                      Hủy đơn hàng
+                  <!-- Mua lai -->
+                  <div v-if="!isPublic && (detail.trangThaiHoaDon === 'DA_HOAN_THANH' || detail.trangThaiHoaDon === 'DA_HUY')" class="rebuy-section">
+                    <NDivider style="margin: 16px 0" />
+                    <NButton class="btn-rebuy-detail" block @click="confirmMuaLai">
+                      Mua lại
                     </NButton>
                   </div>
-                  <div v-else class="cancel-form">
-                    <div class="cancel-warn">
-                      <NIcon :component="AlertCircleOutline" :size="20" style="color:#e8632a;flex-shrink:0" />
-                      <span>Thao tác hủy đơn không thể hoàn tác.</span>
-                    </div>
-                    <textarea
-                      v-model="cancelNote"
-                      class="cancel-textarea"
-                      placeholder="Nhập lý do hủy đơn..."
-                      rows="3"
-                    />
-                    <div class="cancel-btns">
-                      <NButton size="small" @click="showCancelConfirm = false">Không hủy</NButton>
-                      <NButton size="small" class="btn-confirm-cancel" :loading="cancelLoading" @click="confirmCancel">
-                        Xác nhận hủy
+
+                  <!-- Cancel -->
+                  <div v-if="canCancel(detail.trangThaiHoaDon)" class="cancel-section">
+                    <NDivider style="margin: 16px 0" />
+                    <div v-if="!showCancelConfirm">
+                      <NButton class="btn-open-cancel" block @click="showCancelConfirm = true">
+                        <template #icon><NIcon><CloseCircleOutline /></NIcon></template>
+                        Hủy đơn hàng
                       </NButton>
                     </div>
+                    <div v-else class="cancel-form">
+                      <div class="cancel-warn">
+                        <NIcon :component="AlertCircleOutline" :size="20" style="color:#e8632a;flex-shrink:0" />
+                        <span>Thao tác hủy đơn không thể hoàn tác.</span>
+                      </div>
+                      <textarea
+                        v-model="cancelNote"
+                        class="cancel-textarea"
+                        placeholder="Nhập lý do hủy đơn..."
+                        rows="3"
+                      />
+                      <div class="cancel-btns">
+                        <NButton size="small" @click="showCancelConfirm = false">Không hủy</NButton>
+                        <NButton size="small" class="btn-confirm-cancel" :loading="cancelLoading" @click="confirmCancel">
+                          Xác nhận hủy
+                        </NButton>
+                      </div>
+                    </div>
                   </div>
-                </div>
               </div>
             </div>
           </div>
@@ -723,6 +871,7 @@ function editProductTotal(sp: { hoaDonChiTietId: string; donGia: number }) {
 .step-dot.active { background: #fff; border-color: #A88148; color: #A88148; box-shadow: 0 0 0 4px rgba(168,129,72,0.15); }
 
 .step-label { font-size: 11px; color: #888; text-align: center; margin-top: 6px; max-width: 80px; line-height: 1.3; }
+.step-time { font-size: 10px; color: #999; text-align: center; margin-top: 2px; max-width: 80px; line-height: 1.2; }
 
 .step-line {
   position: absolute;
@@ -772,6 +921,7 @@ function editProductTotal(sp: { hoaDonChiTietId: string; donGia: number }) {
 
 /* Edit delivery form */
 .edit-delivery-form { display: flex; flex-direction: column; gap: 14px; }
+.vnpay-notice { font-size: 12px; color: #A98248; margin: 0; padding: 6px 10px; background: #fef6ed; border-radius: 6px; }
 .form-field { display: flex; flex-direction: column; gap: 5px; }
 .form-label { font-size: 12px; color: #888; font-weight: 500; }
 .form-input {
@@ -785,6 +935,10 @@ function editProductTotal(sp: { hoaDonChiTietId: string; donGia: number }) {
   color: #1a1a1a;
 }
 .form-input:focus { border-color: #A88148; }
+
+.fee-display { padding: 9px 0; }
+.fee-loading { font-size: 13px; color: #999; font-style: italic; }
+.fee-value { font-size: 15px; font-weight: 700; color: #A88148; }
 
 .edit-actions { display: flex; gap: 8px; justify-content: flex-end; margin-top: 4px; }
 
@@ -865,13 +1019,13 @@ function editProductTotal(sp: { hoaDonChiTietId: string; donGia: number }) {
 
 /* Retry payment */
 .btn-retry-payment {
-  background: #1a56db;
+  background: #A98248;
   color: #fff;
   border: none;
   width: 100%;
   font-weight: 600;
 }
-.btn-retry-payment:hover { background: #1645b8; }
+.btn-retry-payment:hover { background: #8f6c38; }
 .retry-hint { font-size: 12px; color: #888; text-align: center; margin-top: 8px; }
 
 /* Rebuy */

@@ -25,10 +25,26 @@ public interface ADBanHangRepository extends HoaDonRepository {
   Long countByTrangThaiHoaDonAndTrangThai(
       EntityTrangThaiHoaDon trangThaiHoaDon, EntityStatus entityStatus);
 
+  Long countByTrangThaiHoaDonAndTrangThaiAndLoaiHoaDonIsNull(
+      EntityTrangThaiHoaDon trangThaiHoaDon, EntityStatus entityStatus);
+
   List<HoaDon> findByTrangThaiHoaDon(EntityTrangThaiHoaDon trangThaiHoaDon);
 
   List<HoaDon> findByTrangThaiHoaDonAndTrangThai(
       EntityTrangThaiHoaDon trangThaiHoaDon, EntityStatus trangThai);
+
+  List<HoaDon> findByTrangThaiHoaDonAndTrangThaiAndLoaiHoaDonIsNull(
+      EntityTrangThaiHoaDon trangThaiHoaDon, EntityStatus trangThai);
+
+  @Query("SELECT hd FROM HoaDon hd WHERE hd.trangThaiHoaDon = :trangThai AND hd.trangThai = :status AND (hd.loaiHoaDon IS NULL OR hd.loaiHoaDon != udpm.hn.server.infrastructure.constant.EntityLoaiHoaDon.TRUC_TUYEN)")
+  List<HoaDon> findHoaDonChoBanHang(
+      @Param("trangThai") EntityTrangThaiHoaDon trangThai, 
+      @Param("status") EntityStatus status);
+
+  @Query("SELECT COUNT(hd) FROM HoaDon hd WHERE hd.trangThaiHoaDon = :trangThai AND hd.trangThai = :status AND (hd.loaiHoaDon IS NULL OR hd.loaiHoaDon != udpm.hn.server.infrastructure.constant.EntityLoaiHoaDon.TRUC_TUYEN)")
+  Long countHoaDonChoBanHang(
+      @Param("trangThai") EntityTrangThaiHoaDon trangThai, 
+      @Param("status") EntityStatus status);
 
   List<HoaDon> findByLoaiHoaDonAndTrangThaiHoaDonAndTrangThai(
       EntityLoaiHoaDon loaiHoaDon, EntityTrangThaiHoaDon trangThaiHoaDon, EntityStatus trangThai);

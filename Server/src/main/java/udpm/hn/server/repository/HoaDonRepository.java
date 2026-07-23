@@ -10,6 +10,8 @@ import org.springframework.data.repository.query.Param;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
+import java.util.List;
+import java.util.Optional;
 
 @Repository
 public interface HoaDonRepository extends JpaRepository<HoaDon,String> {
@@ -41,6 +43,11 @@ public interface HoaDonRepository extends JpaRepository<HoaDon,String> {
     long countPendingBillsByTimeRange(@Param("tuThoiGian") LocalDateTime tuThoiGian, @Param("denThoiGian") LocalDateTime denThoiGian, @Param("trangThai") udpm.hn.server.infrastructure.constant.EntityTrangThaiHoaDon trangThai);
     @Query("SELECT COUNT(hd) FROM HoaDon hd WHERE hd.trangThaiHoaDon = :trangThai")
     long countByTrangThaiHoaDon(@Param("trangThai") udpm.hn.server.infrastructure.constant.EntityTrangThaiHoaDon trangThai);
+
+    @Query("SELECT hd FROM HoaDon hd WHERE hd.trangThaiHoaDon = :trangThai AND hd.ngayTao < :deadline")
+    List<HoaDon> findPendingAutoCancel(
+        @Param("trangThai") udpm.hn.server.infrastructure.constant.EntityTrangThaiHoaDon trangThai,
+        @Param("deadline") Long deadline);
 
     java.util.Optional<HoaDon> findByMaHoaDonIgnoreCase(String maHoaDon);
 }

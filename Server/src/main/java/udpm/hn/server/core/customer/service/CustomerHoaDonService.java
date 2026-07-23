@@ -27,4 +27,22 @@ public interface CustomerHoaDonService {
       String id, String email, String khachHangId, HttpServletRequest request);
 
   ResponseObject<?> traCuuDonHang(TraCuuDonHangRequest request);
+
+  ResponseObject<?> getCheckoutData(String id, String email, String khachHangId);
+
+  ResponseObject<?> getPendingCheckout(String email, String khachHangId);
+
+  ResponseObject<?> getDonHangDetailPublic(String id);
+
+  ResponseObject<?> huyDonHangPublic(String id, String ghiChu);
+
+  ResponseObject<?> taoLaiUrlThanhToanPublic(String id, HttpServletRequest request);
+
+  ResponseObject<?> suaThongTinGiaoHangPublic(String id, CustomerSuaThongTinGiaoHangRequest req);
+
+  ResponseObject<?> suaSanPhamDonHangPublic(String id, CustomerSuaSanPhamDonHangRequest req);
+
+  ResponseObject<?> getPendingCheckoutPublic(String id);
+
+  ResponseObject<?> getCheckoutDataPublic(String id);
 }

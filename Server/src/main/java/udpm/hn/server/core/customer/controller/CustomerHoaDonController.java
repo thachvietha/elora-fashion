@@ -43,6 +43,13 @@ public class CustomerHoaDonController {
         customerHoaDonService.getDonHangDetail(id, up.getEmail(), up.getId()));
   }
 
+  @GetMapping("/pending-checkout")
+  public ResponseEntity<?> getPendingCheckout(Principal principal) {
+    UserPrincipal up = getUserPrincipal(principal);
+    return Helper.createResponseEntity(
+        customerHoaDonService.getPendingCheckout(up.getEmail(), up.getId()));
+  }
+
   @GetMapping("/so-luong")
   public ResponseEntity<?> getSoLuong(Principal principal) {
     UserPrincipal up = getUserPrincipal(principal);
@@ -50,7 +57,7 @@ public class CustomerHoaDonController {
         customerHoaDonService.getSoLuongTheoTrangThai(up.getEmail(), up.getId()));
   }
 
-  @PatchMapping("/{id}/huy")
+  @PutMapping("/{id}/huy")
   public ResponseEntity<?> huyDonHang(
       @PathVariable String id, @RequestBody Map<String, String> body, Principal principal) {
     UserPrincipal up = getUserPrincipal(principal);
@@ -59,7 +66,7 @@ public class CustomerHoaDonController {
         customerHoaDonService.huyDonHang(id, ghiChu, up.getEmail(), up.getId()));
   }
 
-  @PatchMapping("/{id}/thong-tin-giao-hang")
+  @PutMapping("/{id}/thong-tin-giao-hang")
   public ResponseEntity<?> suaThongTinGiaoHang(
       @PathVariable String id,
       @RequestBody CustomerSuaThongTinGiaoHangRequest req,
@@ -69,7 +76,7 @@ public class CustomerHoaDonController {
         customerHoaDonService.suaThongTinGiaoHang(id, req, up.getEmail(), up.getId()));
   }
 
-  @PatchMapping("/{id}/san-pham")
+  @PutMapping("/{id}/san-pham")
   public ResponseEntity<?> suaSanPhamDonHang(
       @PathVariable String id,
       @RequestBody CustomerSuaSanPhamDonHangRequest req,
@@ -79,7 +86,14 @@ public class CustomerHoaDonController {
         customerHoaDonService.suaSanPhamDonHang(id, req, up.getEmail(), up.getId()));
   }
 
-  @PatchMapping("/{id}/thanh-toan-lai")
+  @GetMapping("/{id}/checkout-data")
+  public ResponseEntity<?> getCheckoutData(@PathVariable String id, Principal principal) {
+    UserPrincipal up = getUserPrincipal(principal);
+    return Helper.createResponseEntity(
+        customerHoaDonService.getCheckoutData(id, up.getEmail(), up.getId()));
+  }
+
+  @PutMapping("/{id}/thanh-toan-lai")
   public ResponseEntity<?> taoLaiUrlThanhToan(
       @PathVariable String id, Principal principal, HttpServletRequest request) {
     UserPrincipal up = getUserPrincipal(principal);

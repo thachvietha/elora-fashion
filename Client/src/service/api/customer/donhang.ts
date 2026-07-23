@@ -77,6 +77,14 @@ export interface SuaThongTinGiaoHangRequest {
   soDienThoai?: string
   diaChi?: string
   ghiChu?: string
+  phiVanChuyen?: number
+  tinhThanh?: string
+  tinhThanhCode?: string
+  quanHuyen?: string
+  quanHuyenCode?: string
+  phuongXa?: string
+  phuongXaCode?: string
+  diaChiChiTiet?: string
 }
 
 export interface SuaSanPhamItemRequest {
@@ -127,7 +135,7 @@ export async function getSoLuongTheoTrangThai(): Promise<Record<string, number>>
 export async function huyDonHang(id: string, ghiChu: string) {
   const res = (await request({
     url: `/api/v1/customer/hoa-don/${id}/huy`,
-    method: 'PATCH',
+    method: 'PUT',
     data: { ghiChu },
     headers: { 'Content-Type': 'application/json' },
   })) as AxiosResponse<DefaultResponse<any>>
@@ -137,7 +145,7 @@ export async function huyDonHang(id: string, ghiChu: string) {
 export async function suaThongTinGiaoHang(id: string, req: SuaThongTinGiaoHangRequest) {
   const res = (await request({
     url: `/api/v1/customer/hoa-don/${id}/thong-tin-giao-hang`,
-    method: 'PATCH',
+    method: 'PUT',
     data: req,
   })) as AxiosResponse<DefaultResponse<any>>
   return res.data.data
@@ -146,16 +154,55 @@ export async function suaThongTinGiaoHang(id: string, req: SuaThongTinGiaoHangRe
 export async function suaSanPhamDonHang(id: string, req: SuaSanPhamDonHangRequest) {
   const res = (await request({
     url: `/api/v1/customer/hoa-don/${id}/san-pham`,
-    method: 'PATCH',
+    method: 'PUT',
     data: req,
   })) as AxiosResponse<DefaultResponse<any>>
   return res.data.data
 }
 
+export interface CheckoutDataResponse {
+  id: string
+  maHoaDon: string
+  hoVaTen: string
+  soDienThoai: string
+  email: string
+  ghiChu: string
+  diaChi: string
+  phiVanChuyen: number
+  tongTienSauGiam: number
+  phieuGiamGiaId: string | null
+  maPhieuGiamGia: string | null
+  items: ChiTietDonHangSanPham[]
+}
+
+export async function getCheckoutData(id: string): Promise<CheckoutDataResponse> {
+  const res = await request({
+    url: `/api/v1/customer/hoa-don/${id}/checkout-data`,
+    method: 'GET',
+  })
+  return res.data.data as CheckoutDataResponse
+}
+
+export async function getCheckoutDataPublic(id: string): Promise<CheckoutDataResponse> {
+  const res = await request({
+    url: `/api/v1/public/hoa-don/${id}/checkout-data`,
+    method: 'GET',
+  })
+  return res.data.data as CheckoutDataResponse
+}
+
 export async function taoLaiUrlThanhToan(id: string): Promise<{ paymentUrl: string }> {
   const res = (await request({
     url: `/api/v1/customer/hoa-don/${id}/thanh-toan-lai`,
-    method: 'PATCH',
+    method: 'PUT',
+  })) as AxiosResponse<DefaultResponse<{ paymentUrl: string }>>
+  return res.data.data
+}
+
+export async function taoLaiUrlThanhToanPublic(id: string): Promise<{ paymentUrl: string }> {
+  const res = (await request({
+    url: `/api/v1/public/hoa-don/${id}/thanh-toan-lai`,
+    method: 'PUT',
   })) as AxiosResponse<DefaultResponse<{ paymentUrl: string }>>
   return res.data.data
 }
