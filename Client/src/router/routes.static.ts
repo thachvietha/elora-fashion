@@ -305,22 +305,10 @@ export const staticRoutes: AppRoute.RowRoute[] = [
     menuType: 'page',
     roles: [RoleType.ADMIN],
   },
-  {
-    name: 'taiKhoan',
-    path: '/tai-khoan',
-    title: 'Tài khoản',
-    requiresAuth: true,
-    icon: 'icon-park-outline:peoples',
-    componentPath: '/layouts/BlankLayout.vue',
-    redirect: '/tai-khoan/khach-hang',
-    id: 888,
-    pid: null,
-    menuType: 'dir',
-    roles: [RoleType.ADMIN, RoleType.STAFF],
-  },
+
   {
     name: 'khachHang',
-    path: '/tai-khoan/khach-hang',
+    path: '/khach-hang',
     title: 'Quản lý khách hàng',
     requiresAuth: true,
     icon: 'icon-park-outline:peoples',
@@ -333,7 +321,7 @@ export const staticRoutes: AppRoute.RowRoute[] = [
 
   {
     name: 'saveKhachHang',
-    path: '/tai-khoan/khach-hang/save',
+    path: '/khach-hang/save',
     title: 'Tạo khách hàng',
     requiresAuth: true,
     componentPath: '/admin/khachhang/components/page/PageSave.vue',
@@ -345,7 +333,7 @@ export const staticRoutes: AppRoute.RowRoute[] = [
   },
   {
     name: 'updateKhachHang',
-    path: '/tai-khoan/khach-hang/update/:id',
+    path: '/khach-hang/update/:id',
     title: 'Cập nhật khách hàng',
     requiresAuth: true,
     componentPath: '/admin/khachhang/components/page/PageSave.vue',
@@ -357,7 +345,7 @@ export const staticRoutes: AppRoute.RowRoute[] = [
   },
   {
     name: 'detailKhachHang',
-    path: '/tai-khoan/khach-hang/:id',
+    path: '/khach-hang/:id',
     title: 'Chi tiết khách hàng',
     requiresAuth: true,
     componentPath: '/admin/khachhang/components/page/PageSave.vue',
@@ -369,7 +357,7 @@ export const staticRoutes: AppRoute.RowRoute[] = [
   },
   {
     name: 'nhanVien',
-    path: '/tai-khoan/nhan-vien',
+    path: '/nhan-vien',
     title: 'Nhân viên',
     requiresAuth: true,
     icon: 'icon-park-outline:user',
@@ -381,7 +369,7 @@ export const staticRoutes: AppRoute.RowRoute[] = [
   },
   {
     name: 'saveNhanVien',
-    path: '/tai-khoan/nhan-vien/save',
+    path: '/nhan-vien/save',
     title: 'Tạo nhân viên',
     requiresAuth: true,
     componentPath: '/admin/nhanvien/components/page/PageSaveNhanVien.vue',
@@ -393,7 +381,7 @@ export const staticRoutes: AppRoute.RowRoute[] = [
   },
   {
     name: 'updateNhanVien',
-    path: '/tai-khoan/nhan-vien/update/:id',
+    path: '/nhan-vien/update/:id',
     title: 'Cập nhật nhân viên',
     requiresAuth: true,
     componentPath: '/admin/nhanvien/components/page/PageSaveNhanVien.vue',
@@ -455,7 +443,7 @@ export const staticRoutes: AppRoute.RowRoute[] = [
   {
     name: 'nhanVienChat',
     path: '/nhan-vien-chat',
-    title: 'Chat nhân viên',
+    title: 'Hỗ trợ khách hàng',
     requiresAuth: true,
     icon: 'icon-park-outline:message',
     componentPath: '/admin/chat/NhanVienChat.vue',

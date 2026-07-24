@@ -15,6 +15,7 @@ import {
   getDetailPhieuGiamGia,
   searchPhieuGiamGia,
 } from '@/service/api/admin/phieugiamgia'
+import { ArrowBackOutline } from '@vicons/ionicons5'
 
 import dayjs from 'dayjs'
 
@@ -455,20 +456,24 @@ const handleSubmit = () => {
 }
 
 const handleCancel = () => {
-  dialog.warning({
-    title: 'Xác nhận hủy',
-    content: 'Bạn có chắc muốn quay lại? Các thay đổi chưa lưu sẽ bị mất.',
-    positiveText: 'Quay lại',
-    negativeText: 'Tiếp tục',
-    positiveButtonProps: { color: '#b08d57' },
-    onPositiveClick: () => router.back(),
-  })
+  router.back()
 }
 </script>
 
 <template>
   <div style="display: flex; flex-direction: column; gap: 24px">
-    <n-card title="Thêm mới phiếu giảm giá">
+    <div class="flex items-center gap-3">
+      <div
+        class="w-8 h-8 rounded-full bg-gray-200 flex items-center justify-center text-gray-700 cursor-pointer hover:bg-gray-300 transition-colors"
+        @click="handleCancel"
+      >
+        <n-icon size="18">
+          <ArrowBackOutline />
+        </n-icon>
+      </div>
+      <span class="m-0 text-2xl font-bold text-gray-800 tracking-tight">Thêm mới phiếu giảm giá</span>
+    </div>
+    <n-card>
       <n-form ref="formRef" :model="formValue" :rules="rules" label-placement="top">
         <n-form-item label="Tên phiếu giảm giá" path="tenPhieuGiamGia">
           <n-input
