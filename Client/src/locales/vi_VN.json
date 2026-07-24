@@ -157,7 +157,8 @@
     "sanPham": "Quản lý sản phẩm",
     "thuocTinh": "Quản lý thuộc tính",
     "taiKhoan": "Quản lý tài khoản",
-     "danhGia": "Quản lý đánh giá"
+     "danhGia": "Quản lý đánh giá",
+     "bienThe": "Biến thể sản phẩm"
   },
   "http": {
     "400": "Lỗi cú pháp trong yêu cầu",
