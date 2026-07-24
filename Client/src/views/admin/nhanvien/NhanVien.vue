@@ -56,8 +56,8 @@ async function fetchNhanVien(page = 1) {
 
 watch(model, () => { fetchNhanVien(1) }, { deep: true })
 
-function handleEditTable(row: NhanVienResponse) { router.push(`/tai-khoan/nhan-vien/update/${row.id}`) }
-function handleAddTable() { router.push('/tai-khoan/nhan-vien/save') }
+function handleEditTable(row: NhanVienResponse) { router.push(`/nhan-vien/update/${row.id}`) }
+function handleAddTable() { router.push('/nhan-vien/save') }
 
 async function handleChangeStatusNhanVien(id: string) {
   try {

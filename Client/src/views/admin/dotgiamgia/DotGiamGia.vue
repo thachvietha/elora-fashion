@@ -4,8 +4,9 @@ import { useBoolean } from '@/hooks'
 import {
   NButton, NCard, NDataTable, NDatePicker, NForm, NFormItem,
   NGrid, NGridItem, NInput, NInputNumber, NPagination, NSelect,
-  NSpace, NSwitch, NTag, NTooltip, NCheckbox,
+  NSpace, NSwitch, NTag, NTooltip, NCheckbox, NIcon
 } from 'naive-ui'
+import { ArrowBackOutline } from '@vicons/ionicons5'
 import { computed, onMounted, reactive, ref, watch } from 'vue'
 import {
   changeStatusDotGiamGia,
@@ -169,7 +170,7 @@ async function fetchSanPhamList() {
     const { data, total } = parsePageable(res.data)
     spctList.value = data
     spctTotalItems.value = total
-    
+
     // Pre-fetch variants for these products
     if (data.length > 0) {
       const productIds = data.map((p: any) => p.id)
@@ -319,7 +320,7 @@ function handleCancelForm() {
 function updateSelectedSpctList(items: any[], isAdd: boolean) {
   let list = [...selectedSpctList.value]
   let checkedIds = [...checkedSelectedSpctIds.value]
-  
+
   if (isAdd) {
     items.forEach(item => {
       if (!list.some(x => x.id === item.id)) {
@@ -334,7 +335,7 @@ function updateSelectedSpctList(items: any[], isAdd: boolean) {
     list = list.filter(x => !idsToRemove.includes(x.id))
     checkedIds = checkedIds.filter(x => !idsToRemove.includes(x))
   }
-  
+
   selectedSpctList.value = list
   checkedSelectedSpctIds.value = checkedIds
 }
@@ -349,12 +350,12 @@ const selectedProductKeys = computed(() => {
 function handleProductCheck(keys: Array<string | number>) {
   const newProductIds = keys as string[]
   const currentProductIds = spctList.value.map(p => p.id)
-  
+
   const addedProducts = newProductIds.filter(id => !selectedProductKeys.value.includes(id))
   const removedProducts = currentProductIds.filter(id => selectedProductKeys.value.includes(id) && !newProductIds.includes(id))
 
   let currentVarIds = [...selectedVariantIds.value]
-  
+
   addedProducts.forEach(pId => {
     const vars = variantsMap.value[pId] || []
     const varIds = vars.map(v => v.id)
@@ -459,23 +460,23 @@ const ngayBatDauError = computed(() => {
   const start = formModel.value.ngayBatDau
   const end = formModel.value.ngayKetThuc
   if (!start) return ''
-  
+
   const now = dayjs()
   if (!isEdit.value || !isStartDateDisabled.value) {
     if (dayjs(start).isBefore(now.subtract(1, 'minute'))) {
       return 'Thời gian bắt đầu không được nhỏ hơn thời gian hiện tại'
     }
   }
-  
+
   const startHour = dayjs(start).hour()
   if (startHour === 0) {
     return 'Không được chọn giờ bắt đầu là 00h'
   }
-  
+
   if (end && start >= end) {
     return 'Ngày bắt đầu phải nhỏ hơn ngày kết thúc'
   }
-  
+
   return ''
 })
 
@@ -483,21 +484,21 @@ const ngayKetThucError = computed(() => {
   const start = formModel.value.ngayBatDau
   const end = formModel.value.ngayKetThuc
   if (!end) return ''
-  
+
   const now = dayjs()
   if (dayjs(end).isBefore(now)) {
     return 'Thời gian kết thúc không được nhỏ hơn thời gian hiện tại'
   }
-  
+
   const endDate = dayjs(end)
   if (endDate.hour() === 23 && endDate.minute() === 59) {
     return 'Không được chọn giờ kết thúc là 23h59'
   }
-  
+
   if (start && start >= end) {
     return 'Ngày kết thúc phải lớn hơn ngày bắt đầu'
   }
-  
+
   return ''
 })
 
@@ -837,57 +838,35 @@ onMounted(() => {
           <NForm :model="filterModel" label-placement="top" :show-feedback="false">
             <NGrid :cols="24" :x-gap="12" :y-gap="12">
               <NFormItemGi :span="6" label="Từ khóa tìm kiếm">
-                <NInput
-                  v-model:value="filterModel.searchText"
-                  placeholder="Mã hoặc tên đợt giảm giá"
-                  clearable
-                />
+                <NInput v-model:value="filterModel.searchText" placeholder="Mã hoặc tên đợt giảm giá" clearable />
               </NFormItemGi>
 
               <NFormItemGi :span="6" label="Ngày bắt đầu">
-                <NDatePicker
-                  v-model:value="filterModel.ngayBatDau"
-                  type="date"
-                  format="dd-MM-yyyy"
-                  clearable
-                  style="width: 100%"
-                />
+                <NDatePicker v-model:value="filterModel.ngayBatDau" type="date" format="dd-MM-yyyy" clearable
+                  style="width: 100%" />
               </NFormItemGi>
 
               <NFormItemGi :span="6" label="Ngày kết thúc">
-                <NDatePicker
-                  v-model:value="filterModel.ngayKetThuc"
-                  type="date"
-                  format="dd-MM-yyyy"
-                  clearable
-                  style="width: 100%"
-                />
+                <NDatePicker v-model:value="filterModel.ngayKetThuc" type="date" format="dd-MM-yyyy" clearable
+                  style="width: 100%" />
               </NFormItemGi>
 
               <NFormItemGi :span="5" label="Trạng thái">
-                <NSelect
-                  v-model:value="filterModel.trangThai"
-                  placeholder="Chọn trạng thái"
-                  :options="[
-                    { label: 'Sắp diễn ra', value: 'COMING_SOON' },
-                    { label: 'Đang diễn ra', value: 'ONGOING' },
-                    { label: 'Kết thúc', value: 'EXPIRED' },
-                    { label: 'Tạm dừng', value: 'PAUSED' },
-                    { label: 'Bị hủy', value: 'CANCELLED' },
-                  ]"
-                  clearable
-                />
+                <NSelect v-model:value="filterModel.trangThai" placeholder="Chọn trạng thái" :options="[
+                  { label: 'Sắp diễn ra', value: 'COMING_SOON' },
+                  { label: 'Đang diễn ra', value: 'ONGOING' },
+                  { label: 'Kết thúc', value: 'EXPIRED' },
+                  { label: 'Tạm dừng', value: 'PAUSED' },
+                  { label: 'Bị hủy', value: 'CANCELLED' },
+                ]" clearable />
               </NFormItemGi>
 
               <NFormItemGi :span="1" label=" ">
                 <div style="display: flex; justify-content: flex-end; width: 100%;">
                   <NTooltip trigger="hover" style="--n-color: #A88148; background-color: #A88148; color: white;">
                     <template #trigger>
-                      <NButton
-                        color="#A88148"
-                        style="padding: 0 14px; border-radius: 4px; width: 100%; height: 34px;"
-                        @click="handleResetFilter"
-                      >
+                      <NButton color="#A88148" style="padding: 0 14px; border-radius: 4px; width: 100%; height: 34px;"
+                        @click="handleResetFilter">
                         <template #icon>
                           <icon-park-outline-refresh style="color: white;" />
                         </template>
@@ -916,7 +895,9 @@ onMounted(() => {
             <div class="ml-auto flex items-center gap-2">
               <NTooltip trigger="hover" style="--n-color: #A88148; background-color: #A88148; color: white;">
                 <template #trigger>
-                  <NButton class="shift-guard-mutate" color="#A88148" style="border-radius: 6px; font-weight: 600; padding: 0 14px; font-size: 15px; height: 34px;" @click="handleAdd">
+                  <NButton class="shift-guard-mutate" color="#A88148"
+                    style="border-radius: 6px; font-weight: 600; padding: 0 14px; font-size: 15px; height: 34px;"
+                    @click="handleAdd">
                     <template #icon>
                       <icon-park-outline-plus style="color: white; font-size: 18px;" />
                     </template>
@@ -928,39 +909,21 @@ onMounted(() => {
           </div>
 
           <NSpace vertical size="large">
-            <NDataTable
-              :columns="columns"
-              :data="listData"
-              :loading="loading"
-              :scroll-x="1200"
-              bordered
-              striped
-              size="small"
-            />
+            <NDataTable :columns="columns" :data="listData" :loading="loading" :scroll-x="1200" bordered striped
+              size="small" />
 
             <div class="flex items-center justify-between w-full">
               <span class="text-sm text-gray-500">Tổng {{ pagination.itemCount }} đợt giảm giá</span>
-              <NPagination
-                v-model:page="pagination.page"
-                :page-count="Math.ceil(pagination.itemCount / pagination.pageSize)"
-                :page-size="pagination.pageSize"
-                :page-slot="7"
-                :show-size-picker="false"
-                @update:page="pagination.onChange"
-              />
-              <NSelect
-                v-model:value="pagination.pageSize"
-                :options="[
-                  { label: '5 / trang', value: 5 },
-                  { label: '10 / trang', value: 10 },
-                  { label: '20 / trang', value: 20 },
-                  { label: '30 / trang', value: 30 },
-                  { label: '50 / trang', value: 50 },
-                ]"
-                size="small"
-                style="width: 120px;"
-                @update:value="pagination.onUpdatePageSize"
-              />
+              <NPagination v-model:page="pagination.page"
+                :page-count="Math.ceil(pagination.itemCount / pagination.pageSize)" :page-size="pagination.pageSize"
+                :page-slot="7" :show-size-picker="false" @update:page="pagination.onChange" />
+              <NSelect v-model:value="pagination.pageSize" :options="[
+                { label: '5 / trang', value: 5 },
+                { label: '10 / trang', value: 10 },
+                { label: '20 / trang', value: 20 },
+                { label: '30 / trang', value: 30 },
+                { label: '50 / trang', value: 50 },
+              ]" size="small" style="width: 120px;" @update:value="pagination.onUpdatePageSize" />
             </div>
           </NSpace>
         </NCard>
@@ -970,12 +933,14 @@ onMounted(() => {
     <!-- ==================== VIEW 2: FORM THÊM / CHỈNH SỬA ==================== -->
     <div v-else class="animate-fade-in space-y-6">
       <div class="flex items-center gap-3 mb-4">
-        <NButton circle quaternary size="medium" @click="handleCancelForm">
-          <template #icon>
-            <icon-park-outline-arrow-left class="text-xl" />
-          </template>
-        </NButton>
-        <h1 class="text-2xl font-bold text-slate-800">
+        <div
+          class="w-8 h-8 rounded-full bg-gray-200 flex items-center justify-center text-gray-700 cursor-pointer hover:bg-gray-300 transition-colors"
+          @click="handleCancelForm">
+          <NIcon size="18">
+            <ArrowBackOutline />
+          </NIcon>
+        </div>
+        <h1 class="text-2xl font-bold text-gray-800 tracking-tight m-0 flex items-center gap-2">
           {{ isEdit ? 'Cập nhật đợt giảm giá' : 'Thêm đợt giảm giá mới' }}
         </h1>
       </div>
@@ -991,99 +956,53 @@ onMounted(() => {
             <NForm :model="formModel" label-placement="top" class="mt-2">
               <div class="discount-form-grid discount-form-grid--name">
                 <div>
-                  <NFormItem 
-                    label="Tên đợt giảm giá" 
-                    required
+                  <NFormItem label="Tên đợt giảm giá" required
                     :validation-status="tenDotGiamGiaError ? 'error' : undefined"
-                    :feedback="tenDotGiamGiaError || undefined"
-                  >
-                    <NInput
-                      v-model:value="formModel.tenDotGiamGia"
-                      placeholder="Đợt giảm giá hay"
-                      show-count
-                      :maxlength="100"
-                      @blur="formModel.tenDotGiamGia = formModel.tenDotGiamGia.trim()"
-                    />
+                    :feedback="tenDotGiamGiaError || undefined">
+                    <NInput v-model:value="formModel.tenDotGiamGia" placeholder="Đợt giảm giá hay" show-count
+                      :maxlength="100" @blur="formModel.tenDotGiamGia = formModel.tenDotGiamGia.trim()" />
                   </NFormItem>
                 </div>
                 <div>
-                  <NFormItem
-                    label="Phần trăm giảm giá (%)"
-                    required
+                  <NFormItem label="Phần trăm giảm giá (%)" required
                     :validation-status="formModel.giaTriGiamGia !== null && formModel.giaTriGiamGia > 100 ? 'error' : undefined"
-                    :feedback="formModel.giaTriGiamGia !== null && formModel.giaTriGiamGia > 100 ? 'Phần trăm giảm giá không được vượt quá 100%' : undefined"
-                  >
-                    <NInputNumber
-                      v-model:value="formModel.giaTriGiamGia"
-                      :min="1"
-                      :max="1000"
-                      style="width: 100%"
+                    :feedback="formModel.giaTriGiamGia !== null && formModel.giaTriGiamGia > 100 ? 'Phần trăm giảm giá không được vượt quá 100%' : undefined">
+                    <NInputNumber v-model:value="formModel.giaTriGiamGia" :min="1" :max="1000" style="width: 100%"
                       placeholder="10"
-                      @update:value="(v: number | null) => { if (v !== null && v > 1000) formModel.giaTriGiamGia = 1000 }"
-                    />
+                      @update:value="(v: number | null) => { if (v !== null && v > 1000) formModel.giaTriGiamGia = 1000 }" />
                   </NFormItem>
                 </div>
               </div>
 
               <div class="discount-form-grid">
                 <div>
-                  <NFormItem
-                    label="Ngày bắt đầu"
-                    required
-                    :validation-status="ngayBatDauError ? 'error' : undefined"
-                    :feedback="ngayBatDauError || undefined"
-                  >
-                    <NDatePicker
-                      v-model:value="formModel.ngayBatDau"
-                      type="datetime"
-                      format="yyyy-MM-dd HH:mm:ss"
-                      style="width: 100%"
-                      :disabled="isStartDateDisabled"
-                    />
+                  <NFormItem label="Ngày bắt đầu" required :validation-status="ngayBatDauError ? 'error' : undefined"
+                    :feedback="ngayBatDauError || undefined">
+                    <NDatePicker v-model:value="formModel.ngayBatDau" type="datetime" format="yyyy-MM-dd HH:mm:ss"
+                      style="width: 100%" :disabled="isStartDateDisabled" />
                   </NFormItem>
                 </div>
                 <div>
-                  <NFormItem
-                    label="Ngày kết thúc"
-                    required
-                    :validation-status="ngayKetThucError ? 'error' : undefined"
-                    :feedback="ngayKetThucError || undefined"
-                  >
-                    <NDatePicker
-                      v-model:value="formModel.ngayKetThuc"
-                      type="datetime"
-                      format="yyyy-MM-dd HH:mm:ss"
-                      style="width: 100%"
-                    />
+                  <NFormItem label="Ngày kết thúc" required :validation-status="ngayKetThucError ? 'error' : undefined"
+                    :feedback="ngayKetThucError || undefined">
+                    <NDatePicker v-model:value="formModel.ngayKetThuc" type="datetime" format="yyyy-MM-dd HH:mm:ss"
+                      style="width: 100%" />
                   </NFormItem>
                 </div>
               </div>
 
               <NFormItem label="Mô tả">
-                <NInput
-                  v-model:value="formModel.moTa"
-                  type="textarea"
-                  placeholder="Mô tả..."
-                  show-count
-                  :maxlength="255"
-                  :autosize="{ minRows: 4, maxRows: 6 }"
-                />
+                <NInput v-model:value="formModel.moTa" type="textarea" placeholder="Mô tả..." show-count
+                  :maxlength="255" :autosize="{ minRows: 4, maxRows: 6 }" />
               </NFormItem>
             </NForm>
 
             <div class="flex justify-between items-center mt-6">
-              <NButton
-                style="border-radius: 6px; padding: 0 20px; font-weight: 500;"
-                @click="handleCancelForm"
-              >
+              <NButton style="border-radius: 6px; padding: 0 20px; font-weight: 500;" @click="handleCancelForm">
                 Hủy
               </NButton>
-              <NButton
-                class="shift-guard-mutate"
-                color="#A88148"
-                style="border-radius: 6px; padding: 0 20px; font-weight: 600;"
-                @click="handleSaveCampaign"
-              >
+              <NButton class="shift-guard-mutate" color="#A88148"
+                style="border-radius: 6px; padding: 0 20px; font-weight: 600;" @click="handleSaveCampaign">
                 {{ isEdit ? 'Cập nhật và Áp dụng' : 'Tạo và Áp dụng' }}
               </NButton>
             </div>
@@ -1103,21 +1022,13 @@ onMounted(() => {
               <div class="product-filter-grid mb-4">
                 <div class="filter-field product-filter-keyword">
                   <span class="filter-label">Tên SP / Mã SP</span>
-                  <NInput
-                    v-model:value="spctFilterKeyword"
-                    placeholder="Tìm tên/mã..."
-                    clearable
-                    @update:value="() => { spctPage = 1; fetchSanPhamChiTiet() }"
-                  />
+                  <NInput v-model:value="spctFilterKeyword" placeholder="Tìm tên/mã..." clearable
+                    @update:value="() => { spctPage = 1; fetchSanPhamChiTiet() }" />
                 </div>
                 <div class="filter-action">
                   <NTooltip trigger="hover" style="--n-color: #A88148; background-color: #A88148; color: white;">
                     <template #trigger>
-                      <NButton
-                        color="#A88148"
-                        class="discount-filter-refresh"
-                        @click="handleResetSpctFilter"
-                      >
+                      <NButton color="#A88148" class="discount-filter-refresh" @click="handleResetSpctFilter">
                         <template #icon>
                           <icon-park-outline-refresh style="color: white;" />
                         </template>
@@ -1128,34 +1039,18 @@ onMounted(() => {
                 </div>
               </div>
 
-              <NDataTable
-                :columns="spctColumns"
-                :data="spctList"
-                :row-key="row => row.id"
-                :checked-row-keys="selectedProductKeys"
-                @update:checked-row-keys="handleProductCheck"
-                :scroll-x="600"
-                size="small"
-                bordered
-                striped
-              />
+              <NDataTable :columns="spctColumns" :data="spctList" :row-key="row => row.id"
+                :checked-row-keys="selectedProductKeys" @update:checked-row-keys="handleProductCheck" :scroll-x="600"
+                size="small" bordered striped />
 
               <div class="flex items-center justify-between mt-4">
                 <span class="text-sm text-gray-500">Tổng: {{ spctTotalItems }} sản phẩm</span>
-                <NPagination
-                  v-model:page="spctPage"
-                  :page-count="Math.ceil(spctTotalItems / spctPageSize) || 1"
-                  :page-size="spctPageSize"
-                  :show-size-picker="false"
-                  @update:page="handleSpctPageChange"
-                />
-                <NSelect
-                  v-model:value="spctPageSize"
+                <NPagination v-model:page="spctPage" :page-count="Math.ceil(spctTotalItems / spctPageSize) || 1"
+                  :page-size="spctPageSize" :show-size-picker="false" @update:page="handleSpctPageChange" />
+                <NSelect v-model:value="spctPageSize"
                   :options="[{ label: '5 / trang', value: 5 }, { label: '10 / trang', value: 10 }, { label: '20 / trang', value: 20 }]"
-                  size="small"
-                  style="width: 110px"
-                  @update:value="(v: number) => { spctPageSize = v; spctPage = 1; fetchSanPhamChiTiet() }"
-                />
+                  size="small" style="width: 110px"
+                  @update:value="(v: number) => { spctPageSize = v; spctPage = 1; fetchSanPhamChiTiet() }" />
               </div>
             </NCard>
 
@@ -1172,38 +1067,21 @@ onMounted(() => {
         <div class="selected-spct-filter mb-4">
           <div class="filter-field">
             <span class="filter-label">Tên SP</span>
-            <NInput
-              v-model:value="selectedSpctKeyword"
-              placeholder="Tìm kiếm theo mã hoặc tên..."
-              clearable
-            />
+            <NInput v-model:value="selectedSpctKeyword" placeholder="Tìm kiếm theo mã hoặc tên..." clearable />
           </div>
           <div class="filter-field">
             <span class="filter-label">Màu sắc</span>
-            <NSelect
-              v-model:value="selectedSpctFilterMauSac"
-              :options="mauSacOptions"
-              placeholder="Màu"
-              clearable
-            />
+            <NSelect v-model:value="selectedSpctFilterMauSac" :options="mauSacOptions" placeholder="Màu" clearable />
           </div>
           <div class="filter-field">
             <span class="filter-label">Kích cỡ</span>
-            <NSelect
-              v-model:value="selectedSpctFilterKichCo"
-              :options="kichCoOptions"
-              placeholder="Kích cỡ"
-              clearable
-            />
+            <NSelect v-model:value="selectedSpctFilterKichCo" :options="kichCoOptions" placeholder="Kích cỡ"
+              clearable />
           </div>
           <div class="filter-action">
             <NTooltip trigger="hover" style="--n-color: #A88148; background-color: #A88148; color: white;">
               <template #trigger>
-                <NButton
-                  color="#A88148"
-                  class="discount-filter-refresh"
-                  @click="handleResetSelectedSpctFilter"
-                >
+                <NButton color="#A88148" class="discount-filter-refresh" @click="handleResetSelectedSpctFilter">
                   <template #icon>
                     <icon-park-outline-refresh style="color: white;" />
                   </template>
@@ -1214,34 +1092,18 @@ onMounted(() => {
           </div>
         </div>
 
-        <NDataTable
-          :columns="selectedSpctColumns"
-          :data="pagedSelectedSpct"
-          :row-key="(row: any) => row.id"
-          :checked-row-keys="checkedSelectedSpctIds"
-          keep-selection
-          size="small"
-          class="selected-products-table"
-          bordered
-          striped
-          :scroll-x="1120"
-          @update:checked-row-keys="handleCheckedSelectedSpctChange"
-        />
+        <NDataTable :columns="selectedSpctColumns" :data="pagedSelectedSpct" :row-key="(row: any) => row.id"
+          :checked-row-keys="checkedSelectedSpctIds" keep-selection size="small" class="selected-products-table"
+          bordered striped :scroll-x="1120" @update:checked-row-keys="handleCheckedSelectedSpctChange" />
 
         <div class="flex items-center justify-between mt-4">
           <span class="text-sm text-gray-500">Tổng: {{ filteredSelectedSpct.length }} sản phẩm đã chọn</span>
-          <NPagination
-            v-model:page="selectedSpctPage"
+          <NPagination v-model:page="selectedSpctPage"
             :page-count="Math.ceil(filteredSelectedSpct.length / selectedSpctPageSize) || 1"
-            :page-size="selectedSpctPageSize"
-            :show-size-picker="false"
-          />
-          <NSelect
-            v-model:value="selectedSpctPageSize"
+            :page-size="selectedSpctPageSize" :show-size-picker="false" />
+          <NSelect v-model:value="selectedSpctPageSize"
             :options="[{ label: '5 / trang', value: 5 }, { label: '10 / trang', value: 10 }, { label: '20 / trang', value: 20 }]"
-            size="small"
-            style="width: 110px"
-          />
+            size="small" style="width: 110px" />
         </div>
       </NCard>
     </div>
@@ -1253,91 +1115,112 @@ onMounted(() => {
   font-size: 16px;
   font-weight: 600;
 }
+
 :deep(.n-form-item-label) {
   font-size: 15px;
 }
+
 :deep(.n-form-item-label__text) {
   white-space: nowrap;
 }
+
 :deep(.n-data-table-th),
 :deep(.n-data-table-td) {
   border-right: 1px solid #e5e7eb;
   font-size: 14px;
 }
+
 :deep(.n-data-table th:last-child),
 :deep(.n-data-table td:last-child) {
   border-right: none;
 }
+
 :deep(.n-data-table-th__title) {
   font-size: 14px;
   font-weight: 600;
 }
+
 :deep(.n-data-table-th) {
   background-color: #f9fafb;
   color: #4b5563;
   padding-top: 12px;
   padding-bottom: 12px;
 }
+
 :deep(.n-data-table-td) {
   color: #4b5563;
   padding-top: 14px;
   padding-bottom: 14px;
 }
+
 :deep(.selected-products-table .n-data-table-td) {
   padding-top: 12px;
   padding-bottom: 12px;
 }
+
 :deep(.n-tag) {
   font-size: 13px;
 }
+
 :deep(.n-pagination) {
   font-size: 14px;
 }
+
 .discount-top-grid :deep(.n-grid-item) {
   display: flex;
 }
+
 .discount-top-card {
   width: 100%;
   height: 100%;
 }
+
 .discount-info-card :deep(.n-card__content) {
   display: flex;
   flex-direction: column;
   height: calc(100% - 58px);
 }
+
 .discount-info-card :deep(.n-form) {
   flex: 1;
 }
+
 .discount-filter-card :deep(.n-card-header) {
   padding-bottom: 8px;
 }
+
 .discount-filter-card :deep(.n-card__content) {
   padding-top: 0;
 }
+
 .discount-filter-grid {
   display: grid;
   grid-template-columns: minmax(220px, 1fr) minmax(260px, 1fr) minmax(220px, 1fr) 34px;
   gap: 12px;
   align-items: end;
 }
+
 .filter-field {
   display: flex;
   flex-direction: column;
   gap: 6px;
   min-width: 0;
 }
+
 .filter-label {
   color: #6b7280;
   font-size: 12px;
   font-weight: 600;
   line-height: 1;
 }
+
 .filter-action {
   display: flex;
   align-items: flex-end;
   justify-content: flex-end;
   height: 56px;
 }
+
 .discount-filter-refresh {
   width: 34px;
   min-width: 34px;
@@ -1345,19 +1228,23 @@ onMounted(() => {
   padding: 0;
   border-radius: 4px;
 }
+
 .discount-form-grid {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
   gap: 12px;
 }
+
 .discount-form-grid--name {
   grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
 }
+
 .discount-form-grid :deep(.n-input),
 .discount-form-grid :deep(.n-input-number),
 .discount-form-grid :deep(.n-date-picker) {
   width: 100%;
 }
+
 .product-filter-grid,
 .selected-spct-filter {
   display: grid;
@@ -1366,31 +1253,45 @@ onMounted(() => {
   align-items: end;
   width: 100%;
 }
+
 .product-filter-grid {
   grid-template-columns: minmax(0, 1fr) 34px;
   justify-content: stretch;
 }
+
 .animate-fade-in {
   animation: fadeIn 0.35s ease-out;
 }
+
 @media (max-width: 900px) {
+
   .discount-filter-grid,
   .product-filter-grid,
   .selected-spct-filter {
     grid-template-columns: 1fr;
     max-width: none;
   }
+
   .filter-action {
     justify-content: flex-start;
     height: auto;
   }
+
   .discount-form-grid,
   .discount-form-grid--name {
     grid-template-columns: 1fr;
   }
 }
+
 @keyframes fadeIn {
-  from { opacity: 0; transform: translateY(8px); }
-  to { opacity: 1; transform: translateY(0); }
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
 }
 </style>

@@ -73,8 +73,8 @@ async function fetchCustomers(page = 1) {
 
 watch(model, () => { fetchCustomers(1) }, { deep: true })
 
-function handleEditTable(row: KhachHangResponse) { router.push(`/tai-khoan/khach-hang/update/${row.id}`) }
-function handleAddTable() { router.push('/tai-khoan/khach-hang/save') }
+function handleEditTable(row: KhachHangResponse) { router.push(`/khach-hang/update/${row.id}`) }
+function handleAddTable() { router.push('/khach-hang/save') }
 
 async function handleChangeStatusCustomer(id: string) {
   try {
@@ -91,7 +91,7 @@ function handleResetSearch() {
   fetchCustomers(1)
 }
 function changePage(page: number) { fetchCustomers(page) }
-const handleViewDetail = (row: KhachHangResponse) => { router.push(`/tai-khoan/khach-hang/${row.id}`) }
+const handleViewDetail = (row: KhachHangResponse) => { router.push(`/khach-hang/${row.id}`) }
 
 async function handleXemDiaChi(row: KhachHangResponse) {
   selectedCustomer.value = row
