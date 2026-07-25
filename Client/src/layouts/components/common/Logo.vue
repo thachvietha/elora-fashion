@@ -18,14 +18,8 @@ const hidenLogoText = computed(() => {
 </script>
 
 <template>
-  <div
-    class="h-180px flex items-center justify-center cursor-pointer p-x-2 pb-4"
-    @click="router.push('/')"
-  >
-    <img
-      src="@/assets/logo_datn.png"
-      class="h-130px max-w-full object-contain transition-all duration-300"
-    />
+  <div class="h-180px flex items-center justify-center cursor-pointer p-x-2 pb-4" @click="router.push('/')">
+    <img src="@/assets/logo_datn.png" class="h-130px max-w-full object-contain transition-all duration-300" />
   </div>
 </template>
 

@@ -4,7 +4,14 @@ import { useAppStore } from '@/store'
 const router = useRouter()
 const route = useRoute()
 const routes = computed(() => {
-  return route.matched
+  const matched = [...route.matched]
+  if (route.meta?.activeMenu) {
+    const parentRoute = router.getRoutes().find(r => r.path === route.meta.activeMenu)
+    if (parentRoute && matched.length > 0 && !matched.some(r => r.path === parentRoute.path)) {
+      matched.splice(matched.length - 1, 0, parentRoute as any)
+    }
+  }
+  return matched
 })
 const appStore = useAppStore()
 </script>

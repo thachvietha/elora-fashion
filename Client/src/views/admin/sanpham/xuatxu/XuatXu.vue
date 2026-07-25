@@ -242,7 +242,7 @@ onMounted(() => fetchData(1))
   <div class="flex flex-col p-4 bg-gray-50">
     <NSpace vertical size="large">
       <div class="mb-2">
-        <h1 class="text-2xl font-bold text-gray-800 tracking-tight m-0">Quản lý sản phẩm / Xuất xứ</h1>
+        <h1 class="text-2xl font-bold text-gray-800 tracking-tight m-0">Quản lý xuất xứ</h1>
       </div>
 
       <NCard title="Bộ lọc tìm kiếm" class="shadow-sm border-none rounded-xl mb-4">
