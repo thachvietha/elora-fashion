@@ -204,7 +204,8 @@ public class AuthService {
             nv.getGioiTinh(),
             nv.getNgaySinh(),
             nv.getDiaChi(),
-            nv.getVaiTro() != null ? nv.getVaiTro().getTenVaiTro() : null);
+            nv.getVaiTro() != null ? nv.getVaiTro().getTenVaiTro() : null,
+            nv.getVaiTro() != null ? nv.getVaiTro().getMaVaiTro() : null);
     return udpm.hn.server.core.common.base.ResponseObject.successForward(
         response, "Lấy thông tin tài khoản thành công");
   }

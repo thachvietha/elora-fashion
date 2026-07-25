@@ -48,6 +48,7 @@ export interface KhachHangAuthResponse {
 }
 
 export interface KhachHangProfileResponse {
+  id: string
   hoVaTen: string
   email: string
   soDienThoai: string

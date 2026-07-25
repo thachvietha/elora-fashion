@@ -1,4 +1,5 @@
 import type { RouteRecordRaw } from 'vue-router'
+import Layout from '@/layouts/index.vue'
 
 export const routes: RouteRecordRaw[] = [
   {
@@ -234,6 +235,29 @@ export const routes: RouteRecordRaw[] = [
       title: 'Đánh giá sản phẩm',
       icon: 'icon-park-outline:star',
     },
+  },
+  {
+    path: '/user-center',
+    component: Layout,
+    meta: {
+      title: 'Hồ sơ cá nhân',
+      requiresAuth: true,
+      withoutTab: true,
+      hide: true,
+    },
+    children: [
+      {
+        path: '',
+        name: 'userCenter',
+        component: () => import('@/views/user-center/UserCenter.vue'),
+        meta: {
+          title: 'Hồ sơ cá nhân',
+          requiresAuth: true,
+          withoutTab: true,
+          hide: true,
+        },
+      },
+    ],
   },
   {
     path: '/not-found',

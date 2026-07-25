@@ -52,7 +52,8 @@ const userMenuOptions = computed(() => {
         type: 'render',
         render: () => {
           const userName = authStore.userInfo?.hoVaTen || 'Khách hàng'
-          const userPhone = authStore.userInfo?.soDienThoai || ''
+          const userContact = authStore.userInfo?.email || authStore.userInfo?.soDienThoai || ''
+          const avatar = authStore.userInfo?.anhKhachHang || ''
           return h(
             'div',
             {
@@ -61,12 +62,13 @@ const userMenuOptions = computed(() => {
             [
               h(NAvatar, {
                 round: true,
+                src: avatar || undefined,
                 style: 'margin-right: 12px; background-color: #f5ecd9; color: #A88148;',
                 size: 'large'
               }, { default: () => userName.charAt(0).toUpperCase() }),
               h('div', null, [
                 h('div', { style: 'font-weight: 600; color: #333;' }, userName),
-                h('div', { style: 'font-size: 12px; color: #888;' }, userPhone)
+                h('div', { style: 'font-size: 12px; color: #888;' }, userContact)
               ])
             ]
           )
