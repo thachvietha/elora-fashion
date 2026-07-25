@@ -7,11 +7,14 @@ import udpm.hn.server.core.admin.nhanvien.repository.ADNhanVienExtendRepository;
 import udpm.hn.server.core.auth.dto.AuthResponse;
 import udpm.hn.server.core.auth.dto.LoginRequest;
 import udpm.hn.server.core.auth.dto.RegisterRequest;
+import udpm.hn.server.core.auth.dto.ResetPasswordRequest;
+import udpm.hn.server.core.common.base.ResponseObject;
 import udpm.hn.server.entity.NhanVien;
 import udpm.hn.server.entity.RefreshToken;
 import udpm.hn.server.entity.VaiTro;
 import udpm.hn.server.exception.AppException;
 import udpm.hn.server.infrastructure.constant.AuthProvider;
+import udpm.hn.server.infrastructure.constant.EntityStatus;
 import udpm.hn.server.infrastructure.constant.EntityUserType;
 import udpm.hn.server.repository.VaiTroRepository;
 
@@ -24,6 +27,8 @@ public class AuthService {
   private final JwtService jwtService;
   private final VaiTroRepository vaiTroRepository;
   private final AuthRefreshTokenService authRefreshTokenService;
+  private final PasswordResetOtpService passwordResetOtpService;
+  private final MailService mailService;
 
   public AuthResponse register(RegisterRequest request) {
 
@@ -63,6 +68,8 @@ public class AuthService {
             .findByEmail(request.getEmail())
             .orElseThrow(() -> AppException.notFound("Email không tồn tại"));
 
+    ensureAccountIsActive(nv);
+
     if (!passwordEncoder.matches(request.getPassword(), nv.getMatKhau())) {
       throw AppException.badRequest("Sai mật khẩu");
     }
@@ -94,6 +101,8 @@ public class AuthService {
             .findById(token.getUserId())
             .orElseThrow(() -> AppException.notFound("Người dùng không tồn tại"));
 
+    ensureAccountIsActive(nv);
+
     String newToken = jwtService.generateToken(nv);
 
     return new AuthResponse(
@@ -102,6 +111,56 @@ public class AuthService {
         nv.getVaiTro().getMaVaiTro(),
         refreshToken,
         nv.getFirstLogin() != null ? nv.getFirstLogin() : true);
+  }
+
+  private void ensureAccountIsActive(NhanVien nhanVien) {
+    if (nhanVien.getTrangThai() != EntityStatus.ACTIVE) {
+      authRefreshTokenService.deleteByUserId(nhanVien.getId());
+      throw AppException.forbidden("Tài khoản đã ngừng hoạt động");
+    }
+  }
+
+  public ResponseObject<String> forgotPassword(String email) {
+    if (email == null || email.isBlank()) {
+      throw AppException.badRequest("Vui lòng nhập email");
+    }
+
+    NhanVien nhanVien =
+        repository
+            .findByEmail(email.trim())
+            .orElseThrow(() -> AppException.notFound("Email không tồn tại"));
+    String otp =
+        passwordResetOtpService.createOtp(nhanVien.getEmail(), EntityUserType.NHAN_VIEN);
+    mailService.sendOtp(nhanVien.getEmail(), otp);
+    return ResponseObject.successForward(null, "Đã gửi mã OTP về email");
+  }
+
+  public ResponseObject<String> resetPassword(ResetPasswordRequest request) {
+    validateResetPasswordRequest(request);
+    NhanVien nhanVien =
+        repository
+            .findByEmail(request.getEmail().trim())
+            .orElseThrow(() -> AppException.notFound("Email không tồn tại"));
+
+    passwordResetOtpService.verifyAndConsume(
+        nhanVien.getEmail(), EntityUserType.NHAN_VIEN, request.getOtp());
+    nhanVien.setMatKhau(passwordEncoder.encode(request.getNewPassword()));
+    nhanVien.setFirstLogin(false);
+    repository.save(nhanVien);
+    authRefreshTokenService.deleteByUserId(nhanVien.getId());
+    return ResponseObject.successForward(null, "Đặt lại mật khẩu thành công");
+  }
+
+  private void validateResetPasswordRequest(ResetPasswordRequest request) {
+    if (request.getEmail() == null || request.getEmail().isBlank()) {
+      throw AppException.badRequest("Vui lòng nhập email");
+    }
+    if (request.getNewPassword() == null || request.getNewPassword().length() < 8) {
+      throw AppException.badRequest("Mật khẩu mới phải có ít nhất 8 ký tự");
+    }
+    if (!request.getNewPassword().equals(request.getConfirmPassword())) {
+      throw AppException.badRequest("Mật khẩu xác nhận không khớp");
+    }
   }
 
   public udpm.hn.server.core.common.base.ResponseObject<String> changePassword(

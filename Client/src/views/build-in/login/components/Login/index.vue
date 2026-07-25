@@ -68,7 +68,7 @@ async function handleLogin() {
           }
         }
       } else {
-        window.$message?.error('Tài khoản hoặc mật khẩu không chính xác')
+        window.$message?.error(result.message || 'Tài khoản hoặc mật khẩu không chính xác')
       }
     } catch (error) {
       console.error('Lỗi tại component Login:', error)

@@ -5,6 +5,8 @@ import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Propagation;
+import org.springframework.transaction.annotation.Transactional;
 import udpm.hn.server.entity.RefreshToken;
 import udpm.hn.server.infrastructure.constant.EntityUserType;
 import udpm.hn.server.repository.RefreshTokenRepository;
@@ -30,6 +32,11 @@ public class AuthRefreshTokenService {
 
   public Optional<RefreshToken> findByToken(String token) {
     return refreshTokenRepository.findByRefreshToken(token);
+  }
+
+  @Transactional(propagation = Propagation.REQUIRES_NEW)
+  public void deleteByUserId(String userId) {
+    refreshTokenRepository.deleteByUserId(userId);
   }
 
   public RefreshToken verifyExpiration(RefreshToken token) {

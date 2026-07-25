@@ -59,8 +59,6 @@ public class TokenProvider {
 
   public String createToken(Authentication authentication)
       throws BadRequestException, JsonProcessingException {
-    log.info("Creating new token: {}", authentication.toString());
-
     UserPrincipal userPrincipal = (UserPrincipal) authentication.getPrincipal();
 
     Optional<String> screenForRole =
@@ -118,7 +116,6 @@ public class TokenProvider {
             .signWith(getSignKey())
             .compact();
 
-    log.info("Created token: {}", token);
     return token;
   }
 

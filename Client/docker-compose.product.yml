@@ -4,5 +4,10 @@ services:
       context: .
       dockerfile: ./docker/dockerfile.product
     container_name: nova-admin
+    environment:
+      # Khi deploy, đặt AUTH_BACKEND_URL thành địa chỉ nội bộ của backend.
+      AUTH_BACKEND_URL: ${AUTH_BACKEND_URL:-http://host.docker.internal:8386}
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
     ports:
       - 80:80

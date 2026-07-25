@@ -24,6 +24,19 @@ export default defineConfig(({ mode }) => {
         "Cache-Control": "no-store",
       },
       proxy: {
+        // Chỉ public đường dẫn gateway; địa chỉ backend auth không xuất hiện trong mã frontend.
+        "/auth-gateway/admin": {
+          target: env.VITE_BASE_URL_SERVER || "http://localhost:8386",
+          changeOrigin: true,
+          secure: false,
+          rewrite: path => path.replace(/^\/auth-gateway\/admin/, "/api/v1/auth"),
+        },
+        "/auth-gateway/customer": {
+          target: env.VITE_BASE_URL_SERVER || "http://localhost:8386",
+          changeOrigin: true,
+          secure: false,
+          rewrite: path => path.replace(/^\/auth-gateway\/customer/, "/api/customer/auth"),
+        },
         // Proxy API requests đến backend
         "/api": {
           target: env.VITE_BASE_URL_SERVER || "http://localhost:8386",

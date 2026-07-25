@@ -11,6 +11,8 @@ import AuthModal from './AuthModal.vue'
 const router = useRouter()
 const authStore = useCustomerAuthStore()
 const showAuthModal = ref(false)
+const authModalTab = ref<'login' | 'register'>('login')
+const hideAuthTab = ref(false)
 const searchKeyword = ref('')
 const cartStore = useCartStore()
 const cartCount = computed(() => cartStore.totalItemsCount)
@@ -102,9 +104,14 @@ function handleSearch() {
 }
 
 function handleUserMenuSelect(key: string) {
-  if (key === 'login' || key === 'register') {
+  if (key === 'login') {
+    authModalTab.value = 'login'
+    hideAuthTab.value = true   // chỉ hiện form login, ẩn tab switcher
     showAuthModal.value = true
-    // the modal itself handles tabs, but setting the tab via store or prop could be an improvement. We default to login.
+  } else if (key === 'register') {
+    authModalTab.value = 'register'
+    hideAuthTab.value = true  // nhảy thẳng vào form đăng ký, ẩn tab switcher
+    showAuthModal.value = true
   } else if (key === 'logout') {
     authStore.logout()
   } else if (key === 'profile') {
@@ -211,7 +218,7 @@ function navigateTo(path: string) {
     </div>
 
     <!-- Auth Modal -->
-    <AuthModal v-model:show="showAuthModal"></AuthModal>
+    <AuthModal v-model:show="showAuthModal" :initial-tab="authModalTab" :hide-tab="hideAuthTab"></AuthModal>
   </header>
 </template>
 

@@ -1,4 +1,3 @@
-import { VITE_BASE_URL_SERVER } from '@/constants/url'
 import { local } from '@/utils'
 import axios from 'axios'
 
@@ -11,8 +10,8 @@ function getAuthPayload(responseData: any) {
 function getRefreshUrl() {
   const isCustomer = window.location.pathname.startsWith('/customer')
   return isCustomer
-    ? `${VITE_BASE_URL_SERVER}/api/customer/auth/refresh`
-    : `${VITE_BASE_URL_SERVER}/api/v1/auth/refresh`
+    ? '/auth-gateway/customer/refresh'
+    : '/auth-gateway/admin/refresh'
 }
 
 export async function refreshAccessToken() {

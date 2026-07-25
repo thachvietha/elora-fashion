@@ -1,7 +1,6 @@
 package udpm.hn.server.core.auth.controller;
 
 import java.security.Principal;
-import java.util.Map;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
@@ -50,9 +49,8 @@ public class KhachHangAuthController {
 
   @PostMapping("/reset-password")
   public ResponseEntity<ResponseObject<String>> resetPassword(
-      @RequestBody Map<String, String> request) {
-    ResponseObject<String> response =
-        service.resetPassword(request.get("email"), request.get("otp"), request.get("newPassword"));
+      @RequestBody ResetPasswordRequest request) {
+    ResponseObject<String> response = service.resetPassword(request);
     return ResponseEntity.status(response.getStatus()).body(response);
   }
 

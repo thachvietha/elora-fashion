@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref, reactive } from 'vue'
+import { ref, reactive, nextTick, watch } from 'vue'
 import {
   NModal,
   NTabs,
@@ -14,9 +14,12 @@ import {
 } from 'naive-ui'
 import { LogoGoogle } from '@vicons/ionicons5'
 import { useCustomerAuthStore } from '@/store/customerAuth'
+import { forgotPassword, resetPassword } from '@/api/customerAuth.api'
 
 const props = defineProps<{
   show: boolean
+  initialTab?: 'login' | 'register'
+  hideTab?: boolean
 }>()
 
 const emit = defineEmits<{
@@ -28,6 +31,81 @@ const message = useMessage()
 const authStore = useCustomerAuthStore()
 
 const activeTab = ref('login')
+const isProcessingGoogle = ref(false)
+const isResettingPassword = ref(false)
+const resetStep = ref<'email' | 'reset'>('email')
+const resetLoading = ref(false)
+const resetModel = reactive({
+  email: '',
+  otp: '',
+  newPassword: '',
+  confirmPassword: '',
+})
+
+const openForgotPassword = () => {
+  resetModel.email = loginModel.taiKhoan.includes('@') ? loginModel.taiKhoan : ''
+  resetModel.otp = ''
+  resetModel.newPassword = ''
+  resetModel.confirmPassword = ''
+  resetStep.value = 'email'
+  isResettingPassword.value = true
+}
+
+const sendResetOtp = async () => {
+  if (!resetModel.email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(resetModel.email)) {
+    message.warning('Vui lòng nhập email hợp lệ')
+    return
+  }
+  resetLoading.value = true
+  try {
+    const response: any = await forgotPassword(resetModel.email.trim())
+    const body = response?.data || response
+    if (body?.isSuccess === false || body?.success === false) {
+      message.error(body?.message || 'Không thể gửi mã OTP')
+      return
+    }
+    resetStep.value = 'reset'
+    message.success(body?.message || 'Đã gửi mã OTP về email')
+  } catch (error: any) {
+    message.error(error?.response?.data?.message || 'Không thể gửi mã OTP')
+  } finally {
+    resetLoading.value = false
+  }
+}
+
+const submitResetPassword = async () => {
+  if (!/^\d{6}$/.test(resetModel.otp)) {
+    message.warning('Mã OTP phải gồm 6 chữ số')
+    return
+  }
+  if (resetModel.newPassword.length < 8) {
+    message.warning('Mật khẩu mới phải có ít nhất 8 ký tự')
+    return
+  }
+  if (resetModel.newPassword !== resetModel.confirmPassword) {
+    message.warning('Mật khẩu xác nhận không khớp')
+    return
+  }
+  resetLoading.value = true
+  try {
+    const response: any = await resetPassword({ ...resetModel })
+    const body = response?.data || response
+    if (body?.isSuccess === false || body?.success === false) {
+      message.error(body?.message || 'Không thể đặt lại mật khẩu')
+      return
+    }
+    message.success(body?.message || 'Đặt lại mật khẩu thành công')
+    loginModel.taiKhoan = resetModel.email
+    loginModel.password = ''
+    isResettingPassword.value = false
+  } catch (error: any) {
+    message.error(error?.response?.data?.message || 'Không thể đặt lại mật khẩu')
+  } finally {
+    resetLoading.value = false
+  }
+}
+
+
 
 const isVerifyingOtp = ref(false)
 const otpModel = reactive({ otp: '' })
@@ -124,8 +202,34 @@ const handleClose = () => {
   emit('update:show', false)
 }
 
+// Khi modal mở: set đúng tab | Khi modal đóng: clear toàn bộ form data
+watch(() => props.show, (val) => {
+  if (val) {
+    activeTab.value = props.initialTab || 'login'
+  } else {
+    loginModel.taiKhoan = ''
+    loginModel.password = ''
+    registerModel.hoVaTen = ''
+    registerModel.taiKhoan = ''
+    registerModel.email = ''
+    registerModel.soDienThoai = ''
+    registerModel.password = ''
+    registerModel.confirmPassword = ''
+    otpModel.otp = ''
+    isVerifyingOtp.value = false
+    isResettingPassword.value = false
+    resetModel.email = ''
+    resetModel.otp = ''
+    resetModel.newPassword = ''
+    resetModel.confirmPassword = ''
+  }
+})
+
+const isSubmitting = ref(false)
 const handleLogin = (e: Event) => {
   e.preventDefault()
+  if (isSubmitting.value) return
+  isSubmitting.value = true
   loginFormRef.value?.validate(async (errors: any) => {
     if (!errors) {
       const res = await authStore.login({
@@ -140,6 +244,7 @@ const handleLogin = (e: Event) => {
         message.error(res.error || res.message || 'Đăng nhập thất bại')
       }
     }
+    isSubmitting.value = false
   })
 }
 
@@ -177,58 +282,60 @@ const handleGoogleLogin = () => {
     return
   }
 
-  // Load the Google script dynamically if needed, but vue3-google-login's googleTokenLogin or custom flow
-  // Wait, vue3-google-login usually requires app.use(vue3GoogleLogin, { clientId }).
-  // If not initialized globally, we can use the manual API or just inject the script manually.
-  
-  // Since we might not have initialized the plugin globally, let's just do it manually with the Google Identity script:
   const doLogin = () => {
-    (window as any).google.accounts.id.initialize({
+    const client = (window as any).google.accounts.oauth2.initTokenClient({
       client_id: clientId,
-      callback: async (response: any) => {
+      scope: 'email profile openid',
+      callback: async (tokenResponse: any) => {
+        if (tokenResponse.error) {
+          message.error('Đăng nhập Google thất bại: ' + tokenResponse.error)
+          return
+        }
         try {
-          const credential = response.credential;
-          const base64Url = credential.split('.')[1];
-          const base64 = base64Url.replace(/-/g, '+').replace(/_/g, '/');
-          const jsonPayload = decodeURIComponent(atob(base64).split('').map(function(c) {
-              return '%' + ('00' + c.charCodeAt(0).toString(16)).slice(-2);
-          }).join(''));
-          
-          const decoded = JSON.parse(jsonPayload);
-          
+          // Lấy thông tin user từ access token
+          const userInfoRes = await fetch('https://www.googleapis.com/oauth2/v3/userinfo', {
+            headers: { Authorization: `Bearer ${tokenResponse.access_token}` }
+          })
+          const userInfo = await userInfoRes.json()
+
           const payload = {
-            email: decoded.email,
-            googleId: decoded.sub,
-            name: decoded.name,
-            picture: decoded.picture
-          };
-          
-          const res = await authStore.loginGoogle(payload);
+            email: userInfo.email,
+            googleId: userInfo.sub,
+            name: userInfo.name,
+            picture: userInfo.picture
+          }
+
+          // Đóng modal ngay lập tức trước khi gọi API để tránh flash
+          isProcessingGoogle.value = false
+          handleClose()
+          await nextTick()
+          const res = await authStore.loginGoogle(payload)
           if (res.success) {
-            message.success('Đăng nhập Google thành công');
-            emit('success');
-            handleClose();
+            message.success('Đăng nhập Google thành công')
+            emit('success')
           } else {
-            message.error(res.error || res.message || 'Đăng nhập Google thất bại');
+            message.error(res.error || res.message || 'Đăng nhập Google thất bại')
           }
         } catch (e) {
-          console.error("Lỗi giải mã hoặc gọi API Google:", e);
-          message.error('Có lỗi xảy ra khi xử lý đăng nhập Google');
+          console.error('Lỗi xử lý đăng nhập Google:', e)
+          message.error('Có lỗi xảy ra khi xử lý đăng nhập Google')
         }
       }
-    });
-    (window as any).google.accounts.id.prompt();
+    })
+    // prompt: 'select_account' mở trang Google chọn tài khoản đầy đủ (dạng 2)
+    isProcessingGoogle.value = true
+    client.requestAccessToken({ prompt: 'select_account' })
   }
 
-  if (!(window as any).google?.accounts?.id) {
-    const script = document.createElement('script');
-    script.src = 'https://accounts.google.com/gsi/client';
-    script.async = true;
-    script.defer = true;
-    script.onload = doLogin;
-    document.head.appendChild(script);
+  if (!(window as any).google?.accounts?.oauth2) {
+    const script = document.createElement('script')
+    script.src = 'https://accounts.google.com/gsi/client'
+    script.async = true
+    script.defer = true
+    script.onload = doLogin
+    document.head.appendChild(script)
   } else {
-    doLogin();
+    doLogin()
   }
 }
 </script>
@@ -236,7 +343,7 @@ const handleGoogleLogin = () => {
 <template>
   <NModal
     :show="props.show"
-    @update:show="$emit('update:show', $event)"
+    @update:show="!isProcessingGoogle && $emit('update:show', $event)"
     class="auth-modal"
     :bordered="false"
     :style="{ width: '480px', borderRadius: '24px', overflow: 'hidden', padding: '0', background: 'transparent' }"
@@ -248,7 +355,33 @@ const handleGoogleLogin = () => {
       </div>
       
       <div class="auth-content">
-        <NTabs v-model:value="activeTab" type="segment" animated class="auth-tabs" size="large">
+        <div v-if="isResettingPassword" class="auth-form">
+          <h2 style="margin: 0 0 8px; text-align: center;">Quên mật khẩu</h2>
+          <p style="margin: 0 0 24px; color: #777; text-align: center;">
+            {{ resetStep === 'email' ? 'Nhập email để nhận mã OTP' : `Mã OTP đã được gửi đến ${resetModel.email}` }}
+          </p>
+          <template v-if="resetStep === 'email'">
+            <NInput v-model:value="resetModel.email" placeholder="Địa chỉ email" class="premium-input" />
+            <NButton type="primary" block size="large" :loading="resetLoading" class="submit-btn" style="margin-top: 20px;" @click="sendResetOtp">
+              GỬI MÃ OTP
+            </NButton>
+          </template>
+          <template v-else>
+            <NInput v-model:value="resetModel.otp" maxlength="6" placeholder="Mã OTP gồm 6 chữ số" class="premium-input" />
+            <NInput v-model:value="resetModel.newPassword" type="password" show-password-on="click" placeholder="Mật khẩu mới" class="premium-input" style="margin-top: 14px;" />
+            <NInput v-model:value="resetModel.confirmPassword" type="password" show-password-on="click" placeholder="Xác nhận mật khẩu mới" class="premium-input" style="margin-top: 14px;" />
+            <NButton type="primary" block size="large" :loading="resetLoading" class="submit-btn" style="margin-top: 20px;" @click="submitResetPassword">
+              ĐẶT LẠI MẬT KHẨU
+            </NButton>
+            <NButton text type="primary" block style="margin-top: 14px;" :disabled="resetLoading" @click="sendResetOtp">
+              Gửi lại mã OTP
+            </NButton>
+          </template>
+          <NButton text block style="margin-top: 18px;" @click="isResettingPassword = false">
+            Quay lại đăng nhập
+          </NButton>
+        </div>
+        <NTabs v-else v-model:value="activeTab" type="segment" animated :class="['auth-tabs', { 'hide-tab-header': props.hideTab }]" size="large">
           <!-- ĐĂNG NHẬP -->
           <NTabPane name="login" tab="Đăng nhập">
             <NForm
@@ -274,7 +407,8 @@ const handleGoogleLogin = () => {
               </NFormItem>
               
               <div class="forgot-password">
-                <a href="#">Quên mật khẩu?</a>
+                <a href="#" @click.prevent="activeTab = 'register'" class="register-link">Đăng ký mới</a>
+                <a href="#" @click.prevent="openForgotPassword">Quên mật khẩu?</a>
               </div>
 
               <NButton
@@ -354,6 +488,11 @@ const handleGoogleLogin = () => {
               >
                 ĐĂNG KÝ
               </NButton>
+
+              <div style="text-align: center; margin-top: 16px; font-size: 13px; color: #888;">
+                Đã có tài khoản?
+                <a href="#" @click.prevent="activeTab = 'login'" style="color: #A88148; font-weight: 600; text-decoration: none; margin-left: 4px;">Đăng nhập</a>
+              </div>
             </NForm>
             </template>
             <template v-else>
@@ -417,12 +556,22 @@ const handleGoogleLogin = () => {
   margin-top: -10px;
 }
 
+/* Ẩn tab switcher khi chỉ muốn hiện form đăng nhập */
+.hide-tab-header :deep(.n-tabs-nav) {
+  display: none;
+}
+.hide-tab-header :deep(.n-tab-pane) {
+  padding-top: 0 !important;
+}
+
 .auth-form {
   margin-top: 24px;
 }
 
 .forgot-password {
-  text-align: right;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
   margin-bottom: 24px;
   margin-top: -12px;
 }
@@ -436,6 +585,11 @@ const handleGoogleLogin = () => {
 
 .forgot-password a:hover {
   color: #A88148;
+}
+
+.register-link {
+  color: #A88148 !important;
+  font-weight: 500;
 }
 
 /* Premium Inputs */
