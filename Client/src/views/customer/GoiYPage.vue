@@ -36,12 +36,6 @@ const imageError = ref<string | null>(null)
 
 const questions = [
   {
-    key: 'gioiTinh',
-    question: 'Bạn là ai?',
-    options: ['Nam', 'Nữ'],
-    icon: '👤',
-  },
-  {
     key: 'phongCach',
     question: 'Bạn yêu thích phong cách nào nhất?',
     options: ['Công sở', 'Lịch lãm', 'Thể thao', 'Dạo phố', 'Tối giản'],
