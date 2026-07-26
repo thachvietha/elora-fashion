@@ -382,10 +382,6 @@ onMounted(() => {
                     <span class="spec-label">Xuất xứ:</span>
                     <span class="spec-val">{{ productDetail.tenXuatXu }}</span>
                   </div>
-                  <div class="spec-item" v-if="productDetail.tenPhongCach">
-                    <span class="spec-label">Phong cách:</span>
-                    <span class="spec-val">{{ productDetail.tenPhongCach }}</span>
-                  </div>
                   <div class="spec-item" v-if="productDetail.tenCoAo">
                     <span class="spec-label">Cổ áo:</span>
                     <span class="spec-val">{{ productDetail.tenCoAo }}</span>

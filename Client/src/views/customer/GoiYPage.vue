@@ -36,12 +36,6 @@ const imageError = ref<string | null>(null)
 
 const questions = [
   {
-    key: 'phongCach',
-    question: 'Bạn yêu thích phong cách nào nhất?',
-    options: ['Công sở', 'Lịch lãm', 'Thể thao', 'Dạo phố', 'Tối giản'],
-    icon: '💼',
-  },
-  {
     key: 'dip',
     question: 'Đây là dịp bạn cần mua sắm?',
     options: ['Đi làm hàng ngày', 'Dự tiệc sự kiện', 'Đi chơi cuối tuần', 'Thể thao ngoài trời', 'Mặc ở nhà'],
@@ -70,12 +64,6 @@ const questions = [
     question: 'Bạn thích kiểu cổ áo nào?',
     options: ['Cổ trụ', 'Cổ bẻ', 'Cổ tim', 'Cổ đức', 'Không quan trọng'],
     icon: '👔',
-  },
-  {
-    key: 'kieuDang',
-    question: 'Bạn thích form dáng nào?',
-    options: ['Ôm', 'Suông', 'Regular fit', 'Oversized', 'Không quan trọng'],
-    icon: '📐',
   },
   {
     key: 'tayAo',

@@ -28,12 +28,10 @@ public interface GoiYRepository extends JpaRepository<SanPham, String> {
           LEFT JOIN thuong_hieu th ON th.id = sp.thuong_hieu_id
           LEFT JOIN chat_lieu cl ON cl.id = sp.chat_lieu_id
           WHERE sp.trang_thai = 0
-          AND (:phongCachIds IS NULL OR FIND_IN_SET(sp.phong_cach_id, :phongCachIds) > 0)
           AND (:chatLieuIds IS NULL OR FIND_IN_SET(sp.chat_lieu_id, :chatLieuIds) > 0)
           AND (:coAoIds IS NULL OR FIND_IN_SET(sp.co_ao_id, :coAoIds) > 0)
           AND (:ongTayAoIds IS NULL OR FIND_IN_SET(sp.ong_tay_ao_id, :ongTayAoIds) > 0)
           AND (:hoaTietIds IS NULL OR FIND_IN_SET(sp.hoa_tiet_id, :hoaTietIds) > 0)
-          AND (:kieuDangIds IS NULL OR FIND_IN_SET(sp.kieu_dang_id, :kieuDangIds) > 0)
           AND (:mauSacIds IS NULL OR FIND_IN_SET(spct.mau_sac_id, :mauSacIds) > 0)
           GROUP BY sp.id, sp.ma_san_pham, sp.ten_san_pham, th.ten_thuong_hieu, cl.ten_chat_lieu, sp.diem_trung_binh, sp.so_luong_danh_gia
           HAVING (:giaMin IS NULL OR :giaMin <= 0 OR MAX(spct.gia_ban) >= :giaMin)
@@ -43,12 +41,10 @@ public interface GoiYRepository extends JpaRepository<SanPham, String> {
           """,
       nativeQuery = true)
   List<Object[]> findRecommendedProducts(
-      @Param("phongCachIds") String phongCachIds,
       @Param("chatLieuIds") String chatLieuIds,
       @Param("coAoIds") String coAoIds,
       @Param("ongTayAoIds") String ongTayAoIds,
       @Param("hoaTietIds") String hoaTietIds,
-      @Param("kieuDangIds") String kieuDangIds,
       @Param("mauSacIds") String mauSacIds,
       @Param("giaMin") BigDecimal giaMin,
       @Param("giaMax") BigDecimal giaMax);

@@ -81,7 +81,6 @@ export interface CustomerSanPhamDetailResponse {
   moTa: string
   tenThuongHieu: string
   tenXuatXu: string
-  tenPhongCach: string
   tenChatLieu: string
   tenCoAo: string
   tenTayAo: string
