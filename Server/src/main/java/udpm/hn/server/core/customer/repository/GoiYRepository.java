@@ -28,7 +28,6 @@ public interface GoiYRepository extends JpaRepository<SanPham, String> {
           LEFT JOIN thuong_hieu th ON th.id = sp.thuong_hieu_id
           LEFT JOIN chat_lieu cl ON cl.id = sp.chat_lieu_id
           WHERE sp.trang_thai = 0
-          AND (:gioiTinhIds IS NULL OR FIND_IN_SET(sp.gioi_tinh_id, :gioiTinhIds) > 0)
           AND (:phongCachIds IS NULL OR FIND_IN_SET(sp.phong_cach_id, :phongCachIds) > 0)
           AND (:chatLieuIds IS NULL OR FIND_IN_SET(sp.chat_lieu_id, :chatLieuIds) > 0)
           AND (:coAoIds IS NULL OR FIND_IN_SET(sp.co_ao_id, :coAoIds) > 0)
@@ -44,7 +43,6 @@ public interface GoiYRepository extends JpaRepository<SanPham, String> {
           """,
       nativeQuery = true)
   List<Object[]> findRecommendedProducts(
-      @Param("gioiTinhIds") String gioiTinhIds,
       @Param("phongCachIds") String phongCachIds,
       @Param("chatLieuIds") String chatLieuIds,
       @Param("coAoIds") String coAoIds,

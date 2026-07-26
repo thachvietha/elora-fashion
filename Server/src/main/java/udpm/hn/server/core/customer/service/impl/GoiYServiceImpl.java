@@ -31,7 +31,6 @@ import udpm.hn.server.core.customer.repository.GoiYRepository;
 import udpm.hn.server.core.customer.service.GoiYService;
 import udpm.hn.server.entity.ChatLieu;
 import udpm.hn.server.entity.CoAo;
-import udpm.hn.server.entity.GioiTinh;
 import udpm.hn.server.entity.HoaTiet;
 import udpm.hn.server.entity.KichCo;
 import udpm.hn.server.entity.KieuDang;
@@ -40,7 +39,6 @@ import udpm.hn.server.entity.OngTayAo;
 import udpm.hn.server.entity.PhongCach;
 import udpm.hn.server.repository.ChatLieuRepository;
 import udpm.hn.server.repository.CoAoRepository;
-import udpm.hn.server.repository.GioiTinhRepository;
 import udpm.hn.server.repository.HoaTietRepository;
 import udpm.hn.server.repository.KichCoRepository;
 import udpm.hn.server.repository.KieuDangRepository;
@@ -55,7 +53,6 @@ public class GoiYServiceImpl implements GoiYService {
   private final GoiYRepository goiYRepository;
   private final RestTemplate restTemplate;
   private final ObjectMapper objectMapper;
-  private final GioiTinhRepository gioiTinhRepository;
   private final PhongCachRepository phongCachRepository;
   private final ChatLieuRepository chatLieuRepository;
   private final CoAoRepository coAoRepository;
@@ -76,7 +73,6 @@ public class GoiYServiceImpl implements GoiYService {
       GoiYRepository goiYRepository,
       RestTemplate restTemplate,
       ObjectMapper objectMapper,
-      GioiTinhRepository gioiTinhRepository,
       PhongCachRepository phongCachRepository,
       ChatLieuRepository chatLieuRepository,
       CoAoRepository coAoRepository,
@@ -89,7 +85,6 @@ public class GoiYServiceImpl implements GoiYService {
     this.goiYRepository = goiYRepository;
     this.restTemplate = restTemplate;
     this.objectMapper = objectMapper;
-    this.gioiTinhRepository = gioiTinhRepository;
     this.phongCachRepository = phongCachRepository;
     this.chatLieuRepository = chatLieuRepository;
     this.coAoRepository = coAoRepository;
@@ -160,7 +155,6 @@ public class GoiYServiceImpl implements GoiYService {
   }
 
   private ResponseObject<?> buildProductResponse(JsonNode filter, Map<String, String> answers) {
-    String gioiTinhIds = toCsv(resolveIds(filter, "gioiTinh", gioiTinhRepository));
     String phongCachIds = toCsv(resolveIds(filter, "phongCach", phongCachRepository));
     String chatLieuIds = toCsv(resolveIds(filter, "chatLieu", chatLieuRepository));
     String coAoIds = toCsv(resolveIds(filter, "coAo", coAoRepository));
@@ -173,17 +167,17 @@ public class GoiYServiceImpl implements GoiYService {
     BigDecimal giaMax = resolveGia(filter, "giaMax");
 
     List<Object[]> rows = goiYRepository.findRecommendedProducts(
-        gioiTinhIds, phongCachIds, chatLieuIds, coAoIds,
+        phongCachIds, chatLieuIds, coAoIds,
         ongTayAoIds, hoaTietIds, kieuDangIds, mauSacIds, giaMin, giaMax);
 
     if (rows.isEmpty()) {
       rows = goiYRepository.findRecommendedProducts(
-          gioiTinhIds, null, null, null, null, null, null, null, giaMin, giaMax);
+          null, null, null, null, null, null, null, giaMin, giaMax);
     }
 
     if (rows.isEmpty()) {
       rows = goiYRepository.findRecommendedProducts(
-          null, null, null, null, null, null, null, null, giaMin, giaMax);
+          null, null, null, null, null, null, null, giaMin, giaMax);
     }
 
     List<SanPhamGoiY> products = rows.stream().map(this::mapRow).collect(Collectors.toList());
@@ -206,7 +200,6 @@ public class GoiYServiceImpl implements GoiYService {
     if (apiKey == null || apiKey.trim().isEmpty()) return null;
 
     StringBuilder attributeContext = new StringBuilder();
-    appendEnumValues(attributeContext, "gioiTinh", gioiTinhRepository.findAll());
     appendEnumValues(attributeContext, "phongCach", phongCachRepository.findAll());
     appendEnumValues(attributeContext, "chatLieu", chatLieuRepository.findAll());
     appendEnumValues(attributeContext, "coAo", coAoRepository.findAll());
@@ -232,7 +225,7 @@ public class GoiYServiceImpl implements GoiYService {
         - Chỉ dùng đúng tên giá trị có trong danh sách hợp lệ bên trên
 
         Ví dụ format:
-        {"gioiTinh":["Nam"],"phongCach":["Cong so","Lich lam"],"chatLieu":["Cotton"],"coAo":["Co be"],\
+        {"phongCach":["Cong so","Lich lam"],"chatLieu":["Cotton"],"coAo":["Co be"],\
         "ongTayAo":["Tay dai"],"hoaTiet":[],"kieuDang":["Regular fit"],"mauSac":["Trang","Xam"],\
         "giaMin":200000,"giaMax":1000000}
         """, formatAnswers(answers), attributeContext.toString());
@@ -277,7 +270,6 @@ public class GoiYServiceImpl implements GoiYService {
     String data = base64.contains(",") ? base64.substring(base64.indexOf(",") + 1) : base64;
 
     StringBuilder attributeContext = new StringBuilder();
-    appendEnumValues(attributeContext, "gioiTinh", gioiTinhRepository.findAll());
     appendEnumValues(attributeContext, "phongCach", phongCachRepository.findAll());
     appendEnumValues(attributeContext, "chatLieu", chatLieuRepository.findAll());
     appendEnumValues(attributeContext, "coAo", coAoRepository.findAll());
@@ -298,7 +290,6 @@ public class GoiYServiceImpl implements GoiYService {
              {"error":"UNCLEAR","message":"Ảnh không đủ rõ, vui lòng chụp lại ảnh khác"}
 
         2. Nếu hợp lệ, phân tích người trong ảnh và đưa ra gợi ý thời trang. Trả về JSON chứa các tiêu chí lọc sản phẩm:
-           - gioiTinh: mảng tên giới tính phù hợp
            - phongCach: mảng phong cách (dựa vào phong cách hiện tại và gợi ý)
            - chatLieu: mảng chất liệu phù hợp
            - coAo: mảng kiểu cổ áo phù hợp
@@ -312,7 +303,7 @@ public class GoiYServiceImpl implements GoiYService {
         %s
 
         Ví dụ format đúng:
-        {"gioiTinh":["Nam"],"phongCach":["Cong so"],"chatLieu":["Cotton"],"coAo":["Co be"],"ongTayAo":["Tay dai"],"hoaTiet":["Tron"],"kieuDang":["Regular fit"],"mauSac":["Xam","Den"],"giaMin":200000,"giaMax":null}
+        {"phongCach":["Cong so"],"chatLieu":["Cotton"],"coAo":["Co be"],"ongTayAo":["Tay dai"],"hoaTiet":["Tron"],"kieuDang":["Regular fit"],"mauSac":["Xam","Den"],"giaMin":200000,"giaMax":null}
 
         Trả về JSON, không thêm text giải thích nào khác.
         """, attributeContext.toString());
@@ -453,12 +444,7 @@ public class GoiYServiceImpl implements GoiYService {
       var m = entity.getClass().getMethod("getTen" + entity.getClass().getSimpleName());
       return (String) m.invoke(entity);
     } catch (Exception e) {
-      try {
-        var m = entity.getClass().getMethod("getTen" + entity.getClass().getSimpleName().replace("GioiTinh", "GioiTinh"));
-        return (String) m.invoke(entity);
-      } catch (Exception e2) {
-        return "";
-      }
+      return "";
     }
   }
 
