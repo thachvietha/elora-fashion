@@ -124,9 +124,6 @@ public class CustomerSanPhamServiceImpl implements CustomerSanPhamService {
     if (sanPham.getXuatXu() != null) {
       response.setTenXuatXu(sanPham.getXuatXu().getTenXuatXu());
     }
-    if (sanPham.getPhongCach() != null) {
-      response.setTenPhongCach(sanPham.getPhongCach().getTenPhongCach());
-    }
     if (sanPham.getChatLieu() != null) {
       response.setTenChatLieu(sanPham.getChatLieu().getTenChatLieu());
     }
