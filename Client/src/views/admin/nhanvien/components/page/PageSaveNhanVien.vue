@@ -14,7 +14,7 @@ import {
   uploadImage,
 } from '@/service/api/admin/nhanvien'
 import { Avatar, UserBusiness } from '@icon-park/vue-next'
-import { CameraOutline, QrCodeOutline } from '@vicons/ionicons5'
+import { CameraOutline, QrCodeOutline, ArrowBackOutline } from '@vicons/ionicons5'
 import type { FormInst } from 'naive-ui'
 import { NButton, NIcon, NInput, NRadio, NSelect } from 'naive-ui'
 import CccdScanner from '@/components/custom/CccdScanner.vue'
@@ -505,8 +505,16 @@ const rules = {
     <CccdScanner v-model="showScanner" @scan-result="onScanResult" />
 
     <div class="page-wrapper">
-      <div class="page-header">
-        <span class="title">{{ isEdit ? 'Cập nhật nhân viên' : 'Thêm nhân viên' }}</span>
+      <div class="page-header flex items-center gap-3">
+        <div
+          class="w-8 h-8 rounded-full bg-gray-200 flex items-center justify-center text-gray-700 cursor-pointer hover:bg-gray-300 transition-colors"
+          @click="router.back()"
+        >
+          <n-icon size="18">
+            <ArrowBackOutline />
+          </n-icon>
+        </div>
+        <span class="title m-0">{{ isEdit ? 'Cập nhật nhân viên' : 'Thêm nhân viên' }}</span>
       </div>
 
       <n-card title="Thông tin chung" class="card">

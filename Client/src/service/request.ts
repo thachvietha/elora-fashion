@@ -12,11 +12,19 @@ const request = axios.create({
   baseURL: VITE_BASE_URL_SERVER,
 })
 
+function isCustomerRequest(url?: string) {
+  return Boolean(
+    url?.includes('/auth-gateway/customer')
+    || url?.includes('/api/customer')
+    || url?.includes('/api/v1/customer'),
+  )
+}
+
 // ============ REQUEST INTERCEPTOR ============
 request.interceptors.request.use(
   async (config) => {
-    if (!config.url?.includes('/auth/refresh')) {
-      const isCustomerApi = config.url?.includes('/api/customer') || config.url?.includes('/api/v1/customer')
+    if (!config.url?.includes('/refresh')) {
+      const isCustomerApi = isCustomerRequest(config.url)
       let token = isCustomerApi ? localStorage.getItem('customer_accessToken') : local.get('accessToken')
       
       if (!token && !isCustomerApi && local.get('refreshToken')) {
@@ -97,7 +105,7 @@ request.interceptors.response.use(
 
     // Chỉ xử lý lỗi 401 (Unauthorized) và chưa từng retry
     if (error.response?.status === 401 && !originalRequest._retry) {
-      const isCustomerApi = originalRequest.url?.includes('/api/customer') || originalRequest.url?.includes('/api/v1/customer')
+      const isCustomerApi = isCustomerRequest(originalRequest.url)
 
       // Nếu request gốc chính là refresh token → logout luôn
       if (originalRequest.url?.includes('/refresh')) {

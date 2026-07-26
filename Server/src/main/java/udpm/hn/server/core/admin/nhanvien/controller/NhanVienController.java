@@ -1,5 +1,6 @@
 package udpm.hn.server.core.admin.nhanvien.controller;
 
+import java.security.Principal;
 import lombok.AccessLevel;
 import lombok.RequiredArgsConstructor;
 import lombok.experimental.FieldDefaults;
@@ -61,8 +62,10 @@ public class NhanVienController {
   }
 
   @PutMapping("/change-status-nhan-vien/{id}")
-  public ResponseEntity<?> changeStatusNhanVien(@PathVariable("id") String id) {
-    return Helper.createResponseEntity(adNhanVienService.changeStatusNhanVien(id));
+  public ResponseEntity<?> changeStatusNhanVien(
+      @PathVariable("id") String id, Principal principal) {
+    return Helper.createResponseEntity(
+        adNhanVienService.changeStatusNhanVien(id, principal != null ? principal.getName() : null));
   }
 
   @PostMapping("/export-excel")

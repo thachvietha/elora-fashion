@@ -236,7 +236,7 @@ onMounted(() => fetchData(1))
       <!-- Top Actions -->
       <div class="mb-2">
         <h1 class="text-2xl font-bold text-gray-800 tracking-tight m-0">
-          Quản lý sản phẩm / Tay áo
+          Quản lý tay áo
         </h1>
       </div>
 

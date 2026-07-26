@@ -3,7 +3,6 @@ package udpm.hn.server.infrastructure.security.service;
 import java.util.Optional;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
-import lombok.extern.slf4j.Slf4j;
 import org.springframework.security.core.Authentication;
 import org.springframework.stereotype.Component;
 import udpm.hn.server.entity.RefreshToken;
@@ -15,7 +14,6 @@ import udpm.hn.server.repository.NhanVienRepository;
 
 @Component
 @RequiredArgsConstructor
-@Slf4j
 public class RefreshTokenService {
 
   private final long REFRESH_EXPIRED_TIME = 6 * 60 * 60 * 1000;
@@ -31,7 +29,6 @@ public class RefreshTokenService {
 
   public RefreshToken createRefreshToken(Authentication authentication) {
     UserPrincipal principal = (UserPrincipal) authentication.getPrincipal();
-    log.info("Creating new refresh token for user {}", principal.toString());
     return createRefreshToken(principal.getId());
   }
 

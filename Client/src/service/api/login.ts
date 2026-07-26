@@ -93,6 +93,29 @@ export function fetchLogout() {
   return request.Post<Service.ResponseResult<void>>('/auth/logout')
 }
 
+export function fetchForgotPassword(email: string) {
+  return request.Post<Service.ResponseResult<void>>(`${window.location.origin}/auth-gateway/admin/forgot-password`, {
+    email,
+  }, {
+    meta: {
+      authRole: null,
+    },
+  })
+}
+
+export function fetchResetPassword(data: {
+  email: string
+  otp: string
+  newPassword: string
+  confirmPassword: string
+}) {
+  return request.Post<Service.ResponseResult<void>>(`${window.location.origin}/auth-gateway/admin/reset-password`, data, {
+    meta: {
+      authRole: null,
+    },
+  })
+}
+
 // ================= USER ROUTES =================
 export function fetchUserRoutes(params: { id: number }) {
   return request.Get<Service.ResponseResult<AppRoute.RowRoute[]>>('/auth/user-routes', { params })

@@ -12,6 +12,7 @@ import udpm.hn.server.core.auth.dto.*;
 import udpm.hn.server.core.common.base.ResponseObject;
 import udpm.hn.server.entity.KhachHang;
 import udpm.hn.server.entity.RefreshToken;
+import udpm.hn.server.exception.AppException;
 import udpm.hn.server.infrastructure.constant.AuthProvider;
 import udpm.hn.server.infrastructure.constant.EntityUserType;
 import udpm.hn.server.repository.KhachHangRepository;
@@ -25,6 +26,7 @@ public class KhachHangAuthService {
   private final JwtService jwtService;
   private final MailService mailService;
   private final AuthRefreshTokenService authRefreshTokenService;
+  private final PasswordResetOtpService passwordResetOtpService;
 
   private final Map<String, OtpData> otpStore = new ConcurrentHashMap<>();
   private final Map<String, RegisterKhachHangRequest> registerStore = new ConcurrentHashMap<>();
@@ -125,44 +127,53 @@ public class KhachHangAuthService {
   }
 
   public ResponseObject<String> forgotPassword(String email) {
-    KhachHang kh = khachHangRepository.findByEmail(email).orElse(null);
+    if (email == null || email.isBlank()) {
+      return ResponseObject.errorForward("Vui lòng nhập email", HttpStatus.BAD_REQUEST);
+    }
+    String normalizedEmail = email.trim().toLowerCase();
+    KhachHang kh = khachHangRepository.findByEmail(normalizedEmail).orElse(null);
     if (kh == null) {
       return ResponseObject.errorForward("Email không tồn tại", HttpStatus.BAD_REQUEST);
     }
-    String otp = generateOtp();
-    otpStore.put(email, new OtpData(otp, LocalDateTime.now().plusMinutes(5)));
-    mailService.sendOtp(email, otp);
+    String otp =
+        passwordResetOtpService.createOtp(normalizedEmail, EntityUserType.KHACH_HANG);
+    mailService.sendOtp(normalizedEmail, otp);
 
     return ResponseObject.successForward(null, "Đã gửi OTP về email");
   }
 
-  public ResponseObject<String> resetPassword(String email, String otp, String newPassword) {
-
-    OtpData data = otpStore.get(email);
-
-    if (data == null) {
-      return ResponseObject.errorForward("Mã OTP không tồn tại", HttpStatus.BAD_REQUEST);
+  public ResponseObject<String> resetPassword(ResetPasswordRequest request) {
+    if (request.getEmail() == null || request.getEmail().isBlank()) {
+      return ResponseObject.errorForward("Vui lòng nhập email", HttpStatus.BAD_REQUEST);
+    }
+    if (request.getNewPassword() == null || request.getNewPassword().length() < 8) {
+      return ResponseObject.errorForward(
+          "Mật khẩu mới phải có ít nhất 8 ký tự", HttpStatus.BAD_REQUEST);
+    }
+    if (!request.getNewPassword().equals(request.getConfirmPassword())) {
+      return ResponseObject.errorForward(
+          "Mật khẩu xác nhận không khớp", HttpStatus.BAD_REQUEST);
     }
 
-    if (LocalDateTime.now().isAfter(data.expiredAt)) {
-      otpStore.remove(email);
-      return ResponseObject.errorForward("Mã OTP đã hết hạn", HttpStatus.BAD_REQUEST);
-    }
-
-    if (!data.code.equals(otp)) {
-      return ResponseObject.errorForward("Mã OTP không đúng", HttpStatus.BAD_REQUEST);
-    }
-
-    KhachHang kh = khachHangRepository.findByEmail(email).orElse(null);
+    KhachHang kh =
+        khachHangRepository
+            .findByEmail(request.getEmail().trim().toLowerCase())
+            .orElse(null);
 
     if (kh == null) {
       return ResponseObject.errorForward("Email không tồn tại", HttpStatus.BAD_REQUEST);
     }
 
-    kh.setMatKhau(passwordEncoder.encode(newPassword));
-    khachHangRepository.save(kh);
+    try {
+      passwordResetOtpService.verifyAndConsume(
+          kh.getEmail(), EntityUserType.KHACH_HANG, request.getOtp());
+    } catch (AppException exception) {
+      return ResponseObject.errorForward(exception.getMessage(), exception.getStatus());
+    }
 
-    otpStore.remove(email);
+    kh.setMatKhau(passwordEncoder.encode(request.getNewPassword()));
+    khachHangRepository.save(kh);
+    authRefreshTokenService.deleteByUserId(kh.getId());
 
     return ResponseObject.successForward(null, "Đổi mật khẩu thành công");
   }

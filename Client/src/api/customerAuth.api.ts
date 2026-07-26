@@ -2,7 +2,7 @@ import type { AxiosResponse } from 'axios'
 import request from '@/service/request'
 import type { DefaultResponse } from '@/typings/api/api.common'
 
-const PREFIX_API_CUSTOMER_AUTH = '/api/customer/auth'
+const PREFIX_API_CUSTOMER_AUTH = `${window.location.origin}/auth-gateway/customer`
 
 export interface RegisterKhachHangRequest {
   hoVaTen: string
@@ -30,6 +30,7 @@ export interface ResetPasswordRequest {
   email: string
   otp: string
   newPassword: string
+  confirmPassword: string
 }
 
 export interface GoogleLoginRequest {
@@ -47,6 +48,7 @@ export interface KhachHangAuthResponse {
 }
 
 export interface KhachHangProfileResponse {
+  id: string
   hoVaTen: string
   email: string
   soDienThoai: string

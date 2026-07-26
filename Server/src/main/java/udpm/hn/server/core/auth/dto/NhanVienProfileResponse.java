@@ -21,4 +21,5 @@ public class NhanVienProfileResponse {
   private LocalDate ngaySinh;
   private String diaChi;
   private String vaiTro;
+  private String role;
 }

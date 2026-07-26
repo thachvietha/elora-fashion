@@ -28,6 +28,7 @@ const phienChatId = ref<string | null>(null)
 const conversationMode = ref<'AI' | 'NHAN_VIEN'>('AI')
 const staffName = ref<string | null>(null)
 const staffAvatar = ref<string | null>(null)
+const archivedMessages = ref<TinNhanResponse[]>([])
 const messages = ref<TinNhanResponse[]>([])
 const inputMessage = ref('')
 const isCreatingSession = ref(false)
@@ -53,9 +54,11 @@ const normalizeMessageText = (text?: string) => {
     .trim()
 }
 
+const visibleMessages = computed(() => [...archivedMessages.value, ...messages.value])
+
 const shouldShowStaffHandoff = computed(() => {
   if (conversationMode.value === 'NHAN_VIEN') return true
-  return messages.value.some((msg) => {
+  return visibleMessages.value.some((msg) => {
     if (msg.loaiNguoiGui === 'KHACH_HANG') return false
     const content = normalizeMessageText(msg.noiDung)
     return STAFF_HANDOFF_HINTS.some((hint) => content.includes(hint))
@@ -191,6 +194,7 @@ const clearCurrentSession = () => {
   phienChatId.value = null
   localStorage.removeItem('guest_phienChatId')
   localStorage.removeItem('guest_phienChatAiId')
+  archivedMessages.value = []
   messages.value = []
   conversationMode.value = 'AI'
   staffName.value = null
@@ -198,7 +202,7 @@ const clearCurrentSession = () => {
   changePhienChat(null)
 }
 
-const startChat = async () => {
+const startChat = async (options: { loadMessages?: boolean } = {}) => {
   if (phienChatId.value) return phienChatId.value
   isCreatingSession.value = true
   try {
@@ -223,7 +227,11 @@ const startChat = async () => {
         localStorage.setItem('guest_phienChatId', finalData.id)
       }
       changePhienChat(finalData.id)
-      await loadMessages()
+      if (options.loadMessages !== false) {
+        await loadMessages()
+      } else {
+        await scrollToBottom()
+      }
       return finalData.id
     }
   } catch (error) {
@@ -259,13 +267,31 @@ const handleTransferToStaff = async () => {
 
 const handleReturnToAi = async () => {
   if (conversationMode.value === 'AI' || isCreatingSession.value) return
+  const previousSessionId = phienChatId.value
+  const previousMessages = visibleMessages.value
+  const previousStaffName = staffName.value
+  const previousStaffAvatar = staffAvatar.value
+
   phienChatId.value = null
   localStorage.removeItem('guest_phienChatId')
   localStorage.removeItem('guest_phienChatAiId')
+  archivedMessages.value = previousMessages
   messages.value = []
   conversationMode.value = 'AI'
+  staffName.value = null
+  staffAvatar.value = null
   changePhienChat(null)
-  await startChat()
+  const newSessionId = await startChat({ loadMessages: false })
+  if (!newSessionId) {
+    phienChatId.value = previousSessionId
+    archivedMessages.value = []
+    messages.value = previousMessages
+    conversationMode.value = 'NHAN_VIEN'
+    staffName.value = previousStaffName
+    staffAvatar.value = previousStaffAvatar
+    changePhienChat(previousSessionId)
+  }
+  await scrollToBottom()
 }
 
 const handleSendMessage = async () => {
@@ -453,7 +479,7 @@ watch(() => customerStore.isLogin, (newVal, oldVal) => {
 
         <template v-else>
           <!-- Welcome Message if empty -->
-          <div v-if="messages.length === 0" class="welcome-box">
+          <div v-if="visibleMessages.length === 0" class="welcome-box">
             <n-avatar round :size="48" :style="{ backgroundColor: conversationMode === 'AI' ? primaryColor + '15' : '#fffbeb', color: conversationMode === 'AI' ? primaryColor : '#d97706' }">
               <n-icon v-if="conversationMode === 'AI'"><FlashOutline /></n-icon>
               <n-icon v-else><PeopleOutline /></n-icon>
@@ -469,7 +495,7 @@ watch(() => customerStore.isLogin, (newVal, oldVal) => {
           <!-- Messages list -->
           <div v-else class="messages-list">
             <div 
-              v-for="msg in messages" 
+              v-for="msg in visibleMessages" 
               :key="msg.id" 
               class="message-wrapper"
               :class="{ 'mine': msg.loaiNguoiGui === 'KHACH_HANG', 'theirs': msg.loaiNguoiGui !== 'KHACH_HANG' }"
@@ -512,14 +538,15 @@ watch(() => customerStore.isLogin, (newVal, oldVal) => {
         </template>
       </div>
 
-      <div class="faq-section" v-if="conversationMode === 'AI' && !isRating">
+      <div class="faq-section" v-if="!isRating">
         <div class="faq-header">
           <span class="faq-title">CÂU HỎI THƯỜNG GẶP</span>
         </div>
         <div class="faq-tags">
-          <span class="faq-tag" @click="selectFaq('Đặt hàng')">Đặt hàng</span>
-          <span class="faq-tag" @click="selectFaq('Đổi trả')">Đổi trả</span>
-          <span class="faq-tag" @click="selectFaq('Sản phẩm mới')">Sản phẩm mới</span>
+          <span class="faq-tag" @click="selectFaq('Tư vấn chọn kích cỡ')">Tư vấn chọn kích cỡ (Size)</span>
+          <span class="faq-tag" @click="selectFaq('Sản phẩm Hot bán chạy')">Sản phẩm Hot bán chạy</span>
+          <span class="faq-tag" @click="selectFaq('Phương thức thanh toán')">Phương thức thanh toán</span>
+          <span class="faq-tag" @click="handleTransferToStaff">Gặp nhân viên</span>
         </div>
       </div>
 
@@ -787,8 +814,8 @@ watch(() => customerStore.isLogin, (newVal, oldVal) => {
 }
 
 .faq-tags {
-  display: flex;
-  flex-wrap: wrap;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
   gap: 8px;
 }
 
@@ -801,6 +828,8 @@ watch(() => customerStore.isLogin, (newVal, oldVal) => {
   cursor: pointer;
   background-color: #f9fafb;
   transition: all 0.2s ease;
+  white-space: nowrap;
+  flex-shrink: 0;
 }
 
 .faq-tag:hover {

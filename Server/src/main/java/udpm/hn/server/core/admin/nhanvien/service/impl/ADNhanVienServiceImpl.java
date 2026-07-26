@@ -209,10 +209,20 @@ public class ADNhanVienServiceImpl implements ADNhanVienService {
   }
 
   @Override
-  public ResponseObject<?> changeStatusNhanVien(String id) {
+  public ResponseObject<?> changeStatusNhanVien(String id, String currentAdminEmail) {
     Optional<NhanVien> nhanVienOptional = adNhanVienExtendRepository.findById(id);
     if (nhanVienOptional.isPresent()) {
       NhanVien nhanVien = nhanVienOptional.get();
+      boolean isAnotherAdmin =
+          nhanVien.getVaiTro() != null
+              && "ADMIN".equalsIgnoreCase(nhanVien.getVaiTro().getMaVaiTro())
+              && (currentAdminEmail == null
+                  || !nhanVien.getEmail().equalsIgnoreCase(currentAdminEmail));
+      if (isAnotherAdmin) {
+        return new ResponseObject<>(
+            null, HttpStatus.FORBIDDEN, "Không thể thay đổi trạng thái của admin khác");
+      }
+
       if (nhanVien.getTrangThai().equals(EntityStatus.ACTIVE)) {
         nhanVien.setTrangThai(EntityStatus.INACTIVE);
       } else nhanVien.setTrangThai(EntityStatus.ACTIVE);

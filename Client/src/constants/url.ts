@@ -20,7 +20,8 @@ export const DOMAIN_FRONTEND = VITE_BASE_URL_CLIENT as string
 export const API_URL = `${DOMAIN_BACKEND}${API_VERSION_PREFIX}` as string
 
 // AUTH API
-export const PREFIX_API_AUTH = `${API_URL}/auth` as string
+export const AUTH_GATEWAY_ORIGIN = window.location.origin
+export const PREFIX_API_AUTH = `${AUTH_GATEWAY_ORIGIN}/auth-gateway/admin` as string
     export const API_CLOUD_PREFIX = `${API_VERSION_PREFIX}/cloud` as string
     export const API_SHIPPING = `${API_VERSION_PREFIX}/shipping` as string
 export const API_VNPAY = `${API_VERSION_PREFIX}/vnpay` as string

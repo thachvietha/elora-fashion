@@ -19,7 +19,7 @@ import {
   uploadImage,
 } from '@/service/api/admin/khachhang'
 import { AddThree, Avatar, EditTwo, Close } from '@icon-park/vue-next'
-import { Star, StarOutline } from '@vicons/ionicons5'
+import { Star, StarOutline, ArrowBackOutline } from '@vicons/ionicons5'
 import type { DataTableColumns, FormInst, FormRules } from 'naive-ui'
 import {
   NRadio,
@@ -877,8 +877,16 @@ watch(activeTab, (tab) => {
 
     <div class="page-wrapper">
       <!-- Header -->
-      <div class="page-header">
-        <span class="title">
+      <div class="page-header flex items-center gap-3">
+        <div
+          class="w-8 h-8 rounded-full bg-gray-200 flex items-center justify-center text-gray-700 cursor-pointer hover:bg-gray-300 transition-colors"
+          @click="router.back()"
+        >
+          <n-icon size="18">
+            <ArrowBackOutline />
+          </n-icon>
+        </div>
+        <span class="title m-0">
           {{ isDetail ? 'Chi tiết khách hàng' : isEdit ? 'Cập nhật khách hàng' : 'Thêm khách hàng' }}
         </span>
       </div>

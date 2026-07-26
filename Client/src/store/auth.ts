@@ -104,7 +104,10 @@ export const useAuthStore = defineStore('auth-store', {
         const token = finalData?.token || finalData?.accessToken || res?.accessToken
 
         if (!token) {
-          return { success: false }
+          return {
+            success: false,
+            message: res?.message || finalData?.message || 'Tài khoản hoặc mật khẩu không chính xác',
+          }
         }
 
         this.token = token
@@ -221,6 +224,9 @@ export const useAuthStore = defineStore('auth-store', {
       local.remove('accessToken')
       local.remove('userInfo')
       local.remove('refreshToken')
+      // Dọn cả các key không có prefix/legacy để token không còn sót lại sau đăng xuất.
+      window.localStorage.removeItem('accessToken')
+      window.localStorage.removeItem('refreshToken')
 
       const domain = window.location.hostname
 

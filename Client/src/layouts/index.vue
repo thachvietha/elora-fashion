@@ -77,22 +77,10 @@ const showInternalAiWidget = computed(() => ['STAFF', 'ADMIN'].includes(authStor
 
 <template>
   <SettingDrawer />
-  <ProLayout
-    v-model:collapsed="appStore.collapsed"
-    :mode="layoutMode"
-    :is-mobile="appStore.isMobile"
-    :show-logo="appStore.showLogo && !appStore.isMobile"
-    :show-footer="appStore.showFooter"
-    :show-tabbar="false"
-    nav-fixed
-    show-nav
-    show-sidebar
-    :nav-height="100"
-    :tabbar-height="45"
-    :footer-height="40"
-    :sidebar-width="sidebarWidth"
-    :sidebar-collapsed-width="sidebarCollapsedWidth"
-  >
+  <ProLayout v-model:collapsed="appStore.collapsed" :mode="layoutMode" :is-mobile="appStore.isMobile"
+    :show-logo="appStore.showLogo && !appStore.isMobile" :show-footer="appStore.showFooter" :show-tabbar="false"
+    nav-fixed show-nav show-sidebar :nav-height="100" :tabbar-height="45" :footer-height="40"
+    :sidebar-width="sidebarWidth" :sidebar-collapsed-width="sidebarCollapsedWidth">
     <template #logo>
       <Logo />
     </template>
@@ -103,10 +91,7 @@ const showInternalAiWidget = computed(() => ['STAFF', 'ADMIN'].includes(authStor
       </template>
 
       <template v-else>
-        <div
-          v-if="!hasHorizontalMenu || !hidenCollapaseButton"
-          class="h-full flex-y-center gap-1 p-x-sm"
-        >
+        <div v-if="!hasHorizontalMenu || !hidenCollapaseButton" class="h-full flex-y-center gap-1 p-x-sm">
           <CollapaseButton v-if="!hidenCollapaseButton" />
           <Breadcrumb v-if="!hasHorizontalMenu" />
         </div>
@@ -146,7 +131,9 @@ const showInternalAiWidget = computed(() => ['STAFF', 'ADMIN'].includes(authStor
 
     <template #sidebar>
       <div class="pt-8">
-        <n-menu v-bind="layout.verticalMenuProps" :collapsed-width="sidebarCollapsedWidth" />
+        <div class="overflow-y-auto hide-scrollbar" style="height: calc(100vh - 180px - 2rem);">
+          <n-menu v-bind="layout.verticalMenuProps" :collapsed-width="sidebarCollapsedWidth" />
+        </div>
       </div>
     </template>
 
@@ -179,3 +166,13 @@ const showInternalAiWidget = computed(() => ['STAFF', 'ADMIN'].includes(authStor
     <AdminAiWidget v-if="showInternalAiWidget" />
   </ProLayout>
 </template>
+
+<style scoped>
+.hide-scrollbar {
+  scrollbar-width: none; /* Firefox */
+  -ms-overflow-style: none; /* IE and Edge */
+}
+.hide-scrollbar::-webkit-scrollbar {
+  display: none; /* Chrome, Safari and Opera */
+}
+</style>

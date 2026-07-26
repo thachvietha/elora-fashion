@@ -77,11 +77,6 @@ export function createAlovaInstance(
         method.data = new URLSearchParams(method.data as URLSearchParams).toString()
       }
 
-      // Log request in dev mode
-      if (import.meta.env.DEV) {
-        console.log(`📤 [${method.type}] ${method.url}`, method.data)
-      }
-
       alovaConfig.beforeRequest?.(method)
     }),
 
@@ -96,11 +91,6 @@ export function createAlovaInstance(
 
           // Return JSON data
           const apiData = await response.json()
-
-          // Log response in dev mode
-          if (import.meta.env.DEV) {
-            console.log(`📥 [${method.type}] ${method.url}`, apiData)
-          }
 
           // ==========================================
           // 🚀 FIX LỖI API LOGIN CHO SPRING BOOT
@@ -131,14 +121,34 @@ export function createAlovaInstance(
         }
 
         // HTTP error
+        if (method.url.includes('/auth-gateway/')) {
+          let apiError: any = null
+          try {
+            apiError = await response.clone().json()
+          }
+          catch {
+            // Giữ thông báo mặc định nếu response không phải JSON.
+          }
+          return handleServiceResult({
+            errorType: 'Response Error',
+            code: response.status,
+            message: apiError?.message || 'Yêu cầu xác thực không thành công',
+            data: apiError?.data ?? null,
+          }, false)
+        }
+
         const errorResult = handleResponseError(response)
         return handleServiceResult(errorResult, false)
       },
 
       onError: (error, method) => {
-        const tip = `[${method.type}] - [${method.url}] - ${error.message}`
-        window.$message?.warning(tip)
-        console.error('Request error:', error)
+        window.$message?.warning('Không thể kết nối đến máy chủ. Vui lòng thử lại.')
+        if (import.meta.env.DEV) {
+          console.error('Request failed', {
+            method: method.type,
+            status: (error as any)?.status,
+          })
+        }
       },
 
       onComplete: async (_method) => {

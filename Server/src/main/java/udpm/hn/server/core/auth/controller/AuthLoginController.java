@@ -7,9 +7,11 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 import udpm.hn.server.core.auth.dto.AuthResponse;
+import udpm.hn.server.core.auth.dto.ForgotPasswordRequest;
 import udpm.hn.server.core.auth.dto.LoginRequest;
 import udpm.hn.server.core.auth.dto.RefreshTokenRequest;
 import udpm.hn.server.core.auth.dto.RegisterRequest;
+import udpm.hn.server.core.auth.dto.ResetPasswordRequest;
 import udpm.hn.server.core.auth.service.AuthService;
 
 @RestController
@@ -27,6 +29,16 @@ public class AuthLoginController {
   @PostMapping("/login")
   public ResponseEntity<AuthResponse> login(@RequestBody LoginRequest request) {
     return ResponseEntity.ok(authService.login(request));
+  }
+
+  @PostMapping("/forgot-password")
+  public ResponseEntity<?> forgotPassword(@RequestBody ForgotPasswordRequest request) {
+    return ResponseEntity.ok(authService.forgotPassword(request.getEmail()));
+  }
+
+  @PostMapping("/reset-password")
+  public ResponseEntity<?> resetPassword(@RequestBody ResetPasswordRequest request) {
+    return ResponseEntity.ok(authService.resetPassword(request));
   }
 
   @PostMapping("/refresh")
