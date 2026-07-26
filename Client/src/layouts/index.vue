@@ -14,6 +14,7 @@ import {
   UserCenter,
   GiaoCaAction,
   GlobalGiaoCaGuard,
+  GlobalThongBaoGuard,
 } from './components'
 import Content from './Content.vue'
 import { ProLayout, useLayoutMenu } from 'pro-naive-ui'
@@ -174,6 +175,7 @@ const showInternalAiWidget = computed(() => ['STAFF', 'ADMIN'].includes(authStor
     </MobileDrawer>
 
     <GlobalGiaoCaGuard />
+    <GlobalThongBaoGuard />
     <AdminAiWidget v-if="showInternalAiWidget" />
   </ProLayout>
 </template>

@@ -38,6 +38,7 @@ export interface LichSuHoaDonItem {
 export interface ChiTietDonHangSanPham {
   hoaDonChiTietId: string
   sanPhamChiTietId: string
+  sanPhamId: string
   tenSanPham: string
   tenMauSac: string
   tenKichCo: string

@@ -22,6 +22,7 @@ import {
   AlertCircleOutline,
   ShieldCheckmarkOutline,
   CreateOutline,
+  StarOutline,
   SaveOutline,
   CloseOutline,
   TimeOutline,
@@ -182,6 +183,10 @@ function muaLai() {
   if (added > 0) {
     window.$message?.success(`Đã thêm ${added} sản phẩm vào giỏ hàng`)
   }
+}
+
+function goReview(sanPhamId: string) {
+  router.push({ name: 'customerProductDetail', params: { id: sanPhamId } })
 }
 
 function confirmRetryPayment() {
@@ -600,6 +605,16 @@ function editProductTotal(sp: { hoaDonChiTietId: string; donGia: number }) {
                       <div class="product-unit-price">{{ formatPrice(sp.donGia) }} / cái</div>
                     </div>
                     <div class="product-total">{{ formatPrice(sp.thanhTien) }}</div>
+                    <NButton
+                      v-if="!isPublic && detail.trangThaiHoaDon === 'DA_HOAN_THANH'"
+                      size="tiny"
+                      text
+                      class="btn-review-product"
+                      @click="goReview(sp.sanPhamId)"
+                    >
+                      <template #icon><NIcon :size="14"><StarOutline /></NIcon></template>
+                      Đánh giá
+                    </NButton>
                   </div>
                   <div v-if="!detail.sanPhamList || detail.sanPhamList.length === 0" class="no-products">
                     Không có thông tin sản phẩm
@@ -979,6 +994,8 @@ function editProductTotal(sp: { hoaDonChiTietId: string; donGia: number }) {
 .product-unit-price { font-size: 12px; color: #aaa; }
 
 .product-total { font-size: 15px; font-weight: 700; color: #A88148; white-space: nowrap; flex-shrink: 0; }
+
+.btn-review-product { color: #A88148; flex-shrink: 0; }
 
 .edit-qty-col { display: flex; flex-direction: column; align-items: flex-end; gap: 4px; flex-shrink: 0; }
 

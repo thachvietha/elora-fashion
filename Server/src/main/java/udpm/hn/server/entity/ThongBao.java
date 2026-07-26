@@ -4,6 +4,7 @@ import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.Table;
 import java.io.Serializable;
+import java.math.BigDecimal;
 import lombok.AccessLevel;
 import lombok.AllArgsConstructor;
 import lombok.Getter;
@@ -19,14 +20,19 @@ import udpm.hn.server.entity.base.PrimaryEntity;
 @NoArgsConstructor
 @AllArgsConstructor
 @DynamicUpdate
-@Table(name = "gioi_tinh")
+@Table(name = "thong_bao")
 @FieldDefaults(level = AccessLevel.PRIVATE)
-// @EntityListeners(CreateMaGioiTinhListener.class)
-public class GioiTinh extends PrimaryEntity implements Serializable {
+public class ThongBao extends PrimaryEntity implements Serializable {
 
-  @Column(name = "ma_gioi_tinh")
-  String maGioiTinh;
+  @Column(name = "ma_hoa_don")
+  String maHoaDon;
 
-  @Column(name = "ten_gioi_tinh")
-  String tenGioiTinh;
+  @Column(name = "ho_va_ten_khach_hang")
+  String hoVaTenKhachHang;
+
+  @Column(name = "tong_tien", precision = 18, scale = 2)
+  BigDecimal tongTien;
+
+  @Column(name = "da_xem")
+  Boolean daXem;
 }

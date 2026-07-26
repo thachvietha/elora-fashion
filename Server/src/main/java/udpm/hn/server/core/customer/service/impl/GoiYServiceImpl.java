@@ -1,0 +1,519 @@
+package udpm.hn.server.core.customer.service.impl;
+
+import com.fasterxml.jackson.core.JsonProcessingException;
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import java.math.BigDecimal;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.stream.Collectors;
+import lombok.AccessLevel;
+import lombok.RequiredArgsConstructor;
+import lombok.experimental.FieldDefaults;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.http.HttpEntity;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
+import org.springframework.http.ResponseEntity;
+import org.springframework.stereotype.Service;
+import org.springframework.web.client.RestTemplate;
+import udpm.hn.server.core.common.base.ResponseObject;
+import udpm.hn.server.core.customer.dto.request.GoiYRequest;
+import udpm.hn.server.core.customer.dto.response.GoiYResponse;
+import udpm.hn.server.core.customer.dto.response.GoiYResponse.SanPhamGoiY;
+import udpm.hn.server.core.customer.repository.GoiYRepository;
+import udpm.hn.server.core.customer.service.GoiYService;
+import udpm.hn.server.entity.ChatLieu;
+import udpm.hn.server.entity.CoAo;
+import udpm.hn.server.entity.GioiTinh;
+import udpm.hn.server.entity.HoaTiet;
+import udpm.hn.server.entity.KichCo;
+import udpm.hn.server.entity.KieuDang;
+import udpm.hn.server.entity.MauSac;
+import udpm.hn.server.entity.OngTayAo;
+import udpm.hn.server.entity.PhongCach;
+import udpm.hn.server.repository.ChatLieuRepository;
+import udpm.hn.server.repository.CoAoRepository;
+import udpm.hn.server.repository.GioiTinhRepository;
+import udpm.hn.server.repository.HoaTietRepository;
+import udpm.hn.server.repository.KichCoRepository;
+import udpm.hn.server.repository.KieuDangRepository;
+import udpm.hn.server.repository.MauSacRepository;
+import udpm.hn.server.repository.OngTayAoRepository;
+import udpm.hn.server.repository.PhongCachRepository;
+
+@Service
+@Slf4j
+public class GoiYServiceImpl implements GoiYService {
+
+  private final GoiYRepository goiYRepository;
+  private final RestTemplate restTemplate;
+  private final ObjectMapper objectMapper;
+  private final GioiTinhRepository gioiTinhRepository;
+  private final PhongCachRepository phongCachRepository;
+  private final ChatLieuRepository chatLieuRepository;
+  private final CoAoRepository coAoRepository;
+  private final OngTayAoRepository ongTayAoRepository;
+  private final HoaTietRepository hoaTietRepository;
+  private final KieuDangRepository kieuDangRepository;
+  private final MauSacRepository mauSacRepository;
+  private final KichCoRepository kichCoRepository;
+
+  @Value("${gemini.api.key}")
+  private String apiKey;
+
+  @Value("${gemini.api.model:gemini-2.5-flash}")
+  private String model;
+
+  @Autowired
+  public GoiYServiceImpl(
+      GoiYRepository goiYRepository,
+      RestTemplate restTemplate,
+      ObjectMapper objectMapper,
+      GioiTinhRepository gioiTinhRepository,
+      PhongCachRepository phongCachRepository,
+      ChatLieuRepository chatLieuRepository,
+      CoAoRepository coAoRepository,
+      OngTayAoRepository ongTayAoRepository,
+      HoaTietRepository hoaTietRepository,
+      KieuDangRepository kieuDangRepository,
+      MauSacRepository mauSacRepository,
+      KichCoRepository kichCoRepository
+  ) {
+    this.goiYRepository = goiYRepository;
+    this.restTemplate = restTemplate;
+    this.objectMapper = objectMapper;
+    this.gioiTinhRepository = gioiTinhRepository;
+    this.phongCachRepository = phongCachRepository;
+    this.chatLieuRepository = chatLieuRepository;
+    this.coAoRepository = coAoRepository;
+    this.ongTayAoRepository = ongTayAoRepository;
+    this.hoaTietRepository = hoaTietRepository;
+    this.kieuDangRepository = kieuDangRepository;
+    this.mauSacRepository = mauSacRepository;
+    this.kichCoRepository = kichCoRepository;
+  }
+
+  static final String GEMINI_API_URL =
+      "https://generativelanguage.googleapis.com/v1beta/models/%s:generateContent?key=%s";
+
+  @Override
+  public ResponseObject<?> goiY(GoiYRequest request) {
+    if (request.getImageBase64() != null && !request.getImageBase64().isBlank()) {
+      return goiYWithImage(request);
+    }
+    if (request.getAnswers() == null || request.getAnswers().isEmpty()) {
+      return new ResponseObject<>(null, HttpStatus.BAD_REQUEST, "Vui lòng trả lời các câu hỏi");
+    }
+    return processGoiY(() -> callGeminiForFilter(request.getAnswers()),
+        () -> request.getAnswers());
+  }
+
+  private ResponseObject<?> goiYWithImage(GoiYRequest request) {
+    try {
+      String filterJson = callGeminiForImageAnalysis(request.getImageBase64());
+      if (filterJson == null || filterJson.isBlank()) {
+        return new ResponseObject<>(null, HttpStatus.OK,
+            "Rất tiếc, không thể phân tích ảnh của bạn ngay lúc này. Vui lòng thử lại sau.");
+      }
+
+      JsonNode result = objectMapper.readTree(filterJson);
+      if (result.has("error")) {
+        String errorCode = result.get("error").asText();
+        String message = result.has("message") ? result.get("message").asText() : "Ảnh không hợp lệ";
+        return new ResponseObject<>(null, HttpStatus.UNPROCESSABLE_ENTITY, message);
+      }
+
+      return buildProductResponse(result, null);
+
+    } catch (Exception e) {
+      log.error("Error in goiY with image", e);
+      return new ResponseObject<>(null, HttpStatus.INTERNAL_SERVER_ERROR,
+          "Đã có lỗi xảy ra, vui lòng thử lại sau");
+    }
+  }
+
+  private ResponseObject<?> processGoiY(
+      java.util.function.Supplier<String> filterSupplier,
+      java.util.function.Supplier<Map<String, String>> answerSupplier) {
+    try {
+      String filterJson = filterSupplier.get();
+      if (filterJson == null || filterJson.isBlank()) {
+        return new ResponseObject<>(null, HttpStatus.OK,
+            "Rất tiếc, không thể phân tích sở thích của bạn ngay lúc này. Vui lòng thử lại sau.");
+      }
+
+      JsonNode filter = objectMapper.readTree(filterJson);
+      return buildProductResponse(filter, answerSupplier.get());
+
+    } catch (Exception e) {
+      log.error("Error in goiY service", e);
+      return new ResponseObject<>(null, HttpStatus.INTERNAL_SERVER_ERROR,
+          "Đã có lỗi xảy ra, vui lòng thử lại sau");
+    }
+  }
+
+  private ResponseObject<?> buildProductResponse(JsonNode filter, Map<String, String> answers) {
+    String gioiTinhIds = toCsv(resolveIds(filter, "gioiTinh", gioiTinhRepository));
+    String phongCachIds = toCsv(resolveIds(filter, "phongCach", phongCachRepository));
+    String chatLieuIds = toCsv(resolveIds(filter, "chatLieu", chatLieuRepository));
+    String coAoIds = toCsv(resolveIds(filter, "coAo", coAoRepository));
+    String ongTayAoIds = toCsv(resolveIds(filter, "ongTayAo", ongTayAoRepository));
+    String hoaTietIds = toCsv(resolveIds(filter, "hoaTiet", hoaTietRepository));
+    String kieuDangIds = toCsv(resolveIds(filter, "kieuDang", kieuDangRepository));
+    String mauSacIds = toCsv(resolveIds(filter, "mauSac", mauSacRepository));
+
+    BigDecimal giaMin = resolveGia(filter, "giaMin");
+    BigDecimal giaMax = resolveGia(filter, "giaMax");
+
+    List<Object[]> rows = goiYRepository.findRecommendedProducts(
+        gioiTinhIds, phongCachIds, chatLieuIds, coAoIds,
+        ongTayAoIds, hoaTietIds, kieuDangIds, mauSacIds, giaMin, giaMax);
+
+    if (rows.isEmpty()) {
+      rows = goiYRepository.findRecommendedProducts(
+          gioiTinhIds, null, null, null, null, null, null, null, giaMin, giaMax);
+    }
+
+    if (rows.isEmpty()) {
+      rows = goiYRepository.findRecommendedProducts(
+          null, null, null, null, null, null, null, null, giaMin, giaMax);
+    }
+
+    List<SanPhamGoiY> products = rows.stream().map(this::mapRow).collect(Collectors.toList());
+
+    String explanation;
+    if (answers != null) {
+      explanation = callGeminiForExplanation(answers, products);
+    } else {
+      explanation = callGeminiForExplanation(products);
+    }
+
+    GoiYResponse response = new GoiYResponse();
+    response.setExplanation(explanation);
+    response.setProducts(products);
+
+    return new ResponseObject<>(response, HttpStatus.OK, "Gợi ý sản phẩm thành công");
+  }
+
+  private String callGeminiForFilter(Map<String, String> answers) {
+    if (apiKey == null || apiKey.trim().isEmpty()) return null;
+
+    StringBuilder attributeContext = new StringBuilder();
+    appendEnumValues(attributeContext, "gioiTinh", gioiTinhRepository.findAll());
+    appendEnumValues(attributeContext, "phongCach", phongCachRepository.findAll());
+    appendEnumValues(attributeContext, "chatLieu", chatLieuRepository.findAll());
+    appendEnumValues(attributeContext, "coAo", coAoRepository.findAll());
+    appendEnumValues(attributeContext, "ongTayAo", ongTayAoRepository.findAll());
+    appendEnumValues(attributeContext, "hoaTiet", hoaTietRepository.findAll());
+    appendEnumValues(attributeContext, "kieuDang", kieuDangRepository.findAll());
+    appendEnumValues(attributeContext, "mauSac", mauSacRepository.findAll());
+
+    String prompt = String.format("""
+        Bạn là chuyên gia tư vấn thời trang. Dựa vào câu trả lời của khách hàng về sở thích, \
+        hãy phân tích và trả về JSON chứa các tiêu chí lọc sản phẩm phù hợp nhất.
+
+        Câu trả lời:
+        %s
+
+        Các giá trị thuộc tính hợp lệ trong hệ thống (chỉ dùng các giá trị này, viết KHÔNG DẤU):
+        %s
+
+        Yêu cầu:
+        - Trả về JSON, không thêm text nào khác
+        - Với mỗi thuộc tính, trả về MẢNG các tên giá trị phù hợp (có thể rỗng nếu không xác định)
+        - Trường giaMin, giaMax là số (VND), để null nếu không xác định
+        - Chỉ dùng đúng tên giá trị có trong danh sách hợp lệ bên trên
+
+        Ví dụ format:
+        {"gioiTinh":["Nam"],"phongCach":["Cong so","Lich lam"],"chatLieu":["Cotton"],"coAo":["Co be"],\
+        "ongTayAo":["Tay dai"],"hoaTiet":[],"kieuDang":["Regular fit"],"mauSac":["Trang","Xam"],\
+        "giaMin":200000,"giaMax":1000000}
+        """, formatAnswers(answers), attributeContext.toString());
+
+    try {
+      String url = String.format(GEMINI_API_URL, model, apiKey);
+      HttpHeaders headers = new HttpHeaders();
+      headers.setContentType(MediaType.APPLICATION_JSON);
+
+      Map<String, Object> requestBody = new HashMap<>();
+      Map<String, Object> content = new HashMap<>();
+      Map<String, Object> part = new HashMap<>();
+      part.put("text", prompt);
+      content.put("parts", Collections.singletonList(part));
+      requestBody.put("contents", Collections.singletonList(content));
+
+      HttpEntity<Map<String, Object>> httpEntity = new HttpEntity<>(requestBody, headers);
+      ResponseEntity<String> response = restTemplate.postForEntity(url, httpEntity, String.class);
+
+      if (response.getStatusCode() == HttpStatus.OK) {
+        JsonNode root = objectMapper.readTree(response.getBody());
+        JsonNode textNode = root.path("candidates").get(0)
+            .path("content").path("parts").get(0).path("text");
+        if (textNode != null && !textNode.isMissingNode()) {
+          String raw = textNode.asText().trim();
+          raw = raw.replaceAll("```json\\s*", "").replaceAll("```\\s*", "").trim();
+          return raw;
+        }
+      }
+    } catch (Exception e) {
+      log.error("Error calling Gemini for filter", e);
+    }
+    return null;
+  }
+
+  private String callGeminiForImageAnalysis(String base64) {
+    if (apiKey == null || apiKey.trim().isEmpty()) return null;
+
+    String mimeType = detectMimeType(base64);
+    if (mimeType == null) return null;
+
+    String data = base64.contains(",") ? base64.substring(base64.indexOf(",") + 1) : base64;
+
+    StringBuilder attributeContext = new StringBuilder();
+    appendEnumValues(attributeContext, "gioiTinh", gioiTinhRepository.findAll());
+    appendEnumValues(attributeContext, "phongCach", phongCachRepository.findAll());
+    appendEnumValues(attributeContext, "chatLieu", chatLieuRepository.findAll());
+    appendEnumValues(attributeContext, "coAo", coAoRepository.findAll());
+    appendEnumValues(attributeContext, "ongTayAo", ongTayAoRepository.findAll());
+    appendEnumValues(attributeContext, "hoaTiet", hoaTietRepository.findAll());
+    appendEnumValues(attributeContext, "kieuDang", kieuDangRepository.findAll());
+    appendEnumValues(attributeContext, "mauSac", mauSacRepository.findAll());
+
+    String prompt = String.format("""
+        Bạn là chuyên gia thời trang AI. Phân tích ảnh người dùng upload và thực hiện:
+
+        1. KIỂM TRA ẢNH:
+           - Ảnh có chứa người thật (người sống) không? Nếu không, trả về:
+             {"error":"NOT_A_PERSON","message":"Vui lòng upload ảnh chụp người thật"}
+           - Có bao nhiêu người trong ảnh? Nếu nhiều hơn 1, trả về:
+             {"error":"MULTIPLE_PEOPLE","message":"Vui lòng upload ảnh chỉ có 1 người"}
+           - Ảnh có đủ rõ ràng không? Nếu quá mờ, tối hoặc không nhìn thấy khuôn mặt/người, trả về:
+             {"error":"UNCLEAR","message":"Ảnh không đủ rõ, vui lòng chụp lại ảnh khác"}
+
+        2. Nếu hợp lệ, phân tích người trong ảnh và đưa ra gợi ý thời trang. Trả về JSON chứa các tiêu chí lọc sản phẩm:
+           - gioiTinh: mảng tên giới tính phù hợp
+           - phongCach: mảng phong cách (dựa vào phong cách hiện tại và gợi ý)
+           - chatLieu: mảng chất liệu phù hợp
+           - coAo: mảng kiểu cổ áo phù hợp
+           - ongTayAo: mảng kiểu tay áo
+           - hoaTiet: mảng hoạ tiết
+           - kieuDang: mảng kiểu dáng
+           - mauSac: mảng màu sắc phù hợp (dựa vào màu da, tóc, v.v.)
+           - giaMin: số (VND), giaMax: số (VND) — khoảng giá phù hợp, để null nếu không chắc chắn
+
+        Chỉ dùng các tên giá trị hợp lệ sau (viết KHÔNG DẤU, phân biệt hoa thường):
+        %s
+
+        Ví dụ format đúng:
+        {"gioiTinh":["Nam"],"phongCach":["Cong so"],"chatLieu":["Cotton"],"coAo":["Co be"],"ongTayAo":["Tay dai"],"hoaTiet":["Tron"],"kieuDang":["Regular fit"],"mauSac":["Xam","Den"],"giaMin":200000,"giaMax":null}
+
+        Trả về JSON, không thêm text giải thích nào khác.
+        """, attributeContext.toString());
+
+    return executeGeminiRequest(prompt, data, mimeType);
+  }
+
+  private String executeGeminiRequest(String prompt, String imageBase64Data, String mimeType) {
+    try {
+      String url = String.format(GEMINI_API_URL, model, apiKey);
+      HttpHeaders headers = new HttpHeaders();
+      headers.setContentType(MediaType.APPLICATION_JSON);
+
+      Map<String, Object> requestBody = new HashMap<>();
+      Map<String, Object> content = new HashMap<>();
+      Map<String, Object> textPart = new HashMap<>();
+      textPart.put("text", prompt);
+      Map<String, Object> imagePart = new HashMap<>();
+      Map<String, Object> inlineData = new HashMap<>();
+      inlineData.put("mimeType", mimeType);
+      inlineData.put("data", imageBase64Data);
+      imagePart.put("inlineData", inlineData);
+      content.put("parts", List.of(textPart, imagePart));
+      requestBody.put("contents", Collections.singletonList(content));
+
+      HttpEntity<Map<String, Object>> httpEntity = new HttpEntity<>(requestBody, headers);
+      ResponseEntity<String> response = restTemplate.postForEntity(url, httpEntity, String.class);
+
+      if (response.getStatusCode() == HttpStatus.OK) {
+        JsonNode root = objectMapper.readTree(response.getBody());
+        JsonNode textNode = root.path("candidates").get(0)
+            .path("content").path("parts").get(0).path("text");
+        if (textNode != null && !textNode.isMissingNode()) {
+          String raw = textNode.asText().trim();
+          raw = raw.replaceAll("```json\\s*", "").replaceAll("```\\s*", "").trim();
+          return raw;
+        }
+      }
+    } catch (Exception e) {
+      log.error("Error calling Gemini API", e);
+    }
+    return null;
+  }
+
+  private String detectMimeType(String base64) {
+    if (base64 == null || base64.isBlank()) return null;
+    String header = base64.substring(0, Math.min(base64.length(), 30)).toLowerCase();
+    if (header.contains("image/jpeg") || header.contains("/9j/")) return "image/jpeg";
+    if (header.contains("image/png") || header.contains("png")) return "image/png";
+    if (header.contains("image/webp") || header.contains("webp")) return "image/webp";
+    return null;
+  }
+
+  private String callGeminiForExplanation(Map<String, String> answers, List<SanPhamGoiY> products) {
+    if (apiKey == null || apiKey.trim().isEmpty()) return "Đây là những gợi ý dành cho bạn!";
+    return callExplanation(getProductListString(products),
+        "Sở thích khách hàng: " + formatAnswers(answers));
+  }
+
+  private String callGeminiForExplanation(List<SanPhamGoiY> products) {
+    if (apiKey == null || apiKey.trim().isEmpty()) return "Đây là những gợi ý dành cho bạn!";
+    return callExplanation(getProductListString(products),
+        "Khách hàng đã gửi ảnh và nhờ tư vấn thời trang");
+  }
+
+  private String callExplanation(String productList, String context) {
+    String prompt = String.format("""
+        Bạn là chuyên gia tư vấn thời trang thân thiện. Hãy viết 2-3 câu giới thiệu \
+        ngắn gọn giải thích tại sao những sản phẩm dưới đây phù hợp với nhu cầu của khách hàng.
+
+        Bối cảnh: %s
+
+        Danh sách sản phẩm gợi ý:
+        %s
+
+        Viết bằng tiếng Việt, tự nhiên, thân thiện, không quá 3 câu.""",
+        context, productList);
+
+    try {
+      String url = String.format(GEMINI_API_URL, model, apiKey);
+      HttpHeaders headers = new HttpHeaders();
+      headers.setContentType(MediaType.APPLICATION_JSON);
+
+      Map<String, Object> requestBody = new HashMap<>();
+      Map<String, Object> content = new HashMap<>();
+      Map<String, Object> part = new HashMap<>();
+      part.put("text", prompt);
+      content.put("parts", Collections.singletonList(part));
+      requestBody.put("contents", Collections.singletonList(content));
+
+      HttpEntity<Map<String, Object>> httpEntity = new HttpEntity<>(requestBody, headers);
+      ResponseEntity<String> response = restTemplate.postForEntity(url, httpEntity, String.class);
+
+      if (response.getStatusCode() == HttpStatus.OK) {
+        JsonNode root = objectMapper.readTree(response.getBody());
+        JsonNode textNode = root.path("candidates").get(0)
+            .path("content").path("parts").get(0).path("text");
+        if (textNode != null && !textNode.isMissingNode()) {
+          return textNode.asText().trim();
+        }
+      }
+    } catch (Exception e) {
+      log.error("Error calling Gemini for explanation", e);
+    }
+    return "Đây là những gợi ý phù hợp với nhu cầu của bạn!";
+  }
+
+  private String getProductListString(List<SanPhamGoiY> products) {
+    return products.stream()
+        .map(p -> "- " + p.getTenSanPham() + " ("
+            + (p.getMinGiaBan() != null ? p.getMinGiaBan().toString() : "?")
+            + " - "
+            + (p.getMaxGiaBan() != null ? p.getMaxGiaBan().toString() : "?")
+            + " VND)")
+        .collect(Collectors.joining("\n"));
+  }
+
+  private List<String> resolveIds(JsonNode filter, String field,
+      org.springframework.data.jpa.repository.JpaRepository<?, String> repo) {
+    JsonNode values = filter.get(field);
+    if (values == null || !values.isArray() || values.isEmpty()) return null;
+    List<?> all = repo.findAll();
+    List<String> ids = new ArrayList<>();
+    for (JsonNode v : values) {
+      String name = v.asText().trim().toLowerCase();
+      all.forEach(entity -> {
+        String entityName = extractName(entity).toLowerCase();
+        if (entityName.contains(name) || name.contains(entityName)) {
+          ids.add(extractId(entity));
+        }
+      });
+    }
+    return ids.isEmpty() ? null : ids;
+  }
+
+  private String extractName(Object entity) {
+    try {
+      var m = entity.getClass().getMethod("getTen" + entity.getClass().getSimpleName());
+      return (String) m.invoke(entity);
+    } catch (Exception e) {
+      try {
+        var m = entity.getClass().getMethod("getTen" + entity.getClass().getSimpleName().replace("GioiTinh", "GioiTinh"));
+        return (String) m.invoke(entity);
+      } catch (Exception e2) {
+        return "";
+      }
+    }
+  }
+
+  private String extractId(Object entity) {
+    try {
+      var m = entity.getClass().getMethod("getId");
+      return (String) m.invoke(entity);
+    } catch (Exception e) {
+      return "";
+    }
+  }
+
+  private BigDecimal resolveGia(JsonNode filter, String field) {
+    JsonNode val = filter.get(field);
+    if (val == null || val.isNull()) return null;
+    try {
+      return BigDecimal.valueOf(val.asLong());
+    } catch (Exception e) {
+      return null;
+    }
+  }
+
+  private SanPhamGoiY mapRow(Object[] row) {
+    SanPhamGoiY sp = new SanPhamGoiY();
+    sp.setId((String) row[0]);
+    sp.setMaSanPham((String) row[1]);
+    sp.setTenSanPham((String) row[2]);
+    sp.setMinGiaBan(row[3] != null ? BigDecimal.valueOf(((Number) row[3]).doubleValue()) : null);
+    sp.setMaxGiaBan(row[4] != null ? BigDecimal.valueOf(((Number) row[4]).doubleValue()) : null);
+    sp.setHinhAnh((String) row[5]);
+    sp.setDiemTrungBinh(row[6] != null ? ((Number) row[6]).doubleValue() : 0.0);
+    sp.setSoLuongDanhGia(row[7] != null ? ((Number) row[7]).intValue() : 0);
+    sp.setTenThuongHieu((String) row[8]);
+    sp.setTenChatLieu((String) row[9]);
+    return sp;
+  }
+
+  private void appendEnumValues(StringBuilder sb, String fieldName, List<?> values) {
+    sb.append("- ").append(fieldName).append(": ");
+    sb.append(values.stream()
+        .map(this::extractName)
+        .filter(n -> n != null && !n.isEmpty())
+        .collect(Collectors.joining(", ")));
+    sb.append("\n");
+  }
+
+  private String formatAnswers(Map<String, String> answers) {
+    return answers.entrySet().stream()
+        .map(e -> "- " + e.getKey() + ": " + e.getValue())
+        .collect(Collectors.joining("\n"));
+  }
+
+  private static String toCsv(List<String> ids) {
+    if (ids == null || ids.isEmpty()) return null;
+    return String.join(",", ids);
+  }
+
+}

@@ -3,11 +3,10 @@ import { ref, computed, onMounted, h } from 'vue'
 import { useRouter } from 'vue-router'
 import { NIcon, NDropdown, NBadge, NInput, NAvatar } from 'naive-ui'
 import { ShoppingCart, Menu } from '@vicons/carbon'
-import { SearchOutline as Search, PersonOutline as User, LogOutOutline, PersonCircleOutline, CubeOutline, HeartOutline, LogInOutline } from '@vicons/ionicons5'
+import { SearchOutline as Search, PersonOutline as User, LogOutOutline, PersonCircleOutline, CubeOutline, HeartOutline, LogInOutline, SparklesOutline } from '@vicons/ionicons5'
 import { useCustomerAuthStore } from '@/store/customerAuth'
 import { useCartStore } from '@/store/customer/useCart'
 import AuthModal from './AuthModal.vue'
-
 const router = useRouter()
 const authStore = useCustomerAuthStore()
 const showAuthModal = ref(false)
@@ -22,6 +21,7 @@ const logoImage = new URL('@/assets/logo_datn.png', import.meta.url).href
 const menuItems = [
   { label: 'Trang chủ', key: 'home', path: '/customer/home' },
   { label: 'Sản phẩm', key: 'products', path: '/customer/products' },
+  { label: 'Gợi ý', key: 'recommend', action: 'openGoiY' },
   { label: 'Tin tức', key: 'news', path: '/customer/tin-tuc' },
   { label: 'Tra cứu đơn hàng', key: 'order-lookup', path: '/customer/tra-cuu-don-hang' },
   { label: 'Liên hệ', key: 'contact', path: '/customer/lien-he' },
@@ -101,6 +101,14 @@ function handleSearch() {
   }
 }
 
+function handleNavClick(item: any) {
+  if (item.action === 'openGoiY') {
+    navigateTo('/customer/goi-y')
+  } else if (item.path) {
+    navigateTo(item.path)
+  }
+}
+
 function handleUserMenuSelect(key: string) {
   if (key === 'login' || key === 'register') {
     showAuthModal.value = true
@@ -138,8 +146,12 @@ function navigateTo(path: string) {
               v-for="item in menuItems"
               :key="item.key"
               class="nav-link"
-              @click="navigateTo(item.path)"
+              :class="{ 'nav-highlight': item.action === 'openGoiY' }"
+              @click="handleNavClick(item)"
             >
+              <template v-if="item.action === 'openGoiY'">
+                <NIcon :component="SparklesOutline" :size="16" style="margin-right: 4px;" />
+              </template>
               {{ item.label }}
             </a>
           </nav>
@@ -202,8 +214,11 @@ function navigateTo(path: string) {
             v-for="item in menuItems"
             :key="item.key"
             class="mobile-nav-link"
-            @click="navigateTo(item.path)"
+            @click="handleNavClick(item)"
           >
+            <template v-if="item.action === 'openGoiY'">
+              <NIcon :component="SparklesOutline" :size="16" style="margin-right: 4px;" />
+            </template>
             {{ item.label }}
           </a>
         </nav>
@@ -278,6 +293,16 @@ function navigateTo(path: string) {
 
 .nav-link:hover {
   color: #A88148;
+}
+
+.nav-highlight {
+  background: linear-gradient(90deg, #A88148, #c9a86c);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+  display: inline-flex;
+  align-items: center;
+  font-weight: 700 !important;
 }
 
 .nav-link::after {

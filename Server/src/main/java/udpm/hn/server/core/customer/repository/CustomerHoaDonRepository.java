@@ -134,7 +134,8 @@ public interface CustomerHoaDonRepository extends HoaDonRepository {
                 hdct.don_gia AS donGia,
                 hdct.thanh_tien AS thanhTien,
                 (SELECT ha.duong_dan_anh FROM hinh_anh ha
-                 WHERE ha.san_pham_chi_tiet_id = spct.id AND ha.la_anh_chinh = 1 LIMIT 1) AS anhSanPham
+                 WHERE ha.san_pham_chi_tiet_id = spct.id AND ha.la_anh_chinh = 1 LIMIT 1) AS anhSanPham,
+                sp.id AS sanPhamId
             FROM hoa_don_chi_tiet hdct
             JOIN san_pham_chi_tiet spct ON spct.id = hdct.san_pham_chi_tiet_id
             JOIN san_pham sp ON sp.id = spct.san_pham_id

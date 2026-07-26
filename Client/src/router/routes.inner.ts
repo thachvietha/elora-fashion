@@ -161,6 +161,16 @@ export const routes: RouteRecordRaw[] = [
         },
       },
       {
+        path: 'goi-y',
+        name: 'customerGoiY',
+        component: () => import('@/views/customer/GoiYPage.vue'),
+        meta: {
+          title: 'Gợi ý thời trang - Elora Fashion',
+          requiresAuth: false,
+          withoutTab: true,
+        },
+      },
+      {
         path: 'tra-cuu-don-hang',
         name: 'customerOrderLookup',
         component: () => import('@/views/customer/TraCuuDonHangPage.vue'),
