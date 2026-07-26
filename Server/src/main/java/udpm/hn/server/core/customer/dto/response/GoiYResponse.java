@@ -30,5 +30,4 @@ public class GoiYResponse {
     String tenThuongHieu;
     String tenChatLieu;
   }
-
 }

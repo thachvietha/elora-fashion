@@ -1,6 +1,5 @@
 package udpm.hn.server.core.customer.service.impl;
 
-import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import java.math.BigDecimal;
@@ -10,9 +9,6 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
-import lombok.AccessLevel;
-import lombok.RequiredArgsConstructor;
-import lombok.experimental.FieldDefaults;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
@@ -29,12 +25,6 @@ import udpm.hn.server.core.customer.dto.response.GoiYResponse;
 import udpm.hn.server.core.customer.dto.response.GoiYResponse.SanPhamGoiY;
 import udpm.hn.server.core.customer.repository.GoiYRepository;
 import udpm.hn.server.core.customer.service.GoiYService;
-import udpm.hn.server.entity.ChatLieu;
-import udpm.hn.server.entity.CoAo;
-import udpm.hn.server.entity.HoaTiet;
-import udpm.hn.server.entity.KichCo;
-import udpm.hn.server.entity.MauSac;
-import udpm.hn.server.entity.OngTayAo;
 import udpm.hn.server.repository.ChatLieuRepository;
 import udpm.hn.server.repository.CoAoRepository;
 import udpm.hn.server.repository.HoaTietRepository;
@@ -72,8 +62,7 @@ public class GoiYServiceImpl implements GoiYService {
       OngTayAoRepository ongTayAoRepository,
       HoaTietRepository hoaTietRepository,
       MauSacRepository mauSacRepository,
-      KichCoRepository kichCoRepository
-  ) {
+      KichCoRepository kichCoRepository) {
     this.goiYRepository = goiYRepository;
     this.restTemplate = restTemplate;
     this.objectMapper = objectMapper;
@@ -96,22 +85,24 @@ public class GoiYServiceImpl implements GoiYService {
     if (request.getAnswers() == null || request.getAnswers().isEmpty()) {
       return new ResponseObject<>(null, HttpStatus.BAD_REQUEST, "Vui lòng trả lời các câu hỏi");
     }
-    return processGoiY(() -> callGeminiForFilter(request.getAnswers()),
-        () -> request.getAnswers());
+    return processGoiY(() -> callGeminiForFilter(request.getAnswers()), () -> request.getAnswers());
   }
 
   private ResponseObject<?> goiYWithImage(GoiYRequest request) {
     try {
       String filterJson = callGeminiForImageAnalysis(request.getImageBase64());
       if (filterJson == null || filterJson.isBlank()) {
-        return new ResponseObject<>(null, HttpStatus.OK,
+        return new ResponseObject<>(
+            null,
+            HttpStatus.OK,
             "Rất tiếc, không thể phân tích ảnh của bạn ngay lúc này. Vui lòng thử lại sau.");
       }
 
       JsonNode result = objectMapper.readTree(filterJson);
       if (result.has("error")) {
         String errorCode = result.get("error").asText();
-        String message = result.has("message") ? result.get("message").asText() : "Ảnh không hợp lệ";
+        String message =
+            result.has("message") ? result.get("message").asText() : "Ảnh không hợp lệ";
         return new ResponseObject<>(null, HttpStatus.UNPROCESSABLE_ENTITY, message);
       }
 
@@ -119,8 +110,8 @@ public class GoiYServiceImpl implements GoiYService {
 
     } catch (Exception e) {
       log.error("Error in goiY with image", e);
-      return new ResponseObject<>(null, HttpStatus.INTERNAL_SERVER_ERROR,
-          "Đã có lỗi xảy ra, vui lòng thử lại sau");
+      return new ResponseObject<>(
+          null, HttpStatus.INTERNAL_SERVER_ERROR, "Đã có lỗi xảy ra, vui lòng thử lại sau");
     }
   }
 
@@ -130,7 +121,9 @@ public class GoiYServiceImpl implements GoiYService {
     try {
       String filterJson = filterSupplier.get();
       if (filterJson == null || filterJson.isBlank()) {
-        return new ResponseObject<>(null, HttpStatus.OK,
+        return new ResponseObject<>(
+            null,
+            HttpStatus.OK,
             "Rất tiếc, không thể phân tích sở thích của bạn ngay lúc này. Vui lòng thử lại sau.");
       }
 
@@ -139,8 +132,8 @@ public class GoiYServiceImpl implements GoiYService {
 
     } catch (Exception e) {
       log.error("Error in goiY service", e);
-      return new ResponseObject<>(null, HttpStatus.INTERNAL_SERVER_ERROR,
-          "Đã có lỗi xảy ra, vui lòng thử lại sau");
+      return new ResponseObject<>(
+          null, HttpStatus.INTERNAL_SERVER_ERROR, "Đã có lỗi xảy ra, vui lòng thử lại sau");
     }
   }
 
@@ -154,17 +147,16 @@ public class GoiYServiceImpl implements GoiYService {
     BigDecimal giaMin = resolveGia(filter, "giaMin");
     BigDecimal giaMax = resolveGia(filter, "giaMax");
 
-    List<Object[]> rows = goiYRepository.findRecommendedProducts(
-        chatLieuIds, coAoIds, ongTayAoIds, hoaTietIds, mauSacIds, giaMin, giaMax);
+    List<Object[]> rows =
+        goiYRepository.findRecommendedProducts(
+            chatLieuIds, coAoIds, ongTayAoIds, hoaTietIds, mauSacIds, giaMin, giaMax);
 
     if (rows.isEmpty()) {
-      rows = goiYRepository.findRecommendedProducts(
-          null, null, null, null, null, giaMin, giaMax);
+      rows = goiYRepository.findRecommendedProducts(null, null, null, null, null, giaMin, giaMax);
     }
 
     if (rows.isEmpty()) {
-      rows = goiYRepository.findRecommendedProducts(
-          null, null, null, null, null, giaMin, giaMax);
+      rows = goiYRepository.findRecommendedProducts(null, null, null, null, null, giaMin, giaMax);
     }
 
     List<SanPhamGoiY> products = rows.stream().map(this::mapRow).collect(Collectors.toList());
@@ -193,7 +185,9 @@ public class GoiYServiceImpl implements GoiYService {
     appendEnumValues(attributeContext, "hoaTiet", hoaTietRepository.findAll());
     appendEnumValues(attributeContext, "mauSac", mauSacRepository.findAll());
 
-    String prompt = String.format("""
+    String prompt =
+        String.format(
+            """
         Bạn là chuyên gia tư vấn thời trang. Dựa vào câu trả lời của khách hàng về sở thích, \
         hãy phân tích và trả về JSON chứa các tiêu chí lọc sản phẩm phù hợp nhất.
 
@@ -213,7 +207,8 @@ public class GoiYServiceImpl implements GoiYService {
         {"chatLieu":["Cotton"],"coAo":["Co be"],\
         "ongTayAo":["Tay dai"],"hoaTiet":[],"mauSac":["Trang","Xam"],\
         "giaMin":200000,"giaMax":1000000}
-        """, formatAnswers(answers), attributeContext.toString());
+        """,
+            formatAnswers(answers), attributeContext.toString());
 
     try {
       String url = String.format(GEMINI_API_URL, model, apiKey);
@@ -232,8 +227,8 @@ public class GoiYServiceImpl implements GoiYService {
 
       if (response.getStatusCode() == HttpStatus.OK) {
         JsonNode root = objectMapper.readTree(response.getBody());
-        JsonNode textNode = root.path("candidates").get(0)
-            .path("content").path("parts").get(0).path("text");
+        JsonNode textNode =
+            root.path("candidates").get(0).path("content").path("parts").get(0).path("text");
         if (textNode != null && !textNode.isMissingNode()) {
           String raw = textNode.asText().trim();
           raw = raw.replaceAll("```json\\s*", "").replaceAll("```\\s*", "").trim();
@@ -261,7 +256,9 @@ public class GoiYServiceImpl implements GoiYService {
     appendEnumValues(attributeContext, "hoaTiet", hoaTietRepository.findAll());
     appendEnumValues(attributeContext, "mauSac", mauSacRepository.findAll());
 
-    String prompt = String.format("""
+    String prompt =
+        String.format(
+            """
         Bạn là chuyên gia thời trang AI. Phân tích ảnh người dùng upload và thực hiện:
 
         1. KIỂM TRA ẢNH:
@@ -287,7 +284,8 @@ public class GoiYServiceImpl implements GoiYService {
         {"chatLieu":["Cotton"],"coAo":["Co be"],"ongTayAo":["Tay dai"],"hoaTiet":["Tron"],"mauSac":["Xam","Den"],"giaMin":200000,"giaMax":null}
 
         Trả về JSON, không thêm text giải thích nào khác.
-        """, attributeContext.toString());
+        """,
+            attributeContext.toString());
 
     return executeGeminiRequest(prompt, data, mimeType);
   }
@@ -315,8 +313,8 @@ public class GoiYServiceImpl implements GoiYService {
 
       if (response.getStatusCode() == HttpStatus.OK) {
         JsonNode root = objectMapper.readTree(response.getBody());
-        JsonNode textNode = root.path("candidates").get(0)
-            .path("content").path("parts").get(0).path("text");
+        JsonNode textNode =
+            root.path("candidates").get(0).path("content").path("parts").get(0).path("text");
         if (textNode != null && !textNode.isMissingNode()) {
           String raw = textNode.asText().trim();
           raw = raw.replaceAll("```json\\s*", "").replaceAll("```\\s*", "").trim();
@@ -340,18 +338,20 @@ public class GoiYServiceImpl implements GoiYService {
 
   private String callGeminiForExplanation(Map<String, String> answers, List<SanPhamGoiY> products) {
     if (apiKey == null || apiKey.trim().isEmpty()) return "Đây là những gợi ý dành cho bạn!";
-    return callExplanation(getProductListString(products),
-        "Sở thích khách hàng: " + formatAnswers(answers));
+    return callExplanation(
+        getProductListString(products), "Sở thích khách hàng: " + formatAnswers(answers));
   }
 
   private String callGeminiForExplanation(List<SanPhamGoiY> products) {
     if (apiKey == null || apiKey.trim().isEmpty()) return "Đây là những gợi ý dành cho bạn!";
-    return callExplanation(getProductListString(products),
-        "Khách hàng đã gửi ảnh và nhờ tư vấn thời trang");
+    return callExplanation(
+        getProductListString(products), "Khách hàng đã gửi ảnh và nhờ tư vấn thời trang");
   }
 
   private String callExplanation(String productList, String context) {
-    String prompt = String.format("""
+    String prompt =
+        String.format(
+            """
         Bạn là chuyên gia tư vấn thời trang thân thiện. Hãy viết 2-3 câu giới thiệu \
         ngắn gọn giải thích tại sao những sản phẩm dưới đây phù hợp với nhu cầu của khách hàng.
 
@@ -361,7 +361,7 @@ public class GoiYServiceImpl implements GoiYService {
         %s
 
         Viết bằng tiếng Việt, tự nhiên, thân thiện, không quá 3 câu.""",
-        context, productList);
+            context, productList);
 
     try {
       String url = String.format(GEMINI_API_URL, model, apiKey);
@@ -380,8 +380,8 @@ public class GoiYServiceImpl implements GoiYService {
 
       if (response.getStatusCode() == HttpStatus.OK) {
         JsonNode root = objectMapper.readTree(response.getBody());
-        JsonNode textNode = root.path("candidates").get(0)
-            .path("content").path("parts").get(0).path("text");
+        JsonNode textNode =
+            root.path("candidates").get(0).path("content").path("parts").get(0).path("text");
         if (textNode != null && !textNode.isMissingNode()) {
           return textNode.asText().trim();
         }
@@ -394,15 +394,21 @@ public class GoiYServiceImpl implements GoiYService {
 
   private String getProductListString(List<SanPhamGoiY> products) {
     return products.stream()
-        .map(p -> "- " + p.getTenSanPham() + " ("
-            + (p.getMinGiaBan() != null ? p.getMinGiaBan().toString() : "?")
-            + " - "
-            + (p.getMaxGiaBan() != null ? p.getMaxGiaBan().toString() : "?")
-            + " VND)")
+        .map(
+            p ->
+                "- "
+                    + p.getTenSanPham()
+                    + " ("
+                    + (p.getMinGiaBan() != null ? p.getMinGiaBan().toString() : "?")
+                    + " - "
+                    + (p.getMaxGiaBan() != null ? p.getMaxGiaBan().toString() : "?")
+                    + " VND)")
         .collect(Collectors.joining("\n"));
   }
 
-  private List<String> resolveIds(JsonNode filter, String field,
+  private List<String> resolveIds(
+      JsonNode filter,
+      String field,
       org.springframework.data.jpa.repository.JpaRepository<?, String> repo) {
     JsonNode values = filter.get(field);
     if (values == null || !values.isArray() || values.isEmpty()) return null;
@@ -410,12 +416,13 @@ public class GoiYServiceImpl implements GoiYService {
     List<String> ids = new ArrayList<>();
     for (JsonNode v : values) {
       String name = v.asText().trim().toLowerCase();
-      all.forEach(entity -> {
-        String entityName = extractName(entity).toLowerCase();
-        if (entityName.contains(name) || name.contains(entityName)) {
-          ids.add(extractId(entity));
-        }
-      });
+      all.forEach(
+          entity -> {
+            String entityName = extractName(entity).toLowerCase();
+            if (entityName.contains(name) || name.contains(entityName)) {
+              ids.add(extractId(entity));
+            }
+          });
     }
     return ids.isEmpty() ? null : ids;
   }
@@ -465,10 +472,11 @@ public class GoiYServiceImpl implements GoiYService {
 
   private void appendEnumValues(StringBuilder sb, String fieldName, List<?> values) {
     sb.append("- ").append(fieldName).append(": ");
-    sb.append(values.stream()
-        .map(this::extractName)
-        .filter(n -> n != null && !n.isEmpty())
-        .collect(Collectors.joining(", ")));
+    sb.append(
+        values.stream()
+            .map(this::extractName)
+            .filter(n -> n != null && !n.isEmpty())
+            .collect(Collectors.joining(", ")));
     sb.append("\n");
   }
 
@@ -482,5 +490,4 @@ public class GoiYServiceImpl implements GoiYService {
     if (ids == null || ids.isEmpty()) return null;
     return String.join(",", ids);
   }
-
 }

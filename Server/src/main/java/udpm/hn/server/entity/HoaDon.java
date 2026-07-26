@@ -22,14 +22,8 @@ import udpm.hn.server.entity.base.PrimaryEntity;
 import udpm.hn.server.infrastructure.constant.EntityDaDoiDiaChi;
 import udpm.hn.server.infrastructure.constant.EntityDaHoanPhi;
 import udpm.hn.server.infrastructure.constant.EntityLoaiHoaDon;
-import udpm.hn.server.infrastructure.constant.EntityProperties;
 import udpm.hn.server.infrastructure.constant.EntityTrangThaiHoaDon;
 import udpm.hn.server.infrastructure.listener.CreateHoanPhiListener;
-import udpm.hn.server.infrastructure.listener.CreateMaCaLamListener;
-
-import java.io.Serializable;
-import java.math.BigDecimal;
-import java.time.LocalDateTime;
 
 @Getter
 @Setter

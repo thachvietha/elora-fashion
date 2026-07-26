@@ -13,10 +13,9 @@ import udpm.hn.server.repository.DanhGiaRepository;
 @Repository
 public interface CustomerDanhGiaRepository extends DanhGiaRepository {
 
-  /** 
-   * Lấy danh sách đánh giá HIEN_THI của sản phẩm (public) 
-   * Nếu có khachHangId, cũng hiển thị đánh giá CHO_DUYET của chính người dùng đó
-   * Filter theo số sao nếu có 
+  /**
+   * Lấy danh sách đánh giá HIEN_THI của sản phẩm (public) Nếu có khachHangId, cũng hiển thị đánh
+   * giá CHO_DUYET của chính người dùng đó Filter theo số sao nếu có
    */
   @Query(
       """
@@ -25,7 +24,7 @@ public interface CustomerDanhGiaRepository extends DanhGiaRepository {
               AND (
                 dg.trangThaiDanhGia = udpm.hn.server.infrastructure.constant.TrangThaiDanhGia.HIEN_THI
                 OR (
-                  :khachHangId IS NOT NULL 
+                  :khachHangId IS NOT NULL
                   AND dg.khachHang.id = :khachHangId
                   AND dg.trangThaiDanhGia = udpm.hn.server.infrastructure.constant.TrangThaiDanhGia.CHO_DUYET
                 )
@@ -34,8 +33,8 @@ public interface CustomerDanhGiaRepository extends DanhGiaRepository {
             ORDER BY dg.ngayTao DESC
             """)
   Page<DanhGia> findBySanPhamIdAndTrangThaiHienThi(
-      @Param("sanPhamId") String sanPhamId, 
-      @Param("soSao") Integer soSao, 
+      @Param("sanPhamId") String sanPhamId,
+      @Param("soSao") Integer soSao,
       @Param("khachHangId") String khachHangId,
       Pageable pageable);
 

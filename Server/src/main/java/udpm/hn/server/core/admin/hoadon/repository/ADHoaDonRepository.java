@@ -19,11 +19,13 @@ import udpm.hn.server.repository.HoaDonRepository;
 
 public interface ADHoaDonRepository extends HoaDonRepository {
 
-  @Query("SELECT hd FROM HoaDon hd WHERE hd.trangThaiHoaDon = :trangThai " +
-         "AND hd.loaiHoaDon IN :loaiHoaDons AND hd.ngayCapNhat <= :ngayCapNhat")
+  @Query(
+      "SELECT hd FROM HoaDon hd WHERE hd.trangThaiHoaDon = :trangThai "
+          + "AND hd.loaiHoaDon IN :loaiHoaDons AND hd.ngayCapNhat <= :ngayCapNhat")
   List<udpm.hn.server.entity.HoaDon> findHoaDonToAutoComplete(
       @Param("trangThai") udpm.hn.server.infrastructure.constant.EntityTrangThaiHoaDon trangThai,
-      @Param("loaiHoaDons") List<udpm.hn.server.infrastructure.constant.EntityLoaiHoaDon> loaiHoaDons,
+      @Param("loaiHoaDons")
+          List<udpm.hn.server.infrastructure.constant.EntityLoaiHoaDon> loaiHoaDons,
       @Param("ngayCapNhat") Long ngayCapNhat);
 
   @Query(
@@ -40,10 +42,10 @@ public interface ADHoaDonRepository extends HoaDonRepository {
                 (hd.tong_tien_sau_giam + COALESCE(hd.phi_van_chuyen, 0)) AS tong_tien_sau_giam,
                 hd.trang_thai_hoa_don,
                 hd.ngay_tao,
-                (CASE 
-                    WHEN (SELECT COUNT(ht.id) FROM hinh_thuc_thanh_toan ht WHERE ht.hoa_don_id = hd.id) = 0 THEN 'PENDING'
-                    WHEN EXISTS (SELECT 1 FROM hinh_thuc_thanh_toan ht WHERE ht.hoa_don_id = hd.id AND ht.trang_thai_thanh_toan != 'SUCCESS') THEN 'PENDING'
-                    ELSE 'SUCCESS' 
+                (CASE
+                    WHEN (SELECT COUNT(ht.id) FROM thanh_toan ht WHERE ht.hoa_don_id = hd.id) = 0 THEN 'PENDING'
+                    WHEN EXISTS (SELECT 1 FROM thanh_toan ht WHERE ht.hoa_don_id = hd.id AND ht.trang_thai_thanh_toan != 'SUCCESS') THEN 'PENDING'
+                    ELSE 'SUCCESS'
                 END) AS trang_thai_thanh_toan
             FROM hoa_don hd
 
@@ -77,7 +79,9 @@ public interface ADHoaDonRepository extends HoaDonRepository {
       nativeQuery = true)
   Page<HoaDonResponse> getAllHoaDon(Pageable pageable, SearchHoaDonRequest request);
 
-    @Query(value = """
+  @Query(
+      value =
+          """
                  SELECT
                             ROW_NUMBER() OVER (ORDER BY hd.ngay_tao DESC) AS orderNumber,
 
@@ -197,10 +201,10 @@ ORDER BY hdct.ngay_tao DESC
               SELECT
                      ROW_NUMBER() OVER (ORDER BY lshd.ngay_tao DESC) AS orderNumber,
                      lshd.id,
-                     CASE 
+                     CASE
                          WHEN nv.id IS NOT NULL THEN CONCAT(nv.ho_va_ten, ' - ', nv.ma_nhan_vien, ' - ', vt.ten_vai_tro)
                          WHEN kh.id IS NOT NULL THEN CONCAT(kh.ho_va_ten, ' - Khách hàng')
-                         ELSE lshd.nguoi_tao 
+                         ELSE lshd.nguoi_tao
                      END AS nguoi_tao,
                   lshd.hanh_dong,
                   lshd.ghi_chu,
@@ -213,10 +217,10 @@ ORDER BY hdct.ngay_tao DESC
             			where hd.id=:id
                          AND (
                                   :#{#request.maOrTen} IS NULL
-                                  OR CASE 
+                                  OR CASE
                                        WHEN nv.id IS NOT NULL THEN CONCAT(nv.ho_va_ten, ' - ', nv.ma_nhan_vien, ' - ', vt.ten_vai_tro)
                                        WHEN kh.id IS NOT NULL THEN CONCAT(kh.ho_va_ten, ' - Khách hàng')
-                                       ELSE lshd.nguoi_tao 
+                                       ELSE lshd.nguoi_tao
                                      END LIKE CONCAT('%', :#{#request.maOrTen}, '%')
                               )
                            AND (
@@ -239,10 +243,10 @@ ORDER BY hdct.ngay_tao DESC
 			where hd.id=:id
              AND (
                       :#{#request.maOrTen} IS NULL
-                      OR CASE 
+                      OR CASE
                            WHEN nv.id IS NOT NULL THEN CONCAT(nv.ho_va_ten, ' - ', nv.ma_nhan_vien, ' - ', vt.ten_vai_tro)
                            WHEN kh.id IS NOT NULL THEN CONCAT(kh.ho_va_ten, ' - Khách hàng')
-                           ELSE lshd.nguoi_tao 
+                           ELSE lshd.nguoi_tao
                          END LIKE CONCAT('%', :#{#request.maOrTen}, '%')
                   )
                AND (

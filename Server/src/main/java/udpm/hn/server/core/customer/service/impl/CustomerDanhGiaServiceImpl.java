@@ -306,7 +306,8 @@ public class CustomerDanhGiaServiceImpl implements CustomerDanhGiaService {
   public ResponseObject<?> getDanhSachDanhGia(
       String sanPhamId, Integer soSao, Pageable pageable, String khachHangId) {
     Page<DanhGia> page =
-        danhGiaRepository.findBySanPhamIdAndTrangThaiHienThi(sanPhamId, soSao, khachHangId, pageable);
+        danhGiaRepository.findBySanPhamIdAndTrangThaiHienThi(
+            sanPhamId, soSao, khachHangId, pageable);
 
     Page<DanhGiaResponse> responsePage = page.map(dg -> mapToResponse(dg, khachHangId));
 

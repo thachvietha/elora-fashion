@@ -14,5 +14,4 @@ public class GoiYRequest {
   Map<String, String> answers;
 
   String imageBase64;
-
 }

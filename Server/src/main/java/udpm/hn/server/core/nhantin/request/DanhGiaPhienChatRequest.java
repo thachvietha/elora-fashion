@@ -12,14 +12,14 @@ import lombok.Setter;
 @Setter
 public class DanhGiaPhienChatRequest {
 
-    @NotBlank(message = "Phiên chat ID không được để trống")
-    private String phienChatId;
+  @NotBlank(message = "Phiên chat ID không được để trống")
+  private String phienChatId;
 
-    @NotNull(message = "Điểm đánh giá không được để trống")
-    @Min(value = 1, message = "Điểm đánh giá tối thiểu là 1")
-    @Max(value = 5, message = "Điểm đánh giá tối đa là 5")
-    private Integer diemDanhGia;
+  @NotNull(message = "Điểm đánh giá không được để trống")
+  @Min(value = 1, message = "Điểm đánh giá tối thiểu là 1")
+  @Max(value = 5, message = "Điểm đánh giá tối đa là 5")
+  private Integer diemDanhGia;
 
-    @Size(max = 500, message = "Nhận xét không được vượt quá 500 ký tự")
-    private String nhanXet;
+  @Size(max = 500, message = "Nhận xét không được vượt quá 500 ký tự")
+  private String nhanXet;
 }

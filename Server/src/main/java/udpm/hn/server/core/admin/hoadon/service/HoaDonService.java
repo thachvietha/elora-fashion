@@ -29,26 +29,28 @@ public interface HoaDonService {
   ResponseObject<?> inHoaDon(String id);
 
   ResponseObject<?> chuyenTTTuChoXacNhanSangDaXacNhan(
-          String id, ChuyenTrangThaiHoaDonRequest request);
+      String id, ChuyenTrangThaiHoaDonRequest request);
 
   ResponseObject<?> chuyenTTTuDaXacNhanSangChoGiaoHang(
-          String id, ChuyenTrangThaiHoaDonRequest request);
+      String id, ChuyenTrangThaiHoaDonRequest request);
 
   ResponseObject<?> chuyenTTTuChoGiaoHangSangDangGiaoHang(
-          String id, ChuyenTrangThaiHoaDonRequest request);
+      String id, ChuyenTrangThaiHoaDonRequest request);
 
   ResponseObject<?> chuyenTTTuDangGiaoHangSangDaGiaoHang(
-          String id, ChuyenTrangThaiHoaDonRequest request);
+      String id, ChuyenTrangThaiHoaDonRequest request);
 
   ResponseObject<?> chuyenTTTuDaGiaoHangSangDaHoanThanh(
-          String id, ChuyenTrangThaiHoaDonRequest request);
+      String id, ChuyenTrangThaiHoaDonRequest request);
 
   ResponseObject<?> chuyenTTChoXacNhanSangHuy(String id, ChuyenTrangThaiHoaDonRequest request);
 
   ResponseObject<?> hoanTien(String id);
 
   ResponseObject<?> hienThiSoLuongDon(SearchHoaDonSoLuongRequest request);
-  ResponseObject<?>thayDoiThongTinNhanHang1Lan(String hoaDonId, UpdateThongTinHoaDonNguoiNhanRequest request);
+
+  ResponseObject<?> thayDoiThongTinNhanHang1Lan(
+      String hoaDonId, UpdateThongTinHoaDonNguoiNhanRequest request);
 
   ResponseObject<?> muaLai(String id);
 }
