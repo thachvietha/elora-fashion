@@ -11,7 +11,9 @@ import lombok.RequiredArgsConstructor;
 import lombok.experimental.FieldDefaults;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.HttpStatus;
+import org.springframework.messaging.simp.SimpMessagingTemplate;
 import org.springframework.stereotype.Service;
+import udpm.hn.server.core.admin.thongbao.repository.ThongBaoRepository;
 import udpm.hn.server.core.common.base.ResponseObject;
 import udpm.hn.server.core.customer.dto.request.CustomerCheckoutRequest;
 import udpm.hn.server.core.customer.dto.response.CustomerCheckoutResponse;
@@ -41,6 +43,8 @@ public class CustomerCheckoutServiceImpl implements CustomerCheckoutService {
   VNPayService vnPayService;
   udpm.hn.server.repository.KhachHangRepository khachHangRepository;
   EmailService emailService;
+  SimpMessagingTemplate messagingTemplate;
+  ThongBaoRepository thongBaoRepository;
 
   @Override
   @Transactional
@@ -300,6 +304,30 @@ public class CustomerCheckoutServiceImpl implements CustomerCheckoutService {
           + "<p style='color:#A98248;font-size:12px;margin:0;'>© Elora Fashion</p>"
           + "</div>"
           + "</div>");
+    }
+
+    // Thông báo admin qua WebSocket
+    try {
+      ThongBao thongBao = new ThongBao();
+      thongBao.setMaHoaDon(hoaDon.getMaHoaDon());
+      thongBao.setHoVaTenKhachHang(hoaDon.getHoVaTenKhachHang());
+      thongBao.setTongTien(
+          hoaDon.getTongTienSauGiam().add(hoaDon.getPhiVanChuyen() != null ? hoaDon.getPhiVanChuyen() : BigDecimal.ZERO));
+      thongBao.setDaXem(false);
+      thongBao.setTrangThai(EntityStatus.ACTIVE);
+      thongBaoRepository.save(thongBao);
+
+      Map<String, Object> wsMessage = new HashMap<>();
+      wsMessage.put("id", thongBao.getId());
+      wsMessage.put("hoaDonId", hoaDon.getId());
+      wsMessage.put("maHoaDon", hoaDon.getMaHoaDon());
+      wsMessage.put("hoVaTenKhachHang", hoaDon.getHoVaTenKhachHang());
+      wsMessage.put("tongTien", thongBao.getTongTien());
+      wsMessage.put("ngayTao", System.currentTimeMillis());
+      wsMessage.put("daXem", false);
+      messagingTemplate.convertAndSend("/topic/admin/thong-bao", wsMessage);
+    } catch (Exception e) {
+      log.error("Lỗi gửi thông báo admin: {}", e.getMessage());
     }
 
     CustomerCheckoutResponse response =

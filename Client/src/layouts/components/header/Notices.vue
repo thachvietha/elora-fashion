@@ -1,6 +1,14 @@
 <script setup lang="ts">
+import { computed, ref } from 'vue'
+import { useRouter } from 'vue-router'
 import { group } from 'radash'
 import NoticeList from '../common/NoticeList.vue'
+import { useThongBaoStore } from '@/store/admin/useThongBao'
+
+const router = useRouter()
+const thongBaoStore = useThongBaoStore()
+
+const currentTab = ref(0)
 
 const MassageData = ref<Entity.Message[]>([
   {
@@ -79,17 +87,43 @@ const MassageData = ref<Entity.Message[]>([
     date: '2022-2-2 12:22',
   },
 ])
-const currentTab = ref(0)
-function handleRead(id: number) {
-  const data = MassageData.value.find((i) => i.id === id)
-  if (data) data.isRead = true
-  window.$message.success(`id: ${id}`)
-}
-const massageCount = computed(() => {
-  return MassageData.value.filter((i) => !i.isRead).length
+
+const orderNotifications = computed<Entity.Message[]>(() => {
+  return thongBaoStore.notifications.map((n, idx) => ({
+    id: idx,
+    type: 0 as const,
+    title: `Đơn hàng mới #${n.maHoaDon}`,
+    icon: 'icon-park-outline:mail',
+    tagTitle: n.daXem ? 'Đã xem' : 'Mới',
+    tagType: n.daXem ? 'info' : 'error',
+    description: `${n.hoVaTenKhachHang} · ${(n.tongTien / 1000).toFixed(0)}k`,
+    date: n.ngayTao ? new Date(n.ngayTao).toLocaleString('vi-VN') : '',
+    isRead: n.daXem,
+    hoaDonId: n.hoaDonId,
+  })) as Entity.Message[]
 })
+
+const thongBaoIdByMsgId = computed(() => {
+  const map = new Map<number, string>()
+  thongBaoStore.notifications.forEach((n, idx) => map.set(idx, n.id))
+  return map
+})
+
+function handleRead(idx: number) {
+  const tbId = thongBaoIdByMsgId.value.get(idx)
+  const hoaDonId = orderNotifications.value.find((i) => i.id === idx)?.hoaDonId
+  if (tbId) {
+    thongBaoStore.markAsRead(tbId)
+  }
+  if (hoaDonId) {
+    router.push({ name: 'chiTietHoaDon', params: { id: hoaDonId } })
+  }
+}
+
 const groupMessage = computed(() => {
-  return group(MassageData.value, (i) => i.type)
+  const realNotifs = orderNotifications.value
+  const combined = [...realNotifs, ...MassageData.value]
+  return group(combined, (i) => i.type)
 })
 </script>
 
@@ -99,7 +133,7 @@ const groupMessage = computed(() => {
       <n-tooltip placement="bottom" trigger="hover">
         <template #trigger>
           <CommonWrapper>
-            <n-badge :value="massageCount" :max="99" style="color: unset">
+            <n-badge :value="thongBaoStore.unreadCount" :max="99" style="color: unset">
               <icon-park-outline-remind />
             </n-badge>
           </CommonWrapper>
@@ -120,12 +154,12 @@ const groupMessage = computed(() => {
             {{ $t('app.notifications') }}
             <n-badge
               type="info"
-              :value="groupMessage[0]?.filter((i) => !i.isRead).length"
+              :value="thongBaoStore.unreadCount"
               :max="99"
             />
           </n-space>
         </template>
-        <NoticeList :list="groupMessage[0]" @read="handleRead" />
+        <NoticeList :list="orderNotifications" @read="handleRead" />
       </n-tab-pane>
       <n-tab-pane :name="1">
         <template #tab>
@@ -138,7 +172,7 @@ const groupMessage = computed(() => {
             />
           </n-space>
         </template>
-        <NoticeList :list="groupMessage[1]" @read="handleRead" />
+        <NoticeList :list="groupMessage[1]" @read="() => {}" />
       </n-tab-pane>
       <n-tab-pane :name="2">
         <template #tab>
@@ -151,7 +185,7 @@ const groupMessage = computed(() => {
             />
           </n-space>
         </template>
-        <NoticeList :list="groupMessage[2]" @read="handleRead" />
+        <NoticeList :list="groupMessage[2]" @read="() => {}" />
       </n-tab-pane>
     </n-tabs>
   </n-popover>

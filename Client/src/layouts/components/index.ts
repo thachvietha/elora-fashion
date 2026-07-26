@@ -14,6 +14,7 @@ import GiaoCaAction from './header/GiaoCaAction.vue'
 
 import TabBar from './tab/TabBar.vue'
 import GlobalGiaoCaGuard from './GlobalGiaoCaGuard.vue'
+import GlobalThongBaoGuard from './GlobalThongBaoGuard.vue'
 
 export {
   BackTop,
@@ -30,4 +31,5 @@ export {
   UserCenter,
   GiaoCaAction,
   GlobalGiaoCaGuard,
+  GlobalThongBaoGuard,
 }
