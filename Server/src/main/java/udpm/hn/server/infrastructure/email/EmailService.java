@@ -55,18 +55,25 @@ public class EmailService {
   }
 
   @Async
-  public void sendShippingFeeChangeEmail(String to, String maHoaDon, java.math.BigDecimal oldFee, java.math.BigDecimal newFee, java.math.BigDecimal totalAmount) {
+  public void sendShippingFeeChangeEmail(
+      String to,
+      String maHoaDon,
+      java.math.BigDecimal oldFee,
+      java.math.BigDecimal newFee,
+      java.math.BigDecimal totalAmount) {
     if (to == null || to.trim().isEmpty()) {
       return;
     }
-    
-    java.text.NumberFormat format = java.text.NumberFormat.getCurrencyInstance(new java.util.Locale("vi", "VN"));
+
+    java.text.NumberFormat format =
+        java.text.NumberFormat.getCurrencyInstance(new java.util.Locale("vi", "VN"));
     String oldShipStr = format.format(oldFee);
     String newShipStr = format.format(newFee);
     String totalStr = format.format(totalAmount);
-    
+
     String subject = "Cập nhật phí giao hàng đơn hàng " + maHoaDon;
-    String content = """
+    String content =
+        """
         <!DOCTYPE html>
         <html lang="vi">
         <head>
@@ -222,8 +229,9 @@ public class EmailService {
           </table>
         </body>
         </html>
-        """.formatted(maHoaDon, oldShipStr, newShipStr, totalStr);
-        
+        """
+            .formatted(maHoaDon, oldShipStr, newShipStr, totalStr);
+
     sendEmail(to, subject, content);
   }
 }

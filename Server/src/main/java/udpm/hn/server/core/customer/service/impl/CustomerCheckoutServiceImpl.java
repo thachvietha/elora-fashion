@@ -60,7 +60,8 @@ public class CustomerCheckoutServiceImpl implements CustomerCheckoutService {
 
     HoaDon hoaDon = new HoaDon();
     hoaDon.setLoaiHoaDon(EntityLoaiHoaDon.TRUC_TUYEN);
-    hoaDon.setTrangThaiHoaDon(isVnpay ? EntityTrangThaiHoaDon.TAO_MOI : EntityTrangThaiHoaDon.CHO_XAC_NHAN);
+    hoaDon.setTrangThaiHoaDon(
+        isVnpay ? EntityTrangThaiHoaDon.TAO_MOI : EntityTrangThaiHoaDon.CHO_XAC_NHAN);
     hoaDon.setHoVaTenKhachHang(request.getHoVaTen());
 
     // Link với KhachHang nếu user đang đăng nhập
@@ -243,7 +244,7 @@ public class CustomerCheckoutServiceImpl implements CustomerCheckoutService {
                     return phuongThucThanhToanRepository.save(newPttt);
                   });
 
-      HinhThucThanhToan httt = new HinhThucThanhToan();
+      ThanhToan httt = new ThanhToan();
       httt.setPhuongThucThanhToan(pttt);
       httt.setThoiGianThanhToan(LocalDateTime.now());
       httt.setSoTien(totalAmountAfterDiscount.add(hoaDon.getPhiVanChuyen()));
@@ -277,7 +278,7 @@ public class CustomerCheckoutServiceImpl implements CustomerCheckoutService {
                     return phuongThucThanhToanRepository.save(newPttt);
                   });
 
-      HinhThucThanhToan httt = new HinhThucThanhToan();
+      ThanhToan httt = new ThanhToan();
       httt.setPhuongThucThanhToan(pttt);
       httt.setSoTien(totalAmountAfterDiscount.add(hoaDon.getPhiVanChuyen()));
       httt.setHoaDon(hoaDon);
@@ -292,25 +293,28 @@ public class CustomerCheckoutServiceImpl implements CustomerCheckoutService {
           hoaDon.getEmailKhachHang(),
           "Xác nhận đặt hàng – " + hoaDon.getMaHoaDon() + " - Elora Fashion",
           "<div style='font-family:sans-serif;max-width:600px;margin:0 auto;'>"
-          + "<div style='background:linear-gradient(135deg,#1a0f00,#A98248);padding:24px 32px;text-align:center;border-radius:12px 12px 0 0;'>"
-          + "<h1 style='color:#fff;margin:0;font-size:20px;letter-spacing:2px;'>ELORA FASHION</h1>"
-          + "</div>"
-          + "<div style='background:#fff;padding:32px;border:1px solid #e0d5c0;border-top:none;'>"
-          + "<h2 style='color:#A98148;margin:0 0 16px;font-size:18px;'>Đặt hàng thành công</h2>"
-          + "<p style='color:#555;'>Cảm ơn bạn đã đặt hàng tại Elora Fashion.</p>"
-          + "<div style='background:#faf8f5;padding:16px;border-radius:8px;margin:16px 0;'>"
-          + "<p style='margin:4px 0;'><strong>Mã đơn hàng:</strong> " + hoaDon.getMaHoaDon() + "</p>"
-          + "<p style='margin:4px 0;'><strong>Trạng thái:</strong> Chờ xác nhận</p>"
-          + "<p style='margin:4px 0;'><strong>Phương thức:</strong> COD</p>"
-          + "<p style='margin:4px 0;'><strong>Tổng tiền:</strong> "
-          + String.format("%,.0f", totalAmountAfterDiscount.add(hoaDon.getPhiVanChuyen())) + "₫</p>"
-          + "</div>"
-          + "<p style='color:#888;font-size:13px;'>Chúng tôi sẽ xử lý đơn hàng và gửi thông báo khi có cập nhật.</p>"
-          + "</div>"
-          + "<div style='background:#1a0f00;padding:16px;text-align:center;border-radius:0 0 12px 12px;'>"
-          + "<p style='color:#A98248;font-size:12px;margin:0;'>© Elora Fashion</p>"
-          + "</div>"
-          + "</div>");
+              + "<div style='background:linear-gradient(135deg,#1a0f00,#A98248);padding:24px 32px;text-align:center;border-radius:12px 12px 0 0;'>"
+              + "<h1 style='color:#fff;margin:0;font-size:20px;letter-spacing:2px;'>ELORA FASHION</h1>"
+              + "</div>"
+              + "<div style='background:#fff;padding:32px;border:1px solid #e0d5c0;border-top:none;'>"
+              + "<h2 style='color:#A98148;margin:0 0 16px;font-size:18px;'>Đặt hàng thành công</h2>"
+              + "<p style='color:#555;'>Cảm ơn bạn đã đặt hàng tại Elora Fashion.</p>"
+              + "<div style='background:#faf8f5;padding:16px;border-radius:8px;margin:16px 0;'>"
+              + "<p style='margin:4px 0;'><strong>Mã đơn hàng:</strong> "
+              + hoaDon.getMaHoaDon()
+              + "</p>"
+              + "<p style='margin:4px 0;'><strong>Trạng thái:</strong> Chờ xác nhận</p>"
+              + "<p style='margin:4px 0;'><strong>Phương thức:</strong> COD</p>"
+              + "<p style='margin:4px 0;'><strong>Tổng tiền:</strong> "
+              + String.format("%,.0f", totalAmountAfterDiscount.add(hoaDon.getPhiVanChuyen()))
+              + "₫</p>"
+              + "</div>"
+              + "<p style='color:#888;font-size:13px;'>Chúng tôi sẽ xử lý đơn hàng và gửi thông báo khi có cập nhật.</p>"
+              + "</div>"
+              + "<div style='background:#1a0f00;padding:16px;text-align:center;border-radius:0 0 12px 12px;'>"
+              + "<p style='color:#A98248;font-size:12px;margin:0;'>© Elora Fashion</p>"
+              + "</div>"
+              + "</div>");
     }
 
     // Thông báo admin qua WebSocket
@@ -319,7 +323,9 @@ public class CustomerCheckoutServiceImpl implements CustomerCheckoutService {
       thongBao.setMaHoaDon(hoaDon.getMaHoaDon());
       thongBao.setHoVaTenKhachHang(hoaDon.getHoVaTenKhachHang());
       thongBao.setTongTien(
-          hoaDon.getTongTienSauGiam().add(hoaDon.getPhiVanChuyen() != null ? hoaDon.getPhiVanChuyen() : BigDecimal.ZERO));
+          hoaDon
+              .getTongTienSauGiam()
+              .add(hoaDon.getPhiVanChuyen() != null ? hoaDon.getPhiVanChuyen() : BigDecimal.ZERO));
       thongBao.setDaXem(false);
       thongBao.setTrangThai(EntityStatus.ACTIVE);
       thongBaoRepository.save(thongBao);

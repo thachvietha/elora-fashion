@@ -29,8 +29,7 @@ public interface ThongBaoRepository extends JpaRepository<ThongBao, String> {
   List<ThongBaoResponse> findAllThongBao();
 
   @Query(
-      value =
-          """
+      value = """
           SELECT COUNT(tb) FROM ThongBao tb WHERE tb.daXem = FALSE
           """)
   long countChuaXem();

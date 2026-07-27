@@ -13,6 +13,7 @@ import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.security.oauth2.core.user.OAuth2User;
 import udpm.hn.server.entity.KhachHang;
 import udpm.hn.server.entity.NhanVien;
+import udpm.hn.server.infrastructure.constant.EntityStatus;
 
 @Slf4j
 @ToString
@@ -28,14 +29,21 @@ public class UserPrincipal implements UserDetails, OAuth2User {
 
   private final Collection<? extends GrantedAuthority> authorities;
 
+  private final boolean enabled;
+
   @Setter private Map<String, Object> attributes;
 
   public UserPrincipal(
-      String id, String email, String hoVaTen, Collection<? extends GrantedAuthority> authorities) {
+      String id,
+      String email,
+      String hoVaTen,
+      Collection<? extends GrantedAuthority> authorities,
+      boolean enabled) {
     this.id = id;
     this.email = email;
     this.hoVaTen = hoVaTen;
     this.authorities = authorities;
+    this.enabled = enabled;
   }
 
   public static UserPrincipal create(NhanVien nhanVien) {
@@ -44,7 +52,11 @@ public class UserPrincipal implements UserDetails, OAuth2User {
             new SimpleGrantedAuthority(nhanVien.getVaiTro().getMaVaiTro()));
 
     return new UserPrincipal(
-        nhanVien.getId(), nhanVien.getEmail(), nhanVien.getHoVaTen(), authorities);
+        nhanVien.getId(),
+        nhanVien.getEmail(),
+        nhanVien.getHoVaTen(),
+        authorities,
+        EntityStatus.ACTIVE.equals(nhanVien.getTrangThai()));
   }
 
   public static UserPrincipal create(KhachHang khachHang) {
@@ -54,7 +66,11 @@ public class UserPrincipal implements UserDetails, OAuth2User {
                 udpm.hn.server.infrastructure.constant.Role.CUSTOMER.name()));
 
     return new UserPrincipal(
-        khachHang.getId(), khachHang.getEmail(), khachHang.getHoVaTen(), authorities);
+        khachHang.getId(),
+        khachHang.getEmail(),
+        khachHang.getHoVaTen(),
+        authorities,
+        EntityStatus.ACTIVE.equals(khachHang.getTrangThai()));
   }
 
   @Override
@@ -75,6 +91,11 @@ public class UserPrincipal implements UserDetails, OAuth2User {
   @Override
   public String getUsername() {
     return this.email;
+  }
+
+  @Override
+  public boolean isEnabled() {
+    return enabled;
   }
 
   @Override

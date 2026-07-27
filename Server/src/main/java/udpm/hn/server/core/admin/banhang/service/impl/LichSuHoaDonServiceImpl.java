@@ -26,12 +26,15 @@ public class LichSuHoaDonServiceImpl implements LichSuHoaDonService {
     lichSu.setGhiChu(ghiChu);
     lichSu.setThoiGianHanhDong(java.time.LocalDateTime.now());
     try {
-      UserPrincipal up = (UserPrincipal) SecurityContextHolder.getContext()
-          .getAuthentication().getPrincipal();
+      UserPrincipal up =
+          (UserPrincipal) SecurityContextHolder.getContext().getAuthentication().getPrincipal();
       lichSu.setTenNguoiThucHien(up.getHoVaTen());
-      boolean isCustomer = up.getAuthorities().stream()
-          .anyMatch(a -> a.getAuthority()
-              .equals(udpm.hn.server.infrastructure.constant.Role.CUSTOMER.name()));
+      boolean isCustomer =
+          up.getAuthorities().stream()
+              .anyMatch(
+                  a ->
+                      a.getAuthority()
+                          .equals(udpm.hn.server.infrastructure.constant.Role.CUSTOMER.name()));
       lichSu.setLoaiNguoiThucHien(
           isCustomer ? EntityLoaiNguoiThucHien.KHACH_HANG : EntityLoaiNguoiThucHien.NHAN_VIEN);
     } catch (Exception e) {

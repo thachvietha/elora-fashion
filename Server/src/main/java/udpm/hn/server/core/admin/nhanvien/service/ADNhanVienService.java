@@ -14,7 +14,7 @@ public interface ADNhanVienService {
 
   ResponseObject<?> updateNhanVien(AddAndUpdateNhanVienRequest request, String id);
 
-  ResponseObject<?> changeStatusNhanVien(String id, String currentAdminEmail);
+  ResponseObject<?> changeStatusNhanVien(String id, String currentAdminId);
 
   ResponseObject<?> getDataVaiTroCombobox();
 

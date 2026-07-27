@@ -28,8 +28,8 @@ public class HoaDonAutoCancelScheduler {
   public void autoCancelPendingCheckout() {
     try {
       Long deadline = System.currentTimeMillis() - 5 * 60 * 1000L;
-      List<HoaDon> pendingList = hoaDonRepository.findPendingAutoCancel(
-          EntityTrangThaiHoaDon.TAO_MOI, deadline);
+      List<HoaDon> pendingList =
+          hoaDonRepository.findPendingAutoCancel(EntityTrangThaiHoaDon.TAO_MOI, deadline);
 
       for (HoaDon hd : pendingList) {
         hd.setTrangThaiHoaDon(EntityTrangThaiHoaDon.DA_HUY);
@@ -44,7 +44,8 @@ public class HoaDonAutoCancelScheduler {
         ls.setGhiChu("Tự động huỷ do quá thời gian thanh toán (5 phút)");
         lichSuHoaDonRepository.save(ls);
 
-        log.info("Auto-cancelled pending order: {} (created: {})", hd.getMaHoaDon(), hd.getNgayTao());
+        log.info(
+            "Auto-cancelled pending order: {} (created: {})", hd.getMaHoaDon(), hd.getNgayTao());
       }
     } catch (Exception e) {
       log.error("Auto-cancel scheduler error", e);

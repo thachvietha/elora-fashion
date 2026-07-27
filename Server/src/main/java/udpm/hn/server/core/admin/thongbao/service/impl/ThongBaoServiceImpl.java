@@ -29,7 +29,8 @@ public class ThongBaoServiceImpl implements ThongBaoService {
   @Override
   public ResponseObject<?> getCountChuaXem() {
     long count = thongBaoRepository.countChuaXem();
-    return new ResponseObject<>(count, HttpStatus.OK, "Lấy số lượng thông báo chưa xem thành công!");
+    return new ResponseObject<>(
+        count, HttpStatus.OK, "Lấy số lượng thông báo chưa xem thành công!");
   }
 
   @Override

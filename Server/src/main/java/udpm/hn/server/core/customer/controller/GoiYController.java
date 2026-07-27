@@ -24,5 +24,4 @@ public class GoiYController {
   public ResponseEntity<?> goiY(@RequestBody GoiYRequest request) {
     return Helper.createResponseEntity(goiYService.goiY(request));
   }
-
 }

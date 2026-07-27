@@ -9,8 +9,8 @@ import javax.crypto.spec.SecretKeySpec;
 public class VNPayUtil {
 
   /**
-   * HMAC SHA512 - Copy chính xác từ code demo VNPAY v2.1.0
-   * Lưu ý: key.getBytes() dùng default charset, data.getBytes() dùng UTF-8
+   * HMAC SHA512 - Copy chính xác từ code demo VNPAY v2.1.0 Lưu ý: key.getBytes() dùng default
+   * charset, data.getBytes() dùng UTF-8
    */
   public static String hmacSHA512(final String key, final String data) {
     try {
@@ -34,9 +34,9 @@ public class VNPayUtil {
   }
 
   /**
-   * Build query string và hash data - Đúng chuẩn VNPAY v2.1.0 Java sample
-   * hashData: fieldName (raw) + "=" + URLEncoder.encode(fieldValue)
-   * query: URLEncoder.encode(fieldName) + "=" + URLEncoder.encode(fieldValue)
+   * Build query string và hash data - Đúng chuẩn VNPAY v2.1.0 Java sample hashData: fieldName (raw)
+   * + "=" + URLEncoder.encode(fieldValue) query: URLEncoder.encode(fieldName) + "=" +
+   * URLEncoder.encode(fieldValue)
    */
   public static String buildQueryString(Map<String, String> params) {
     List fieldNames = new ArrayList(params.keySet());

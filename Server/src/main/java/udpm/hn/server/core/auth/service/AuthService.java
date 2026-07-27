@@ -129,8 +129,7 @@ public class AuthService {
         repository
             .findByEmail(email.trim())
             .orElseThrow(() -> AppException.notFound("Email không tồn tại"));
-    String otp =
-        passwordResetOtpService.createOtp(nhanVien.getEmail(), EntityUserType.NHAN_VIEN);
+    String otp = passwordResetOtpService.createOtp(nhanVien.getEmail(), EntityUserType.NHAN_VIEN);
     mailService.sendOtp(nhanVien.getEmail(), otp);
     return ResponseObject.successForward(null, "Đã gửi mã OTP về email");
   }

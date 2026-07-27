@@ -48,5 +48,4 @@ public interface GoiYRepository extends JpaRepository<SanPham, String> {
       @Param("mauSacIds") String mauSacIds,
       @Param("giaMin") BigDecimal giaMin,
       @Param("giaMax") BigDecimal giaMax);
-
 }

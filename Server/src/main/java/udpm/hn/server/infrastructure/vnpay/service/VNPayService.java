@@ -13,9 +13,9 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import udpm.hn.server.core.admin.banhang.repository.ADBanHangRepository;
-import udpm.hn.server.entity.HinhThucThanhToan;
 import udpm.hn.server.entity.HoaDon;
 import udpm.hn.server.entity.HoaDonChiTiet;
+import udpm.hn.server.entity.ThanhToan;
 import udpm.hn.server.infrastructure.constant.EntityTrangThaiHoaDon;
 import udpm.hn.server.infrastructure.constant.EntityTrangThaiThanhToan;
 import udpm.hn.server.infrastructure.email.AccountEmailService;
@@ -83,7 +83,8 @@ public class VNPayService {
     String hashData = parts[1];
 
     String secureHash = VNPayUtil.hmacSHA512(vnPayConfig.getHashSecret(), hashData);
-    log.debug("VNPAY createPaymentUrl - TmnCode: {}, HashData: {}", vnPayConfig.getTmnCode(), hashData);
+    log.debug(
+        "VNPAY createPaymentUrl - TmnCode: {}, HashData: {}", vnPayConfig.getTmnCode(), hashData);
     String paymentUrl =
         vnPayConfig.getPayUrl() + "?" + queryString + "&vnp_SecureHash=" + secureHash;
 
@@ -170,9 +171,14 @@ public class VNPayService {
         return result;
       }
 
-      long dbAmount = hoaDon.getTongTienSauGiam()
-          .add(hoaDon.getPhiVanChuyen() != null ? hoaDon.getPhiVanChuyen() : java.math.BigDecimal.ZERO)
-          .longValue();
+      long dbAmount =
+          hoaDon
+              .getTongTienSauGiam()
+              .add(
+                  hoaDon.getPhiVanChuyen() != null
+                      ? hoaDon.getPhiVanChuyen()
+                      : java.math.BigDecimal.ZERO)
+              .longValue();
       if (amount != dbAmount) {
         log.warn("IPN - Amount mismatch for {}: expected {}, got {}", txnRef, dbAmount, amount);
         result.put("RspCode", "02");
@@ -181,19 +187,22 @@ public class VNPayService {
       }
 
       if (hoaDon.getTrangThaiHoaDon() != EntityTrangThaiHoaDon.TAO_MOI) {
-        log.warn("IPN - Order {} already processed (status: {})", txnRef, hoaDon.getTrangThaiHoaDon());
+        log.warn(
+            "IPN - Order {} already processed (status: {})", txnRef, hoaDon.getTrangThaiHoaDon());
         result.put("RspCode", "00");
         result.put("Message", "Order already processed");
         return result;
       }
 
       if ("00".equals(responseCode) && "00".equals(transactionStatus)) {
-        updatePaymentSuccess(txnRef, params.get("vnp_TransactionNo"), params.get("vnp_PayDate"), amount);
+        updatePaymentSuccess(
+            txnRef, params.get("vnp_TransactionNo"), params.get("vnp_PayDate"), amount);
         log.info("IPN - Payment SUCCESS for txnRef: {}", txnRef);
         result.put("RspCode", "00");
         result.put("Message", "Confirm Success");
       } else {
-        updatePaymentFailed(txnRef, params.get("vnp_TransactionNo"), params.get("vnp_PayDate"), amount);
+        updatePaymentFailed(
+            txnRef, params.get("vnp_TransactionNo"), params.get("vnp_PayDate"), amount);
         log.warn("IPN - Payment FAILED for txnRef: {}, code: {}", txnRef, responseCode);
         result.put("RspCode", "00");
         result.put("Message", "Confirm Success");
@@ -366,7 +375,7 @@ public class VNPayService {
               .orElseThrow(() -> new RuntimeException("Không tìm thấy phiếu: " + txnRef));
 
       // 2. Tìm ThanhToan PENDING của phiếu đó
-      HinhThucThanhToan thanhToan =
+      ThanhToan thanhToan =
           hinhThucThanhToanRepository
               .findByTrangThaiThanhToanAndHoaDon(EntityTrangThaiThanhToan.PENDING, hoaDon)
               .orElseThrow(() -> new RuntimeException("Không tìm thấy giao dịch PENDING"));
@@ -388,7 +397,8 @@ public class VNPayService {
         ls.setHoaDon(hoaDon);
         ls.setHanhDong("Chờ xác nhận");
         ls.setThoiGianHanhDong(java.time.LocalDateTime.now());
-        ls.setLoaiNguoiThucHien(udpm.hn.server.infrastructure.constant.EntityLoaiNguoiThucHien.HE_THONG);
+        ls.setLoaiNguoiThucHien(
+            udpm.hn.server.infrastructure.constant.EntityLoaiNguoiThucHien.HE_THONG);
         ls.setTenNguoiThucHien("VNPay");
         lichSuHoaDonRepository.save(ls);
       }
@@ -397,32 +407,44 @@ public class VNPayService {
 
       // Gửi email xác nhận thanh toán
       if (hoaDon.getEmailKhachHang() != null && !hoaDon.getEmailKhachHang().isBlank()) {
-        java.text.NumberFormat format = java.text.NumberFormat.getCurrencyInstance(new java.util.Locale("vi", "VN"));
-        String totalStr = format.format(hoaDon.getTongTienSauGiam() != null
-            ? hoaDon.getTongTienSauGiam().add(hoaDon.getPhiVanChuyen() != null ? hoaDon.getPhiVanChuyen() : java.math.BigDecimal.ZERO)
-            : java.math.BigDecimal.ZERO);
+        java.text.NumberFormat format =
+            java.text.NumberFormat.getCurrencyInstance(new java.util.Locale("vi", "VN"));
+        String totalStr =
+            format.format(
+                hoaDon.getTongTienSauGiam() != null
+                    ? hoaDon
+                        .getTongTienSauGiam()
+                        .add(
+                            hoaDon.getPhiVanChuyen() != null
+                                ? hoaDon.getPhiVanChuyen()
+                                : java.math.BigDecimal.ZERO)
+                    : java.math.BigDecimal.ZERO);
         emailService.sendEmail(
             hoaDon.getEmailKhachHang(),
             "Xác nhận thanh toán – " + hoaDon.getMaHoaDon() + " - Elora Fashion",
             "<div style='font-family:sans-serif;max-width:600px;margin:0 auto;'>"
-            + "<div style='background:linear-gradient(135deg,#1a0f00,#A98248);padding:24px 32px;text-align:center;border-radius:12px 12px 0 0;'>"
-            + "<h1 style='color:#fff;margin:0;font-size:20px;letter-spacing:2px;'>ELORA FASHION</h1>"
-            + "</div>"
-            + "<div style='background:#fff;padding:32px;border:1px solid #e0d5c0;border-top:none;'>"
-            + "<h2 style='color:#A98148;margin:0 0 16px;font-size:18px;'>Thanh toán thành công</h2>"
-            + "<p style='color:#555;'>Cảm ơn bạn đã thanh toán đơn hàng tại Elora Fashion.</p>"
-            + "<div style='background:#faf8f5;padding:16px;border-radius:8px;margin:16px 0;'>"
-            + "<p style='margin:4px 0;'><strong>Mã đơn hàng:</strong> " + hoaDon.getMaHoaDon() + "</p>"
-            + "<p style='margin:4px 0;'><strong>Trạng thái:</strong> Chờ xác nhận</p>"
-            + "<p style='margin:4px 0;'><strong>Phương thức:</strong> VNPay - Chuyển khoản</p>"
-            + "<p style='margin:4px 0;'><strong>Tổng tiền:</strong> " + totalStr + "</p>"
-            + "</div>"
-            + "<p style='color:#888;font-size:13px;'>Chúng tôi sẽ xử lý đơn hàng và gửi thông báo khi có cập nhật.</p>"
-            + "</div>"
-            + "<div style='background:#1a0f00;padding:16px;text-align:center;border-radius:0 0 12px 12px;'>"
-            + "<p style='color:#A98248;font-size:12px;margin:0;'>© Elora Fashion</p>"
-            + "</div>"
-            + "</div>");
+                + "<div style='background:linear-gradient(135deg,#1a0f00,#A98248);padding:24px 32px;text-align:center;border-radius:12px 12px 0 0;'>"
+                + "<h1 style='color:#fff;margin:0;font-size:20px;letter-spacing:2px;'>ELORA FASHION</h1>"
+                + "</div>"
+                + "<div style='background:#fff;padding:32px;border:1px solid #e0d5c0;border-top:none;'>"
+                + "<h2 style='color:#A98148;margin:0 0 16px;font-size:18px;'>Thanh toán thành công</h2>"
+                + "<p style='color:#555;'>Cảm ơn bạn đã thanh toán đơn hàng tại Elora Fashion.</p>"
+                + "<div style='background:#faf8f5;padding:16px;border-radius:8px;margin:16px 0;'>"
+                + "<p style='margin:4px 0;'><strong>Mã đơn hàng:</strong> "
+                + hoaDon.getMaHoaDon()
+                + "</p>"
+                + "<p style='margin:4px 0;'><strong>Trạng thái:</strong> Chờ xác nhận</p>"
+                + "<p style='margin:4px 0;'><strong>Phương thức:</strong> VNPay - Chuyển khoản</p>"
+                + "<p style='margin:4px 0;'><strong>Tổng tiền:</strong> "
+                + totalStr
+                + "</p>"
+                + "</div>"
+                + "<p style='color:#888;font-size:13px;'>Chúng tôi sẽ xử lý đơn hàng và gửi thông báo khi có cập nhật.</p>"
+                + "</div>"
+                + "<div style='background:#1a0f00;padding:16px;text-align:center;border-radius:0 0 12px 12px;'>"
+                + "<p style='color:#A98248;font-size:12px;margin:0;'>© Elora Fashion</p>"
+                + "</div>"
+                + "</div>");
       }
 
     } catch (Exception e) {
@@ -440,7 +462,7 @@ public class VNPayService {
               .orElseThrow(() -> new RuntimeException("Không tìm thấy phiếu: " + txnRef));
 
       // 2. Tìm ThanhToan PENDING của phiếu đó
-      HinhThucThanhToan thanhToan =
+      ThanhToan thanhToan =
           hinhThucThanhToanRepository
               .findByTrangThaiThanhToanAndHoaDon(EntityTrangThaiThanhToan.PENDING, hoaDon)
               .orElseThrow(() -> new RuntimeException("Không tìm thấy giao dịch PENDING"));
@@ -462,7 +484,8 @@ public class VNPayService {
         ls.setHoaDon(hoaDon);
         ls.setHanhDong("Đã hủy");
         ls.setThoiGianHanhDong(java.time.LocalDateTime.now());
-        ls.setLoaiNguoiThucHien(udpm.hn.server.infrastructure.constant.EntityLoaiNguoiThucHien.HE_THONG);
+        ls.setLoaiNguoiThucHien(
+            udpm.hn.server.infrastructure.constant.EntityLoaiNguoiThucHien.HE_THONG);
         ls.setTenNguoiThucHien("VNPay");
         ls.setGhiChu("Khách hàng hủy thanh toán VNPay");
         lichSuHoaDonRepository.save(ls);
@@ -483,7 +506,7 @@ public class VNPayService {
               .orElseThrow(() -> new RuntimeException("Không tìm thấy phiếu: " + txnRef));
 
       // 2. Tìm ThanhToan PENDING của phiếu đó
-      HinhThucThanhToan thanhToan =
+      ThanhToan thanhToan =
           hinhThucThanhToanRepository
               .findByTrangThaiThanhToanAndHoaDon(EntityTrangThaiThanhToan.PENDING, hoaDon)
               .orElseThrow(() -> new RuntimeException("Không tìm thấy giao dịch PENDING"));
@@ -505,7 +528,8 @@ public class VNPayService {
         ls.setHoaDon(hoaDon);
         ls.setHanhDong("Đã hủy");
         ls.setThoiGianHanhDong(java.time.LocalDateTime.now());
-        ls.setLoaiNguoiThucHien(udpm.hn.server.infrastructure.constant.EntityLoaiNguoiThucHien.HE_THONG);
+        ls.setLoaiNguoiThucHien(
+            udpm.hn.server.infrastructure.constant.EntityLoaiNguoiThucHien.HE_THONG);
         ls.setTenNguoiThucHien("VNPay");
         ls.setGhiChu("Thanh toán VNPay thất bại");
         lichSuHoaDonRepository.save(ls);

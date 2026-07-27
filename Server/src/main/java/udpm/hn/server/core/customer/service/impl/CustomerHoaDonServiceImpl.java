@@ -28,11 +28,11 @@ import udpm.hn.server.core.customer.dto.response.CustomerDonHangSanPhamResponse;
 import udpm.hn.server.core.customer.dto.response.CustomerLichSuHoaDonResponse;
 import udpm.hn.server.core.customer.repository.CustomerHoaDonRepository;
 import udpm.hn.server.core.customer.service.CustomerHoaDonService;
-import udpm.hn.server.entity.HinhThucThanhToan;
 import udpm.hn.server.entity.HoaDon;
 import udpm.hn.server.entity.HoaDonChiTiet;
 import udpm.hn.server.entity.LichSuHoaDon;
 import udpm.hn.server.entity.SanPhamChiTiet;
+import udpm.hn.server.entity.ThanhToan;
 import udpm.hn.server.exception.AppException;
 import udpm.hn.server.infrastructure.constant.EntityDaDoiDiaChi;
 import udpm.hn.server.infrastructure.constant.EntityHinhThucThucTe;
@@ -93,8 +93,7 @@ public class CustomerHoaDonServiceImpl implements CustomerHoaDonService {
 
   private void kiemTraQuyenSua(HoaDon hd) {
     if (!isCOD(hd) && !isVNPay(hd))
-      throw new AppException(
-          HttpStatus.BAD_REQUEST, "Đơn hàng này không thể chỉnh sửa thông tin");
+      throw new AppException(HttpStatus.BAD_REQUEST, "Đơn hàng này không thể chỉnh sửa thông tin");
     if (hd.getTrangThaiHoaDon() != EntityTrangThaiHoaDon.CHO_XAC_NHAN)
       throw new AppException(
           HttpStatus.BAD_REQUEST, "Chỉ có thể chỉnh sửa đơn hàng đang chờ xác nhận");
@@ -241,7 +240,8 @@ public class CustomerHoaDonServiceImpl implements CustomerHoaDonService {
 
     String diaChi = hd.getDiaChiKhachHang();
     String phieuGiamGiaId = hd.getPhieuGiamGia() != null ? hd.getPhieuGiamGia().getId() : null;
-    String maPhieuGiamGia = hd.getPhieuGiamGia() != null ? hd.getPhieuGiamGia().getMaPhieuGiamGia() : null;
+    String maPhieuGiamGia =
+        hd.getPhieuGiamGia() != null ? hd.getPhieuGiamGia().getMaPhieuGiamGia() : null;
 
     List<CustomerDonHangSanPhamResponse> items = customerHoaDonRepository.getSanPhamByHoaDonId(id);
 
@@ -270,7 +270,8 @@ public class CustomerHoaDonServiceImpl implements CustomerHoaDonService {
     if (hd.getTrangThaiHoaDon() == EntityTrangThaiHoaDon.DA_GIAO_HANG
         || hd.getTrangThaiHoaDon() == EntityTrangThaiHoaDon.DA_HOAN_THANH
         || hd.getTrangThaiHoaDon() == EntityTrangThaiHoaDon.DA_HUY)
-      throw new AppException(HttpStatus.BAD_REQUEST, "Không thể hủy đơn hàng ở trạng thái hiện tại");
+      throw new AppException(
+          HttpStatus.BAD_REQUEST, "Không thể hủy đơn hàng ở trạng thái hiện tại");
 
     // Hoàn tồn kho nếu đã trừ (từ DA_XAC_NHAN trở đi)
     EntityTrangThaiHoaDon trangThai = hd.getTrangThaiHoaDon();
@@ -326,19 +327,20 @@ public class CustomerHoaDonServiceImpl implements CustomerHoaDonService {
       hd.setHoVaTenKhachHang(req.getHoVaTen().trim());
     if (req.getSoDienThoai() != null && !req.getSoDienThoai().isBlank())
       hd.setSoDienThoaiKhachHang(req.getSoDienThoai().trim());
-    if (req.getGhiChu() != null && isCOD(hd))
-      hd.setGhiChu(req.getGhiChu().trim());
-    if (req.getPhiVanChuyen() != null && isCOD(hd))
-      hd.setPhiVanChuyen(req.getPhiVanChuyen());
+    if (req.getGhiChu() != null && isCOD(hd)) hd.setGhiChu(req.getGhiChu().trim());
+    if (req.getPhiVanChuyen() != null && isCOD(hd)) hd.setPhiVanChuyen(req.getPhiVanChuyen());
 
     if (isCOD(hd)) {
       if (req.getDiaChiChiTiet() != null && !req.getDiaChiChiTiet().isBlank()) {
-        String phuongXa = req.getPhuongXa() != null && !req.getPhuongXa().isBlank()
-            ? req.getPhuongXa() : "";
-        String fullAddress = req.getDiaChiChiTiet()
-            + (phuongXa.isEmpty() ? "" : ", " + phuongXa)
-            + ", " + req.getQuanHuyen()
-            + ", " + req.getTinhThanh();
+        String phuongXa =
+            req.getPhuongXa() != null && !req.getPhuongXa().isBlank() ? req.getPhuongXa() : "";
+        String fullAddress =
+            req.getDiaChiChiTiet()
+                + (phuongXa.isEmpty() ? "" : ", " + phuongXa)
+                + ", "
+                + req.getQuanHuyen()
+                + ", "
+                + req.getTinhThanh();
         hd.setDiaChiKhachHang(fullAddress);
       } else if (req.getDiaChi() != null && !req.getDiaChi().isBlank()) {
         hd.setDiaChiKhachHang(req.getDiaChi().trim());
@@ -367,11 +369,17 @@ public class CustomerHoaDonServiceImpl implements CustomerHoaDonService {
         "Thông báo thay đổi thông tin giao hàng – " + hd.getMaHoaDon(),
         "<div style='font-family:sans-serif;max-width:600px;margin:0 auto;padding:32px;background:#fafaf8;'>"
             + "<h2 style='color:#A88148;'>Xác nhận thay đổi thông tin giao hàng</h2>"
-            + "<p>Đơn hàng <strong>" + hd.getMaHoaDon() + "</strong> đã được cập nhật thông tin giao hàng:</p>"
+            + "<p>Đơn hàng <strong>"
+            + hd.getMaHoaDon()
+            + "</strong> đã được cập nhật thông tin giao hàng:</p>"
             + "<div style='background:#fff;padding:20px;border-radius:8px;margin:16px 0;'>"
-            + "<p><strong>Trước:</strong><br/>" + thongTinCu.replace(" | ", "<br/>") + "</p>"
+            + "<p><strong>Trước:</strong><br/>"
+            + thongTinCu.replace(" | ", "<br/>")
+            + "</p>"
             + "<hr style='border:none;border-top:1px solid #eee;margin:12px 0;'/>"
-            + "<p><strong>Sau:</strong><br/>" + thongTinMoi.replace(" | ", "<br/>") + "</p>"
+            + "<p><strong>Sau:</strong><br/>"
+            + thongTinMoi.replace(" | ", "<br/>")
+            + "</p>"
             + "</div>"
             + "<p style='color:#888;font-size:13px;'>Mọi thắc mắc xin liên hệ hotline của Elora Fashion.</p>"
             + "</div>");
@@ -465,15 +473,12 @@ public class CustomerHoaDonServiceImpl implements CustomerHoaDonService {
       customerHoaDonRepository.save(hd);
     }
 
-    List<HinhThucThanhToan> dsList =
-        hinhThucThanhToanRepository.findAllByHoaDon(hd).orElse(List.of());
+    List<ThanhToan> dsList = hinhThucThanhToanRepository.findAllByHoaDon(hd).orElse(List.of());
 
-    HinhThucThanhToan gd =
+    ThanhToan gd =
         dsList.stream()
             .filter(h -> h.getHinhThucThucTe() == EntityHinhThucThucTe.CHUYEN_KHOAN)
-            .filter(
-                h ->
-                    h.getTrangThaiThanhToan() != EntityTrangThaiThanhToan.SUCCESS)
+            .filter(h -> h.getTrangThaiThanhToan() != EntityTrangThaiThanhToan.SUCCESS)
             .findFirst()
             .orElseThrow(
                 () ->
@@ -507,7 +512,8 @@ public class CustomerHoaDonServiceImpl implements CustomerHoaDonService {
   public ResponseObject<?> traCuuDonHang(TraCuuDonHangRequest request) {
     String searchTerm = request.getSearchTerm();
     if (searchTerm == null || searchTerm.isBlank()) {
-      return new ResponseObject<>(null, HttpStatus.BAD_REQUEST, "Vui lòng nhập số điện thoại hoặc mã đơn hàng");
+      return new ResponseObject<>(
+          null, HttpStatus.BAD_REQUEST, "Vui lòng nhập số điện thoại hoặc mã đơn hàng");
     }
     int page = Math.max(1, request.getPage()) - 1;
     int size = request.getSize() > 0 ? request.getSize() : 10;
@@ -527,17 +533,24 @@ public class CustomerHoaDonServiceImpl implements CustomerHoaDonService {
     Map<String, String> result = new HashMap<>();
     result.put("id", hd.getId());
     result.put("maHoaDon", hd.getMaHoaDon());
-    result.put("tongTien", hd.getTongTienSauGiam() != null
-        ? hd.getTongTienSauGiam().add(hd.getPhiVanChuyen() != null ? hd.getPhiVanChuyen() : java.math.BigDecimal.ZERO).toString()
-        : "0");
+    result.put(
+        "tongTien",
+        hd.getTongTienSauGiam() != null
+            ? hd.getTongTienSauGiam()
+                .add(
+                    hd.getPhiVanChuyen() != null ? hd.getPhiVanChuyen() : java.math.BigDecimal.ZERO)
+                .toString()
+            : "0");
     return new ResponseObject<>(result, HttpStatus.OK, "Có đơn chờ thanh toán");
   }
 
   @Override
   @Transactional
   public ResponseObject<?> taoLaiUrlThanhToanPublic(String id, HttpServletRequest request) {
-    HoaDon hd = customerHoaDonRepository.findById(id)
-        .orElseThrow(() -> new AppException(HttpStatus.NOT_FOUND, "Không tìm thấy đơn hàng"));
+    HoaDon hd =
+        customerHoaDonRepository
+            .findById(id)
+            .orElseThrow(() -> new AppException(HttpStatus.NOT_FOUND, "Không tìm thấy đơn hàng"));
 
     if (hd.getKhachHang() != null)
       throw new AppException(HttpStatus.FORBIDDEN, "Vui lòng đăng nhập để thanh toán lại");
@@ -546,23 +559,26 @@ public class CustomerHoaDonServiceImpl implements CustomerHoaDonService {
         || hd.getTrangThaiHoaDon() == EntityTrangThaiHoaDon.DA_GIAO_HANG
         || hd.getTrangThaiHoaDon() == EntityTrangThaiHoaDon.DANG_GIAO_HANG
         || hd.getTrangThaiHoaDon() == EntityTrangThaiHoaDon.DA_XAC_NHAN)
-      throw new AppException(HttpStatus.BAD_REQUEST, "Đơn hàng đã được xử lý, không thể thanh toán lại");
+      throw new AppException(
+          HttpStatus.BAD_REQUEST, "Đơn hàng đã được xử lý, không thể thanh toán lại");
 
     if (hd.getTrangThaiHoaDon() == EntityTrangThaiHoaDon.DA_HUY) {
       hd.setTrangThaiHoaDon(EntityTrangThaiHoaDon.TAO_MOI);
       customerHoaDonRepository.save(hd);
     }
 
-    List<HinhThucThanhToan> dsList =
-        hinhThucThanhToanRepository.findAllByHoaDon(hd).orElse(List.of());
+    List<ThanhToan> dsList = hinhThucThanhToanRepository.findAllByHoaDon(hd).orElse(List.of());
 
-    HinhThucThanhToan gd =
+    ThanhToan gd =
         dsList.stream()
             .filter(h -> h.getHinhThucThucTe() == EntityHinhThucThucTe.CHUYEN_KHOAN)
             .filter(h -> h.getTrangThaiThanhToan() != EntityTrangThaiThanhToan.SUCCESS)
             .findFirst()
-            .orElseThrow(() -> new AppException(HttpStatus.BAD_REQUEST,
-                "Không tìm thấy giao dịch cần thanh toán lại hoặc đơn đã được thanh toán"));
+            .orElseThrow(
+                () ->
+                    new AppException(
+                        HttpStatus.BAD_REQUEST,
+                        "Không tìm thấy giao dịch cần thanh toán lại hoặc đơn đã được thanh toán"));
 
     gd.setTrangThaiThanhToan(EntityTrangThaiThanhToan.PENDING);
     gd.setMaGiaoDich(null);
@@ -572,10 +588,14 @@ public class CustomerHoaDonServiceImpl implements CustomerHoaDonService {
     BigDecimal soTienThanhToanLai =
         hd.getTongTienSauGiam()
             .add(hd.getPhiVanChuyen() != null ? hd.getPhiVanChuyen() : BigDecimal.ZERO);
-    String paymentUrl = vnPayService.createPaymentUrl(
-        soTienThanhToanLai.longValue(),
-        "Thanh toan lai don hang " + hd.getMaHoaDon(),
-        hd.getId(), "", "vn", request);
+    String paymentUrl =
+        vnPayService.createPaymentUrl(
+            soTienThanhToanLai.longValue(),
+            "Thanh toan lai don hang " + hd.getMaHoaDon(),
+            hd.getId(),
+            "",
+            "vn",
+            request);
 
     Map<String, String> data = new HashMap<>();
     data.put("paymentUrl", paymentUrl);
@@ -584,8 +604,10 @@ public class CustomerHoaDonServiceImpl implements CustomerHoaDonService {
 
   @Override
   public ResponseObject<?> getDonHangDetailPublic(String id) {
-    HoaDon hd = customerHoaDonRepository.findById(id)
-        .orElseThrow(() -> new AppException(HttpStatus.NOT_FOUND, "Không tìm thấy đơn hàng"));
+    HoaDon hd =
+        customerHoaDonRepository
+            .findById(id)
+            .orElseThrow(() -> new AppException(HttpStatus.NOT_FOUND, "Không tìm thấy đơn hàng"));
 
     List<CustomerDonHangSanPhamResponse> sanPhamList =
         customerHoaDonRepository.getSanPhamByHoaDonId(id);
@@ -620,18 +642,27 @@ public class CustomerHoaDonServiceImpl implements CustomerHoaDonService {
 
     List<CustomerLichSuHoaDonResponse> lichSuList =
         lichSuHoaDonRepository.findByHoaDon(hd).stream()
-            .sorted((a, b) -> {
-              if (a.getThoiGianHanhDong() == null) return 1;
-              if (b.getThoiGianHanhDong() == null) return -1;
-              return a.getThoiGianHanhDong().compareTo(b.getThoiGianHanhDong());
-            })
-            .map(ls -> new CustomerLichSuHoaDonResponse(
-                ls.getHanhDong(), ls.getGhiChu(),
-                ls.getThoiGianHanhDong() != null
-                    ? ls.getThoiGianHanhDong().atZone(java.time.ZoneId.systemDefault()).toInstant().toEpochMilli()
-                    : null,
-                ls.getTenNguoiThucHien(),
-                ls.getLoaiNguoiThucHien() != null ? ls.getLoaiNguoiThucHien().name() : null))
+            .sorted(
+                (a, b) -> {
+                  if (a.getThoiGianHanhDong() == null) return 1;
+                  if (b.getThoiGianHanhDong() == null) return -1;
+                  return a.getThoiGianHanhDong().compareTo(b.getThoiGianHanhDong());
+                })
+            .map(
+                ls ->
+                    new CustomerLichSuHoaDonResponse(
+                        ls.getHanhDong(),
+                        ls.getGhiChu(),
+                        ls.getThoiGianHanhDong() != null
+                            ? ls.getThoiGianHanhDong()
+                                .atZone(java.time.ZoneId.systemDefault())
+                                .toInstant()
+                                .toEpochMilli()
+                            : null,
+                        ls.getTenNguoiThucHien(),
+                        ls.getLoaiNguoiThucHien() != null
+                            ? ls.getLoaiNguoiThucHien().name()
+                            : null))
             .collect(java.util.stream.Collectors.toList());
     detail.setLichSuList(lichSuList);
 
@@ -641,13 +672,16 @@ public class CustomerHoaDonServiceImpl implements CustomerHoaDonService {
   @Override
   @Transactional
   public ResponseObject<?> huyDonHangPublic(String id, String ghiChu) {
-    HoaDon hd = customerHoaDonRepository.findById(id)
-        .orElseThrow(() -> new AppException(HttpStatus.NOT_FOUND, "Không tìm thấy đơn hàng"));
+    HoaDon hd =
+        customerHoaDonRepository
+            .findById(id)
+            .orElseThrow(() -> new AppException(HttpStatus.NOT_FOUND, "Không tìm thấy đơn hàng"));
 
     if (hd.getTrangThaiHoaDon() == EntityTrangThaiHoaDon.DA_GIAO_HANG
         || hd.getTrangThaiHoaDon() == EntityTrangThaiHoaDon.DA_HOAN_THANH
         || hd.getTrangThaiHoaDon() == EntityTrangThaiHoaDon.DA_HUY)
-      throw new AppException(HttpStatus.BAD_REQUEST, "Không thể hủy đơn hàng ở trạng thái hiện tại");
+      throw new AppException(
+          HttpStatus.BAD_REQUEST, "Không thể hủy đơn hàng ở trạng thái hiện tại");
 
     // Hoàn tồn kho nếu đã trừ (từ DA_XAC_NHAN trở đi)
     EntityTrangThaiHoaDon trangThai = hd.getTrangThaiHoaDon();
@@ -666,7 +700,12 @@ public class CustomerHoaDonServiceImpl implements CustomerHoaDonService {
     customerHoaDonRepository.save(hd);
 
     lichSuHoaDonRepository.save(
-        buildLichSu(hd, "Khách hàng", EntityLoaiNguoiThucHien.KHACH_HANG, "Khách hàng hủy đơn (không đăng nhập)", ghiChu));
+        buildLichSu(
+            hd,
+            "Khách hàng",
+            EntityLoaiNguoiThucHien.KHACH_HANG,
+            "Khách hàng hủy đơn (không đăng nhập)",
+            ghiChu));
 
     return new ResponseObject<>(null, HttpStatus.OK, "Hủy đơn hàng thành công");
   }
@@ -675,8 +714,10 @@ public class CustomerHoaDonServiceImpl implements CustomerHoaDonService {
   @Transactional
   public ResponseObject<?> suaThongTinGiaoHangPublic(
       String id, CustomerSuaThongTinGiaoHangRequest req) {
-    HoaDon hd = customerHoaDonRepository.findById(id)
-        .orElseThrow(() -> new AppException(HttpStatus.NOT_FOUND, "Không tìm thấy đơn hàng"));
+    HoaDon hd =
+        customerHoaDonRepository
+            .findById(id)
+            .orElseThrow(() -> new AppException(HttpStatus.NOT_FOUND, "Không tìm thấy đơn hàng"));
 
     kiemTraQuyenSua(hd);
 
@@ -692,19 +733,20 @@ public class CustomerHoaDonServiceImpl implements CustomerHoaDonService {
       hd.setHoVaTenKhachHang(req.getHoVaTen().trim());
     if (req.getSoDienThoai() != null && !req.getSoDienThoai().isBlank())
       hd.setSoDienThoaiKhachHang(req.getSoDienThoai().trim());
-    if (req.getGhiChu() != null && isCOD(hd))
-      hd.setGhiChu(req.getGhiChu().trim());
-    if (req.getPhiVanChuyen() != null && isCOD(hd))
-      hd.setPhiVanChuyen(req.getPhiVanChuyen());
+    if (req.getGhiChu() != null && isCOD(hd)) hd.setGhiChu(req.getGhiChu().trim());
+    if (req.getPhiVanChuyen() != null && isCOD(hd)) hd.setPhiVanChuyen(req.getPhiVanChuyen());
 
     if (isCOD(hd)) {
       if (req.getDiaChiChiTiet() != null && !req.getDiaChiChiTiet().isBlank()) {
-        String phuongXa = req.getPhuongXa() != null && !req.getPhuongXa().isBlank()
-            ? req.getPhuongXa() : "";
-        String fullAddress = req.getDiaChiChiTiet()
-            + (phuongXa.isEmpty() ? "" : ", " + phuongXa)
-            + ", " + req.getQuanHuyen()
-            + ", " + req.getTinhThanh();
+        String phuongXa =
+            req.getPhuongXa() != null && !req.getPhuongXa().isBlank() ? req.getPhuongXa() : "";
+        String fullAddress =
+            req.getDiaChiChiTiet()
+                + (phuongXa.isEmpty() ? "" : ", " + phuongXa)
+                + ", "
+                + req.getQuanHuyen()
+                + ", "
+                + req.getTinhThanh();
         hd.setDiaChiKhachHang(fullAddress);
       } else if (req.getDiaChi() != null && !req.getDiaChi().isBlank()) {
         hd.setDiaChiKhachHang(req.getDiaChi().trim());
@@ -721,7 +763,9 @@ public class CustomerHoaDonServiceImpl implements CustomerHoaDonService {
 
     lichSuHoaDonRepository.save(
         buildLichSu(
-            hd, "Khách hàng", EntityLoaiNguoiThucHien.KHACH_HANG,
+            hd,
+            "Khách hàng",
+            EntityLoaiNguoiThucHien.KHACH_HANG,
             "Cập nhật thông tin giao hàng",
             "Trước: " + thongTinCu + "\nSau: " + thongTinMoi));
 
@@ -732,8 +776,10 @@ public class CustomerHoaDonServiceImpl implements CustomerHoaDonService {
   @Transactional
   public ResponseObject<?> suaSanPhamDonHangPublic(
       String id, CustomerSuaSanPhamDonHangRequest req) {
-    HoaDon hd = customerHoaDonRepository.findById(id)
-        .orElseThrow(() -> new AppException(HttpStatus.NOT_FOUND, "Không tìm thấy đơn hàng"));
+    HoaDon hd =
+        customerHoaDonRepository
+            .findById(id)
+            .orElseThrow(() -> new AppException(HttpStatus.NOT_FOUND, "Không tìm thấy đơn hàng"));
 
     kiemTraQuyenSua(hd);
 
@@ -789,7 +835,9 @@ public class CustomerHoaDonServiceImpl implements CustomerHoaDonService {
 
     lichSuHoaDonRepository.save(
         buildLichSu(
-            hd, "Khách hàng", EntityLoaiNguoiThucHien.KHACH_HANG,
+            hd,
+            "Khách hàng",
+            EntityLoaiNguoiThucHien.KHACH_HANG,
             "Chỉnh sửa sản phẩm trong đơn",
             String.join("; ", logLines)));
 
@@ -798,8 +846,10 @@ public class CustomerHoaDonServiceImpl implements CustomerHoaDonService {
 
   @Override
   public ResponseObject<?> getPendingCheckoutPublic(String id) {
-    HoaDon hd = customerHoaDonRepository.findById(id)
-        .orElseThrow(() -> new AppException(HttpStatus.NOT_FOUND, "Không tìm thấy đơn hàng"));
+    HoaDon hd =
+        customerHoaDonRepository
+            .findById(id)
+            .orElseThrow(() -> new AppException(HttpStatus.NOT_FOUND, "Không tìm thấy đơn hàng"));
 
     if (hd.getTrangThaiHoaDon() != EntityTrangThaiHoaDon.TAO_MOI)
       return new ResponseObject<>(null, HttpStatus.OK, "Đơn hàng không còn chờ thanh toán");
@@ -807,23 +857,31 @@ public class CustomerHoaDonServiceImpl implements CustomerHoaDonService {
     Map<String, String> result = new HashMap<>();
     result.put("id", hd.getId());
     result.put("maHoaDon", hd.getMaHoaDon());
-    result.put("tongTien", hd.getTongTienSauGiam() != null
-        ? hd.getTongTienSauGiam().add(hd.getPhiVanChuyen() != null ? hd.getPhiVanChuyen() : java.math.BigDecimal.ZERO).toString()
-        : "0");
+    result.put(
+        "tongTien",
+        hd.getTongTienSauGiam() != null
+            ? hd.getTongTienSauGiam()
+                .add(
+                    hd.getPhiVanChuyen() != null ? hd.getPhiVanChuyen() : java.math.BigDecimal.ZERO)
+                .toString()
+            : "0");
     return new ResponseObject<>(result, HttpStatus.OK, "Có đơn chờ thanh toán");
   }
 
   @Override
   public ResponseObject<?> getCheckoutDataPublic(String id) {
-    HoaDon hd = customerHoaDonRepository.findById(id)
-        .orElseThrow(() -> new AppException(HttpStatus.NOT_FOUND, "Không tìm thấy đơn hàng"));
+    HoaDon hd =
+        customerHoaDonRepository
+            .findById(id)
+            .orElseThrow(() -> new AppException(HttpStatus.NOT_FOUND, "Không tìm thấy đơn hàng"));
 
     if (hd.getTrangThaiHoaDon() != EntityTrangThaiHoaDon.TAO_MOI)
       throw new AppException(HttpStatus.BAD_REQUEST, "Đơn hàng không ở trạng thái chờ thanh toán");
 
     String diaChi = hd.getDiaChiKhachHang();
     String phieuGiamGiaId = hd.getPhieuGiamGia() != null ? hd.getPhieuGiamGia().getId() : null;
-    String maPhieuGiamGia = hd.getPhieuGiamGia() != null ? hd.getPhieuGiamGia().getMaPhieuGiamGia() : null;
+    String maPhieuGiamGia =
+        hd.getPhieuGiamGia() != null ? hd.getPhieuGiamGia().getMaPhieuGiamGia() : null;
 
     List<CustomerDonHangSanPhamResponse> items = customerHoaDonRepository.getSanPhamByHoaDonId(id);
 

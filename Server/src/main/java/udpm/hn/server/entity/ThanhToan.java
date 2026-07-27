@@ -27,10 +27,10 @@ import udpm.hn.server.infrastructure.constant.EntityTrangThaiThanhToan;
 @NoArgsConstructor
 @AllArgsConstructor
 @DynamicUpdate
-@Table(name = "hinh_thuc_thanh_toan")
+@Table(name = "thanh_toan")
 @FieldDefaults(level = AccessLevel.PRIVATE)
 // @EntityListeners(CreateMaCaLamListener.class)
-public class HinhThucThanhToan extends PrimaryEntity implements Serializable {
+public class ThanhToan extends PrimaryEntity implements Serializable {
 
   @Column(name = "ma_giao_dich")
   String maGiaoDich;

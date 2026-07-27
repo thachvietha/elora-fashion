@@ -164,7 +164,7 @@ public class AdminDanhGiaServiceImpl implements AdminDanhGiaService {
   /** Cập nhật diemTrungBinh và soLuongDanhGia của SanPham Chỉ tính các HIEN_THI */
   private void capNhatDiemSanPham(String sanPhamId) {
     Object[] stats = danhGiaRepository.getThongKeBySanPhamId(sanPhamId);
-    
+
     // Xử lý trường hợp query trả về null hoặc empty
     if (stats == null || stats.length < 2) {
       // Không có đánh giá nào, set về 0
@@ -178,12 +178,12 @@ public class AdminDanhGiaServiceImpl implements AdminDanhGiaService {
       log.info("No reviews for product {}, set rating to 0", sanPhamId);
       return;
     }
-    
+
     // stats[0] = AVG(soSao) -> Double, BigDecimal, hoặc null
     // stats[1] = COUNT(id) -> Long hoặc Integer
     Double avgDouble = null;
     Long count = 0L;
-    
+
     try {
       if (stats[0] != null) {
         if (stats[0] instanceof Number) {
@@ -192,7 +192,7 @@ public class AdminDanhGiaServiceImpl implements AdminDanhGiaService {
           log.warn("stats[0] is not a Number, it's: {}", stats[0].getClass().getName());
         }
       }
-      
+
       if (stats[1] != null) {
         if (stats[1] instanceof Number) {
           count = ((Number) stats[1]).longValue();
@@ -220,8 +220,9 @@ public class AdminDanhGiaServiceImpl implements AdminDanhGiaService {
     sanPham.setDiemTrungBinh(diemTrungBinh);
     sanPham.setSoLuongDanhGia(soLuongDanhGia);
     sanPhamRepository.save(sanPham);
-    
-    log.info("Updated product {} rating: avg={}, count={}", sanPhamId, diemTrungBinh, soLuongDanhGia);
+
+    log.info(
+        "Updated product {} rating: avg={}, count={}", sanPhamId, diemTrungBinh, soLuongDanhGia);
   }
 
   /** Map DanhGia entity sang AdminDanhGiaResponse Admin xem đầy đủ thông tin (không mask tên) */

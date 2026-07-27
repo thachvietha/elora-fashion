@@ -53,6 +53,12 @@ public class TokenAuthenticationFilter extends OncePerRequestFilter {
           log.debug("Token thuộc loại GOOGLE");
           String email = tokenProvider.getEmailFormToken(jwt);
           UserDetails userDetails = customUserDetailsService.loadUserByUsername(email);
+          if (!userDetails.isEnabled()) {
+            SecurityContextHolder.clearContext();
+            sendUnauthorizedResponse(
+                response, "Tài khoản đã ngừng hoạt động. Vui lòng liên hệ quản trị viên.");
+            return;
+          }
           UsernamePasswordAuthenticationToken authenticationToken =
               new UsernamePasswordAuthenticationToken(
                   userDetails, null, userDetails.getAuthorities());
@@ -64,6 +70,12 @@ public class TokenAuthenticationFilter extends OncePerRequestFilter {
           log.debug("Token thuộc loại LOGIN");
           String email = jwtService.extractEmail(jwt);
           UserDetails userDetails = customUserDetailsService.loadUserByUsername(email);
+          if (!userDetails.isEnabled()) {
+            SecurityContextHolder.clearContext();
+            sendUnauthorizedResponse(
+                response, "Tài khoản đã ngừng hoạt động. Vui lòng liên hệ quản trị viên.");
+            return;
+          }
           UsernamePasswordAuthenticationToken authenticationToken =
               new UsernamePasswordAuthenticationToken(
                   userDetails, null, userDetails.getAuthorities());

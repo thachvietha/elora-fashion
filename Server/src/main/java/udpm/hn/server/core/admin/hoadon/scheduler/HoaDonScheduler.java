@@ -30,18 +30,19 @@ public class HoaDonScheduler {
   public void autoCompleteDeliveredOrders() {
     // Thời gian hiện tại trừ đi 3 ngày (tính bằng milliseconds)
     long thresholdMillis = System.currentTimeMillis() - (3L * 24 * 60 * 60 * 1000);
-    List<EntityLoaiHoaDon> loaiHoaDons = java.util.Arrays.asList(
-        EntityLoaiHoaDon.GIAO_HANG,
-        EntityLoaiHoaDon.TRUC_TUYEN
-    );
+    List<EntityLoaiHoaDon> loaiHoaDons =
+        java.util.Arrays.asList(EntityLoaiHoaDon.GIAO_HANG, EntityLoaiHoaDon.TRUC_TUYEN);
 
-    List<HoaDon> deliveredOrders = adHoaDonRepository.findHoaDonToAutoComplete(
-        EntityTrangThaiHoaDon.DA_GIAO_HANG, loaiHoaDons, thresholdMillis);
+    List<HoaDon> deliveredOrders =
+        adHoaDonRepository.findHoaDonToAutoComplete(
+            EntityTrangThaiHoaDon.DA_GIAO_HANG, loaiHoaDons, thresholdMillis);
 
     if (deliveredOrders.isEmpty()) return;
 
-    log.info("[Hoàn thành đơn hàng] Tìm thấy {} hóa đơn Đã giao hàng quá 3 ngày", deliveredOrders.size());
-    
+    log.info(
+        "[Hoàn thành đơn hàng] Tìm thấy {} hóa đơn Đã giao hàng quá 3 ngày",
+        deliveredOrders.size());
+
     for (HoaDon hd : deliveredOrders) {
       hd.setTrangThaiHoaDon(EntityTrangThaiHoaDon.DA_HOAN_THANH);
       adHoaDonRepository.save(hd);

@@ -13,8 +13,8 @@ import udpm.hn.server.repository.DiaChiRepository;
 
 public interface ADDiaChiRepository extends DiaChiRepository {
   @Query(
-          value =
-                  """
+      value =
+          """
                     SELECT
                         ROW_NUMBER() OVER (
                             ORDER BY dc.dia_chi_mac_dinh DESC, dc.ngay_tao DESC
@@ -41,8 +41,8 @@ public interface ADDiaChiRepository extends DiaChiRepository {
                     )
                     ORDER BY dc.dia_chi_mac_dinh DESC, dc.ngay_tao DESC
                     """,
-          countQuery =
-                  """
+      countQuery =
+          """
                             SELECT COUNT(*)
                             FROM dia_chi dc
                             WHERE dc.khach_hang_id IS NULL
@@ -57,24 +57,23 @@ public interface ADDiaChiRepository extends DiaChiRepository {
                                 OR dc.trang_thai = :#{#request.trangThai}
                             )
                             """,
-          nativeQuery = true)
+      nativeQuery = true)
   Page<ADDiaChiKhachHangResponse> getAllDiaChiKhachHang(
-          Pageable pageable, ADSearchDiaChiKhachHangRequest request);
+      Pageable pageable, ADSearchDiaChiKhachHangRequest request);
 
   /**
-   * FIX: trước đây điều kiện là "dc.khachHang.id is null or dc.khachHang.id = :id".
-   * Khi gọi với id = null (trường hợp địa chỉ chưa gắn khách hàng), JPQL/SQL so sánh "= null"
-   * luôn là UNKNOWN (không true), nên mệnh đề rút gọn về "dc.khachHang.id is null" -> câu lệnh
-   * này vô tình reset mặc định của TẤT CẢ địa chỉ "mồ côi" (chưa gắn khách hàng) trên toàn hệ
-   * thống, không riêng phiên hiện tại -> 2 người dùng tạo khách hàng mới đồng thời có thể ghi
-   * đè mặc định của nhau.
-   * Fix: hàm này chỉ còn dùng cho id thực (khachHang.id != null); địa chỉ chưa gắn khách hàng
-   * không bao giờ được set diaChiMacDinh = true nữa (xem ADDiaChiServiceImpl.addDiaChiKhachHang),
-   * nên không còn cần nhánh "is null" ở đây.
+   * FIX: trước đây điều kiện là "dc.khachHang.id is null or dc.khachHang.id = :id". Khi gọi với id
+   * = null (trường hợp địa chỉ chưa gắn khách hàng), JPQL/SQL so sánh "= null" luôn là UNKNOWN
+   * (không true), nên mệnh đề rút gọn về "dc.khachHang.id is null" -> câu lệnh này vô tình reset
+   * mặc định của TẤT CẢ địa chỉ "mồ côi" (chưa gắn khách hàng) trên toàn hệ thống, không riêng
+   * phiên hiện tại -> 2 người dùng tạo khách hàng mới đồng thời có thể ghi đè mặc định của nhau.
+   * Fix: hàm này chỉ còn dùng cho id thực (khachHang.id != null); địa chỉ chưa gắn khách hàng không
+   * bao giờ được set diaChiMacDinh = true nữa (xem ADDiaChiServiceImpl.addDiaChiKhachHang), nên
+   * không còn cần nhánh "is null" ở đây.
    */
   @Modifying
   @Query(
-          """
+      """
                     UPDATE DiaChi dc
                     SET dc.diaChiMacDinh = false
                     WHERE dc.khachHang.id = :id
@@ -83,19 +82,19 @@ public interface ADDiaChiRepository extends DiaChiRepository {
   void resetDiaChiMacDinh(@Param("id") String id);
 
   boolean existsByDiaChiChiTietIgnoreCaseAndMaPhuongXaAndMaTinhThanh(
-          String diaChiChiTiet, String maPhuongXa, String maTinhThanh);
+      String diaChiChiTiet, String maPhuongXa, String maTinhThanh);
 
   boolean existsByDiaChiChiTietIgnoreCaseAndMaPhuongXaAndMaTinhThanhAndKhachHangIdAndIdNot(
-          String diaChiChiTiet, String maPhuongXa, String maTinhThanh, String khachHangId, String id);
+      String diaChiChiTiet, String maPhuongXa, String maTinhThanh, String khachHangId, String id);
 
   boolean existsByDiaChiChiTietIgnoreCaseAndMaPhuongXaAndMaTinhThanhAndIdNot(
-          String diaChiChiTiet, String maPhuongXa, String maTinhThanh, String id);
+      String diaChiChiTiet, String maPhuongXa, String maTinhThanh, String id);
 
   List<DiaChi> findByKhachHang_Id(String id);
 
   @Query(
-          value =
-                  """
+      value =
+          """
                     SELECT
                         ROW_NUMBER() OVER (
                             ORDER BY dc.dia_chi_mac_dinh DESC, dc.ngay_tao DESC
@@ -122,8 +121,8 @@ public interface ADDiaChiRepository extends DiaChiRepository {
                     )
                     ORDER BY dc.dia_chi_mac_dinh DESC, dc.ngay_tao DESC
                     """,
-          countQuery =
-                  """
+      countQuery =
+          """
                             SELECT COUNT(*)
                             FROM dia_chi dc
                             WHERE (dc.khach_hang_id IS NULL OR dc.khach_hang_id = :id)
@@ -138,7 +137,7 @@ public interface ADDiaChiRepository extends DiaChiRepository {
                                 OR dc.trang_thai = :#{#request.trangThai}
                             )
                             """,
-          nativeQuery = true)
+      nativeQuery = true)
   Page<ADDiaChiKhachHangResponse> getAllDiaChiKhachHangCoId(
-          Pageable pageable, ADSearchDiaChiKhachHangRequest request, @Param("id") String id);
+      Pageable pageable, ADSearchDiaChiKhachHangRequest request, @Param("id") String id);
 }

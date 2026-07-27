@@ -6,5 +6,5 @@ import lombok.Setter;
 @Getter
 @Setter
 public class UpdateLoaiHoaDonRequest {
-    private String loaiHoaDon;
+  private String loaiHoaDon;
 }
