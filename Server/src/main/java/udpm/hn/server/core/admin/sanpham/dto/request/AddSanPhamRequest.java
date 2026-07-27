@@ -27,6 +27,8 @@ public class AddSanPhamRequest {
 
   private String hoaTietId;
 
+  private String kieuDangId;
+
   private List<ChiTietSanPhamRequest> chiTietList;
 
   @Getter

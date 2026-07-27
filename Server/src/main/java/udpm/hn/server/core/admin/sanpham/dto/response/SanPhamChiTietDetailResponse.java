@@ -34,6 +34,18 @@ public interface SanPhamChiTietDetailResponse {
 
   String getTenXuatXu();
 
+  String getKhoaId();
+
+  String getTenKhoa();
+
+  String getKieuDangId();
+
+  String getTenKieuDang();
+
+  String getHoaTietId();
+
+  String getTenHoaTiet();
+
   String getMauSacId();
 
   String getTenMauSac();

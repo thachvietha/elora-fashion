@@ -148,6 +148,12 @@ public interface ADSanPhamChiTietRepository extends SanPhamChiTietRepository {
               ta.ten_tay_ao AS tenTayAo,
               xx.id AS xuatXuId,
               xx.ten_xuat_xu AS tenXuatXu,
+              k.id AS khoaId,
+              k.ten_khoa AS tenKhoa,
+              kd.id AS kieuDangId,
+              kd.ten_kieu_dang AS tenKieuDang,
+              ht.id AS hoaTietId,
+              ht.ten_hoa_tiet AS tenHoaTiet,
               ms.id AS mauSacId,
               ms.ten_mau_sac AS tenMauSac,
               kc.id AS kichCoId,
@@ -170,6 +176,9 @@ public interface ADSanPhamChiTietRepository extends SanPhamChiTietRepository {
           LEFT JOIN co_ao ca ON sp.co_ao_id = ca.id
           LEFT JOIN ong_tay_ao ta ON sp.ong_tay_ao_id = ta.id
           LEFT JOIN xuat_xu xx ON sp.xuat_xu_id = xx.id
+          LEFT JOIN khoa k ON sp.khoa_id = k.id
+          LEFT JOIN kieu_dang kd ON sp.kieu_dang_id = kd.id
+          LEFT JOIN hoa_tiet ht ON sp.hoa_tiet_id = ht.id
           LEFT JOIN mau_sac ms ON spct.mau_sac_id = ms.id
           LEFT JOIN kich_co kc ON spct.kich_co_id = kc.id
           WHERE spct.id = :id

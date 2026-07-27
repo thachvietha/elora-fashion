@@ -41,9 +41,11 @@ import { getAllKichCo } from '@/service/api/admin/kichco'
 import { getAllThuongHieu } from '@/service/api/admin/thuonghieu'
 import { getAllChatLieu } from '@/service/api/admin/chatlieu'
 import { getAllCoAo } from '@/service/api/admin/coao'
+import { getAllKieuDang } from '@/service/api/admin/kieudang'
 import { getAllTayAo } from '@/service/api/admin/tayao'
 import { getAllXuatXu } from '@/service/api/admin/xuatxu'
 import { getAllKhoa } from '@/service/api/admin/khoa'
+import { getAllHoaTiet } from '@/service/api/admin/hoatiet'
 import request from '@/service/request'
 
 const router = useRouter()
@@ -60,9 +62,11 @@ const kichCoOptions = ref<Array<{ label: string; value: string }>>([])
 const thuongHieuOptions = ref<Array<{ label: string; value: string }>>([])
 const chatLieuOptions = ref<Array<{ label: string; value: string }>>([])
 const coAoOptions = ref<Array<{ label: string; value: string }>>([])
+const kieuDangOptions = ref<Array<{ label: string; value: string }>>([])
 const tayAoOptions = ref<Array<{ label: string; value: string }>>([])
 const xuatXuOptions = ref<Array<{ label: string; value: string }>>([])
 const khoaOptions = ref<Array<{ label: string; value: string }>>([])
+const hoaTietOptions = ref<Array<{ label: string; value: string }>>([])
 
 function formatMoneyInput(value: number | null) {
   if (value === null) return ''
@@ -250,7 +254,7 @@ async function fetchData(page = 1) {
 
 async function loadDropdownData() {
   try {
-    const [mauSacRes, kichCoRes, thuongHieuRes, chatLieuRes, coAoRes, tayAoRes, xuatXuRes, khoaRes] = await Promise.all([
+    const [mauSacRes, kichCoRes, thuongHieuRes, chatLieuRes, coAoRes, tayAoRes, xuatXuRes, khoaRes, kieuDangRes, hoaTietRes] = await Promise.all([
       getAllMauSac({ page: 1, size: 1000, trangThai: 0 }),
       getAllKichCo({ page: 1, size: 1000, trangThai: 0 }),
       getAllThuongHieu({ page: 1, size: 1000, trangThai: 0 }),
@@ -259,15 +263,19 @@ async function loadDropdownData() {
       getAllTayAo({ page: 1, size: 1000, trangThai: 0 }),
       getAllXuatXu({ page: 1, size: 1000, trangThai: 0 }),
       getAllKhoa({ page: 1, size: 1000, trangThai: 0 }),
+      getAllKieuDang({ page: 1, size: 1000, trangThai: 0 }),
+      getAllHoaTiet({ page: 1, size: 1000, trangThai: 0 }),
     ])
     mauSacOptions.value = mauSacRes.items.map((item: any) => ({ label: item.tenMauSac, value: item.id }))
     kichCoOptions.value = kichCoRes.items.map((item: any) => ({ label: item.tenKichCo, value: item.id }))
     thuongHieuOptions.value = thuongHieuRes.items.map((item: any) => ({ label: item.tenThuongHieu, value: item.id }))
     chatLieuOptions.value = chatLieuRes.items.map((item: any) => ({ label: item.tenChatLieu, value: item.id }))
     coAoOptions.value = coAoRes.items.map((item: any) => ({ label: item.tenCoAo, value: item.id }))
+    kieuDangOptions.value = kieuDangRes?.items ? kieuDangRes.items.map((item: any) => ({ label: item.tenKieuDang, value: item.id })) : []
     tayAoOptions.value = tayAoRes.items.map((item: any) => ({ label: item.tenTayAo, value: item.id }))
     xuatXuOptions.value = xuatXuRes.items.map((item: any) => ({ label: item.tenXuatXu, value: item.id }))
     khoaOptions.value = khoaRes.items.map((item: any) => ({ label: item.tenKhoa, value: item.id }))
+    hoaTietOptions.value = hoaTietRes?.items ? hoaTietRes.items.map((item: any) => ({ label: item.tenHoaTiet, value: item.id })) : []
   } catch (error: any) {
     window.$message.error('Không thể tải dữ liệu bộ lọc')
   }
@@ -392,6 +400,17 @@ onBeforeUnmount(() => {
   stopQRScanner()
 })
 
+function ensureOptionExists(
+  options: { label: string; value: string }[],
+  id: string | undefined | null,
+  name: string | undefined | null
+) {
+  if (!id || !name) return
+  if (!options.find((opt) => opt.value === id)) {
+    options.push({ label: name, value: id })
+  }
+}
+
 async function handleViewVariantDetail(row: SanPhamChiTietResponse) {
   try {
     const detail = await getSanPhamChiTietDetail(row.id)
@@ -400,15 +419,29 @@ async function handleViewVariantDetail(row: SanPhamChiTietResponse) {
     updateForm.chatLieuId = detail.chatLieuId
     updateForm.khoaId = detail.khoaId
     updateForm.coAoId = detail.coAoId
+    updateForm.kieuDangId = detail.kieuDangId
     updateForm.tayAoId = detail.tayAoId
     updateForm.xuatXuId = detail.xuatXuId
     updateForm.mauSacId = detail.mauSacId
     updateForm.kichCoId = detail.kichCoId
+    updateForm.hoaTietId = detail.hoaTietId
     updateForm.giaBan = detail.giaBan
     updateForm.soLuong = detail.soLuong
     updateForm.moTa = detail.moTa
     updateForm.danhSachAnh = [...(detail.danhSachAnh || [])]
     updateForm.anhSanPham = undefined
+
+    // Đảm bảo giá trị hiện tại luôn có trong danh sách options (kể cả khi đã ngừng hoạt động)
+    ensureOptionExists(kieuDangOptions.value, detail.kieuDangId, detail.tenKieuDang)
+    ensureOptionExists(hoaTietOptions.value, detail.hoaTietId, detail.tenHoaTiet)
+    ensureOptionExists(thuongHieuOptions.value, detail.thuongHieuId, detail.tenThuongHieu)
+    ensureOptionExists(chatLieuOptions.value, detail.chatLieuId, detail.tenChatLieu)
+    ensureOptionExists(coAoOptions.value, detail.coAoId, detail.tenCoAo)
+    ensureOptionExists(tayAoOptions.value, detail.tayAoId, detail.tenTayAo)
+    ensureOptionExists(xuatXuOptions.value, detail.xuatXuId, detail.tenXuatXu)
+    ensureOptionExists(khoaOptions.value, detail.khoaId, detail.tenKhoa)
+    ensureOptionExists(mauSacOptions.value, detail.mauSacId, detail.tenMauSac)
+    ensureOptionExists(kichCoOptions.value, detail.kichCoId, detail.tenKichCo)
 
     detailFileList.value = buildDetailImageFileList(detail)
 
@@ -661,9 +694,10 @@ onMounted(async () => {
         <div class="flex items-center gap-3">
           <div
             class="w-8 h-8 rounded-full bg-gray-200 flex items-center justify-center text-gray-700 cursor-pointer hover:bg-gray-300 transition-colors"
-            @click="handleBack"
-          >
-            <NIcon size="18"><ArrowLeft /></NIcon>
+            @click="handleBack">
+            <NIcon size="18">
+              <ArrowLeft />
+            </NIcon>
           </div>
           <h1 class="text-2xl font-bold text-gray-800 tracking-tight m-0">
             Toàn bộ biến thể
@@ -689,27 +723,24 @@ onMounted(async () => {
           </NFormItemGi>
 
           <NFormItemGi :span="4" label="Thương hiệu">
-            <NSelect v-model:value="filters.thuongHieuId" :options="thuongHieuOptions" clearable placeholder="Tất cả thương hiệu" />
+            <NSelect v-model:value="filters.thuongHieuId" :options="thuongHieuOptions" clearable
+              placeholder="Tất cả thương hiệu" />
           </NFormItemGi>
 
           <NFormItemGi :span="4" label="Chất liệu">
-            <NSelect v-model:value="filters.chatLieuId" :options="chatLieuOptions" clearable placeholder="Tất cả chất liệu" />
+            <NSelect v-model:value="filters.chatLieuId" :options="chatLieuOptions" clearable
+              placeholder="Tất cả chất liệu" />
           </NFormItemGi>
 
           <NFormItemGi :span="19" label="Khoảng giá">
             <div style="display: flex; align-items: center; width: 100%; height: 100%; padding: 0 4px;">
               <div style="width: 100%; display: flex; align-items: center; gap: 12px;">
                 <span style="font-size: 13px; font-weight: 500; color: #4b5563; white-space: nowrap;">0 ₫</span>
-                <NSlider
-                  v-model:value="filters.giaRange"
-                  :min="0"
-                  :max="maxGia"
-                  :step="Math.max(1, Math.round(maxGia / 100))"
-                  range
-                  :format-tooltip="(value: number) => formatCurrency(value)"
-                  style="flex: 1;"
-                />
-                <span style="font-size: 13px; font-weight: 500; color: #4b5563; white-space: nowrap;">{{ formatCurrency(maxGia) }}</span>
+                <NSlider v-model:value="filters.giaRange" :min="0" :max="maxGia"
+                  :step="Math.max(1, Math.round(maxGia / 100))" range
+                  :format-tooltip="(value: number) => formatCurrency(value)" style="flex: 1;" />
+                <span style="font-size: 13px; font-weight: 500; color: #4b5563; white-space: nowrap;">{{
+                  formatCurrency(maxGia) }}</span>
               </div>
             </div>
           </NFormItemGi>
@@ -718,12 +749,12 @@ onMounted(async () => {
             <div style="display: flex; justify-content: flex-end; width: 100%;">
               <NTooltip trigger="hover" style="--n-color: #A88148; background-color: #A88148; color: white;">
                 <template #trigger>
-                  <NButton
-                    color="#A88148"
-                    style="padding: 0 14px; border-radius: 4px; width: 100%; height: 34px;"
+                  <NButton color="#A88148" style="padding: 0 14px; border-radius: 4px; width: 100%; height: 34px;"
                     @click="resetFilters">
                     <template #icon>
-                      <NIcon><Reset /></NIcon>
+                      <NIcon>
+                        <Reset />
+                      </NIcon>
                     </template>
                   </NButton>
                 </template>
@@ -748,12 +779,13 @@ onMounted(async () => {
           <NSpace class="table-actions" align="center">
             <NTooltip trigger="hover" style="--n-color: #A88148; background-color: #A88148; color: white;">
               <template #trigger>
-                <NButton
-                  color="#A88148"
+                <NButton color="#A88148"
                   style="border-radius: 6px; font-weight: 600; padding: 0 20px; font-size: 15px; height: 34px;"
                   @click="handleScanQR">
                   <template #icon>
-                    <NIcon><QrCode /></NIcon>
+                    <NIcon>
+                      <QrCode />
+                    </NIcon>
                   </template>
                 </NButton>
               </template>
@@ -761,13 +793,13 @@ onMounted(async () => {
             </NTooltip>
             <NTooltip trigger="hover" style="--n-color: #A88148; background-color: #A88148; color: white;">
               <template #trigger>
-                <NButton
-                  color="#A88148"
-                  :loading="downloadingAllQR"
+                <NButton color="#A88148" :loading="downloadingAllQR"
                   style="border-radius: 6px; font-weight: 600; padding: 0 18px; height: 34px;"
                   @click="handleDownloadAllQR">
                   <template #icon>
-                    <NIcon><Download /></NIcon>
+                    <NIcon>
+                      <Download />
+                    </NIcon>
                   </template>
                 </NButton>
               </template>
@@ -782,40 +814,30 @@ onMounted(async () => {
         <span class="text-sm text-gray-500">Tổng {{ totalItems }} biến thể</span>
 
         <!-- Giữa: số trang -->
-        <NPagination
-          v-model:page="currentPage"
-          :page-count="Math.ceil(totalItems / pageSize)"
-          :page-size="pageSize"
-          :page-slot="7"
-          :show-size-picker="false"
-          @update:page="fetchData"
-        />
+        <NPagination v-model:page="currentPage" :page-count="Math.ceil(totalItems / pageSize)" :page-size="pageSize"
+          :page-slot="7" :show-size-picker="false" @update:page="fetchData" />
 
         <!-- Phải: chọn số phần tử / trang -->
-        <NSelect
-          v-model:value="pageSize"
-          :options="[
-            { label: '5 / trang', value: 5 },
-            { label: '10 / trang', value: 10 },
-            { label: '20 / trang', value: 20 },
-            { label: '30 / trang', value: 30 },
-            { label: '50 / trang', value: 50 },
-          ]"
-          size="small"
-          style="width: 120px;"
-          @update:value="(size: number) => { pageSize = size; fetchData(1) }"
-        />
+        <NSelect v-model:value="pageSize" :options="[
+          { label: '5 / trang', value: 5 },
+          { label: '10 / trang', value: 10 },
+          { label: '20 / trang', value: 20 },
+          { label: '30 / trang', value: 30 },
+          { label: '50 / trang', value: 50 },
+        ]" size="small" style="width: 120px;" @update:value="(size: number) => { pageSize = size; fetchData(1) }" />
       </div>
     </NCard>
 
     <!-- Modal xem chi tiết biến thể -->
-    <NModal v-model:show="showDetailModal" preset="card" title="Cập nhật chi tiết sản phẩm" style="width: 1100px; max-height: 90vh">
+    <NModal v-model:show="showDetailModal" preset="card" title="Cập nhật chi tiết sản phẩm"
+      style="width: 1280px; max-height: 90vh">
       <div style="max-height: calc(90vh - 180px); overflow-y: auto; padding-right: 8px">
         <NForm v-if="detailForm" label-placement="top" label-width="auto">
           <div class="detail-information-grid">
             <!-- CỘT 1: Thông tin cơ bản -->
             <div>
-              <div style="font-weight: 600; font-size: 14px; color: #1f2937; margin-bottom: 12px; padding-bottom: 8px; border-bottom: 2px solid #e5e7eb">
+              <div
+                style="font-weight: 600; font-size: 14px; color: #1f2937; margin-bottom: 12px; padding-bottom: 8px; border-bottom: 2px solid #e5e7eb">
                 Thông tin cơ bản
               </div>
               <NFormItem label="Mã biến thể">
@@ -831,23 +853,34 @@ onMounted(async () => {
                 <NSelect v-model:value="updateForm.kichCoId" :options="kichCoOptions" placeholder="Chọn kích thước" />
               </NFormItem>
               <NFormItem label="Giá bán" required>
-                <NInputNumber v-model:value="updateForm.giaBan" :min="0" :max="1000000000" style="width: 100%" placeholder="0" :format="formatMoneyInput" :parse="parseMoneyInput" />
+                <NInputNumber v-model:value="updateForm.giaBan" :min="0" :max="1000000000" style="width: 100%"
+                  placeholder="0" :format="formatMoneyInput" :parse="parseMoneyInput" />
               </NFormItem>
               <NFormItem label="Số lượng tồn" required>
-                <NInputNumber v-model:value="updateForm.soLuong" :min="0" :max="1000000" :precision="0" style="width: 100%" placeholder="0" />
+                <NInputNumber v-model:value="updateForm.soLuong" :min="0" :max="1000000" :precision="0"
+                  style="width: 100%" placeholder="0" />
+              </NFormItem>
+              <NFormItem label="Hoạ tiết">
+                <NSelect v-model:value="updateForm.hoaTietId" :options="hoaTietOptions" placeholder="Chọn hoạ tiết" />
+              </NFormItem>
+              <NFormItem label="Xuất xứ">
+                <NSelect v-model:value="updateForm.xuatXuId" :options="xuatXuOptions" placeholder="Chọn xuất xứ" />
               </NFormItem>
             </div>
 
             <!-- CỘT 2: Thông tin chi tiết -->
             <div>
-              <div style="font-weight: 600; font-size: 14px; color: #1f2937; margin-bottom: 12px; padding-bottom: 8px; border-bottom: 2px solid #e5e7eb">
+              <div
+                style="font-weight: 600; font-size: 14px; color: #1f2937; margin-bottom: 12px; padding-bottom: 8px; border-bottom: 2px solid #e5e7eb">
                 Thông tin chi tiết
               </div>
               <NFormItem label="Thương hiệu">
-                <NSelect v-model:value="updateForm.thuongHieuId" :options="thuongHieuOptions" placeholder="Chọn thương hiệu" />
+                <NSelect v-model:value="updateForm.thuongHieuId" :options="thuongHieuOptions"
+                  placeholder="Chọn thương hiệu" />
               </NFormItem>
               <NFormItem label="Chất liệu">
-                <NSelect v-model:value="updateForm.chatLieuId" :options="chatLieuOptions" placeholder="Chọn chất liệu" />
+                <NSelect v-model:value="updateForm.chatLieuId" :options="chatLieuOptions"
+                  placeholder="Chọn chất liệu" />
               </NFormItem>
               <NFormItem label="Khoá">
                 <NSelect v-model:value="updateForm.khoaId" :options="khoaOptions" placeholder="Chọn khoá" />
@@ -855,45 +888,39 @@ onMounted(async () => {
               <NFormItem label="Cổ áo">
                 <NSelect v-model:value="updateForm.coAoId" :options="coAoOptions" placeholder="Chọn cổ áo" />
               </NFormItem>
+              <NFormItem label="Kiểu dáng">
+                <NSelect v-model:value="updateForm.kieuDangId" :options="kieuDangOptions"
+                  placeholder="Chọn kiểu dáng" />
+              </NFormItem>
               <NFormItem label="Tay áo">
                 <NSelect v-model:value="updateForm.tayAoId" :options="tayAoOptions" placeholder="Chọn tay áo" />
-              </NFormItem>
-              <NFormItem label="Xuất xứ">
-                <NSelect v-model:value="updateForm.xuatXuId" :options="xuatXuOptions" placeholder="Chọn xuất xứ" />
               </NFormItem>
             </div>
 
             <!-- CỘT 3: QR & Ảnh biến thể -->
             <div>
-              <div style="font-weight: 600; font-size: 14px; color: #1f2937; margin-bottom: 12px; padding-bottom: 8px; border-bottom: 2px solid #e5e7eb">
+              <div
+                style="font-weight: 600; font-size: 14px; color: #1f2937; margin-bottom: 12px; padding-bottom: 8px; border-bottom: 2px solid #e5e7eb">
                 Ảnh & Mã QR
               </div>
               <NFormItem label="Ảnh biến thể">
-                <NUpload
-                  v-model:file-list="detailFileList"
-                  list-type="image-card"
-                  :max="5"
-                  multiple
-                  :default-upload="false"
-                  accept="image/*"
-                  :image-group-props="{ showToolbar: true }"
-                  style="--n-item-size: 80px; width: 100%"
-                >
-                  <div style="display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; font-size: 11px; color: #64748b">
-                    <NIcon size="16"><CloudUpload /></NIcon>
+                <NUpload v-model:file-list="detailFileList" list-type="image-card" :max="5" multiple
+                  :default-upload="false" accept="image/*" :image-group-props="{ showToolbar: true }"
+                  style="--n-item-size: 80px; width: 100%">
+                  <div
+                    style="display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; font-size: 11px; color: #64748b">
+                    <NIcon size="16">
+                      <CloudUpload />
+                    </NIcon>
                     <span>Tải ảnh</span>
                   </div>
                 </NUpload>
               </NFormItem>
-              <div v-if="detailForm.qrCode" style="display: flex; flex-direction: column; align-items: center; justify-content: center; margin-top: 16px; border: 1px solid #e2e8f0; border-radius: 8px; padding: 16px; background-color: #f8fafc">
+              <div v-if="detailForm.qrCode"
+                style="display: flex; flex-direction: column; align-items: center; justify-content: center; margin-top: 16px; border: 1px solid #e2e8f0; border-radius: 8px; padding: 16px; background-color: #f8fafc">
                 <div style="font-size: 11px; color: #64748b; margin-bottom: 8px; font-weight: 600">MÃ QR BIẾN THỂ</div>
-                <NImage
-                  :src="detailForm.qrCode"
-                  width="160"
-                  height="160"
-                  object-fit="contain"
-                  style="border-radius: 4px;"
-                />
+                <NImage :src="detailForm.qrCode" width="160" height="160" object-fit="contain"
+                  style="border-radius: 4px;" />
               </div>
             </div>
           </div>
@@ -909,29 +936,16 @@ onMounted(async () => {
       <template #footer>
         <NSpace justify="end">
           <NButton @click="showDetailModal = false">Đóng</NButton>
-          <NButton
-            style="background-color: #A88148; border-color: #A88148; color: white;"
-            @click="handleSubmitUpdate">
+          <NButton style="background-color: #A88148; border-color: #A88148; color: white;" @click="handleSubmitUpdate">
             Lưu thay đổi
           </NButton>
         </NSpace>
       </template>
     </NModal>
 
-    <NModal
-      v-model:show="showQRScanModal"
-      preset="card"
-      title="Quét mã QR sản phẩm"
-      :style="{ width: '520px', maxWidth: 'calc(100vw - 32px)' }"
-      content-style="padding: 0"
-    >
-      <video
-        ref="videoRef"
-        autoplay
-        muted
-        playsinline
-        class="qr-camera"
-      ></video>
+    <NModal v-model:show="showQRScanModal" preset="card" title="Quét mã QR sản phẩm"
+      :style="{ width: '520px', maxWidth: 'calc(100vw - 32px)' }" content-style="padding: 0">
+      <video ref="videoRef" autoplay muted playsinline class="qr-camera"></video>
     </NModal>
   </div>
 </template>
@@ -966,19 +980,50 @@ onMounted(async () => {
   font-size: 14px;
 }
 
-.breadcrumb-item { color: #64748b; }
-.breadcrumb-item.active { color: #111827; font-weight: 600; }
-.breadcrumb-separator { color: #cbd5e1; }
+.breadcrumb-item {
+  color: #64748b;
+}
 
-.filter-card, .table-card {
+.breadcrumb-item.active {
+  color: #111827;
+  font-weight: 600;
+}
+
+.breadcrumb-separator {
+  color: #cbd5e1;
+}
+
+.filter-card,
+.table-card {
   border-radius: 8px;
   box-shadow: 0 8px 24px rgba(15, 23, 42, 0.06);
 }
 
-.filter-card { margin-bottom: 16px; }
-.filter-title { margin-bottom: 14px; color: #111827; font-size: 15px; font-weight: 700; }
-.filter-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 14px; margin-bottom: 0; }
-.filter-row-2 { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; margin-top: 16px; }
+.filter-card {
+  margin-bottom: 16px;
+}
+
+.filter-title {
+  margin-bottom: 14px;
+  color: #111827;
+  font-size: 15px;
+  font-weight: 700;
+}
+
+.filter-grid {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 14px;
+  margin-bottom: 0;
+}
+
+.filter-row-2 {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 16px;
+  margin-top: 16px;
+}
 
 .price-filter-box {
   flex: 10 1 auto;
@@ -1057,7 +1102,8 @@ onMounted(async () => {
   font-weight: 600;
 }
 
-.gold-button:hover, .gold-button:focus {
+.gold-button:hover,
+.gold-button:focus {
   background-color: #b89158;
   border-color: #b89158;
   color: #fff;
@@ -1107,16 +1153,46 @@ onMounted(async () => {
 }
 
 @media (max-width: 1400px) {
-  .filter-grid { grid-template-columns: repeat(2, 1fr); }
+  .filter-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
 }
 
 @media (max-width: 720px) {
-  .toan-bo-san-pham-chi-tiet-page { padding: 16px; }
-  .page-header { align-items: flex-start; flex-direction: column; gap: 8px; }
-  .filter-grid { grid-template-columns: 1fr; }
-  .filter-row-2, .table-toolbar { flex-direction: column; align-items: flex-start; }
-  .price-filter-box { max-width: 100%; width: 100%; }
-  .table-actions { margin-left: 0; width: 100%; }
-  .detail-information-grid, .detail-media-grid { grid-template-columns: 1fr; width: 100%; }
+  .toan-bo-san-pham-chi-tiet-page {
+    padding: 16px;
+  }
+
+  .page-header {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .filter-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .filter-row-2,
+  .table-toolbar {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  .price-filter-box {
+    max-width: 100%;
+    width: 100%;
+  }
+
+  .table-actions {
+    margin-left: 0;
+    width: 100%;
+  }
+
+  .detail-information-grid,
+  .detail-media-grid {
+    grid-template-columns: 1fr;
+    width: 100%;
+  }
 }
 </style>

@@ -228,6 +228,7 @@ public interface ADSanPhamRepository extends SanPhamRepository {
             AND sp.ong_tay_ao_id = :tayAoId
             AND sp.khoa_id = :khoaId
             AND sp.hoa_tiet_id = :hoaTietId
+            AND sp.kieu_dang_id = :kieuDangId
           ORDER BY sp.ngay_tao DESC
           LIMIT 1
           """,
@@ -239,7 +240,8 @@ public interface ADSanPhamRepository extends SanPhamRepository {
       @Param("coAoId") String coAoId,
       @Param("tayAoId") String tayAoId,
       @Param("khoaId") String khoaId,
-      @Param("hoaTietId") String hoaTietId);
+      @Param("hoaTietId") String hoaTietId,
+      @Param("kieuDangId") String kieuDangId);
 
   @Query(
       value =
@@ -263,6 +265,8 @@ public interface ADSanPhamRepository extends SanPhamRepository {
               k.ten_khoa AS tenKhoa,
               ht.id AS hoaTietId,
               ht.ten_hoa_tiet AS tenHoaTiet,
+              kd.id AS kieuDangId,
+              kd.ten_kieu_dang AS tenKieuDang,
               sp.trang_thai AS trangThai
           FROM san_pham sp
           LEFT JOIN thuong_hieu th ON sp.thuong_hieu_id = th.id
@@ -272,6 +276,7 @@ public interface ADSanPhamRepository extends SanPhamRepository {
           LEFT JOIN ong_tay_ao ta ON sp.ong_tay_ao_id = ta.id
           LEFT JOIN khoa k ON sp.khoa_id = k.id
           LEFT JOIN hoa_tiet ht ON sp.hoa_tiet_id = ht.id
+          LEFT JOIN kieu_dang kd ON sp.kieu_dang_id = kd.id
           WHERE sp.id = :id
           """,
       nativeQuery = true)

@@ -23,6 +23,8 @@ public class UpdateSanPhamChiTietRequest {
 
   private String kichCoId;
 
+  private String kieuDangId;
+
   private BigDecimal giaBan;
 
   private Long soLuong;
