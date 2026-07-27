@@ -209,21 +209,28 @@ public class ADNhanVienServiceImpl implements ADNhanVienService {
   }
 
   @Override
-  public ResponseObject<?> changeStatusNhanVien(String id, String currentAdminEmail) {
+  public ResponseObject<?> changeStatusNhanVien(String id, String currentAdminId) {
     Optional<NhanVien> nhanVienOptional = adNhanVienExtendRepository.findById(id);
     if (nhanVienOptional.isPresent()) {
       NhanVien nhanVien = nhanVienOptional.get();
-      boolean isAnotherAdmin =
+      boolean isAdmin =
           nhanVien.getVaiTro() != null
-              && "ADMIN".equalsIgnoreCase(nhanVien.getVaiTro().getMaVaiTro())
-              && (currentAdminEmail == null
-                  || !nhanVien.getEmail().equalsIgnoreCase(currentAdminEmail));
-      if (isAnotherAdmin) {
-        return new ResponseObject<>(
-            null, HttpStatus.FORBIDDEN, "Không thể thay đổi trạng thái của admin khác");
+              && "ADMIN".equalsIgnoreCase(nhanVien.getVaiTro().getMaVaiTro());
+
+      if (isAdmin) {
+        boolean isCurrentAdmin =
+            currentAdminId != null && nhanVien.getId().equals(currentAdminId);
+        if (!isCurrentAdmin) {
+          return new ResponseObject<>(
+              null, HttpStatus.FORBIDDEN, "Không thể thay đổi trạng thái của admin khác");
+        }
+        if (EntityStatus.ACTIVE.equals(nhanVien.getTrangThai())) {
+          return new ResponseObject<>(
+              null, HttpStatus.FORBIDDEN, "Không thể tự tắt trạng thái tài khoản của chính mình");
+        }
       }
 
-      if (nhanVien.getTrangThai().equals(EntityStatus.ACTIVE)) {
+      if (EntityStatus.ACTIVE.equals(nhanVien.getTrangThai())) {
         nhanVien.setTrangThai(EntityStatus.INACTIVE);
       } else nhanVien.setTrangThai(EntityStatus.ACTIVE);
       adNhanVienExtendRepository.save(nhanVien);

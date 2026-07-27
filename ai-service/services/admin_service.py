@@ -15,6 +15,54 @@ PROACTIVE_ADMIN_INTERVAL_MINUTES = int(os.environ.get("PROACTIVE_ADMIN_INTERVAL_
 ADMIN_PENDING_CHAT_URL = "http://localhost:9980/nhan-vien-chat?tab=tiepNhan"
 VIETNAM_TZ = ZoneInfo("Asia/Ho_Chi_Minh") if ZoneInfo else timezone(timedelta(hours=7))
 
+ENUM_LABELS = {
+    # Trạng thái chat
+    "AI_SUPPORTING": "AI đang hỗ trợ",
+    "WAITING_AGENT_CONFIRMATION": "Chờ khách xác nhận gặp nhân viên",
+    "WAITING_AGENT": "Đang chờ nhân viên tiếp nhận",
+    "PENDING_AGENT": "Đang chờ nhân viên tiếp nhận",
+    "AGENT_ASSIGNED": "Đã phân công nhân viên",
+    "AGENT_SUPPORTING": "Nhân viên đang hỗ trợ",
+    "WAITING_CUSTOMER": "Đang chờ khách phản hồi",
+    "WAITING_AGENT_RESPONSE": "Đang chờ nhân viên phản hồi",
+    "WAITING_RESPONSE": "Đang chờ phản hồi",
+    "ENDED_BY_CUSTOMER": "Khách hàng đã kết thúc",
+    "ENDED_BY_AGENT": "Nhân viên đã kết thúc",
+    "ENDED_BY_TIMEOUT": "Đã kết thúc do quá thời gian chờ",
+    "ENDED_BY_SYSTEM": "Hệ thống đã kết thúc",
+    "CANCELLED": "Đã hủy",
+    "REOPENED": "Đã mở lại",
+    # Loại và trạng thái hóa đơn
+    "TAI_QUAY": "Tại quầy",
+    "TRUC_TUYEN": "Trực tuyến",
+    "GIAO_HANG": "Giao hàng",
+    "ONLINE": "Trực tuyến",
+    "TAO_MOI": "Tạo mới",
+    "CHO_XAC_NHAN": "Chờ xác nhận",
+    "DA_XAC_NHAN": "Đã xác nhận",
+    "CHO_GIAO_HANG": "Chờ giao hàng",
+    "DANG_GIAO_HANG": "Đang giao hàng",
+    "DA_GIAO_HANG": "Đã giao hàng",
+    "DA_HOAN_THANH": "Đã hoàn thành",
+    "COMPLETED": "Đã hoàn thành",
+    "DA_HUY": "Đã hủy",
+    # Mức ưu tiên
+    "CRITICAL": "Khẩn cấp",
+    "HIGH": "Cao",
+    "MEDIUM": "Trung bình",
+    "LOW": "Thấp",
+}
+
+
+def enum_label(value, default="Chưa rõ"):
+    """Đổi mã enum thành nhãn tiếng Việt khi đưa vào nội dung chat."""
+    if value is None:
+        return default
+    text = str(value).strip()
+    if not text:
+        return default
+    return ENUM_LABELS.get(text.upper(), text)
+
 
 def to_number(value, default=0):
     if value is None:
@@ -349,7 +397,7 @@ def build_today_order_alerts(admin_data):
 
     for order in counter_orders[:5]:
         code = pick_first(order, ["orderCode", "maHoaDon", "id"], "Chưa có mã")
-        status = pick_first(order, ["status", "trangThai"], "Chưa rõ")
+        status = enum_label(pick_first(order, ["status", "trangThai"]))
         line = f"- Tại quầy {code} | Trạng thái: {status}"
         link = build_item_link(order)
         if link:
@@ -358,8 +406,8 @@ def build_today_order_alerts(admin_data):
 
     for order in online_orders[:10]:
         code = pick_first(order, ["orderCode", "maHoaDon", "id"], "Chưa có mã")
-        status = pick_first(order, ["status", "trangThai"], "Chưa rõ")
-        order_type = pick_first(order, ["type", "loaiHoaDon"], "ONLINE")
+        status = enum_label(pick_first(order, ["status", "trangThai"]))
+        order_type = enum_label(pick_first(order, ["type", "loaiHoaDon"], "ONLINE"))
         line = f"- Online {code} | Loại: {order_type} | Trạng thái: {status}"
         link = build_item_link(order)
         if link:
@@ -527,7 +575,7 @@ def classify_order_priority(order):
 
     return {
         "code": pick_first(order, ["orderCode", "maDonHang", "id"], "Chưa có mã"),
-        "status": pick_first(order, ["status", "trangThai"], "Chưa rõ"),
+        "status": enum_label(pick_first(order, ["status", "trangThai"])),
         "priority": priority,
         "reasons": reasons or ["Đơn đang xử lý theo tiến độ bình thường"],
         "deadline": deadline,
@@ -562,12 +610,13 @@ def build_urgent_orders(admin_data):
     }
     lines.append(
         f"- Tổng số đơn cần chú ý: {len(prioritized_orders)} "
-        f"(CRITICAL: {grouped_counts['CRITICAL']}, HIGH: {grouped_counts['HIGH']}, MEDIUM: {grouped_counts['MEDIUM']})"
+        f"(Khẩn cấp: {grouped_counts['CRITICAL']}, Cao: {grouped_counts['HIGH']}, "
+        f"Trung bình: {grouped_counts['MEDIUM']})"
     )
 
     for item in prioritized_orders[:10]:
         line = (
-            f"- Đơn {item['code']} | Ưu tiên: {item['priority']} | "
+            f"- Đơn {item['code']} | Ưu tiên: {enum_label(item['priority'])} | "
             f"Trạng thái: {item['status']} | Phụ trách: {item['owner']} | "
             f"Lý do: {', '.join(item['reasons'])}"
         )
@@ -648,7 +697,7 @@ def build_admin_action_items(admin_data):
         top_order = priority_orders[0]
         action = (
             f"Ưu tiên xử lý đơn {top_order['code']} "
-            f"({top_order['priority']}: {', '.join(top_order['reasons'])})"
+            f"({enum_label(top_order['priority'])}: {', '.join(top_order['reasons'])})"
         )
         if top_order["link"]:
             action += f" | {link_text(top_order['link'], 'Chi tiết đơn hàng')}"

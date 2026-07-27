@@ -182,21 +182,6 @@ export const useCustomerAuthStore = defineStore('customer-auth-store', {
           return { success: false, message: res?.message || 'Xác thực OTP thất bại' }
         }
 
-        this.token = token
-
-        const refreshToken = finalData?.refreshToken || res?.refreshToken
-        if (refreshToken) {
-          customerLocal.setRefreshToken(refreshToken)
-        }
-
-        customerLocal.setAccessToken(this.token)
-
-        try {
-          await this.getCustomerInfo()
-        } catch (syncError) {
-          console.warn('Không đồng bộ được customer info ngay sau verify otp.', syncError)
-        }
-
         return { success: true }
       } catch (error: any) {
         console.error('Lỗi gọi API Customer Verify OTP:', error)

@@ -134,7 +134,7 @@ const handleVerifyOtp = async () => {
     isVerifyingOtp.value = false
     otpModel.otp = ''
     activeTab.value = 'login'
-    loginModel.taiKhoan = registerModel.taiKhoan
+    loginModel.taiKhoan = registerModel.email
     loginModel.password = ''
   } else {
     message.error(res.error || 'Mã OTP không hợp lệ')
@@ -573,18 +573,18 @@ const handleGoogleLogin = () => {
   justify-content: space-between;
   align-items: center;
   margin-bottom: 24px;
-  margin-top: -12px;
+  margin-top: 0;
 }
 
 .forgot-password a {
-  color: #888;
+  color: #A88148;
   font-size: 13px;
   text-decoration: none;
   transition: all 0.2s;
 }
 
 .forgot-password a:hover {
-  color: #A88148;
+  color: #8e6a34;
 }
 
 .register-link {
