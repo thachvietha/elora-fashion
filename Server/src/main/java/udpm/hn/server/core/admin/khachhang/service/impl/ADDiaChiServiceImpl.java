@@ -36,9 +36,9 @@ public class ADDiaChiServiceImpl implements ADDiaChiService {
 
     Pageable pageable = Helper.createPageable(request, "ngay_tao");
     return new ResponseObject<>(
-            PageableObject.of(adDiaChiRepository.getAllDiaChiKhachHang(pageable, request)),
-            HttpStatus.OK,
-            "Lấy thành công khách hàng thành công");
+        PageableObject.of(adDiaChiRepository.getAllDiaChiKhachHang(pageable, request)),
+        HttpStatus.OK,
+        "Lấy thành công khách hàng thành công");
   }
 
   @Transactional
@@ -53,7 +53,7 @@ public class ADDiaChiServiceImpl implements ADDiaChiService {
 
     if (idKhachHang == null) {
       if (adDiaChiRepository.existsByDiaChiChiTietIgnoreCaseAndMaPhuongXaAndMaTinhThanhAndIdNot(
-              diaChiChiTiet, request.getMaPhuongXa(), request.getMaTinhThanh(), diaChi.getId())) {
+          diaChiChiTiet, request.getMaPhuongXa(), request.getMaTinhThanh(), diaChi.getId())) {
         return new ResponseObject<>(null, HttpStatus.CONFLICT, "Địa chỉ này đã tồn tại ");
       }
 
@@ -67,16 +67,16 @@ public class ADDiaChiServiceImpl implements ADDiaChiService {
     } else {
 
       if (adDiaChiRepository
-              .existsByDiaChiChiTietIgnoreCaseAndMaPhuongXaAndMaTinhThanhAndKhachHangIdAndIdNot(
-                      diaChiChiTiet,
-                      request.getMaPhuongXa(),
-                      request.getMaTinhThanh(),
-                      idKhachHang,
-                      diaChi.getId())) {
+          .existsByDiaChiChiTietIgnoreCaseAndMaPhuongXaAndMaTinhThanhAndKhachHangIdAndIdNot(
+              diaChiChiTiet,
+              request.getMaPhuongXa(),
+              request.getMaTinhThanh(),
+              idKhachHang,
+              diaChi.getId())) {
         return new ResponseObject<>(null, HttpStatus.CONFLICT, "Địa chỉ này đã tồn tại ");
       }
       Optional<KhachHang> khachHangOptional =
-              adKhachHangRepository.findById(request.getKhachHangId());
+          adKhachHangRepository.findById(request.getKhachHangId());
       if (khachHangOptional.isPresent()) {
         KhachHang khachHang = khachHangOptional.get();
         diaChi.setKhachHang(khachHang);
@@ -124,7 +124,7 @@ public class ADDiaChiServiceImpl implements ADDiaChiService {
   @Transactional
   @Override
   public ResponseObject<?> updateDiaChiKhachHang(
-          ADAddAndUpdateDiaChiKhachHangRequest request, String id) {
+      ADAddAndUpdateDiaChiKhachHangRequest request, String id) {
     Optional<DiaChi> diaChiOptional = adDiaChiRepository.findById(id);
     if (!diaChiOptional.isPresent()) {
       return new ResponseObject<>(null, HttpStatus.CONFLICT, "Không tìm thấy địa chỉ");
@@ -134,17 +134,17 @@ public class ADDiaChiServiceImpl implements ADDiaChiService {
     String idKhachHang = diaChi.getKhachHang() != null ? diaChi.getKhachHang().getId() : null;
     if (idKhachHang == null) {
       if (adDiaChiRepository.existsByDiaChiChiTietIgnoreCaseAndMaPhuongXaAndMaTinhThanhAndIdNot(
-              diaChiChiTiet, request.getMaPhuongXa(), request.getMaTinhThanh(), diaChi.getId())) {
+          diaChiChiTiet, request.getMaPhuongXa(), request.getMaTinhThanh(), diaChi.getId())) {
         return new ResponseObject<>(null, HttpStatus.CONFLICT, "Địa chỉ này đã tồn tại");
       }
     } else {
       if (adDiaChiRepository
-              .existsByDiaChiChiTietIgnoreCaseAndMaPhuongXaAndMaTinhThanhAndKhachHangIdAndIdNot(
-                      diaChiChiTiet,
-                      request.getMaPhuongXa(),
-                      request.getMaTinhThanh(),
-                      idKhachHang,
-                      diaChi.getId())) {
+          .existsByDiaChiChiTietIgnoreCaseAndMaPhuongXaAndMaTinhThanhAndKhachHangIdAndIdNot(
+              diaChiChiTiet,
+              request.getMaPhuongXa(),
+              request.getMaTinhThanh(),
+              idKhachHang,
+              diaChi.getId())) {
         return new ResponseObject<>(null, HttpStatus.CONFLICT, "Địa chỉ này đã tồn tại");
       }
     }
@@ -190,12 +190,12 @@ public class ADDiaChiServiceImpl implements ADDiaChiService {
 
     if (idKhachHang == null) {
       return new ResponseObject<>(
-              null, HttpStatus.BAD_REQUEST, "Địa chỉ không thuộc khách hàng nào");
+          null, HttpStatus.BAD_REQUEST, "Địa chỉ không thuộc khách hàng nào");
     }
 
     if (diaChi.getTrangThai() != null && diaChi.getTrangThai().equals(EntityStatus.INACTIVE)) {
       return new ResponseObject<>(
-              null, HttpStatus.CONFLICT, "Không thể đặt mặc định cho địa chỉ đang ngưng hoạt động");
+          null, HttpStatus.CONFLICT, "Không thể đặt mặc định cho địa chỉ đang ngưng hoạt động");
     }
 
     // Bỏ mặc định tất cả địa chỉ của khách hàng này

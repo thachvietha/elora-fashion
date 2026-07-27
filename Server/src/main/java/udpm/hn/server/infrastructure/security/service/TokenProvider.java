@@ -197,21 +197,21 @@ public class TokenProvider {
 
   public String getUserIdFormToken(String token) {
     Claims claims = getClaimsToken(token);
-    
+
     // Try NEW format first (userId)
     String userId = claims.get("userId", String.class);
     if (userId != null) {
       log.debug("Using NEW token format with 'userId' claim");
       return userId;
     }
-    
+
     // Fallback to OLD format (id) for backward compatibility with JwtService tokens
     userId = claims.get("id", String.class);
     if (userId != null) {
       log.info("✅ BACKWARD COMPATIBILITY: Using legacy JwtService token format with 'id' claim");
       return userId;
     }
-    
+
     log.error("❌ Token does not contain 'userId' or 'id' claim. Claims: {}", claims);
     throw new RuntimeException("Token does not contain userId or id claim");
   }
@@ -224,14 +224,15 @@ public class TokenProvider {
       log.debug("Using NEW token format with 'email' claim");
       return email;
     }
-    
+
     // Fallback to OLD format (sub) for backward compatibility with JwtService tokens
     email = claims.getSubject(); // JwtService uses "sub" claim for email
     if (email != null) {
-      log.info("✅ BACKWARD COMPATIBILITY: Using legacy JwtService token format with 'sub' claim for email");
+      log.info(
+          "✅ BACKWARD COMPATIBILITY: Using legacy JwtService token format with 'sub' claim for email");
       return email;
     }
-    
+
     log.error("❌ Token does not contain 'email' or 'sub' claim. Claims: {}", claims);
     throw new RuntimeException("Token does not contain email or sub claim");
   }
@@ -249,23 +250,16 @@ public class TokenProvider {
       // If BASE64 decode fails, use raw bytes (original TokenProvider behavior)
       log.debug("JWT_SECRET is not BASE64, using raw bytes");
     }
-    
+
     // Fallback to raw bytes
-    return Jwts.parserBuilder()
-        .setSigningKey(getSignKey())
-        .build()
-        .parseClaimsJws(token)
-        .getBody();
+    return Jwts.parserBuilder().setSigningKey(getSignKey()).build().parseClaimsJws(token).getBody();
   }
 
   public boolean validateToken(String authToken) {
     // Try BASE64 decoded key first (JwtService compatibility)
     try {
       byte[] keyBytes = java.util.Base64.getDecoder().decode(tokenSecret);
-      Jwts.parserBuilder()
-          .setSigningKey(getSignKey())
-          .build()
-          .parseClaimsJws(authToken);
+      Jwts.parserBuilder().setSigningKey(getSignKey()).build().parseClaimsJws(authToken);
       return true;
     } catch (IllegalArgumentException baseEx) {
       // If BASE64 decode fails, try raw bytes

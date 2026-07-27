@@ -1,7 +1,6 @@
 package udpm.hn.server.core.admin.hoadon.dto.response;
 
 import java.math.BigDecimal;
-import java.time.LocalDateTime;
 import java.util.List;
 import lombok.AccessLevel;
 import lombok.AllArgsConstructor;
@@ -37,7 +36,7 @@ public class HoaDonDetailResponse {
   BigDecimal tongTienSauGiam;
   EntityTrangThaiHoaDon trangThaiHoaDon;
   EntityDaHoanPhi daHoanPhi;
-EntityDaDoiDiaChi daDoiDiaChi;
+  EntityDaDoiDiaChi daDoiDiaChi;
 
   Long ngayTao;
   String nguoiTao;

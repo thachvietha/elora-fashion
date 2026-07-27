@@ -1,12 +1,10 @@
 package udpm.hn.server.repository;
 
-import java.time.LocalDateTime;
 import java.util.List;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
-
 import udpm.hn.server.core.admin.hoadon.dto.response.LichSuTrangThaiHoaDonResponse;
 import udpm.hn.server.entity.HoaDon;
 import udpm.hn.server.entity.LichSuHoaDon;
@@ -15,7 +13,7 @@ import udpm.hn.server.entity.LichSuHoaDon;
 public interface LichSuHoaDonRepository extends JpaRepository<LichSuHoaDon, String> {
   List<LichSuHoaDon> findByHoaDon(HoaDon hoaDon);
 
-@Query(
+  @Query(
       "SELECT "
           + "l.hanhDong AS hanhDong, "
           + "l.thoiGianHanhDong AS thoiGianHanhDong, "

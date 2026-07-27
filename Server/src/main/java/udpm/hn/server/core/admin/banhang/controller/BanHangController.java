@@ -165,7 +165,8 @@ public class BanHangController {
 
   @PatchMapping("/{id}/loai-hoa-don")
   public ResponseEntity<?> updateLoaiHoaDon(
-      @PathVariable String id, @RequestBody udpm.hn.server.core.admin.banhang.dto.request.UpdateLoaiHoaDonRequest request) {
+      @PathVariable String id,
+      @RequestBody udpm.hn.server.core.admin.banhang.dto.request.UpdateLoaiHoaDonRequest request) {
     return broadcastAndUpdate(
         Helper.createResponseEntity(banHangService.updateLoaiHoaDon(id, request.getLoaiHoaDon())));
   }

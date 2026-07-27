@@ -8,11 +8,11 @@ import udpm.hn.server.core.admin.hoadon.dto.response.InThongTinHoaDonResponse;
 import udpm.hn.server.core.admin.hoadon.dto.response.LichSuThanhToanHoaDonResponse;
 import udpm.hn.server.core.admin.hoadon.dto.response.ThongTinSanPhamInHoaDonResponse;
 import udpm.hn.server.core.admin.hoadon.dto.response.ThuocTinhComboboxResponse;
-import udpm.hn.server.entity.HinhThucThanhToan;
 import udpm.hn.server.entity.HoaDon;
 import udpm.hn.server.entity.HoaDonChiTiet;
 import udpm.hn.server.entity.KichCo;
 import udpm.hn.server.entity.MauSac;
+import udpm.hn.server.entity.ThanhToan;
 
 @Mapper(componentModel = "spring")
 public interface HoaDonMapper {
@@ -24,10 +24,10 @@ public interface HoaDonMapper {
   @Mapping(source = "phuongThucThanhToan.tenPhuongThuc", target = "tenPhuongThuc")
   @Mapping(source = "phuongThucThanhToan.anhDaiDien", target = "anhDaiDien")
   LichSuThanhToanHoaDonResponse hinhThucThanhToanToLichSuThanhToanHoaDonResponse(
-      HinhThucThanhToan hinhThucThanhToan);
+      ThanhToan hinhThucThanhToan);
 
   List<LichSuThanhToanHoaDonResponse> hinhThucThanhToanToLichSuThanhToanHoaDonResponse(
-      List<HinhThucThanhToan> hinhThucThanhToan);
+      List<ThanhToan> hinhThucThanhToan);
 
   @Mapping(source = "id", target = "value")
   @Mapping(source = "tenMauSac", target = "label")

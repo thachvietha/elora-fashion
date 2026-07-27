@@ -23,6 +23,6 @@ public class UpdateThongTinHoaDonNguoiNhanRequest {
   String diaChiKhachHang;
 
   String diaChiId;
-  
+
   java.math.BigDecimal phiVanChuyen;
 }

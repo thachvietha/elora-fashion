@@ -7,6 +7,8 @@ import jakarta.persistence.Enumerated;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
+import java.io.Serializable;
+import java.time.LocalDateTime;
 import lombok.AccessLevel;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
@@ -19,9 +21,6 @@ import udpm.hn.server.entity.base.PrimaryEntity;
 import udpm.hn.server.infrastructure.constant.EntityLoaiPhienChat;
 import udpm.hn.server.infrastructure.constant.EntityTrangThaiPhienChat;
 
-import java.io.Serializable;
-import java.time.LocalDateTime;
-
 @Getter
 @Setter
 @Entity
@@ -32,34 +31,34 @@ import java.time.LocalDateTime;
 @Builder
 @FieldDefaults(level = AccessLevel.PRIVATE)
 public class PhienChat extends PrimaryEntity implements Serializable {
-    @Column(name = "ten_khach_hang")
-    String tenKhachHang;
+  @Column(name = "ten_khach_hang")
+  String tenKhachHang;
 
-    @Column(name = "anh_khach_hang")
-    String anhKhachHang;
+  @Column(name = "anh_khach_hang")
+  String anhKhachHang;
 
-    @Enumerated(EnumType.STRING)
-    @Column(name = "loai_phien_chat")
-    EntityLoaiPhienChat loaiPhienChat;
+  @Enumerated(EnumType.STRING)
+  @Column(name = "loai_phien_chat")
+  EntityLoaiPhienChat loaiPhienChat;
 
-    @Column(name = "thoi_gian_bat_dau")
-    LocalDateTime thoiGianBatDau;
+  @Column(name = "thoi_gian_bat_dau")
+  LocalDateTime thoiGianBatDau;
 
-    @Column(name = "thoi_gian_ket_thuc")
-    LocalDateTime thoiGianKetThuc;
+  @Column(name = "thoi_gian_ket_thuc")
+  LocalDateTime thoiGianKetThuc;
 
-    @Column(name = "lan_cuoi_hoat_dong")
-    Long lanCuoiHoatDong;
+  @Column(name = "lan_cuoi_hoat_dong")
+  Long lanCuoiHoatDong;
 
-    @Enumerated(EnumType.STRING)
-    @Column(name = "trang_thai_phien_chat")
-    EntityTrangThaiPhienChat trangThaiPhienChat;
+  @Enumerated(EnumType.STRING)
+  @Column(name = "trang_thai_phien_chat")
+  EntityTrangThaiPhienChat trangThaiPhienChat;
 
-    @JoinColumn(name = "khach_hang_id")
-    @ManyToOne
-    KhachHang khachHang;
+  @JoinColumn(name = "khach_hang_id")
+  @ManyToOne
+  KhachHang khachHang;
 
-    @JoinColumn(name = "nhan_vien_id")
-    @ManyToOne
-    NhanVien nhanVien;
+  @JoinColumn(name = "nhan_vien_id")
+  @ManyToOne
+  NhanVien nhanVien;
 }

@@ -13,12 +13,12 @@ import udpm.hn.server.infrastructure.sepay.service.SePayService;
 @RequestMapping("/api/public/sepay")
 @RequiredArgsConstructor
 public class SePayWebhookController {
-    
-    private final SePayService sePayService;
 
-    @PostMapping("/webhook")
-    public ResponseEntity<?> handleWebhook(@RequestBody SePayWebhookRequest request) {
-        sePayService.handleWebhook(request);
-        return ResponseEntity.ok(java.util.Map.of("success", true));
-    }
+  private final SePayService sePayService;
+
+  @PostMapping("/webhook")
+  public ResponseEntity<?> handleWebhook(@RequestBody SePayWebhookRequest request) {
+    sePayService.handleWebhook(request);
+    return ResponseEntity.ok(java.util.Map.of("success", true));
+  }
 }

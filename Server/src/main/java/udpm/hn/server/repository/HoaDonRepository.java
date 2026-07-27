@@ -14,40 +14,46 @@ import java.util.List;
 import java.util.Optional;
 
 @Repository
-public interface HoaDonRepository extends JpaRepository<HoaDon,String> {
-    
-    @Query("SELECT COALESCE(SUM(ht.soTien), 0) FROM HinhThucThanhToan ht JOIN ht.hoaDon hd " +
-           "WHERE ht.thoiGianThanhToan BETWEEN :tuThoiGian AND :denThoiGian " +
-           "AND hd.nhanVien.id = :nhanVienId " +
-           "AND ht.hinhThucThucTe = :hinhThucThucTe " +
-           "AND ht.trangThaiThanhToan = 'SUCCESS'")
+public interface HoaDonRepository extends JpaRepository<HoaDon, String> {
+
+    @Query("SELECT COALESCE(SUM(ht.soTien), 0) FROM ThanhToan ht JOIN ht.hoaDon hd " +
+            "WHERE ht.thoiGianThanhToan BETWEEN :tuThoiGian AND :denThoiGian " +
+            "AND hd.nhanVien.id = :nhanVienId " +
+            "AND ht.hinhThucThucTe = :hinhThucThucTe " +
+            "AND ht.trangThaiThanhToan = 'SUCCESS'")
     BigDecimal sumTienThanhToanByTimeRangeAndNhanVienAndHinhThucThucTe(
             @Param("tuThoiGian") LocalDateTime tuThoiGian,
             @Param("denThoiGian") LocalDateTime denThoiGian,
             @Param("nhanVienId") String nhanVienId,
             @Param("hinhThucThucTe") udpm.hn.server.infrastructure.constant.EntityHinhThucThucTe hinhThucThucTe);
 
-    @Query("SELECT COALESCE(SUM(ht.soTien), 0) FROM HinhThucThanhToan ht " +
-           "WHERE ht.thoiGianThanhToan BETWEEN :tuThoiGian AND :denThoiGian " +
-           "AND ht.hinhThucThucTe = :hinhThucThucTe " +
-           "AND ht.trangThaiThanhToan = 'SUCCESS'")
+    @Query("SELECT COALESCE(SUM(ht.soTien), 0) FROM ThanhToan ht " +
+            "WHERE ht.thoiGianThanhToan BETWEEN :tuThoiGian AND :denThoiGian " +
+            "AND ht.hinhThucThucTe = :hinhThucThucTe " +
+            "AND ht.trangThaiThanhToan = 'SUCCESS'")
     BigDecimal sumTienThanhToanByTimeRangeAndHinhThucThucTe(
             @Param("tuThoiGian") LocalDateTime tuThoiGian,
             @Param("denThoiGian") LocalDateTime denThoiGian,
             @Param("hinhThucThucTe") udpm.hn.server.infrastructure.constant.EntityHinhThucThucTe hinhThucThucTe);
 
     @Query("SELECT COALESCE(SUM(hd.tongTienSauGiam), 0) FROM HoaDon hd WHERE hd.thoiGianHoanThanh BETWEEN :tuThoiGian AND :denThoiGian AND hd.trangThaiHoaDon = :trangThai")
-    BigDecimal sumTongTienHoanByTimeRange(@Param("tuThoiGian") LocalDateTime tuThoiGian, @Param("denThoiGian") LocalDateTime denThoiGian, @Param("trangThai") udpm.hn.server.infrastructure.constant.EntityTrangThaiHoaDon trangThai);
+    BigDecimal sumTongTienHoanByTimeRange(@Param("tuThoiGian") LocalDateTime tuThoiGian,
+            @Param("denThoiGian") LocalDateTime denThoiGian,
+            @Param("trangThai") udpm.hn.server.infrastructure.constant.EntityTrangThaiHoaDon trangThai);
 
     @Query("SELECT COUNT(hd) FROM HoaDon hd WHERE hd.thoiGianHoanThanh BETWEEN :tuThoiGian AND :denThoiGian AND hd.trangThaiHoaDon = :trangThai")
-    long countPendingBillsByTimeRange(@Param("tuThoiGian") LocalDateTime tuThoiGian, @Param("denThoiGian") LocalDateTime denThoiGian, @Param("trangThai") udpm.hn.server.infrastructure.constant.EntityTrangThaiHoaDon trangThai);
+    long countPendingBillsByTimeRange(@Param("tuThoiGian") LocalDateTime tuThoiGian,
+            @Param("denThoiGian") LocalDateTime denThoiGian,
+            @Param("trangThai") udpm.hn.server.infrastructure.constant.EntityTrangThaiHoaDon trangThai);
+
     @Query("SELECT COUNT(hd) FROM HoaDon hd WHERE hd.trangThaiHoaDon = :trangThai")
-    long countByTrangThaiHoaDon(@Param("trangThai") udpm.hn.server.infrastructure.constant.EntityTrangThaiHoaDon trangThai);
+    long countByTrangThaiHoaDon(
+            @Param("trangThai") udpm.hn.server.infrastructure.constant.EntityTrangThaiHoaDon trangThai);
 
     @Query("SELECT hd FROM HoaDon hd WHERE hd.trangThaiHoaDon = :trangThai AND hd.ngayTao < :deadline")
     List<HoaDon> findPendingAutoCancel(
-        @Param("trangThai") udpm.hn.server.infrastructure.constant.EntityTrangThaiHoaDon trangThai,
-        @Param("deadline") Long deadline);
+            @Param("trangThai") udpm.hn.server.infrastructure.constant.EntityTrangThaiHoaDon trangThai,
+            @Param("deadline") Long deadline);
 
     java.util.Optional<HoaDon> findByMaHoaDonIgnoreCase(String maHoaDon);
 }

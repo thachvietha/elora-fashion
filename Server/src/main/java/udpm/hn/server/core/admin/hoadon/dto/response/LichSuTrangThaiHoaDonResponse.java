@@ -1,16 +1,15 @@
 package udpm.hn.server.core.admin.hoadon.dto.response;
 
-import udpm.hn.server.infrastructure.constant.EntityLoaiNguoiThucHien;
 import java.time.LocalDateTime;
+import udpm.hn.server.infrastructure.constant.EntityLoaiNguoiThucHien;
 
 public interface LichSuTrangThaiHoaDonResponse {
 
-    String getHanhDong();
+  String getHanhDong();
 
-    LocalDateTime getThoiGianHanhDong();
+  LocalDateTime getThoiGianHanhDong();
 
-    String getTenNguoiThucHien();
+  String getTenNguoiThucHien();
 
-    EntityLoaiNguoiThucHien getLoaiNguoiThucHien();
-
+  EntityLoaiNguoiThucHien getLoaiNguoiThucHien();
 }

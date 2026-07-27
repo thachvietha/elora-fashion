@@ -135,8 +135,7 @@ public class KhachHangAuthService {
     if (kh == null) {
       return ResponseObject.errorForward("Email không tồn tại", HttpStatus.BAD_REQUEST);
     }
-    String otp =
-        passwordResetOtpService.createOtp(normalizedEmail, EntityUserType.KHACH_HANG);
+    String otp = passwordResetOtpService.createOtp(normalizedEmail, EntityUserType.KHACH_HANG);
     mailService.sendOtp(normalizedEmail, otp);
 
     return ResponseObject.successForward(null, "Đã gửi OTP về email");
@@ -151,14 +150,11 @@ public class KhachHangAuthService {
           "Mật khẩu mới phải có ít nhất 8 ký tự", HttpStatus.BAD_REQUEST);
     }
     if (!request.getNewPassword().equals(request.getConfirmPassword())) {
-      return ResponseObject.errorForward(
-          "Mật khẩu xác nhận không khớp", HttpStatus.BAD_REQUEST);
+      return ResponseObject.errorForward("Mật khẩu xác nhận không khớp", HttpStatus.BAD_REQUEST);
     }
 
     KhachHang kh =
-        khachHangRepository
-            .findByEmail(request.getEmail().trim().toLowerCase())
-            .orElse(null);
+        khachHangRepository.findByEmail(request.getEmail().trim().toLowerCase()).orElse(null);
 
     if (kh == null) {
       return ResponseObject.errorForward("Email không tồn tại", HttpStatus.BAD_REQUEST);

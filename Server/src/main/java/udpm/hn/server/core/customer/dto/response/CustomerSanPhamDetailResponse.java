@@ -14,7 +14,6 @@ public class CustomerSanPhamDetailResponse {
   private String moTa;
   private String tenThuongHieu;
   private String tenXuatXu;
-  private String tenPhongCach;
   private String tenChatLieu;
   private String tenCoAo;
   private String tenTayAo;

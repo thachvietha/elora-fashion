@@ -50,10 +50,6 @@ public class SanPham extends PrimaryEntity implements Serializable {
   @ManyToOne
   XuatXu xuatXu;
 
-  @JoinColumn(name = "phong_cach_id")
-  @ManyToOne
-  PhongCach phongCach;
-
   @JoinColumn(name = "chat_lieu_id")
   @ManyToOne
   ChatLieu chatLieu;
@@ -69,14 +65,6 @@ public class SanPham extends PrimaryEntity implements Serializable {
   @JoinColumn(name = "khoa_id")
   @ManyToOne
   Khoa khoa;
-
-  @JoinColumn(name = "gioi_tinh_id")
-  @ManyToOne
-  GioiTinh gioiTinh;
-
-  @JoinColumn(name = "kieu_dang_id")
-  @ManyToOne
-  KieuDang kieuDang;
 
   @JoinColumn(name = "hoa_tiet_id")
   @ManyToOne

@@ -53,6 +53,10 @@ export const PREFIX_API_CUSTOMER = `${API_URL}${ROLE_PREFIX_CUSTOMER}` as string
 export const API_CUSTOMER_TRANG_CHU = `${PREFIX_API_CUSTOMER}/trang-chu` as string
 export const API_CUSTOMER_SAN_PHAM = `${PREFIX_API_CUSTOMER}/san-pham` as string
 export const API_CUSTOMER_GIO_HANG = `${PREFIX_API_CUSTOMER}/gio-hang` as string
+// PUBLIC API
+export const PREFIX_API_PUBLIC = `${API_URL}/public` as string
+export const API_PUBLIC_GOI_Y = `${PREFIX_API_PUBLIC}/goi-y` as string
+
 // COMMON API
 export const PREFIX_API_COMMON = `${API_URL}/common` as string
 

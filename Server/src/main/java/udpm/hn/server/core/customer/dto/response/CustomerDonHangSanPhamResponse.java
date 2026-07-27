@@ -22,4 +22,6 @@ public interface CustomerDonHangSanPhamResponse {
   BigDecimal getThanhTien();
 
   String getAnhSanPham();
+
+  String getSanPhamId();
 }
