@@ -21,8 +21,11 @@ public interface CustomerGioHangRepository extends JpaRepository<SanPhamChiTiet,
                 WHEN dgg.gia_tri_giam_gia IS NOT NULL
                 THEN ROUND(spct.gia_ban * (1 - dgg.gia_tri_giam_gia / 100), 0)
                 ELSE spct.gia_ban
-            END AS giaBanSauGiam
+            END AS giaBanSauGiam,
+            spct.trang_thai AS variantTrangThai,
+            sp.trang_thai AS productTrangThai
         FROM san_pham_chi_tiet spct
+        JOIN san_pham sp ON sp.id = spct.san_pham_id
         LEFT JOIN chi_tiet_dot_giam_gia ctdgg ON ctdgg.san_pham_chi_tiet_id = spct.id AND ctdgg.trang_thai = 0
         LEFT JOIN dot_giam_gia dgg ON dgg.id = ctdgg.dot_giam_gia_id
                                    AND dgg.trang_thai = 0
@@ -40,5 +43,9 @@ public interface CustomerGioHangRepository extends JpaRepository<SanPhamChiTiet,
     BigDecimal getGiaBan();
 
     BigDecimal getGiaBanSauGiam();
+
+    Integer getVariantTrangThai();
+
+    Integer getProductTrangThai();
   }
 }

@@ -117,6 +117,7 @@ public class CustomerSanPhamServiceImpl implements CustomerSanPhamService {
     response.setMaSanPham(sanPham.getMaSanPham());
     response.setTenSanPham(sanPham.getTenSanPham());
     response.setMoTa(sanPham.getMoTa());
+    response.setTrangThai(sanPham.getTrangThai() != null ? sanPham.getTrangThai().ordinal() : null);
 
     if (sanPham.getThuongHieu() != null) {
       response.setTenThuongHieu(sanPham.getThuongHieu().getTenThuongHieu());

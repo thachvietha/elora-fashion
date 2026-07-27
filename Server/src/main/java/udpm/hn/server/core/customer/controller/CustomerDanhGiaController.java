@@ -52,41 +52,14 @@ public class CustomerDanhGiaController {
    * hoaDonId? }
    */
   @GetMapping("/kiem-tra/{sanPhamId}")
-  // Temporarily removed auth to debug: @PreAuthorize("hasAnyAuthority('CUSTOMER')")
-  public ResponseEntity<?> kiemTraDanhGia(
-      @PathVariable String sanPhamId, @RequestParam(required = false) String debugKhachHangId) {
-    try {
-      String khachHangId = null;
+  public ResponseEntity<?> kiemTraDanhGia(@PathVariable String sanPhamId) {
+    String khachHangId = userContextHelper.getCurrentUserId();
 
-      // Try to get customer ID from token if available
-      try {
-        khachHangId = userContextHelper.getCurrentUserId();
-        System.out.println("DEBUG: Got khachHangId from JWT = " + khachHangId);
-      } catch (Exception authEx) {
-        System.err.println("DEBUG: Auth failed - " + authEx.getMessage());
-        authEx.printStackTrace();
-        // Continue with khachHangId = null for anonymous
-      }
-
-      // TEMPORARY DEBUG: Allow passing khachHangId as query param for testing
-      if ((khachHangId == null || khachHangId.isEmpty()) && debugKhachHangId != null) {
-        khachHangId = debugKhachHangId;
-        System.out.println("DEBUG: Using debugKhachHangId = " + khachHangId);
-      }
-
-      // If we have khachHangId, use authenticated flow
-      if (khachHangId != null && !khachHangId.isEmpty()) {
-        return Helper.createResponseEntity(
-            customerDanhGiaService.kiemTraDanhGia(sanPhamId, khachHangId));
-      }
-
-      // Otherwise return anonymous response
-      return Helper.createResponseEntity(customerDanhGiaService.kiemTraDanhGiaAnonymous(sanPhamId));
-
-    } catch (Exception e) {
-      System.err.println("Error in kiemTraDanhGia: " + e.getMessage());
-      e.printStackTrace();
-      throw e;
+    if (khachHangId != null && !khachHangId.isEmpty()) {
+      return Helper.createResponseEntity(
+          customerDanhGiaService.kiemTraDanhGia(sanPhamId, khachHangId));
     }
+
+    return Helper.createResponseEntity(customerDanhGiaService.kiemTraDanhGiaAnonymous(sanPhamId));
   }
 }

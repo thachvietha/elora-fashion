@@ -1,6 +1,8 @@
 <script setup lang="ts">
 import { ref, onMounted, computed, watch } from 'vue'
 import { useRouter } from 'vue-router'
+import { NIcon } from 'naive-ui'
+import { LockClosedOutline, CubeOutline, CreateOutline } from '@vicons/ionicons5'
 import { useCustomerAuthStore } from '@/store/customerAuth'
 import ReviewStarSummary from './ReviewStarSummary.vue'
 import ReviewForm from './ReviewForm.vue'
@@ -259,25 +261,25 @@ watch(filterStar, () => {
     <div class="rs-write-section">
       <!-- Not logged in -->
       <button v-if="!isLoggedIn" class="rs-write-btn" @click="handleLogin">
-        <span class="rs-write-icon">🔒</span>
+        <NIcon :component="LockClosedOutline" :size="18" />
         Đăng nhập để đánh giá
       </button>
 
       <!-- Logged in but not purchased -->
       <div v-else-if="!kiemTra.daMua" class="rs-write-disabled">
-        <span class="rs-write-icon">📦</span>
+        <NIcon :component="CubeOutline" :size="18" />
         Mua sản phẩm để đánh giá
       </div>
 
       <!-- Can write review -->
       <button v-else-if="canReview" class="rs-write-btn" @click="handleShowForm">
-        <span class="rs-write-icon">✍️</span>
+        <NIcon :component="CreateOutline" :size="18" />
         Viết đánh giá của bạn
       </button>
 
       <!-- Already reviewed - can edit -->
       <button v-else-if="canEdit" class="rs-write-btn rs-write-edit" @click="handleEdit(kiemTra.danhGiaId!)">
-        <span class="rs-write-icon">✏️</span>
+        <NIcon :component="CreateOutline" :size="18" />
         Chỉnh sửa đánh giá của bạn
       </button>
     </div>
@@ -338,10 +340,6 @@ watch(filterStar, () => {
   color: #fff;
   transform: translateY(-2px);
   box-shadow: 0 4px 12px rgba(168, 129, 72, 0.3);
-}
-
-.rs-write-icon {
-  font-size: 18px;
 }
 
 .rs-write-edit {

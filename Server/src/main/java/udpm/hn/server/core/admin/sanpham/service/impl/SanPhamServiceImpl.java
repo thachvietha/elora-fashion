@@ -119,11 +119,20 @@ public class SanPhamServiceImpl implements SanPhamService {
       return new ResponseObject<>(null, HttpStatus.NOT_FOUND, "Sản phẩm không tồn tại");
     }
     SanPham sanPham = sanPhamOptional.get();
-    sanPham.setTrangThai(
+    EntityStatus newStatus =
         EntityStatus.ACTIVE.equals(sanPham.getTrangThai())
             ? EntityStatus.INACTIVE
-            : EntityStatus.ACTIVE);
+            : EntityStatus.ACTIVE;
+    sanPham.setTrangThai(newStatus);
     sanPhamRepository.save(sanPham);
+
+    // cascade status to all variants
+    List<SanPhamChiTiet> variants = sanPhamChiTietRepository.findBySanPhamId(id);
+    for (SanPhamChiTiet variant : variants) {
+      variant.setTrangThai(newStatus);
+    }
+    sanPhamChiTietRepository.saveAll(variants);
+
     return new ResponseObject<>(null, HttpStatus.OK, "Đổi trạng thái sản phẩm thành công");
   }
 

@@ -21,4 +21,6 @@ public interface SanPhamChiTietRepository extends JpaRepository<SanPhamChiTiet, 
   List<SanPhamChiTiet> findBySanPhamIdAndMauSacId(String sanPhamId, String mauSacId);
 
   Optional<SanPhamChiTiet> findByMaSanPhamChiTiet(String maSanPhamChiTiet);
+
+  List<SanPhamChiTiet> findBySanPhamId(String sanPhamId);
 }

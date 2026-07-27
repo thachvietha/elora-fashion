@@ -109,6 +109,13 @@ public class CustomerCheckoutServiceImpl implements CustomerCheckoutService {
                           HttpStatus.NOT_FOUND,
                           "Không tìm thấy sản phẩm chi tiết: " + itemReq.getProductDetailId()));
 
+      if (spct.getTrangThai() == EntityStatus.INACTIVE
+          || spct.getSanPham().getTrangThai() == EntityStatus.INACTIVE) {
+        throw new AppException(
+            HttpStatus.BAD_REQUEST,
+            "Sản phẩm " + spct.getSanPham().getTenSanPham() + " đã ngừng kinh doanh");
+      }
+
       if (spct.getSoLuong() < itemReq.getQuantity()) {
         throw new AppException(
             HttpStatus.BAD_REQUEST,

@@ -12,6 +12,7 @@ public class CustomerSanPhamDetailResponse {
   private String maSanPham;
   private String tenSanPham;
   private String moTa;
+  private Integer trangThai;
   private String tenThuongHieu;
   private String tenXuatXu;
   private String tenChatLieu;
