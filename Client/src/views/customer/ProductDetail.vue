@@ -173,6 +173,10 @@ function handleAddToCart(e: MouseEvent) {
     window.$message?.warning('Vui lòng chọn Màu sắc và Kích cỡ')
     return
   }
+  if (productDetail.value.trangThai === 1) {
+    window.$message?.error('Sản phẩm đã ngừng kinh doanh')
+    return
+  }
   if (selectedVariant.value.soLuong <= 0) {
     window.$message?.error('Biến thể này đã hết hàng')
     return
@@ -200,6 +204,10 @@ function handleAddToCart(e: MouseEvent) {
 function handleBuyNow() {
   if (!selectedVariant.value || !productDetail.value) {
     window.$message?.warning('Vui lòng chọn Màu sắc và Kích cỡ')
+    return
+  }
+  if (productDetail.value.trangThai === 1) {
+    window.$message?.error('Sản phẩm đã ngừng kinh doanh')
     return
   }
   if (selectedVariant.value.soLuong <= 0) {
@@ -319,9 +327,13 @@ onMounted(() => {
                 </div>
               </div>
 
+              <!-- Product Status -->
+              <div v-if="productDetail.trangThai === 1" class="stock-info">
+                <span class="out-stock">Sản phẩm đã ngừng kinh doanh</span>
+              </div>
               <!-- Stock Availability -->
-              <div class="stock-info">
-                Tình trạng: 
+              <div v-else class="stock-info">
+                Tình trạng:
                 <span v-if="selectedVariant && selectedVariant.soLuong > 0" class="in-stock">
                   Còn hàng ({{ selectedVariant.soLuong }} sản phẩm)
                 </span>
@@ -352,6 +364,7 @@ onMounted(() => {
                   ghost
                   size="large"
                   class="cart-btn"
+                  :disabled="productDetail.trangThai === 1"
                   @click="(e) => handleAddToCart(e)"
                 >
                   <template #icon>
@@ -364,6 +377,7 @@ onMounted(() => {
                   type="primary"
                   size="large"
                   class="buy-btn"
+                  :disabled="productDetail.trangThai === 1"
                   @click="handleBuyNow"
                 >
                   Mua ngay

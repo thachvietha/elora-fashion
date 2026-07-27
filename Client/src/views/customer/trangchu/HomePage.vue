@@ -110,8 +110,7 @@ function advanceSlide() {
   if (n === 0) return
   const next = carouselIndex.value + 1
   if (next >= n) {
-    goToIndex(next, true)
-    setTimeout(() => goToIndex(0, false), 580)
+    goToIndex(0, false)
   } else {
     goToIndex(next, true)
   }
@@ -401,7 +400,7 @@ onUnmounted(() => {
               :style="{ transform: carouselTransform, transition: carouselTransition }"
             >
               <ProductCard
-                v-for="(product, i) in [...products, ...products]"
+                v-for="(product, i) in products"
                 :key="`${product.id}-${i}`"
                 :product="product"
                 :loading="addingIds.has(product.id)"

@@ -13,6 +13,12 @@ import {
   CloudUploadOutline,
   CloseCircleOutline,
   ImageOutline,
+  CalendarOutline,
+  ShirtOutline,
+  ColorPaletteOutline,
+  WalletOutline,
+  ManOutline,
+  GridOutline,
 } from '@vicons/ionicons5'
 import CustomerLayout from '@/components/customer/CustomerLayout.vue'
 import { goiY, goiYWithImage, validateImageFile, type GoiYResponse, type SanPhamGoiY } from '@/service/api/customer/goiy'
@@ -39,43 +45,43 @@ const questions = [
     key: 'dip',
     question: 'Đây là dịp bạn cần mua sắm?',
     options: ['Đi làm hàng ngày', 'Dự tiệc sự kiện', 'Đi chơi cuối tuần', 'Thể thao ngoài trời', 'Mặc ở nhà'],
-    icon: '📅',
+    icon: CalendarOutline,
   },
   {
     key: 'chatLieu',
     question: 'Chất liệu vải bạn ưa thích?',
     options: ['Cotton', 'Linen', 'Silk', 'Polyester', 'Len', 'Jeans'],
-    icon: '🧵',
+    icon: ShirtOutline,
   },
   {
     key: 'mauSac',
     question: 'Bạn thích tông màu nào?',
     options: ['Trắng', 'Đen', 'Xanh dương', 'Đỏ', 'Be', 'Xám', 'Pastel'],
-    icon: '🎨',
+    icon: ColorPaletteOutline,
   },
   {
     key: 'nganSach',
     question: 'Ngân sách bạn dự kiến?',
     options: ['Dưới 200.000₫', '200.000₫ - 500.000₫', '500.000₫ - 1.000.000₫', '1.000.000₫ - 2.000.000₫', 'Trên 2.000.000₫'],
-    icon: '💰',
+    icon: WalletOutline,
   },
   {
     key: 'coAo',
     question: 'Bạn thích kiểu cổ áo nào?',
     options: ['Cổ trụ', 'Cổ bẻ', 'Cổ tim', 'Cổ đức', 'Không quan trọng'],
-    icon: '👔',
+    icon: ShirtOutline,
   },
   {
     key: 'tayAo',
     question: 'Bạn muốn tay áo như thế nào?',
     options: ['Tay ngắn', 'Tay dài', 'Không quan trọng'],
-    icon: '💪',
+    icon: ManOutline,
   },
   {
     key: 'hoaTiet',
     question: 'Bạn thích hoạ tiết ra sao?',
     options: ['Trơn', 'Sọc', 'Caro', 'Hoạ tiết', 'Không quan trọng'],
-    icon: '✨',
+    icon: GridOutline,
   },
 ]
 
@@ -247,7 +253,9 @@ function switchToImage() {
             <div class="step-indicator">Câu {{ currentStep + 1 }} / {{ totalSteps }}</div>
 
             <div class="question-content">
-              <div class="question-icon">{{ currentQuestion.icon }}</div>
+              <div class="question-icon">
+                <NIcon :component="currentQuestion.icon" :size="56" color="#A88148" />
+              </div>
               <h2 class="question-text">{{ currentQuestion.question }}</h2>
               <div class="options-grid">
                 <button
@@ -357,7 +365,10 @@ function switchToImage() {
               <h2>Gợi ý dành cho bạn</h2>
             </div>
 
-            <p class="explanation" v-if="result.explanation">{{ result.explanation }}</p>
+            <div class="explanation-box" v-if="result.explanation">
+              <p class="explanation-text">{{ result.explanation }}</p>
+              <p class="explanation-hint">Sản phẩm bên dưới được lọc từ kho hàng thực tế dựa trên phân tích của AI.</p>
+            </div>
 
             <div v-if="result.products && result.products.length > 0" class="product-grid">
               <div
@@ -379,6 +390,9 @@ function switchToImage() {
                 <div class="product-info" @click="viewDetail(product)">
                   <div class="product-brand" v-if="product.tenThuongHieu">{{ product.tenThuongHieu }}</div>
                   <h3 class="product-name">{{ product.tenSanPham }}</h3>
+                  <div class="product-tags" v-if="product.tenChatLieu">
+                    <span class="tag">{{ product.tenChatLieu }}</span>
+                  </div>
                   <div class="product-price">
                     <span class="price-from">{{ formatPrice(product.minGiaBan) }}</span>
                     <span v-if="product.maxGiaBan && product.maxGiaBan !== product.minGiaBan" class="price-sep"> — </span>
@@ -623,8 +637,9 @@ function switchToImage() {
 }
 
 .question-icon {
-  font-size: 56px;
   margin-bottom: 12px;
+  display: flex;
+  justify-content: center;
 }
 
 .question-text {
@@ -743,15 +758,26 @@ function switchToImage() {
   margin: 0;
 }
 
-.explanation {
-  color: #666;
-  font-size: 15px;
-  line-height: 1.6;
+.explanation-box {
   margin: 0 0 32px;
   padding: 20px 24px;
   background: #fdf8f0;
   border-radius: 12px;
   border-left: 4px solid #A88148;
+}
+
+.explanation-text {
+  color: #666;
+  font-size: 15px;
+  line-height: 1.6;
+  margin: 0;
+}
+
+.explanation-hint {
+  color: #aaa;
+  font-size: 12px;
+  margin: 8px 0 0;
+  font-style: italic;
 }
 
 .product-grid {
@@ -830,11 +856,28 @@ function switchToImage() {
   font-size: 15px;
   font-weight: 600;
   color: #1a1a1a;
-  margin: 0 0 6px;
+  margin: 0 0 4px;
   display: -webkit-box;
   -webkit-line-clamp: 2;
   -webkit-box-orient: vertical;
   overflow: hidden;
+}
+
+.product-tags {
+  display: flex;
+  gap: 6px;
+  margin-bottom: 6px;
+}
+
+.tag {
+  display: inline-block;
+  padding: 2px 8px;
+  background: #fdf8f0;
+  color: #A88148;
+  font-size: 11px;
+  font-weight: 600;
+  border-radius: 4px;
+  border: 1px solid #e8dcc8;
 }
 
 .product-price {

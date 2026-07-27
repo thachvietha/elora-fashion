@@ -1,5 +1,7 @@
 <script setup lang="ts">
 import { ref, watch } from 'vue'
+import { NIcon } from 'naive-ui'
+import { ClipboardOutline } from '@vicons/ionicons5'
 import ReviewItem from './ReviewItem.vue'
 import type { DanhGiaResponse } from '@/service/api/customer/danhgia'
 
@@ -38,7 +40,7 @@ function loadMore() {
   <div class="rl-container">
     <!-- Empty state -->
     <div v-if="!loading && reviews.length === 0" class="rl-empty">
-      <div class="rl-empty-icon">📝</div>
+      <div class="rl-empty-icon"><NIcon :component="ClipboardOutline" :size="48" color="#ccc" /></div>
       <div class="rl-empty-text">Chưa có đánh giá nào</div>
       <div class="rl-empty-sub">Hãy là người đầu tiên đánh giá sản phẩm này!</div>
     </div>
@@ -88,8 +90,9 @@ function loadMore() {
 }
 
 .rl-empty-icon {
-  font-size: 64px;
   margin-bottom: 16px;
+  display: flex;
+  justify-content: center;
   opacity: 0.5;
 }
 

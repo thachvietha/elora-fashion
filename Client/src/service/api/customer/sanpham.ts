@@ -79,6 +79,7 @@ export interface CustomerSanPhamDetailResponse {
   maSanPham: string
   tenSanPham: string
   moTa: string
+  trangThai: number // 0 = ACTIVE, 1 = INACTIVE
   tenThuongHieu: string
   tenXuatXu: string
   tenChatLieu: string

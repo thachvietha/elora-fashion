@@ -1,5 +1,7 @@
 <script setup lang="ts">
 import { ref } from 'vue'
+import { NIcon } from 'naive-ui'
+import { ChatboxOutline, CreateOutline, TrashOutline } from '@vicons/ionicons5'
 import type { DanhGiaResponse } from '@/service/api/customer/danhgia'
 
 interface Props {
@@ -64,7 +66,7 @@ function openImage(url: string) {
     <!-- Admin reply -->
     <div v-if="review.phanHoiAdmin" class="ri-reply">
       <div class="ri-reply-header">
-        <span class="ri-reply-icon">💬</span>
+        <NIcon :component="ChatboxOutline" :size="16" color="#A88148" />
         <span class="ri-reply-label">Phản hồi từ Elora Fashion</span>
         <span class="ri-reply-date">{{ formatDate(review.ngayPhanHoi!) }}</span>
       </div>
@@ -74,10 +76,10 @@ function openImage(url: string) {
     <!-- Actions (chỉ hiện với chủ review) -->
     <div v-if="review.laOfMine" class="ri-actions">
       <button class="ri-btn ri-btn-edit" @click="emit('edit', review.id)">
-        <span class="ri-btn-icon">✏️</span> Sửa
+        <NIcon :component="CreateOutline" :size="16" /> Sửa
       </button>
       <button class="ri-btn ri-btn-delete" @click="emit('delete', review.id)">
-        <span class="ri-btn-icon">🗑️</span> Xoá
+        <NIcon :component="TrashOutline" :size="16" /> Xoá
       </button>
     </div>
 
@@ -202,10 +204,6 @@ function openImage(url: string) {
   margin-bottom: 8px;
 }
 
-.ri-reply-icon {
-  font-size: 14px;
-}
-
 .ri-reply-label {
   font-size: 12px;
   font-weight: 700;
@@ -246,10 +244,6 @@ function openImage(url: string) {
   font-weight: 600;
   cursor: pointer;
   transition: all 0.2s;
-}
-
-.ri-btn-icon {
-  font-size: 14px;
 }
 
 .ri-btn-edit {

@@ -1,5 +1,7 @@
 <script setup lang="ts">
 import { ref, computed } from 'vue'
+import { NIcon } from 'naive-ui'
+import { CreateOutline, SparklesOutline } from '@vicons/ionicons5'
 import { uploadImage, validateImageFile } from '@/service/api/upload'
 import type { GuiDanhGiaRequest, SuaDanhGiaRequest } from '@/service/api/customer/danhgia'
 
@@ -95,7 +97,8 @@ defineExpose({
 <template>
   <div class="rf-container">
     <h4 class="rf-title">
-      {{ editMode ? '✏️ Chỉnh sửa đánh giá' : '✍️ Đánh giá của bạn' }}
+      <NIcon :component="CreateOutline" :size="18" style="vertical-align: middle" />
+      {{ editMode ? ' Chỉnh sửa đánh giá' : ' Đánh giá của bạn' }}
     </h4>
 
     <!-- Star picker -->

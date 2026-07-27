@@ -54,6 +54,31 @@ public class CustomerGioHangServiceImpl implements CustomerGioHangService {
       }
 
       var stock = stockOpt.get();
+
+      // Kiểm tra trạng thái sản phẩm
+      if (stock.getVariantTrangThai() != null && stock.getVariantTrangThai() == 1) {
+        validatedItems.add(
+            GioHangValidateResponse.GioHangItemValidated.builder()
+                .variantId(item.getVariantId())
+                .valid(false)
+                .message("Biến thể đã ngừng kinh doanh")
+                .soLuongConLai(0L)
+                .build());
+        allValid = false;
+        continue;
+      }
+      if (stock.getProductTrangThai() != null && stock.getProductTrangThai() == 1) {
+        validatedItems.add(
+            GioHangValidateResponse.GioHangItemValidated.builder()
+                .variantId(item.getVariantId())
+                .valid(false)
+                .message("Sản phẩm đã ngừng kinh doanh")
+                .soLuongConLai(0L)
+                .build());
+        allValid = false;
+        continue;
+      }
+
       long soLuong = stock.getSoLuong() != null ? stock.getSoLuong() : 0;
       boolean itemValid = soLuong >= item.getQuantity();
 

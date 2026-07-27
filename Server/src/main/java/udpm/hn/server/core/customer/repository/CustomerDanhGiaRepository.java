@@ -26,7 +26,10 @@ public interface CustomerDanhGiaRepository extends DanhGiaRepository {
                 OR (
                   :khachHangId IS NOT NULL
                   AND dg.khachHang.id = :khachHangId
-                  AND dg.trangThaiDanhGia = udpm.hn.server.infrastructure.constant.TrangThaiDanhGia.CHO_DUYET
+                  AND dg.trangThaiDanhGia IN (
+                    udpm.hn.server.infrastructure.constant.TrangThaiDanhGia.CHO_DUYET,
+                    udpm.hn.server.infrastructure.constant.TrangThaiDanhGia.AN
+                  )
                 )
               )
               AND (:soSao IS NULL OR dg.soSao = :soSao)
