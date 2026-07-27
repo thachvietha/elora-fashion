@@ -41,6 +41,7 @@ import { addKichCo, getAllKichCo } from '@/service/api/admin/kichco'
 import { getAllThuongHieu } from '@/service/api/admin/thuonghieu'
 import { getAllChatLieu } from '@/service/api/admin/chatlieu'
 import { getAllCoAo } from '@/service/api/admin/coao'
+import { getAllKieuDang } from '@/service/api/admin/kieudang'
 import { getAllTayAo } from '@/service/api/admin/tayao'
 import { getAllXuatXu } from '@/service/api/admin/xuatxu'
 import { getAllKhoa } from '@/service/api/admin/khoa'
@@ -62,6 +63,7 @@ const kichCoOptions = ref<Array<{ label: string; value: string }>>([])
 const thuongHieuOptions = ref<Array<{ label: string; value: string }>>([])
 const chatLieuOptions = ref<Array<{ label: string; value: string }>>([])
 const coAoOptions = ref<Array<{ label: string; value: string }>>([])
+const kieuDangOptions = ref<Array<{ label: string; value: string }>>([])
 const tayAoOptions = ref<Array<{ label: string; value: string }>>([])
 const xuatXuOptions = ref<Array<{ label: string; value: string }>>([])
 const khoaOptions = ref<Array<{ label: string; value: string }>>([])
@@ -274,7 +276,7 @@ async function fetchData(page = 1) {
 
 async function loadDropdownData() {
   try {
-    const [mauSacRes, kichCoRes, thuongHieuRes, chatLieuRes, coAoRes, tayAoRes, xuatXuRes, khoaRes] = await Promise.all([
+    const [mauSacRes, kichCoRes, thuongHieuRes, chatLieuRes, coAoRes, tayAoRes, xuatXuRes, khoaRes, kieuDangRes] = await Promise.all([
       getAllMauSac({ page: 1, size: 1000, trangThai: 0 }),
       getAllKichCo({ page: 1, size: 1000, trangThai: 0 }),
       getAllThuongHieu({ page: 1, size: 1000, trangThai: 0 }),
@@ -283,6 +285,7 @@ async function loadDropdownData() {
       getAllTayAo({ page: 1, size: 1000, trangThai: 0 }),
       getAllXuatXu({ page: 1, size: 1000, trangThai: 0 }),
       getAllKhoa({ page: 1, size: 1000, trangThai: 0 }),
+      getAllKieuDang({ page: 1, size: 1000, trangThai: 0 }),
     ])
     mauSacOptions.value = mauSacRes.items.map((item: any) => ({
       label: item.tenMauSac,
@@ -498,6 +501,7 @@ async function handleViewVariantDetail(row: SanPhamChiTietResponse) {
     updateForm.chatLieuId = detail.chatLieuId
     updateForm.khoaId = detail.khoaId
     updateForm.coAoId = detail.coAoId
+    updateForm.kieuDangId = detail.kieuDangId
     updateForm.tayAoId = detail.tayAoId
     updateForm.xuatXuId = detail.xuatXuId
     updateForm.mauSacId = detail.mauSacId
@@ -1194,6 +1198,9 @@ onMounted(async () => {
               </NFormItem>
               <NFormItem label="Cổ áo">
                 <NSelect v-model:value="updateForm.coAoId" :options="coAoOptions" placeholder="Chọn cổ áo" />
+              </NFormItem>
+              <NFormItem label="Kiểu dáng">
+                <NSelect v-model:value="updateForm.kieuDangId" :options="kieuDangOptions" placeholder="Chọn kiểu dáng" />
               </NFormItem>
               <NFormItem label="Tay áo">
                 <NSelect v-model:value="updateForm.tayAoId" :options="tayAoOptions" placeholder="Chọn tay áo" />

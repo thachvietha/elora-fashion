@@ -323,6 +323,12 @@ export interface SanPhamChiTietDetailResponse {
   tenTayAo: string
   xuatXuId: string
   tenXuatXu: string
+  khoaId: string
+  tenKhoa: string
+  kieuDangId: string
+  tenKieuDang: string
+  hoaTietId: string
+  tenHoaTiet: string
   mauSacId: string
   tenMauSac: string
   kichCoId: string
@@ -355,6 +361,9 @@ export interface UpdateSanPhamChiTietRequest {
   coAoId?: string
   tayAoId?: string
   xuatXuId?: string
+  khoaId?: string
+  kieuDangId?: string
+  hoaTietId?: string
   mauSacId?: string
   kichCoId?: string
   giaBan?: number

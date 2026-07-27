@@ -23,6 +23,7 @@ import { getAllChatLieu, addChatLieu } from '@/service/api/admin/chatlieu'
 import { getAllThuongHieu, addThuongHieu } from '@/service/api/admin/thuonghieu'
 import { getAllXuatXu, addXuatXu } from '@/service/api/admin/xuatxu'
 import { getAllCoAo, addCoAo } from '@/service/api/admin/coao'
+import { getAllKieuDang, addKieuDang } from '@/service/api/admin/kieudang'
 import { getAllTayAo, addTayAo } from '@/service/api/admin/tayao'
 import { getAllKhoa, addKhoa } from '@/service/api/admin/khoa'
 import { getAllHoaTiet, addHoaTiet } from '@/service/api/admin/hoatiet'
@@ -65,6 +66,7 @@ const form = reactive({
   xuatXuId: null as string | null,
   chatLieuId: null as string | null,
   coAoId: null as string | null,
+  kieuDangId: null as string | null,
   tayAoId: null as string | null,
   khoaId: null as string | null,
   hoaTietId: null as string | null,
@@ -111,6 +113,7 @@ const thuongHieuOptions = ref<Array<{ label: string; value: string }>>([])
 const xuatXuOptions = ref<Array<{ label: string; value: string }>>([])
 const chatLieuOptions = ref<Array<{ label: string; value: string }>>([])
 const coAoOptions = ref<Array<{ label: string; value: string }>>([])
+const kieuDangOptions = ref<Array<{ label: string; value: string }>>([])
 const tayAoOptions = ref<Array<{ label: string; value: string }>>([])
 const khoaOptions = ref<Array<{ label: string; value: string }>>([])
 const hoaTietOptions = ref<Array<{ label: string; value: string }>>([])
@@ -121,6 +124,7 @@ const thuongHieuSearch = ref('')
 const chatLieuSearch = ref('')
 const xuatXuSearch = ref('')
 const coAoSearch = ref('')
+const kieuDangSearch = ref('')
 const tayAoSearch = ref('')
 const khoaSearch = ref('')
 const hoaTietSearch = ref('')
@@ -169,6 +173,18 @@ const coAoOptionsWithAdd = computed(() => {
   const hasExact = filtered.some((opt) => opt.label.toLowerCase() === coAoSearch.value.toLowerCase())
   if (!hasExact && coAoSearch.value.trim()) {
     return [{ label: `Thêm mới "${coAoSearch.value}"`, value: `__CREATE__${coAoSearch.value}` }, ...filtered]
+  }
+  return filtered
+})
+
+const kieuDangOptionsWithAdd = computed(() => {
+  if (!kieuDangSearch.value) return kieuDangOptions.value
+  const filtered = kieuDangOptions.value.filter((opt) =>
+    opt.label.toLowerCase().includes(kieuDangSearch.value.toLowerCase())
+  )
+  const hasExact = filtered.some((opt) => opt.label.toLowerCase() === kieuDangSearch.value.toLowerCase())
+  if (!hasExact && kieuDangSearch.value.trim()) {
+    return [{ label: `Thêm mới "${kieuDangSearch.value}"`, value: `__CREATE__${kieuDangSearch.value}` }, ...filtered]
   }
   return filtered
 })
@@ -261,6 +277,7 @@ const rules: FormRules = {
   xuatXuId: [{ required: true, message: 'Vui lòng chọn xuất xứ', trigger: ['blur', 'change'] }],
   chatLieuId: [{ required: true, message: 'Vui lòng chọn chất liệu', trigger: ['blur', 'change'] }],
   coAoId: [{ required: true, message: 'Vui lòng chọn cổ áo', trigger: ['blur', 'change'] }],
+  kieuDangId: [{ required: true, message: 'Vui lòng chọn kiểu dáng', trigger: ['blur', 'change'] }],
   tayAoId: [{ required: true, message: 'Vui lòng chọn tay áo', trigger: ['blur', 'change'] }],
   khoaId: [{ required: true, message: 'Vui lòng chọn khóa áo', trigger: ['blur', 'change'] }],
   hoaTietId: [{ required: true, message: 'Vui lòng chọn họa tiết', trigger: ['blur', 'change'] }],
@@ -291,7 +308,7 @@ function getSelectedCountInColor(colorId: string): number {
 
 async function loadDropdownData() {
   try {
-    const [chatLieuRes, thuongHieuRes, xuatXuRes, coAoRes, tayAoRes, khoaRes, hoaTietRes, mauSacRes, kichCoRes] =
+    const [chatLieuRes, thuongHieuRes, xuatXuRes, coAoRes, tayAoRes, khoaRes, hoaTietRes, kieuDangRes, mauSacRes, kichCoRes] =
       await Promise.all([
         getAllChatLieu({ page: 1, size: 1000, trangThai: 0 }),
         getAllThuongHieu({ page: 1, size: 1000, trangThai: 0 }),
@@ -300,6 +317,7 @@ async function loadDropdownData() {
         getAllTayAo({ page: 1, size: 1000, trangThai: 0 }),
         getAllKhoa({ page: 1, size: 1000, trangThai: 0 }),
         getAllHoaTiet({ page: 1, size: 1000, trangThai: 0 }),
+        getAllKieuDang({ page: 1, size: 1000, trangThai: 0 }),
         getAllMauSac({ page: 1, size: 1000, trangThai: 0 }),
         getAllKichCo({ page: 1, size: 1000, trangThai: 0 }),
       ])
@@ -307,6 +325,7 @@ async function loadDropdownData() {
     thuongHieuOptions.value = thuongHieuRes.items.map((item: any) => ({ label: item.tenThuongHieu, value: item.id }))
     xuatXuOptions.value = xuatXuRes.items.map((item: any) => ({ label: item.tenXuatXu, value: item.id }))
     coAoOptions.value = coAoRes.items.map((item: any) => ({ label: item.tenCoAo, value: item.id }))
+    kieuDangOptions.value = kieuDangRes?.items ? kieuDangRes.items.map((item: any) => ({ label: item.tenKieuDang, value: item.id })) : []
     tayAoOptions.value = tayAoRes.items.map((item: any) => ({ label: item.tenTayAo, value: item.id }))
     khoaOptions.value = khoaRes.items.map((item: any) => ({ label: item.tenKhoa, value: item.id }))
     hoaTietOptions.value = hoaTietRes.items.map((item: any) => ({ label: item.tenHoaTiet, value: item.id }))
@@ -717,6 +736,28 @@ async function handleCoAoChange(value: string | null) {
   }
 }
 
+async function handleKieuDangChange(value: string | null) {
+  if (value?.startsWith('__CREATE__')) {
+    const name = value.replace('__CREATE__', '').trim()
+    try {
+      await addKieuDang({ tenKieuDang: name })
+      window.$message.success('Thêm kiểu dáng thành công')
+      await loadDropdownData()
+      kieuDangSearch.value = ''
+      const searchName = name.normalize('NFC').replace(/\s+/g, ' ').toLowerCase()
+      const newItem = kieuDangOptions.value.find((item) => item.label.normalize('NFC').replace(/\s+/g, ' ').toLowerCase() === searchName) || kieuDangOptions.value[0]
+      if (newItem) {
+        form.kieuDangId = newItem.value
+      } else {
+        form.kieuDangId = null
+      }
+    } catch (error: any) {
+      window.$message.error(error.message || 'Không thể thêm kiểu dáng')
+      form.kieuDangId = null
+    }
+  }
+}
+
 async function handleTayAoChange(value: string | null) {
   if (value?.startsWith('__CREATE__')) {
     const name = value.replace('__CREATE__', '').trim()
@@ -841,6 +882,7 @@ async function handleSubmit() {
     xuatXuId: form.xuatXuId || undefined,
     chatLieuId: form.chatLieuId || undefined,
     coAoId: form.coAoId || undefined,
+    kieuDangId: form.kieuDangId || undefined,
     tayAoId: form.tayAoId || undefined,
     khoaId: form.khoaId || undefined,
     hoaTietId: form.hoaTietId || undefined,
@@ -883,7 +925,9 @@ onMounted(() => {
     <div class="mb-4 flex items-center gap-3">
       <NButton circle @click="router.back()">
         <template #icon>
-          <NIcon><ArrowLeft /></NIcon>
+          <NIcon>
+            <ArrowLeft />
+          </NIcon>
         </template>
       </NButton>
       <h1 class="text-2xl font-bold text-gray-800 tracking-tight m-0">Thêm chi tiết sản phẩm</h1>
@@ -892,103 +936,60 @@ onMounted(() => {
     <NCard class="form-card" :bordered="false" title="THÔNG TIN CHUNG">
       <NForm ref="formRef" :model="form" :rules="rules" label-placement="top">
         <NFormItem label="Tên sản phẩm" path="tenSanPham">
-          <NInput
-            v-model:value="form.tenSanPham"
-            placeholder="Nhập tên sản phẩm"
-            @blur="form.tenSanPham = normalizeProductName(form.tenSanPham)"
-          />
+          <NInput v-model:value="form.tenSanPham" placeholder="Nhập tên sản phẩm"
+            @blur="form.tenSanPham = normalizeProductName(form.tenSanPham)" />
         </NFormItem>
         <div class="form-grid">
           <NFormItem label="Thương hiệu" path="thuongHieuId">
-            <NSelect
-              v-model:value="form.thuongHieuId"
-              :options="thuongHieuOptionsWithAdd"
-              filterable
-              clearable
-              placeholder="Tìm hoặc chọn thương hiệu..."
-              @search="(value) => (thuongHieuSearch = value)"
-              @update:value="handleThuongHieuChange"
-            />
+            <NSelect v-model:value="form.thuongHieuId" :options="thuongHieuOptionsWithAdd" filterable clearable
+              placeholder="Tìm hoặc chọn thương hiệu..." @search="(value) => (thuongHieuSearch = value)"
+              @update:value="handleThuongHieuChange" />
           </NFormItem>
           <NFormItem label="Chất liệu" path="chatLieuId">
-            <NSelect
-              v-model:value="form.chatLieuId"
-              :options="chatLieuOptionsWithAdd"
-              filterable
-              clearable
-              placeholder="Tìm hoặc chọn chất liệu..."
-              @search="(value) => (chatLieuSearch = value)"
-              @update:value="handleChatLieuChange"
-            />
+            <NSelect v-model:value="form.chatLieuId" :options="chatLieuOptionsWithAdd" filterable clearable
+              placeholder="Tìm hoặc chọn chất liệu..." @search="(value) => (chatLieuSearch = value)"
+              @update:value="handleChatLieuChange" />
           </NFormItem>
         </div>
         <div class="form-grid">
           <NFormItem label="Cổ áo" path="coAoId">
-            <NSelect
-              v-model:value="form.coAoId"
-              :options="coAoOptionsWithAdd"
-              filterable
-              clearable
-              placeholder="Tìm hoặc chọn cổ áo..."
-              @search="(value) => (coAoSearch = value)"
-              @update:value="handleCoAoChange"
-            />
+            <NSelect v-model:value="form.coAoId" :options="coAoOptionsWithAdd" filterable clearable
+              placeholder="Tìm hoặc chọn cổ áo..." @search="(value) => (coAoSearch = value)"
+              @update:value="handleCoAoChange" />
           </NFormItem>
-          <NFormItem label="Tay áo" path="tayAoId">
-            <NSelect
-              v-model:value="form.tayAoId"
-              :options="tayAoOptionsWithAdd"
-              filterable
-              clearable
-              placeholder="Tìm hoặc chọn tay áo..."
-              @search="(value) => (tayAoSearch = value)"
-              @update:value="handleTayAoChange"
-            />
+          <NFormItem label="Kiểu dáng" path="kieuDangId">
+            <NSelect v-model:value="form.kieuDangId" :options="kieuDangOptionsWithAdd" filterable clearable
+              placeholder="Tìm hoặc chọn kiểu dáng..." @search="(value) => (kieuDangSearch = value)"
+              @update:value="handleKieuDangChange" />
           </NFormItem>
         </div>
         <div class="form-grid">
-          <NFormItem label="Xuất xứ" path="xuatXuId">
-            <NSelect
-              v-model:value="form.xuatXuId"
-              :options="xuatXuOptionsWithAdd"
-              filterable
-              clearable
-              placeholder="Tìm hoặc chọn xuất xứ..."
-              @search="(value) => (xuatXuSearch = value)"
-              @update:value="handleXuatXuChange"
-            />
+          <NFormItem label="Tay áo" path="tayAoId">
+            <NSelect v-model:value="form.tayAoId" :options="tayAoOptionsWithAdd" filterable clearable
+              placeholder="Tìm hoặc chọn tay áo..." @search="(value) => (tayAoSearch = value)"
+              @update:value="handleTayAoChange" />
           </NFormItem>
-          <NFormItem label="Khoá" path="khoaId">
-            <NSelect
-              v-model:value="form.khoaId"
-              :options="khoaOptionsWithAdd"
-              filterable
-              clearable
-              placeholder="Tìm hoặc chọn khoá..."
-              @search="(value) => (khoaSearch = value)"
-              @update:value="handleKhoaChange"
-            />
+          <NFormItem label="Xuất xứ" path="xuatXuId">
+            <NSelect v-model:value="form.xuatXuId" :options="xuatXuOptionsWithAdd" filterable clearable
+              placeholder="Tìm hoặc chọn xuất xứ..." @search="(value) => (xuatXuSearch = value)"
+              @update:value="handleXuatXuChange" />
           </NFormItem>
         </div>
-        <NFormItem label="Hoạ tiết" path="hoaTietId">
-          <NSelect
-            v-model:value="form.hoaTietId"
-            :options="hoaTietOptionsWithAdd"
-            filterable
-            clearable
-            placeholder="Tìm hoặc chọn hoạ tiết..."
-            @search="(value) => (hoaTietSearch = value)"
-            @update:value="handleHoaTietChange"
-          />
+        <div class="form-grid">
+          <NFormItem label="Khoá" path="khoaId">
+            <NSelect v-model:value="form.khoaId" :options="khoaOptionsWithAdd" filterable clearable
+              placeholder="Tìm hoặc chọn khoá..." @search="(value) => (khoaSearch = value)"
+              @update:value="handleKhoaChange" />
+          </NFormItem>
+                  <NFormItem label="Hoạ tiết" path="hoaTietId">
+          <NSelect v-model:value="form.hoaTietId" :options="hoaTietOptionsWithAdd" filterable clearable
+            placeholder="Tìm hoặc chọn hoạ tiết..." @search="(value) => (hoaTietSearch = value)"
+            @update:value="handleHoaTietChange" />
         </NFormItem>
+        </div>
         <NFormItem label="Mô tả sản phẩm" path="moTa">
-          <NInput
-            v-model:value="form.moTa"
-            type="textarea"
-            :rows="4"
-            placeholder="Nhập mô tả chi tiết..."
-            @blur="form.moTa = form.moTa.trim().replace(/[ \t]+/g, ' ')"
-          />
+          <NInput v-model:value="form.moTa" type="textarea" :rows="4" placeholder="Nhập mô tả chi tiết..."
+            @blur="form.moTa = form.moTa.trim().replace(/[ \t]+/g, ' ')" />
         </NFormItem>
       </NForm>
     </NCard>
@@ -998,20 +999,19 @@ onMounted(() => {
         <div class="selector-row">
           <div class="selector-label">Màu sắc:</div>
           <div class="selector-tags">
-            <NTag
-              v-for="id in selectedMauSac"
-              :key="id"
-              closable
-              @close="removeSelectedColor(id)"
-            >
+            <NTag v-for="id in selectedMauSac" :key="id" closable @close="removeSelectedColor(id)">
               <div style="display: flex; align-items: center; gap: 6px;">
-                <div :style="{ backgroundColor: mauSacList.find((m) => m.id === id)?.maMauHex || '#ccc', width: '14px', height: '14px', borderRadius: '50%', border: '1px solid #e5e7eb' }"></div>
-                {{ mauSacList.find((m) => m.id === id)?.tenMauSac }}
+                <div
+                  :style="{ backgroundColor: mauSacList.find((m) => m.id === id)?.maMauHex || '#ccc', width: '14px', height: '14px', borderRadius: '50%', border: '1px solid #e5e7eb' }">
+                </div>
+                {{mauSacList.find((m) => m.id === id)?.tenMauSac}}
               </div>
             </NTag>
             <NButton size="small" @click="openMauSacModal">
               <template #icon>
-                <NIcon><Add /></NIcon>
+                <NIcon>
+                  <Add />
+                </NIcon>
               </template>
             </NButton>
           </div>
@@ -1019,17 +1019,14 @@ onMounted(() => {
         <div class="selector-row">
           <div class="selector-label">Kích cỡ:</div>
           <div class="selector-tags">
-            <NTag
-              v-for="id in selectedKichCo"
-              :key="id"
-              closable
-              @close="removeSelectedSize(id)"
-            >
-              {{ kichCoList.find((k) => k.id === id)?.tenKichCo }}
+            <NTag v-for="id in selectedKichCo" :key="id" closable @close="removeSelectedSize(id)">
+              {{kichCoList.find((k) => k.id === id)?.tenKichCo}}
             </NTag>
             <NButton size="small" @click="openKichCoModal">
               <template #icon>
-                <NIcon><Add /></NIcon>
+                <NIcon>
+                  <Add />
+                </NIcon>
               </template>
             </NButton>
           </div>
@@ -1039,18 +1036,13 @@ onMounted(() => {
 
     <div v-if="variants.length > 0" class="variants-section">
       <div class="filter-bar">
-        <NSelect
-          v-model:value="filterColor"
-          :options="[
-            { label: 'Tất cả màu', value: null },
-            ...selectedMauSac.map((id) => ({
-              label: mauSacList.find((m) => m.id === id)?.tenMauSac || '',
-              value: id,
-            })),
-          ]"
-          placeholder="Lọc theo màu"
-          style="width: 200px"
-        />
+        <NSelect v-model:value="filterColor" :options="[
+          { label: 'Tất cả màu', value: null },
+          ...selectedMauSac.map((id) => ({
+            label: mauSacList.find((m) => m.id === id)?.tenMauSac || '',
+            value: id,
+          })),
+        ]" placeholder="Lọc theo màu" style="width: 200px" />
       </div>
 
       <div v-for="(items, colorName) in groupedVariants" :key="colorName" class="color-group">
@@ -1059,7 +1051,9 @@ onMounted(() => {
             <div class="color-group-header">
               <span class="color-group-title" style="display: flex; align-items: center; gap: 8px;">
                 Danh sách sản phẩm màu {{ colorName }}
-                <div :style="{ backgroundColor: mauSacList.find((m) => m.id === items[0].mauSacId)?.maMauHex || '#ccc', width: '16px', height: '16px', borderRadius: '50%', border: '1px solid #e5e7eb' }"></div>
+                <div
+                  :style="{ backgroundColor: mauSacList.find((m) => m.id === items[0].mauSacId)?.maMauHex || '#ccc', width: '16px', height: '16px', borderRadius: '50%', border: '1px solid #e5e7eb' }">
+                </div>
               </span>
               <NSpace>
                 <NButton size="small" @click="openBulkEdit(items[0].mauSacId)">Khôi phục</NButton>
@@ -1073,7 +1067,8 @@ onMounted(() => {
             <div class="variant-table">
               <div class="variant-table-header">
                 <div class="col-checkbox">
-                  <NCheckbox :checked="isAllSelectedInColor(items[0].mauSacId)" @update:checked="() => toggleAllInColor(items[0].mauSacId)" />
+                  <NCheckbox :checked="isAllSelectedInColor(items[0].mauSacId)"
+                    @update:checked="() => toggleAllInColor(items[0].mauSacId)" />
                 </div>
                 <div class="col-size">Kích cỡ</div>
                 <div class="col-qty">Số lượng</div>
@@ -1086,23 +1081,19 @@ onMounted(() => {
                 </div>
                 <div class="col-size">{{ item.kichCoTen }}</div>
                 <div class="col-qty">
-                  <NInputNumber v-model:value="item.soLuong" :min="0" :max="1000000" :precision="0" size="small" style="width: 100%" />
+                  <NInputNumber v-model:value="item.soLuong" :min="0" :max="1000000" :precision="0" size="small"
+                    style="width: 100%" />
                 </div>
                 <div class="col-price">
-                  <NInputNumber
-                    v-model:value="item.giaBan"
-                    :min="0"
-                    :max="1000000000"
-                    :format="formatMoneyInput"
-                    :parse="parseMoneyInput"
-                    size="small"
-                    style="width: 100%"
-                  />
+                  <NInputNumber v-model:value="item.giaBan" :min="0" :max="1000000000" :format="formatMoneyInput"
+                    :parse="parseMoneyInput" size="small" style="width: 100%" />
                 </div>
                 <div class="col-image">
                   <NButton size="small" quaternary circle @click="removeVariant(variants.indexOf(item))">
                     <template #icon>
-                      <NIcon color="#ef4444"><TrashCan /></NIcon>
+                      <NIcon color="#ef4444">
+                        <TrashCan />
+                      </NIcon>
                     </template>
                   </NButton>
                 </div>
@@ -1111,32 +1102,19 @@ onMounted(() => {
             <div class="color-image-panel">
               <span class="color-image-label">Ảnh sản phẩm màu {{ colorName }}</span>
               <div class="color-image-body">
-                <div
-                  v-if="getColorImages(items[0].mauSacId).length"
-                  class="color-image-preview"
-                  title="Bấm để quản lý ảnh"
-                  @click="openImageModal(items[0].mauSacId, String(colorName))"
-                >
-                  <div
-                    v-for="slotIndex in 5"
-                    :key="slotIndex"
-                    class="color-image-tile"
-                    :class="{ empty: !getColorImages(items[0].mauSacId)[slotIndex - 1] }"
-                  >
-                    <img
-                      v-if="getColorImages(items[0].mauSacId)[slotIndex - 1]"
+                <div v-if="getColorImages(items[0].mauSacId).length" class="color-image-preview"
+                  title="Bấm để quản lý ảnh" @click="openImageModal(items[0].mauSacId, String(colorName))">
+                  <div v-for="slotIndex in 5" :key="slotIndex" class="color-image-tile"
+                    :class="{ empty: !getColorImages(items[0].mauSacId)[slotIndex - 1] }">
+                    <img v-if="getColorImages(items[0].mauSacId)[slotIndex - 1]"
                       :src="getColorImages(items[0].mauSacId)[slotIndex - 1]"
-                      :alt="`Ảnh ${slotIndex} màu ${colorName}`"
-                    />
+                      :alt="`Ảnh ${slotIndex} màu ${colorName}`" />
                     <span v-else>+</span>
                   </div>
                   <span class="color-image-count">{{ getColorImages(items[0].mauSacId).length }} ảnh</span>
                 </div>
-                <div
-                  v-else
-                  class="color-image-placeholder"
-                  @click="openImageModal(items[0].mauSacId, String(colorName))"
-                >
+                <div v-else class="color-image-placeholder"
+                  @click="openImageModal(items[0].mauSacId, String(colorName))">
                   Chọn ảnh
                 </div>
               </div>
@@ -1156,23 +1134,25 @@ onMounted(() => {
     <NModal v-model:show="showMauSacModal" preset="card" title="Chọn Màu sắc" style="width: 600px">
       <div class="attribute-modal-toolbar">
         <NButton color="#A88148" @click="openQuickColorModal">
-          <template #icon><NIcon><Add /></NIcon></template>
+          <template #icon>
+            <NIcon>
+              <Add />
+            </NIcon>
+          </template>
           Thêm nhanh màu sắc
         </NButton>
       </div>
       <div class="color-grid">
-        <div
-          v-for="mauSac in mauSacList"
-          :key="mauSac.id"
+        <div v-for="mauSac in mauSacList" :key="mauSac.id"
           class="color-item flex flex-col items-center justify-center gap-2"
-          :class="{ selected: selectedMauSac.includes(mauSac.id) }"
-          @click="
+          :class="{ selected: selectedMauSac.includes(mauSac.id) }" @click="
             selectedMauSac.includes(mauSac.id)
               ? (selectedMauSac = selectedMauSac.filter((i) => i !== mauSac.id))
               : selectedMauSac.push(mauSac.id)
-          "
-        >
-          <div :style="{ backgroundColor: mauSac.maMauHex || '#ccc', width: '20px', height: '20px', borderRadius: '50%', border: '1px solid #e5e7eb' }"></div>
+            ">
+          <div
+            :style="{ backgroundColor: mauSac.maMauHex || '#ccc', width: '20px', height: '20px', borderRadius: '50%', border: '1px solid #e5e7eb' }">
+          </div>
           <span>{{ mauSac.tenMauSac }}</span>
         </div>
       </div>
@@ -1187,22 +1167,21 @@ onMounted(() => {
     <NModal v-model:show="showKichCoModal" preset="card" title="Chọn Kích cỡ" style="width: 600px">
       <div class="attribute-modal-toolbar">
         <NButton color="#A88148" @click="openQuickSizeModal">
-          <template #icon><NIcon><Add /></NIcon></template>
+          <template #icon>
+            <NIcon>
+              <Add />
+            </NIcon>
+          </template>
           Thêm nhanh kích cỡ
         </NButton>
       </div>
       <div class="size-grid">
-        <div
-          v-for="kichCo in kichCoList"
-          :key="kichCo.id"
-          class="size-item"
-          :class="{ selected: selectedKichCo.includes(kichCo.id) }"
-          @click="
+        <div v-for="kichCo in kichCoList" :key="kichCo.id" class="size-item"
+          :class="{ selected: selectedKichCo.includes(kichCo.id) }" @click="
             selectedKichCo.includes(kichCo.id)
               ? (selectedKichCo = selectedKichCo.filter((i) => i !== kichCo.id))
               : selectedKichCo.push(kichCo.id)
-          "
-        >
+            ">
           {{ kichCo.tenKichCo }}
         </div>
       </div>
@@ -1214,12 +1193,8 @@ onMounted(() => {
       </template>
     </NModal>
 
-    <NModal
-      v-model:show="showQuickColorModal"
-      preset="card"
-      title="Thêm nhanh màu sắc"
-      :style="{ width: '380px', maxWidth: 'calc(100vw - 32px)' }"
-    >
+    <NModal v-model:show="showQuickColorModal" preset="card" title="Thêm nhanh màu sắc"
+      :style="{ width: '380px', maxWidth: 'calc(100vw - 32px)' }">
       <NForm label-placement="top">
         <NFormItem label="Tên màu" required>
           <NInput v-model:value="quickColorForm.tenMauSac" placeholder="Nhập tên màu" />
@@ -1236,19 +1211,12 @@ onMounted(() => {
       </template>
     </NModal>
 
-    <NModal
-      v-model:show="showQuickSizeModal"
-      preset="card"
-      title="Thêm nhanh kích cỡ"
-      :style="{ width: '360px', maxWidth: 'calc(100vw - 32px)' }"
-    >
+    <NModal v-model:show="showQuickSizeModal" preset="card" title="Thêm nhanh kích cỡ"
+      :style="{ width: '360px', maxWidth: 'calc(100vw - 32px)' }">
       <NForm label-placement="top">
         <NFormItem label="Kích cỡ" required>
-          <NSelect
-            v-model:value="quickSizeForm.tenKichCo"
-            :options="standardSizeOptions"
-            placeholder="Chọn XS, S, M, L, XL hoặc XXL"
-          />
+          <NSelect v-model:value="quickSizeForm.tenKichCo" :options="standardSizeOptions"
+            placeholder="Chọn XS, S, M, L, XL hoặc XXL" />
         </NFormItem>
       </NForm>
       <template #footer>
@@ -1259,21 +1227,20 @@ onMounted(() => {
       </template>
     </NModal>
 
-    <NModal v-model:show="showBulkEditModal" preset="card" :title="`Cập nhật nhanh: Màu ${bulkEditColor ? mauSacList.find(m => m.id === bulkEditColor)?.tenMauSac : ''}`" style="width: 400px">
+    <NModal v-model:show="showBulkEditModal" preset="card"
+      :title="`Cập nhật nhanh: Màu ${bulkEditColor ? mauSacList.find(m => m.id === bulkEditColor)?.tenMauSac : ''}`"
+      style="width: 400px">
       <div class="bulk-edit-form">
-        <div class="bulk-edit-note">Đang áp dụng cho {{ bulkEditColor ? getSelectedCountInColor(bulkEditColor) : 0 }} phân loại.</div>
+        <div class="bulk-edit-note">Đang áp dụng cho {{ bulkEditColor ? getSelectedCountInColor(bulkEditColor) : 0 }}
+          phân
+          loại.</div>
         <NFormItem label="Số lượng">
-          <NInputNumber v-model:value="bulkEditData.soLuong" :min="0" :max="1000000" :precision="0" style="width: 100%" />
+          <NInputNumber v-model:value="bulkEditData.soLuong" :min="0" :max="1000000" :precision="0"
+            style="width: 100%" />
         </NFormItem>
         <NFormItem label="Giá bán">
-          <NInputNumber
-            v-model:value="bulkEditData.giaBan"
-            :min="0"
-            :max="1000000000"
-            :format="formatMoneyInput"
-            :parse="parseMoneyInput"
-            style="width: 100%"
-          />
+          <NInputNumber v-model:value="bulkEditData.giaBan" :min="0" :max="1000000000" :format="formatMoneyInput"
+            :parse="parseMoneyInput" style="width: 100%" />
         </NFormItem>
       </div>
       <template #footer>
@@ -1284,17 +1251,9 @@ onMounted(() => {
       </template>
     </NModal>
 
-    <NModal
-      v-model:show="showImageModal"
-      preset="card"
-      :title="`Quản lý ảnh cho màu: ${imageModalColorName}`"
-      class="image-manager-modal"
-      style="width: 600px; max-width: calc(100vw - 32px)"
-      :mask-closable="false"
-      :closable="!uploadingImages"
-      :close-on-esc="!uploadingImages"
-      @close="closeImageModal"
-    >
+    <NModal v-model:show="showImageModal" preset="card" :title="`Quản lý ảnh cho màu: ${imageModalColorName}`"
+      class="image-manager-modal" style="width: 600px; max-width: calc(100vw - 32px)" :mask-closable="false"
+      :closable="!uploadingImages" :close-on-esc="!uploadingImages" @close="closeImageModal">
       <div class="image-manager-summary">
         <strong>Ảnh đã chọn ({{ pendingImages.length }}/5)</strong>
       </div>
@@ -1303,36 +1262,29 @@ onMounted(() => {
         <div v-for="(image, index) in pendingImages" :key="`${image.slice(-20)}-${index}`" class="selected-image-item">
           <img :src="image" :alt="`Ảnh ${index + 1} của màu ${imageModalColorName}`" />
           <span v-if="index === 0" class="main-image-indicator">Chính</span>
-          <button class="remove-selected-image" type="button" title="Bỏ chọn ảnh" @click="removePendingImage(index)">×</button>
+          <button class="remove-selected-image" type="button" title="Bỏ chọn ảnh"
+            @click="removePendingImage(index)">×</button>
         </div>
       </div>
       <div v-else class="empty-selected-state">Chưa chọn ảnh nào</div>
 
       <div class="image-library-header">
         <strong>Thư viện ảnh</strong>
-        <NButton
-          class="gold-button"
-          size="small"
-          :loading="uploadingImages"
-          :disabled="currentImageLibrary.length >= 20"
-          @click="triggerMultipleImageUpload"
-        >
+        <NButton class="gold-button" size="small" :loading="uploadingImages"
+          :disabled="currentImageLibrary.length >= 20" @click="triggerMultipleImageUpload">
           <template #icon>
-            <NIcon><Add /></NIcon>
+            <NIcon>
+              <Add />
+            </NIcon>
           </template>
           Tải ảnh mới
         </NButton>
       </div>
 
       <div v-if="currentImageLibrary.length" class="image-library-grid">
-        <button
-          v-for="(image, index) in currentImageLibrary"
-          :key="`${image.slice(-20)}-library-${index}`"
-          type="button"
-          class="library-image-item"
-          :class="{ selected: isImageSelected(image) }"
-          @click="toggleLibraryImage(image)"
-        >
+        <button v-for="(image, index) in currentImageLibrary" :key="`${image.slice(-20)}-library-${index}`"
+          type="button" class="library-image-item" :class="{ selected: isImageSelected(image) }"
+          @click="toggleLibraryImage(image)">
           <img :src="image" :alt="`Ảnh thư viện ${index + 1}`" />
           <span v-if="isImageSelected(image)" class="library-selected-mark">✓</span>
         </button>

@@ -1,4 +1,4 @@
-﻿import { RoleType } from '@/constants/types'
+import { RoleType } from '@/constants/types'
 
 export const staticRoutes: AppRoute.RowRoute[] = [
   {
@@ -172,6 +172,18 @@ export const staticRoutes: AppRoute.RowRoute[] = [
     componentPath: '/admin/sanpham/tayao/TayAo.vue',
     menuType: 'page',
     id: 133,
+    pid: 142,
+    roles: [RoleType.ADMIN],
+  },
+  {
+    name: 'kieuDang',
+    path: '/thuoc-tinh/kieu-dang',
+    title: 'Kiểu dáng',
+    requiresAuth: true,
+    icon: 'icon-park-outline:clothes-sweater',
+    componentPath: '/admin/sanpham/kieudang/KieuDang.vue',
+    menuType: 'page',
+    id: 143,
     pid: 142,
     roles: [RoleType.ADMIN],
   },

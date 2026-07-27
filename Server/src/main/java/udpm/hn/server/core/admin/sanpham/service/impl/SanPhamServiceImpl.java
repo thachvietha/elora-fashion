@@ -57,6 +57,7 @@ import udpm.hn.server.repository.MauSacRepository;
 import udpm.hn.server.repository.OngTayAoRepository;
 import udpm.hn.server.repository.ThuongHieuRepository;
 import udpm.hn.server.repository.XuatXuRepository;
+import udpm.hn.server.repository.KieuDangRepository;
 import udpm.hn.server.utils.Helper;
 import udpm.hn.server.utils.ProductValidationUtils;
 import udpm.hn.server.utils.QRCodeGenerator;
@@ -78,6 +79,7 @@ public class SanPhamServiceImpl implements SanPhamService {
   HoaTietRepository hoaTietRepository;
   MauSacRepository mauSacRepository;
   KichCoRepository kichCoRepository;
+  KieuDangRepository kieuDangRepository;
   UpdateGiaSanPhamChiTietServiceImpl updateGiaSanPhamChiTietService;
   DotGiamGiaGioHangService dotGiamGiaGioHangService;
 
@@ -217,6 +219,11 @@ public class SanPhamServiceImpl implements SanPhamService {
       coAo.setId(request.getCoAoId());
       sanPham.setCoAo(coAo);
     }
+    if (request.getKieuDangId() != null) {
+      udpm.hn.server.entity.KieuDang kieuDang = new udpm.hn.server.entity.KieuDang();
+      kieuDang.setId(request.getKieuDangId());
+      sanPham.setKieuDang(kieuDang);
+    }
     if (request.getTayAoId() != null) {
       OngTayAo ongTayAo = new OngTayAo();
       ongTayAo.setId(request.getTayAoId());
@@ -327,6 +334,12 @@ public class SanPhamServiceImpl implements SanPhamService {
     coAo.setId(request.getCoAoId());
     sanPham.setCoAo(coAo);
 
+    if (request.getKieuDangId() != null) {
+      udpm.hn.server.entity.KieuDang kieuDang = new udpm.hn.server.entity.KieuDang();
+      kieuDang.setId(request.getKieuDangId());
+      sanPham.setKieuDang(kieuDang);
+    }
+
     OngTayAo tayAo = new OngTayAo();
     tayAo.setId(request.getTayAoId());
     sanPham.setOngTayAo(tayAo);
@@ -397,7 +410,8 @@ public class SanPhamServiceImpl implements SanPhamService {
             validateActiveReference(request.getCoAoId(), "Cổ áo", coAoRepository),
             validateActiveReference(request.getTayAoId(), "Tay áo", ongTayAoRepository),
             validateActiveReference(request.getKhoaId(), "Khóa áo", khoaRepository),
-            validateActiveReference(request.getHoaTietId(), "Họa tiết", hoaTietRepository));
+            validateActiveReference(request.getHoaTietId(), "Họa tiết", hoaTietRepository),
+            validateActiveReference(request.getKieuDangId(), "Kiểu dáng", kieuDangRepository));
     for (Optional<String> error : attributeErrors) {
       if (error.isPresent()) {
         return new ResponseObject<>(null, HttpStatus.BAD_REQUEST, error.get());
@@ -413,7 +427,9 @@ public class SanPhamServiceImpl implements SanPhamService {
             request.getCoAoId(),
             request.getTayAoId(),
             request.getKhoaId(),
-            request.getHoaTietId())
+            request.getHoaTietId(),
+                request.getKieuDangId())
+
         .ifPresentOrElse(
             sanPham -> {
               long existingVariantCount = 0;
@@ -558,6 +574,12 @@ public class SanPhamServiceImpl implements SanPhamService {
     response.put("tenTayAo", detail.getTenTayAo());
     response.put("xuatXuId", detail.getXuatXuId());
     response.put("tenXuatXu", detail.getTenXuatXu());
+    response.put("khoaId", detail.getKhoaId());
+    response.put("tenKhoa", detail.getTenKhoa());
+    response.put("kieuDangId", detail.getKieuDangId());
+    response.put("tenKieuDang", detail.getTenKieuDang());
+    response.put("hoaTietId", detail.getHoaTietId());
+    response.put("tenHoaTiet", detail.getTenHoaTiet());
     response.put("mauSacId", detail.getMauSacId());
     response.put("tenMauSac", detail.getTenMauSac());
     response.put("kichCoId", detail.getKichCoId());
@@ -632,6 +654,11 @@ public class SanPhamServiceImpl implements SanPhamService {
       CoAo coAo = new CoAo();
       coAo.setId(request.getCoAoId());
       sanPham.setCoAo(coAo);
+    }
+    if (request.getKieuDangId() != null && !request.getKieuDangId().isBlank()) {
+      udpm.hn.server.entity.KieuDang kieuDang = new udpm.hn.server.entity.KieuDang();
+      kieuDang.setId(request.getKieuDangId());
+      sanPham.setKieuDang(kieuDang);
     }
     if (request.getTayAoId() != null && !request.getTayAoId().isBlank()) {
       OngTayAo ongTayAo = new OngTayAo();
@@ -812,7 +839,8 @@ public class SanPhamServiceImpl implements SanPhamService {
             validateActiveReference(request.getCoAoId(), "Cổ áo", coAoRepository),
             validateActiveReference(request.getTayAoId(), "Tay áo", ongTayAoRepository),
             validateActiveReference(request.getKhoaId(), "Khóa áo", khoaRepository),
-            validateActiveReference(request.getHoaTietId(), "Họa tiết", hoaTietRepository));
+            validateActiveReference(request.getHoaTietId(), "Họa tiết", hoaTietRepository),
+            validateActiveReference(request.getKieuDangId(), "Kiểu dáng", kieuDangRepository));
     for (Optional<String> error : attributeErrors) {
       if (error.isPresent()) {
         return error;

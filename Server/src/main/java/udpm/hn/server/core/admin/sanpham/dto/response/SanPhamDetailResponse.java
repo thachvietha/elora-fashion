@@ -38,5 +38,9 @@ public interface SanPhamDetailResponse {
 
   String getTenHoaTiet();
 
+  String getKieuDangId();
+
+  String getTenKieuDang();
+
   Integer getTrangThai();
 }

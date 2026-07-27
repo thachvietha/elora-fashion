@@ -42,7 +42,7 @@ import udpm.hn.server.entity.SanPhamChiTiet;
 import udpm.hn.server.infrastructure.constant.EntityStatus;
 import udpm.hn.server.infrastructure.constant.EntityTrangThaiDotGiamGia;
 import udpm.hn.server.repository.HinhAnhRepository;
-import udpm.hn.server.repository.KichThuocRepository;
+import udpm.hn.server.repository.KichCoRepository;
 import udpm.hn.server.repository.MauSacRepository;
 import udpm.hn.server.repository.SanPhamChiTietRepository;
 import udpm.hn.server.utils.Helper;
@@ -59,7 +59,7 @@ public class ADDotGiamGiaServiceImpl implements ADDotGiamGiaService {
   private final ADSanPhamDotGiamGiaRepository sanPhamRepository;
   private final ADSanPhamChiTietDotGiamGiaRepository sanPhamChiTietRepo;
   private final MauSacRepository mauSacRepository;
-  private final KichThuocRepository kichThuocRepository;
+  private final KichCoRepository kichCoRepository;
   private final HinhAnhRepository hinhAnhRepository;
   private final DotGiamGiaGioHangService dotGiamGiaGioHangService;
 
@@ -688,6 +688,6 @@ public class ADDotGiamGiaServiceImpl implements ADDotGiamGiaService {
 
   @Override
   public ResponseObject<?> layDanhSachKichCo() {
-    return new ResponseObject<>(kichThuocRepository.findAll(), HttpStatus.OK, "Thành công");
+    return new ResponseObject<>(kichCoRepository.findAll(), HttpStatus.OK, "Thành công");
   }
 }

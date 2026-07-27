@@ -1,5 +1,6 @@
 package udpm.hn.server.core.admin.hoadon.service.impl;
 
+import udpm.hn.server.repository.KichCoRepository;
 import static udpm.hn.server.utils.Helper.createColorStyle;
 import static udpm.hn.server.utils.Helper.setBorders;
 
@@ -76,7 +77,6 @@ import udpm.hn.server.repository.ChiTietDotGiamGiaRepository;
 import udpm.hn.server.repository.DiaChiRepository;
 import udpm.hn.server.repository.HinhThucThanhToanRepository;
 import udpm.hn.server.repository.HoaDonChiTietRepository;
-import udpm.hn.server.repository.KichThuocRepository;
 import udpm.hn.server.repository.LichSuHoaDonRepository;
 import udpm.hn.server.repository.MauSacRepository;
 import udpm.hn.server.repository.SanPhamChiTietRepository;
@@ -92,7 +92,7 @@ public class HoaDonServiceImpl implements HoaDonService {
   HinhThucThanhToanRepository hinhThucThanhToanRepository;
   LichSuHoaDonRepository lichSuHoaDonRepository;
   MauSacRepository mauSacRepository;
-  KichThuocRepository kichThuocRepository;
+  KichCoRepository kichCoRepository;
   PdfExportService pdfExportService;
   HoaDonChiTietRepository hoaDonChiTietRepository;
   SanPhamChiTietRepository sanPhamChiTietRepository;
@@ -451,7 +451,7 @@ public class HoaDonServiceImpl implements HoaDonService {
   @Override
   public ResponseObject<?> getAllKichCoCombobox() {
     return new ResponseObject<>(
-        hoaDonMapper.kichCoToThuocTinhComboboxResponse(kichThuocRepository.findAll()),
+        hoaDonMapper.kichCoToThuocTinhComboboxResponse(kichCoRepository.findAll()),
         HttpStatus.OK,
         "Lấy danh sách kich cỡ thành công");
   }

@@ -42,6 +42,7 @@ export const API_ADMIN_CHAT_LIEU = `${PREFIX_API_ADMIN}/chat-lieu` as string
 export const API_ADMIN_HOA_TIET = `${PREFIX_API_ADMIN}/hoa-tiet` as string
 export const API_ADMIN_KHOA = `${PREFIX_API_ADMIN}/khoa` as string
 export const API_ADMIN_KICH_CO = `${PREFIX_API_ADMIN}/kich-co` as string
+export const API_ADMIN_KIEU_DANG = `${PREFIX_API_ADMIN}/kieu-dang` as string
 export const API_ADMIN_SAN_PHAM = `${PREFIX_API_ADMIN}/san-pham` as string
 export const API_CLOUD_UPLOAD = `${API_CLOUD_PREFIX}/upload` as string
 
