@@ -24,6 +24,7 @@ import udpm.hn.server.exception.AppException;
 import udpm.hn.server.infrastructure.constant.*;
 import udpm.hn.server.infrastructure.email.EmailService;
 import udpm.hn.server.infrastructure.vnpay.service.VNPayService;
+import udpm.hn.server.infrastructure.vnpay.util.VNPayUtil;
 import udpm.hn.server.repository.*;
 
 @Slf4j
@@ -244,23 +245,25 @@ public class CustomerCheckoutServiceImpl implements CustomerCheckoutService {
                     return phuongThucThanhToanRepository.save(newPttt);
                   });
 
-      ThanhToan httt = new ThanhToan();
+ThanhToan httt = new ThanhToan();
       httt.setPhuongThucThanhToan(pttt);
       httt.setThoiGianThanhToan(LocalDateTime.now());
       httt.setSoTien(totalAmountAfterDiscount.add(hoaDon.getPhiVanChuyen()));
       httt.setHoaDon(hoaDon);
       httt.setHinhThucThucTe(EntityHinhThucThucTe.CHUYEN_KHOAN);
       httt.setTrangThaiThanhToan(EntityTrangThaiThanhToan.PENDING);
+      // TxnRef duy nhất cho mỗi lần thanh toán (VNPay không cho phép dùng lại txnRef khi
+      // giao dịch trước đó còn đang xử lý dở dang)
+      httt.setTxnRef(VNPayUtil.generateTxnRef());
       hinhThucThanhToanRepository.save(httt);
 
       // Tạo VNPay Payment URL
-      // txnRef sẽ là ID hoá đơn để mapping khi callback về
       long amountInLong = totalAmountAfterDiscount.add(hoaDon.getPhiVanChuyen()).longValue();
       paymentUrl =
           vnPayService.createPaymentUrl(
               amountInLong,
               "Thanh toan don hang " + hoaDon.getMaHoaDon(),
-              hoaDon.getId(),
+              httt.getTxnRef(),
               "NCB",
               "vn",
               servletRequest);
@@ -317,30 +320,32 @@ public class CustomerCheckoutServiceImpl implements CustomerCheckoutService {
               + "</div>");
     }
 
-    // Thông báo admin qua WebSocket
-    try {
-      ThongBao thongBao = new ThongBao();
-      thongBao.setMaHoaDon(hoaDon.getMaHoaDon());
-      thongBao.setHoVaTenKhachHang(hoaDon.getHoVaTenKhachHang());
-      thongBao.setTongTien(
-          hoaDon
-              .getTongTienSauGiam()
-              .add(hoaDon.getPhiVanChuyen() != null ? hoaDon.getPhiVanChuyen() : BigDecimal.ZERO));
-      thongBao.setDaXem(false);
-      thongBao.setTrangThai(EntityStatus.ACTIVE);
-      thongBaoRepository.save(thongBao);
+    // Thông báo admin qua WebSocket (chỉ cho COD; VNPay gửi sau khi thanh toán thành công)
+    if (!isVnpay) {
+      try {
+        ThongBao thongBao = new ThongBao();
+        thongBao.setMaHoaDon(hoaDon.getMaHoaDon());
+        thongBao.setHoVaTenKhachHang(hoaDon.getHoVaTenKhachHang());
+        thongBao.setTongTien(
+            hoaDon
+                .getTongTienSauGiam()
+                .add(hoaDon.getPhiVanChuyen() != null ? hoaDon.getPhiVanChuyen() : BigDecimal.ZERO));
+        thongBao.setDaXem(false);
+        thongBao.setTrangThai(EntityStatus.ACTIVE);
+        thongBaoRepository.save(thongBao);
 
-      Map<String, Object> wsMessage = new HashMap<>();
-      wsMessage.put("id", thongBao.getId());
-      wsMessage.put("hoaDonId", hoaDon.getId());
-      wsMessage.put("maHoaDon", hoaDon.getMaHoaDon());
-      wsMessage.put("hoVaTenKhachHang", hoaDon.getHoVaTenKhachHang());
-      wsMessage.put("tongTien", thongBao.getTongTien());
-      wsMessage.put("ngayTao", System.currentTimeMillis());
-      wsMessage.put("daXem", false);
-      messagingTemplate.convertAndSend("/topic/admin/thong-bao", wsMessage);
-    } catch (Exception e) {
-      log.error("Lỗi gửi thông báo admin: {}", e.getMessage());
+        Map<String, Object> wsMessage = new HashMap<>();
+        wsMessage.put("id", thongBao.getId());
+        wsMessage.put("hoaDonId", hoaDon.getId());
+        wsMessage.put("maHoaDon", hoaDon.getMaHoaDon());
+        wsMessage.put("hoVaTenKhachHang", hoaDon.getHoVaTenKhachHang());
+        wsMessage.put("tongTien", thongBao.getTongTien());
+        wsMessage.put("ngayTao", System.currentTimeMillis());
+        wsMessage.put("daXem", false);
+        messagingTemplate.convertAndSend("/topic/admin/thong-bao", wsMessage);
+      } catch (Exception e) {
+        log.error("Lỗi gửi thông báo admin: {}", e.getMessage());
+      }
     }
 
     CustomerCheckoutResponse response =

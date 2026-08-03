@@ -5,14 +5,17 @@ import java.util.HashMap;
 import java.util.Map;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 import udpm.hn.server.entity.HoaDon;
+import udpm.hn.server.entity.ThanhToan;
 import udpm.hn.server.infrastructure.constant.EntityLoaiHoaDon;
 import udpm.hn.server.infrastructure.constant.MappingConstants;
 import udpm.hn.server.infrastructure.vnpay.config.VNPayConfig;
 import udpm.hn.server.infrastructure.vnpay.service.VNPayService;
 import udpm.hn.server.infrastructure.vnpay.util.VNPayUtil;
+import udpm.hn.server.repository.HinhThucThanhToanRepository;
 import udpm.hn.server.repository.HoaDonRepository;
 
 @Slf4j
@@ -24,6 +27,10 @@ public class VNPayController {
   private final VNPayService vnPayService;
   private final VNPayConfig vnPayConfig;
   private final HoaDonRepository hoaDonRepository;
+  private final HinhThucThanhToanRepository hinhThucThanhToanRepository;
+
+  @Value("${frontend.url}")
+  private String frontendUrl;
 
   // ============================================================
   // 1. TẠO URL THANH TOÁN
@@ -78,7 +85,7 @@ public class VNPayController {
 
     String redirectPath = "/dat-san/thanh-toan/ket-qua";
     try {
-      HoaDon hoaDon = hoaDonRepository.findById(txnRef).orElse(null);
+      HoaDon hoaDon = resolveHoaDonByTxnRef(txnRef);
       if (hoaDon != null && EntityLoaiHoaDon.TRUC_TUYEN.equals(hoaDon.getLoaiHoaDon())) {
         redirectPath = "/customer/checkout/result";
       }
@@ -88,14 +95,14 @@ public class VNPayController {
 
     String maHoaDon = "";
     try {
-      HoaDon hd = hoaDonRepository.findById(txnRef).orElse(null);
+      HoaDon hd = resolveHoaDonByTxnRef(txnRef);
       if (hd != null) maHoaDon = hd.getMaHoaDon();
     } catch (Exception e) {
       log.error("Error finding HoaDon for maHoaDon", e);
     }
 
     String feUrl =
-        "http://localhost:9980"
+        frontendUrl
             + redirectPath
             + "?code="
             + responseCode
@@ -120,6 +127,14 @@ public class VNPayController {
       vnPayService.updatePaymentFailed(txnRef, transactionNo, payDate, amount);
     }
     response.sendRedirect(feUrl);
+  }
+
+  // Resolve hoá đơn từ txnRef VNPay (txnRef giờ là mã duy nhất của giao dịch, không còn là ID hoá đơn)
+  private HoaDon resolveHoaDonByTxnRef(String txnRef) {
+    return hinhThucThanhToanRepository
+        .findByTxnRef(txnRef)
+        .map(ThanhToan::getHoaDon)
+        .orElse(null);
   }
 
   // ============================================================

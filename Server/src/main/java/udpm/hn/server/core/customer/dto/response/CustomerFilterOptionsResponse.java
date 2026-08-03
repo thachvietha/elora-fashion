@@ -13,6 +13,7 @@ public class CustomerFilterOptionsResponse {
   private List<AttributeOption> chatLieu;
   private List<AttributeOption> coAo;
   private List<AttributeOption> tayAo;
+  private List<AttributeOption> kieuDang;
 
   @Getter
   @Setter

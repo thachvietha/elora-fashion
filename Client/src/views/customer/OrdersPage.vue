@@ -100,7 +100,7 @@ async function muaLai(orderId: string) {
         giaSauGiamKhiThem: null,
         image: sp.anhSanPham ?? '',
         stock: sp.soLuongTonKho ?? 999,
-      }, sp.soLuong)
+      }, sp.soLuong, true)
       added++
     }
     if (added > 0) {

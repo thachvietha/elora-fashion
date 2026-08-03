@@ -16,4 +16,6 @@ public interface HinhThucThanhToanRepository extends JpaRepository<ThanhToan, St
 
   Optional<ThanhToan> findByTrangThaiThanhToanAndHoaDon(
       EntityTrangThaiThanhToan trangThaiThanhToan, HoaDon hoaDon);
+
+  Optional<ThanhToan> findByTxnRef(String txnRef);
 }

@@ -3,7 +3,7 @@ import { ref, computed, onMounted, h } from 'vue'
 import { useRouter } from 'vue-router'
 import { NIcon, NDropdown, NBadge, NInput, NAvatar } from 'naive-ui'
 import { ShoppingCart, Menu } from '@vicons/carbon'
-import { SearchOutline as Search, PersonOutline as User, LogOutOutline, PersonCircleOutline, CubeOutline, HeartOutline, LogInOutline, SparklesOutline } from '@vicons/ionicons5'
+import { SearchOutline as Search, PersonOutline as User, LogOutOutline, PersonCircleOutline, CubeOutline, LogInOutline, SparklesOutline } from '@vicons/ionicons5'
 import { useCustomerAuthStore } from '@/store/customerAuth'
 import { useCartStore } from '@/store/customer/useCart'
 import AuthModal from './AuthModal.vue'
@@ -76,7 +76,6 @@ const userMenuOptions = computed(() => {
       },
       { label: 'Tài khoản của tôi', key: 'profile', icon: renderIcon(PersonCircleOutline) },
       { label: 'Đơn hàng của tôi', key: 'orders', icon: renderIcon(CubeOutline) },
-      { label: 'Yêu thích', key: 'wishlist', icon: renderIcon(HeartOutline) },
       { type: 'divider', key: 'd1' },
       { label: 'Đăng xuất', key: 'logout', icon: renderIcon(LogOutOutline) },
     ]
@@ -128,8 +127,6 @@ function handleUserMenuSelect(key: string) {
     navigateTo('/customer/taikhoan')
   } else if (key === 'orders') {
     navigateTo('/customer/donhang')
-  } else if (key === 'wishlist') {
-    navigateTo('/customer/yeuthich')
   }
 }
 

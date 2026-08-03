@@ -35,6 +35,9 @@ public class ThanhToan extends PrimaryEntity implements Serializable {
   @Column(name = "ma_giao_dich")
   String maGiaoDich;
 
+  @Column(name = "txn_ref")
+  String txnRef;
+
   @Column(name = "so_tien")
   BigDecimal soTien;
 

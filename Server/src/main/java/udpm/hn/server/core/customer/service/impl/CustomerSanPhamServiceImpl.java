@@ -33,6 +33,7 @@ public class CustomerSanPhamServiceImpl implements CustomerSanPhamService {
   ChatLieuRepository chatLieuRepository;
   CoAoRepository coAoRepository;
   OngTayAoRepository ongTayAoRepository;
+  KieuDangRepository kieuDangRepository;
 
   @Override
   public ResponseObject<?> getAllSanPham(SearchSanPhamFilterRequest request) {
@@ -98,6 +99,14 @@ public class CustomerSanPhamServiceImpl implements CustomerSanPhamService {
                 ta ->
                     new CustomerFilterOptionsResponse.AttributeOption(
                         ta.getId(), ta.getMaTayAo(), ta.getTenTayAo()))
+            .collect(Collectors.toList()));
+
+    response.setKieuDang(
+        kieuDangRepository.findAll().stream()
+            .map(
+                kd ->
+                    new CustomerFilterOptionsResponse.AttributeOption(
+                        kd.getId(), kd.getMaKieuDang(), kd.getTenKieuDang()))
             .collect(Collectors.toList()));
 
     return new ResponseObject<>(
