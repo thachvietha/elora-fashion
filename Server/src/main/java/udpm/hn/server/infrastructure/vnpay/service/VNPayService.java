@@ -12,10 +12,14 @@ import java.util.*;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
+import org.springframework.messaging.simp.SimpMessagingTemplate;
 import udpm.hn.server.core.admin.banhang.repository.ADBanHangRepository;
+import udpm.hn.server.core.admin.thongbao.repository.ThongBaoRepository;
 import udpm.hn.server.entity.HoaDon;
 import udpm.hn.server.entity.HoaDonChiTiet;
 import udpm.hn.server.entity.ThanhToan;
+import udpm.hn.server.entity.ThongBao;
+import udpm.hn.server.infrastructure.constant.EntityStatus;
 import udpm.hn.server.infrastructure.constant.EntityTrangThaiHoaDon;
 import udpm.hn.server.infrastructure.constant.EntityTrangThaiThanhToan;
 import udpm.hn.server.infrastructure.email.AccountEmailService;
@@ -43,6 +47,8 @@ public class VNPayService {
   private final AccountEmailService accountEmailService;
   private final EmailService emailService;
   private final LichSuHoaDonRepository lichSuHoaDonRepository;
+  private final ThongBaoRepository thongBaoRepository;
+  private final SimpMessagingTemplate messagingTemplate;
 
   // ============================================================
   // 1. TẠO URL THANH TOÁN
@@ -163,13 +169,15 @@ public class VNPayService {
       log.info(
           "IPN received - txnRef: {}, responseCode: {}, amount: {}", txnRef, responseCode, amount);
 
-      HoaDon hoaDon = hoaDonRepository.findById(txnRef).orElse(null);
-      if (hoaDon == null) {
+      ThanhToan thanhToan = hinhThucThanhToanRepository.findByTxnRef(txnRef).orElse(null);
+      if (thanhToan == null || thanhToan.getHoaDon() == null) {
         log.warn("IPN - Order not found: {}", txnRef);
         result.put("RspCode", "01");
         result.put("Message", "Order not found");
         return result;
       }
+
+      HoaDon hoaDon = thanhToan.getHoaDon();
 
       long dbAmount =
           hoaDon
@@ -368,19 +376,14 @@ public class VNPayService {
   public void updatePaymentSuccess(
       String txnRef, String transactionNo, String payDate, long amount) {
     try {
-      // 1. Tìm phiếu trước
-      HoaDon hoaDon =
-          hoaDonRepository
-              .findById(txnRef)
-              .orElseThrow(() -> new RuntimeException("Không tìm thấy phiếu: " + txnRef));
-
-      // 2. Tìm ThanhToan PENDING của phiếu đó
+      // Tìm giao dịch theo txnRef VNPay, lấy hoá đơn tương ứng
       ThanhToan thanhToan =
           hinhThucThanhToanRepository
-              .findByTrangThaiThanhToanAndHoaDon(EntityTrangThaiThanhToan.PENDING, hoaDon)
-              .orElseThrow(() -> new RuntimeException("Không tìm thấy giao dịch PENDING"));
+              .findByTxnRef(txnRef)
+              .orElseThrow(() -> new RuntimeException("Không tìm thấy giao dịch: " + txnRef));
+      HoaDon hoaDon = thanhToan.getHoaDon();
 
-      // 3. Update
+      // 2. Update
       thanhToan.setMaGiaoDich(transactionNo);
       thanhToan.setTrangThaiThanhToan(EntityTrangThaiThanhToan.SUCCESS);
       LocalDateTime thoiGianThanhToan =
@@ -401,6 +404,35 @@ public class VNPayService {
             udpm.hn.server.infrastructure.constant.EntityLoaiNguoiThucHien.HE_THONG);
         ls.setTenNguoiThucHien("VNPay");
         lichSuHoaDonRepository.save(ls);
+
+        // Thông báo admin: chỉ khi đơn đã sang Chờ xác nhận
+        try {
+          ThongBao thongBao = new ThongBao();
+          thongBao.setMaHoaDon(hoaDon.getMaHoaDon());
+          thongBao.setHoVaTenKhachHang(hoaDon.getHoVaTenKhachHang());
+          thongBao.setTongTien(
+              hoaDon
+                  .getTongTienSauGiam()
+                  .add(
+                      hoaDon.getPhiVanChuyen() != null
+                          ? hoaDon.getPhiVanChuyen()
+                          : java.math.BigDecimal.ZERO));
+          thongBao.setDaXem(false);
+          thongBao.setTrangThai(EntityStatus.ACTIVE);
+          thongBaoRepository.save(thongBao);
+
+          Map<String, Object> wsMessage = new HashMap<>();
+          wsMessage.put("id", thongBao.getId());
+          wsMessage.put("hoaDonId", hoaDon.getId());
+          wsMessage.put("maHoaDon", hoaDon.getMaHoaDon());
+          wsMessage.put("hoVaTenKhachHang", hoaDon.getHoVaTenKhachHang());
+          wsMessage.put("tongTien", thongBao.getTongTien());
+          wsMessage.put("ngayTao", System.currentTimeMillis());
+          wsMessage.put("daXem", false);
+          messagingTemplate.convertAndSend("/topic/admin/thong-bao", wsMessage);
+        } catch (Exception ex) {
+          log.error("Lỗi gửi thông báo admin VNPay: {}", ex.getMessage());
+        }
       }
 
       List<HoaDonChiTiet> chiTietPhieuDatLichList = hoaDonChiTietRepository.findByHoaDon(hoaDon);
@@ -455,19 +487,14 @@ public class VNPayService {
   public void updatePaymentCancelled(
       String txnRef, String transactionNo, String payDate, long amount) {
     try {
-      // 1. Tìm phiếu trước
-      HoaDon hoaDon =
-          hoaDonRepository
-              .findById(txnRef)
-              .orElseThrow(() -> new RuntimeException("Không tìm thấy phiếu: " + txnRef));
-
-      // 2. Tìm ThanhToan PENDING của phiếu đó
+      // Tìm giao dịch theo txnRef VNPay, lấy hoá đơn tương ứng
       ThanhToan thanhToan =
           hinhThucThanhToanRepository
-              .findByTrangThaiThanhToanAndHoaDon(EntityTrangThaiThanhToan.PENDING, hoaDon)
-              .orElseThrow(() -> new RuntimeException("Không tìm thấy giao dịch PENDING"));
+              .findByTxnRef(txnRef)
+              .orElseThrow(() -> new RuntimeException("Không tìm thấy giao dịch: " + txnRef));
+      HoaDon hoaDon = thanhToan.getHoaDon();
 
-      // 3. Update
+      // 2. Update
       thanhToan.setMaGiaoDich(transactionNo);
       thanhToan.setTrangThaiThanhToan(EntityTrangThaiThanhToan.CANCELLED);
       LocalDateTime thoiGianThanhToan =
@@ -499,19 +526,14 @@ public class VNPayService {
   public void updatePaymentFailed(
       String txnRef, String transactionNo, String payDate, long amount) {
     try {
-      // 1. Tìm phiếu trước
-      HoaDon hoaDon =
-          hoaDonRepository
-              .findById(txnRef)
-              .orElseThrow(() -> new RuntimeException("Không tìm thấy phiếu: " + txnRef));
-
-      // 2. Tìm ThanhToan PENDING của phiếu đó
+      // Tìm giao dịch theo txnRef VNPay, lấy hoá đơn tương ứng
       ThanhToan thanhToan =
           hinhThucThanhToanRepository
-              .findByTrangThaiThanhToanAndHoaDon(EntityTrangThaiThanhToan.PENDING, hoaDon)
-              .orElseThrow(() -> new RuntimeException("Không tìm thấy giao dịch PENDING"));
+              .findByTxnRef(txnRef)
+              .orElseThrow(() -> new RuntimeException("Không tìm thấy giao dịch: " + txnRef));
+      HoaDon hoaDon = thanhToan.getHoaDon();
 
-      // 3. Update
+      // 2. Update
       thanhToan.setMaGiaoDich(transactionNo);
       thanhToan.setTrangThaiThanhToan(EntityTrangThaiThanhToan.FAILED);
       LocalDateTime thoiGianThanhToan =

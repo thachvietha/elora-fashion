@@ -387,6 +387,19 @@ export async function updateSanPhamChiTiet(id: string, data: UpdateSanPhamChiTie
   }
 }
 
+export async function deleteSanPhamChiTiet(id: string) {
+  try {
+    const res = (await request({
+      url: `${API_ADMIN_SAN_PHAM}/chi-tiet/${id}`,
+      method: 'DELETE',
+    })) as AxiosResponse<DefaultResponse<null>>
+
+    return res.data
+  } catch (error: any) {
+    throw new Error(error.response?.data?.message || 'Không thể xóa biến thể')
+  }
+}
+
 export async function getToanBoSanPhamChiTiet(params: SanPhamChiTietParams) {
   try {
     const res = (await request({

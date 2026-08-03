@@ -4,7 +4,6 @@ export const staticRoutes: AppRoute.RowRoute[] = [
   {
     name: 'thongKe',
     path: '/thong-ke',
-    title: 'Thá»‘ng kÃª',
     title: 'Thống kê',
     requiresAuth: true,
     icon: 'icon-park-outline:chart-histogram',
@@ -17,7 +16,6 @@ export const staticRoutes: AppRoute.RowRoute[] = [
   {
     name: 'banHang',
     path: '/ban-hang',
-    title: 'BÃ¡n hÃ ng',
     title: 'Bán hàng',
     requiresAuth: true,
     icon: 'icon-park-outline:shopping-cart',

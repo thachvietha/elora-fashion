@@ -35,6 +35,8 @@ public interface SanPhamService {
 
   ResponseObject<?> updateSanPhamChiTiet(String id, UpdateSanPhamChiTietRequest request);
 
+  ResponseObject<?> deleteSanPhamChiTiet(String id);
+
   ResponseObject<?> getToanBoSanPhamChiTiet(SearchSanPhamChiTietRequest request);
 
   ResponseObject<?> getSoLuongTrangThaiBienThe(SearchSanPhamChiTietRequest request);

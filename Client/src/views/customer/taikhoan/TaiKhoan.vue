@@ -2,7 +2,7 @@
 import { h } from 'vue'
 import { useRouter, useRoute } from 'vue-router'
 import { NMenu, NIcon, NLayout, NLayoutSider, NLayoutContent } from 'naive-ui'
-import { PersonOutline, LockClosedOutline, CubeOutline, HeartOutline } from '@vicons/ionicons5'
+import { PersonOutline, LockClosedOutline } from '@vicons/ionicons5'
 import CustomerLayout from '@/components/customer/CustomerLayout.vue'
 
 const router = useRouter()
@@ -22,27 +22,11 @@ const menuOptions = [
     label: 'Đổi mật khẩu',
     key: 'customerChangePassword',
     icon: renderIcon(LockClosedOutline)
-  },
-  {
-    label: 'Đơn hàng của tôi',
-    key: 'customerOrders',
-    icon: renderIcon(CubeOutline)
-  },
-  {
-    label: 'Sản phẩm yêu thích',
-    key: 'customerWishlist',
-    icon: renderIcon(HeartOutline)
   }
 ]
 
 const handleMenuSelect = (key: string) => {
-  if (key === 'customerOrders') {
-    router.push('/customer/donhang')
-  } else if (key === 'customerWishlist') {
-    router.push('/customer/yeuthich')
-  } else {
-    router.push({ name: key })
-  }
+  router.push({ name: key })
 }
 </script>
 

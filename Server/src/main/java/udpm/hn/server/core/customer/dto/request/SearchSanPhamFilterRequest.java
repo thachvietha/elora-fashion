@@ -23,6 +23,7 @@ public class SearchSanPhamFilterRequest extends PageableRequest {
   List<String> chatLieuIds;
   List<String> coAoIds;
   List<String> tayAoIds;
+  List<String> kieuDangIds;
   BigDecimal minGia;
   BigDecimal maxGia;
 
@@ -52,6 +53,10 @@ public class SearchSanPhamFilterRequest extends PageableRequest {
     return hasFilter(tayAoIds);
   }
 
+  public boolean hasKieuDangFilter() {
+    return hasFilter(kieuDangIds);
+  }
+
   public List<String> getThuongHieuIdsForQuery() {
     return idsForQuery(thuongHieuIds);
   }
@@ -74,6 +79,10 @@ public class SearchSanPhamFilterRequest extends PageableRequest {
 
   public List<String> getTayAoIdsForQuery() {
     return idsForQuery(tayAoIds);
+  }
+
+  public List<String> getKieuDangIdsForQuery() {
+    return idsForQuery(kieuDangIds);
   }
 
   private boolean hasFilter(List<String> ids) {

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref, onMounted, onUnmounted } from 'vue'
+import { computed, ref, onMounted, onBeforeUnmount, onUnmounted } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useCustomerAuthStore } from '@/store/customerAuth'
 import CustomerLayout from '@/components/customer/CustomerLayout.vue'
@@ -20,6 +20,75 @@ const maHoaDonDisplay = computed(() => (route.query.maHoaDon as string) || order
 const retryLoading = ref(false)
 const countdown = ref('')
 let countdownTimer: ReturnType<typeof setInterval> | null = null
+
+// VNPay popup window small (giữ nguyên trang phía sau)
+const vnpayPopup = ref<Window | null>(null)
+let vnpayPollTimer: ReturnType<typeof setInterval> | null = null
+
+function openVNPayPopup() {
+  stopVNPayPolling()
+  const w = 560
+  const h = 800
+  const left = Math.max(0, Math.round((window.screen.width - w) / 2))
+  const top = Math.max(0, Math.round((window.screen.height - h) / 2))
+  const popup = window.open(
+    '',
+    '_blank',
+    `width=${w},height=${h},left=${left},top=${top},resizable=yes,scrollbars=yes`
+  )
+  vnpayPopup.value = popup
+}
+
+function stopVNPayPolling() {
+  if (vnpayPollTimer) {
+    clearInterval(vnpayPollTimer)
+    vnpayPollTimer = null
+  }
+}
+
+function navigateVNPay(url: string) {
+  const popup = vnpayPopup.value
+  if (popup && !popup.closed) {
+    popup.location.href = url
+    popup.focus()
+    startVNPayPolling(popup)
+  } else {
+    // Popup bị chặn/đóng → fallback chuyển thẳng
+    window.location.href = url
+  }
+}
+
+function startVNPayPolling(popup: Window) {
+  stopVNPayPolling()
+  const startedAt = Date.now()
+  vnpayPollTimer = setInterval(() => {
+    if (popup.closed) {
+      stopVNPayPolling()
+      vnpayPopup.value = null
+      return
+    }
+    try {
+      const href = popup.location.href || ''
+      if (href.includes('/customer/checkout/result')) {
+        stopVNPayPolling()
+        try {
+          popup.close()
+        } catch {
+          // ignore
+        }
+        vnpayPopup.value = null
+        window.location.href = href
+      }
+    } catch {
+      // Cross-origin (cổng VNPay) — bỏ qua
+    }
+    if (Date.now() - startedAt > 10 * 60 * 1000) {
+      stopVNPayPolling()
+    }
+  }, 500)
+}
+
+onBeforeUnmount(() => stopVNPayPolling())
 
 function formatCountdown(ms: number) {
   if (ms <= 0) return 'Đã hết thời gian thanh toán'
@@ -78,6 +147,7 @@ function confirmRetryPayment() {
     negativeText: 'Hủy',
     positiveButtonProps: { color: '#A98248' },
     onPositiveClick: async () => {
+      openVNPayPopup()
       await handleRetryPayment()
     },
   })
@@ -94,7 +164,7 @@ async function handleRetryPayment() {
       maHoaDon: maHoaDonDisplay.value,
       deadline: Date.now() + 5 * 60 * 1000
     }))
-    window.location.href = data.paymentUrl
+    navigateVNPay(data.paymentUrl)
   } catch (e: any) {
     window.$message?.error(e.message || 'Không thể tạo lại URL thanh toán')
   } finally {

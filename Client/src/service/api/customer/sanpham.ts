@@ -26,6 +26,7 @@ export interface SearchSanPhamFilterRequest extends PaginationParams {
   chatLieuIds?: string[]
   coAoIds?: string[]
   tayAoIds?: string[]
+  kieuDangIds?: string[]
   minGia?: number
   maxGia?: number
 }
@@ -59,6 +60,7 @@ export interface CustomerFilterOptionsResponse {
   chatLieu: AttributeOption[]
   coAo: AttributeOption[]
   tayAo: AttributeOption[]
+  kieuDang: AttributeOption[]
 }
 
 export interface SanPhamChiTietDto {
