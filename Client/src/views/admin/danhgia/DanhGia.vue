@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { onMounted, reactive, ref, watch, h } from 'vue'
+import { computed, onMounted, reactive, ref, watch, h } from 'vue'
 import dayjs from 'dayjs'
 import type { DataTableColumns } from 'naive-ui'
 import {
@@ -30,6 +30,10 @@ import {
   getThongKeTrangThai,
   type AdminDanhGiaResponse,
 } from '@/service/api/admin/danhgia'
+import { useAuthStore } from '@/store'
+
+const authStore = useAuthStore()
+const isAdmin = computed(() => authStore.userRole === 'ADMIN')
 
 const loading = ref(false)
 const tableData = ref<AdminDanhGiaResponse[]>([])
@@ -200,7 +204,7 @@ const columns: DataTableColumns<AdminDanhGiaResponse> = [
             }),
             default: () => 'Xem chi tiết'
           }),
-          h(NTooltip, { trigger: 'hover', style: '--n-color: #e53e3e; background-color: #e53e3e; color: white;' }, {
+          isAdmin.value ? h(NTooltip, { trigger: 'hover', style: '--n-color: #e53e3e; background-color: #e53e3e; color: white;' }, {
             trigger: () => h(NButton, {
               size: 'medium',
               style: 'background:#fee;padding:6px 10px;border:none;border-radius:8px;',
@@ -209,7 +213,7 @@ const columns: DataTableColumns<AdminDanhGiaResponse> = [
               default: () => h(NIcon, { component: TrashCan, size: 18, color: '#e53e3e' })
             }),
             default: () => 'Xoá'
-          })
+          }) : null
         ]
       })
     },

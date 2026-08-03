@@ -162,6 +162,10 @@ public class SecurityConfig {
                 .requestMatchers(Helper.appendWildcard(MappingConstants.API_ADMIN_GIAO_CA))
                 .hasAnyAuthority(Role.ADMIN.name(), Role.STAFF.name())
 
+                // STAFF + ADMIN — Quản lý đánh giá
+                .requestMatchers(Helper.appendWildcard(MappingConstants.API_ADMIN_DANH_GIA))
+                .hasAnyAuthority(Role.ADMIN.name(), Role.STAFF.name())
+
                 // ADMIN ONLY
                 .requestMatchers(Helper.appendWildcard(MappingConstants.API_ADMIN_PREFIX))
                 .hasAuthority(Role.ADMIN.name())
