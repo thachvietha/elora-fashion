@@ -142,9 +142,9 @@ public interface ThongKeRepository extends JpaRepository<HoaDon, String> {
       value =
           """
         SELECT
-            COALESCE(SUM(CASE WHEN ptt.ma_phuong_thuc = 'PAY_CASH' THEN httt.so_tien ELSE 0 END), 0) AS tien_mat,
+            COALESCE(SUM(CASE WHEN ptt.ma_phuong_thuc IN ('PAY_CASH', 'PAY_COD') THEN httt.so_tien ELSE 0 END), 0) AS tien_mat,
             COALESCE(SUM(CASE WHEN ptt.ma_phuong_thuc = 'PAY_VNPAY' THEN httt.so_tien ELSE 0 END), 0) AS chuyen_khoan,
-            COALESCE(SUM(CASE WHEN ptt.ma_phuong_thuc NOT IN ('PAY_CASH', 'PAY_VNPAY') THEN httt.so_tien ELSE 0 END), 0) AS khac
+            COALESCE(SUM(CASE WHEN ptt.ma_phuong_thuc NOT IN ('PAY_CASH', 'PAY_COD', 'PAY_VNPAY') THEN httt.so_tien ELSE 0 END), 0) AS khac
         FROM thanh_toan httt
         JOIN hoa_don hd ON httt.hoa_don_id = hd.id
         JOIN phuong_thuc_thanh_toan ptt ON httt.phuong_thuc_thanh_toan_id = ptt.id

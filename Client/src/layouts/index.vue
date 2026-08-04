@@ -46,7 +46,7 @@ const displayMenus = computed(() => {
 
 const { layout, activeKey } = useLayoutMenu({
   mode: layoutMode,
-  accordion: true,
+  accordion: false,
   menus: displayMenus as any,
 })
 
@@ -131,7 +131,7 @@ const showInternalAiWidget = computed(() => ['STAFF', 'ADMIN'].includes(authStor
 
     <template #sidebar>
       <div class="pt-8">
-        <div class="overflow-y-auto hide-scrollbar" style="height: calc(100vh - 180px - 2rem);">
+        <div class="overflow-y-auto hide-scrollbar" style="height: calc(100vh - 100px);">
           <n-menu v-bind="layout.verticalMenuProps" :collapsed-width="sidebarCollapsedWidth" />
         </div>
       </div>
