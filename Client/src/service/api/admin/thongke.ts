@@ -1,7 +1,7 @@
 import request from '@/service/request'
 import type { AxiosResponse } from 'axios'
 
-// ==================== DTO Interfaces ====================
+
 export interface TongQuanDTO {
   tongDon: number;
   tongDoanhThu: number;       // CHỈ tính đơn DA_HOAN_THANH
