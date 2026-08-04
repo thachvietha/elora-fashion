@@ -292,7 +292,7 @@ public class CustomerHoaDonServiceImpl implements CustomerHoaDonService {
 
     String tenKH = resolveKhachHangName(khachHangId, email);
     lichSuHoaDonRepository.save(
-        buildLichSu(hd, tenKH, EntityLoaiNguoiThucHien.KHACH_HANG, "Khách hàng hủy đơn", ghiChu));
+        buildLichSu(hd, tenKH, EntityLoaiNguoiThucHien.KHACH_HANG, "Đã hủy", ghiChu));
 
     return new ResponseObject<>(null, HttpStatus.OK, "Hủy đơn hàng thành công");
   }
@@ -709,7 +709,7 @@ public class CustomerHoaDonServiceImpl implements CustomerHoaDonService {
             hd,
             "Khách hàng",
             EntityLoaiNguoiThucHien.KHACH_HANG,
-            "Khách hàng hủy đơn (không đăng nhập)",
+            "Đã hủy",
             ghiChu));
 
     return new ResponseObject<>(null, HttpStatus.OK, "Hủy đơn hàng thành công");
