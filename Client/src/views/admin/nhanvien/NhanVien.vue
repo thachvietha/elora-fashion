@@ -315,7 +315,7 @@ onMounted(() => { fetchNhanVien() })
                   <template #icon><Upload theme="multi-color" size="18" /></template>
                 </NButton>
               </template>
-              <span>Import Excel nhân viên</span>
+              <span>Import excel nhân viên</span>
             </NTooltip>
 
             <NTooltip trigger="hover" style="--n-color: #A88148; background-color: #A88148; color: white;">
@@ -347,7 +347,7 @@ onMounted(() => { fetchNhanVien() })
                   </template>
                 </NButton>
               </template>
-              <span>Xuất Excel</span>
+              <span>Xuất excel</span>
             </NTooltip>
 
             <NTooltip trigger="hover" style="--n-color: #A88148; background-color: #A88148; color: white;">
@@ -363,7 +363,7 @@ onMounted(() => { fetchNhanVien() })
                   </template>
                 </NButton>
               </template>
-              <span>Thêm nhân viên mới</span>
+              <span>Thêm mới nhân viên</span>
             </NTooltip>
           </div>
         </div>

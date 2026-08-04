@@ -20,16 +20,23 @@ interface Props {
 
 const props = defineProps<Props>()
 
-// Đồng bộ với rule nghiệp vụ ở backend (LichLamServiceImpl.MIN_DAYS_BEFORE_SCHEDULE):
-// phải xếp ca trước tối thiểu 1 ngày làm việc -> KHÔNG được sửa ca của hôm nay hoặc quá khứ,
-// bất kể giờ bắt đầu ca là mấy giờ. Không dùng giờ bắt đầu ca để quyết định được-sửa-hay-không nữa
-// (tránh lệch rule so với backend, dễ bị soi lúc bảo vệ).
-const MIN_DAYS_BEFORE_SCHEDULE = 1
-
+// Đồng bộ với rule nghiệp vụ ở backend (LichLamServiceImpl.isValidScheduleDateTime):
+// - Ngày quá khứ -> luôn chặn.
+// - Ngày hôm nay -> còn phải so GIỜ BẮT ĐẦU CA với giờ hiện tại; ca đã bắt đầu (giờ bắt đầu
+//   <= giờ hiện tại) thì coi như đã trôi qua, không cho sửa nữa.
+// - Ngày tương lai -> không cần so giờ.
 const isPastDate = computed(() => {
   if (!props.date) return false
-  const earliestAllowedDate = dayjs().startOf('day').add(MIN_DAYS_BEFORE_SCHEDULE, 'day')
-  return dayjs(props.date).isBefore(earliestAllowedDate)
+  const today = dayjs().startOf('day')
+  const targetDate = dayjs(props.date).startOf('day')
+
+  if (targetDate.isBefore(today)) return true
+  if (targetDate.isSame(today) && props.shift?.thoiGianBatDau) {
+    const [h, m] = props.shift.thoiGianBatDau.split(':').map(Number)
+    const shiftStart = dayjs().hour(h).minute(m).second(0)
+    return !shiftStart.isAfter(dayjs())
+  }
+  return false
 })
 const canEdit = computed(() => isAdmin.value && !isPastDate.value)
 const emit = defineEmits<{

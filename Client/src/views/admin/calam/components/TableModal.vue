@@ -53,7 +53,7 @@ function closeModal() {
   modalVisible.value = false
 }
 
-const title = computed(() => (props.type === 'edit' ? 'Sửa ca làm' : 'Thêm ca làm mới'))
+const title = computed(() => (props.type === 'edit' ? 'Cập nhật ca làm' : 'Thêm mới ca làm'))
 
 // ---------------------------------------------------------------------------
 // FORM STATE
@@ -149,9 +149,6 @@ const rules: FormRules = {
   ],
 }
 
-// ---------------------------------------------------------------------------
-// WATCH — điền dữ liệu khi mở modal sửa
-// ---------------------------------------------------------------------------
 watch(
   () => props.modalData,
   (val) => {

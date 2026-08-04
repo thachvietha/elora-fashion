@@ -158,7 +158,7 @@ const columns: DataTableColumns<CaLamResponse> = [
     },
   },
   {
-    title: 'Hành động', align: 'center', titleAlign: 'center', width: 170, key: 'actions',
+    title: 'Thao tác', align: 'center', titleAlign: 'center', width: 170, key: 'actions',
     render: (row: CaLamResponse) =>
       h(NSpace, { justify: 'center', align: 'center', size: 'small' }, [
         h(NTooltip, { trigger: 'hover', style: '--n-color: #A88148; background-color: #A88148; color: white;' }, {
@@ -274,7 +274,7 @@ onMounted(() => { fetchCaLam() })
                     </template>
                   </NButton>
                 </template>
-                <span>Thêm ca làm mới</span>
+                <span>Thêm mới ca làm</span>
               </NTooltip>
             </div>
           </div>
