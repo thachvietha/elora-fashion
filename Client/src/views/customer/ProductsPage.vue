@@ -1,7 +1,8 @@
 <script setup lang="ts">
 import { ref, computed, watch, onMounted, onUnmounted } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { NButton, NCheckbox, NCheckboxGroup, NPagination, NSpin } from 'naive-ui'
+import { NButton, NCheckbox, NCheckboxGroup, NPagination, NSpin, NIcon } from 'naive-ui'
+import { SearchOutline } from '@vicons/ionicons5'
 import CustomerLayout from '@/components/customer/CustomerLayout.vue'
 import ProductCard, { type ProductCardData } from '@/components/customer/ProductCard.vue'
 import {
@@ -186,7 +187,7 @@ onUnmounted(() => {
           <aside class="pp-sidebar">
             <div class="sb-header">
               <span class="sb-title">Bộ lọc</span>
-              <NButton text size="small" style="color:#A88148" @click="resetFilters">
+              <NButton size="small" style="background:#f5ecd9; color:#A88148; border: none; font-weight: 600; padding: 0 12px; border-radius: 6px;" @click="resetFilters">
                 Đặt lại
               </NButton>
             </div>
@@ -341,7 +342,9 @@ onUnmounted(() => {
               </div>
 
               <div v-else-if="!loading" class="pp-empty">
-                <div class="pp-empty-icon">🔍</div>
+                <div class="pp-empty-icon">
+                  <NIcon :component="SearchOutline" size="64" color="#ccc" />
+                </div>
                 <p class="pp-empty-title">Không tìm thấy sản phẩm</p>
                 <p class="pp-empty-desc">Thử điều chỉnh bộ lọc để xem thêm</p>
                 <NButton style="margin-top:16px;background:#A88148;color:white;border:none" @click="resetFilters">

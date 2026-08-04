@@ -152,31 +152,17 @@ function navigateTo(path: string) {
               v-for="item in menuItems"
               :key="item.key"
               class="nav-link"
-              :class="{ 'nav-highlight': item.action === 'openGoiY' }"
+              :class="{ 
+                'active': $route.path === item.path || (item.key === 'home' && $route.path === '/customer')
+              }"
               @click="handleNavClick(item)"
             >
-              <template v-if="item.action === 'openGoiY'">
-                <NIcon :component="SparklesOutline" :size="16" style="margin-right: 4px;" />
-              </template>
               {{ item.label }}
             </a>
           </nav>
 
           <!-- Search & Actions -->
           <div class="header-actions">
-            <!-- Search -->
-            <div class="search-box">
-              <NInput
-                v-model:value="searchKeyword"
-                placeholder="Tìm kiếm sản phẩm..."
-                size="medium"
-                @keyup.enter="handleSearch"
-              >
-                <template #prefix>
-                  <NIcon :component="Search" />
-                </template>
-              </NInput>
-            </div>
 
             <!-- Cart -->
             <div id="cart-icon-btn" class="action-btn" @click="navigateTo('/customer/cart')">
@@ -220,11 +206,11 @@ function navigateTo(path: string) {
             v-for="item in menuItems"
             :key="item.key"
             class="mobile-nav-link"
+            :class="{ 
+              'active': $route.path === item.path || (item.key === 'home' && $route.path === '/customer')
+            }"
             @click="handleNavClick(item)"
           >
-            <template v-if="item.action === 'openGoiY'">
-              <NIcon :component="SparklesOutline" :size="16" style="margin-right: 4px;" />
-            </template>
             {{ item.label }}
           </a>
         </nav>
@@ -295,21 +281,13 @@ function navigateTo(path: string) {
   position: relative;
   padding: 8px 0;
   transition: color 0.2s;
+  white-space: nowrap;
 }
 
-.nav-link:hover {
+.nav-link:hover, .nav-link.active {
   color: #A88148;
 }
 
-.nav-highlight {
-  background: linear-gradient(90deg, #A88148, #c9a86c);
-  -webkit-background-clip: text;
-  -webkit-text-fill-color: transparent;
-  background-clip: text;
-  display: inline-flex;
-  align-items: center;
-  font-weight: 700 !important;
-}
 
 .nav-link::after {
   content: '';
@@ -322,7 +300,7 @@ function navigateTo(path: string) {
   transition: width 0.3s;
 }
 
-.nav-link:hover::after {
+.nav-link:hover::after, .nav-link.active::after {
   width: 100%;
 }
 
@@ -434,7 +412,7 @@ function navigateTo(path: string) {
   transition: all 0.2s;
 }
 
-.mobile-nav-link:hover {
+.mobile-nav-link:hover, .mobile-nav-link.active {
   background: #f5ecd9;
   color: #A88148;
 }

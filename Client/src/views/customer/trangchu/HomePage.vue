@@ -330,19 +330,19 @@ onUnmounted(() => {
         </NButton>
       </div>
 
-      <!-- Hero Navigation -->
-      <div class="hero-nav">
-        <button class="hero-arrow prev" @click="prevHero">‹</button>
-        <button class="hero-arrow next" @click="nextHero">›</button>
-        <div class="hero-dots">
-          <span 
-            v-for="(_, index) in heroImages" 
-            :key="index"
-            class="hero-dot"
-            :class="{ active: index === currentHeroIndex }"
-            @click="setHeroIndex(index)"
-          ></span>
-        </div>
+      <!-- Hero Navigation Arrows -->
+      <button class="hero-arrow prev" @click="prevHero">‹</button>
+      <button class="hero-arrow next" @click="nextHero">›</button>
+
+      <!-- Hero Dots -->
+      <div class="hero-dots">
+        <span 
+          v-for="(_, index) in heroImages" 
+          :key="index"
+          class="hero-dot"
+          :class="{ active: index === currentHeroIndex }"
+          @click="setHeroIndex(index)"
+        ></span>
       </div>
     </section>
 
@@ -607,18 +607,11 @@ onUnmounted(() => {
 }
 
 /* Hero Navigation */
-.hero-nav {
-  position: absolute;
-  bottom: 40px;
-  left: 50%;
-  transform: translateX(-50%);
-  z-index: 3;
-  display: flex;
-  align-items: center;
-  gap: 20px;
-}
-
 .hero-arrow {
+  position: absolute;
+  top: 50%;
+  transform: translateY(-50%);
+  z-index: 3;
   width: 50px;
   height: 50px;
   border-radius: 50%;
@@ -626,18 +619,35 @@ onUnmounted(() => {
   border: 2px solid rgba(255, 255, 255, 0.5);
   color: white;
   font-size: 28px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding-bottom: 4px; /* Adjust optical vertical centering for these characters */
   cursor: pointer;
   transition: all 0.3s;
   backdrop-filter: blur(10px);
 }
 
+.hero-arrow.prev {
+  left: 40px;
+}
+
+.hero-arrow.next {
+  right: 40px;
+}
+
 .hero-arrow:hover {
   background: rgba(168, 129, 72, 0.8);
   border-color: #A88148;
-  transform: scale(1.1);
+  transform: translateY(-50%) scale(1.1);
 }
 
 .hero-dots {
+  position: absolute;
+  bottom: 40px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 3;
   display: flex;
   gap: 12px;
 }
