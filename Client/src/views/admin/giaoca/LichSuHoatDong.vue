@@ -1,11 +1,28 @@
 <script setup lang="ts">
-import { ref, reactive, h, onMounted, watch } from 'vue'
+import { h, onMounted, reactive, ref, watch } from 'vue'
 import {
-  NAvatar, NCard, NDataTable, NInput, NDatePicker, NButton,
-  NIcon, NSpace, NTag, NText, useMessage, NForm, NGrid, NFormItemGi, NPagination, NSelect, NTooltip
+  NAvatar,
+  NButton,
+  NCard,
+  NDataTable,
+  NDatePicker,
+  NForm,
+  NFormItemGi,
+  NGrid,
+  NIcon,
+  NInput,
+  NPagination,
+  NSelect,
+  NSpace,
+  NTag,
+  NText,
+  NTooltip,
+  useMessage,
 } from 'naive-ui'
-import { SearchOutlined, ReloadOutlined, ClockCircleOutlined, LogoutOutlined, LoginOutlined } from '@vicons/antd'
+import type { DataTableColumns } from 'naive-ui'
+import { ClockCircleOutlined, LoginOutlined, LogoutOutlined, ReloadOutlined, SearchOutlined } from '@vicons/antd'
 import { getLichSuHoatDong } from '@/service/api/admin/giaoca'
+import type { LichSuHoatDongParams } from '@/service/api/admin/giaoca'
 import dayjs from 'dayjs'
 
 const message = useMessage()
@@ -16,7 +33,6 @@ const pageSize = ref(10)
 const totalItems = ref(0)
 
 function changePage(page: number) {
-  // eslint-disable-next-line ts/no-use-before-define
   fetchData(page)
 }
 
@@ -36,25 +52,26 @@ const statusOptions = [
 const data = ref<any[]>([])
 const loading = ref(false)
 
-const formatMoney = (amount: number) => {
+function formatMoney(amount: number) {
   return new Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND' }).format(amount || 0)
 }
 
-const formatDateParts = (dateString: string | null) => {
-  if (!dateString) return { time: '', date: '' }
+function formatDateParts(dateString: string | null) {
+  if (!dateString)
+    return { time: '', date: '' }
   const date = dayjs(dateString)
   return {
     time: date.format('HH:mm'),
-    date: date.format('DD/MM/YYYY')
+    date: date.format('DD/MM/YYYY'),
   }
 }
 
-const getInitial = (name?: string) => {
+function getInitial(name?: string) {
   return (name || '?').trim().charAt(0).toUpperCase()
 }
 
 // Columns definition matching HoaDon template
-const columns = [
+const columns: DataTableColumns<any> = [
   {
     title: 'STT',
     key: 'index',
@@ -62,7 +79,7 @@ const columns = [
     align: 'center',
     render: (_: any, index: number) => {
       return (currentPage.value - 1) * pageSize.value + index + 1
-    }
+    },
   },
   {
     title: 'Nhân viên / Ca làm việc',
@@ -74,14 +91,14 @@ const columns = [
           round: true,
           size: 32,
           src: row.anhNhanVien || undefined,
-          style: 'background:#ecfdf5;color:#059669;font-weight:700;'
+          style: 'background:#ecfdf5;color:#059669;font-weight:700;',
         }, { default: () => getInitial(row.tenNhanVien) }),
         h('div', { class: 'history-employee__info' }, [
           h('div', { class: 'history-employee__name' }, `${row.tenNhanVien || 'Không rõ'} (${row.maNhanVien || 'N/A'})`),
-          h('div', { class: 'history-employee__shift' }, row.thoiGianCaLam || 'N/A')
-        ])
+          h('div', { class: 'history-employee__shift' }, row.thoiGianCaLam || 'N/A'),
+        ]),
       ])
-    }
+    },
   },
   {
     title: 'Vào ca',
@@ -97,15 +114,15 @@ const columns = [
           vaoCa.time
             ? h('span', null, [
                 h('strong', null, vaoCa.time),
-                h('span', { class: 'history-time__date' }, vaoCa.date)
+                h('span', { class: 'history-time__date' }, vaoCa.date),
               ])
-            : h('span', null, 'Chưa vào ca')
+            : h('span', null, 'Chưa vào ca'),
         ]),
         lateMinutes > 0
           ? h(NTag, { type: 'error', size: 'small', bordered: false, class: 'history-tag history-tag--late' }, { default: () => `Đi muộn ${lateMinutes} phút` })
-          : null
+          : null,
       ])
-    }
+    },
   },
   {
     title: 'Ra ca',
@@ -121,15 +138,15 @@ const columns = [
           raCa.time
             ? h('span', null, [
                 h('strong', null, raCa.time),
-                h('span', { class: 'history-time__date' }, raCa.date)
+                h('span', { class: 'history-time__date' }, raCa.date),
               ])
-            : h('span', null, 'Chưa kết ca')
+            : h('span', null, 'Chưa kết ca'),
         ]),
         earlyMinutes > 0
           ? h(NTag, { type: 'warning', size: 'small', bordered: false, class: 'history-tag history-tag--early' }, { default: () => `Ra sớm ${earlyMinutes} phút` })
-          : null
+          : null,
       ])
-    }
+    },
   },
   {
     title: 'Doanh thu ca',
@@ -139,9 +156,9 @@ const columns = [
       return h('div', { class: 'flex flex-col items-end whitespace-nowrap' }, [
         h(NText, { strong: true, class: 'text-lg mb-1' }, { default: () => formatMoney(row.tongDoanhThu) }),
         h(NText, { depth: 3, size: 'small', class: 'text-[#52c41a]' }, { default: () => `Tiền mặt: ${formatMoney(row.tienMat)}` }),
-        h(NText, { depth: 3, size: 'small', class: 'text-[#1890ff]' }, { default: () => `Chuyển khoản: ${formatMoney(row.tienChuyenKhoan)}` })
+        h(NText, { depth: 3, size: 'small', class: 'text-[#1890ff]' }, { default: () => `Chuyển khoản: ${formatMoney(row.tienChuyenKhoan)}` }),
       ])
-    }
+    },
   },
   {
     title: 'Trạng thái',
@@ -153,57 +170,58 @@ const columns = [
       if (row.trangThai === 'DA_KET_CA') {
         type = 'success'
         label = 'Đã kết ca'
-      } else if (row.trangThai === 'DANG_LAM') {
+      }
+      else if (row.trangThai === 'DANG_LAM') {
         type = 'info'
         label = 'Đang làm'
-      } else if (row.trangThai === 'KHONG_NHAN_CA') {
+      }
+      else if (row.trangThai === 'KHONG_NHAN_CA') {
         type = 'error'
         label = 'Không nhận ca'
       }
       return h(NTag, { type: type as any, round: true }, { default: () => label })
-    }
+    },
   },
   {
     title: 'Ghi chú',
     key: 'ghiChu',
     render: (row: any) => {
       return h(NText, { depth: 3, italic: true }, { default: () => row.ghiChu || 'Không có' })
-    }
-  }
+    },
+  },
 ]
 
-const fetchData = async (page = 1) => {
+async function fetchData(page = 1) {
   loading.value = true
   currentPage.value = page
   try {
-    const params: any = {
+    const params: LichSuHoatDongParams = {
       page: currentPage.value,
       size: pageSize.value,
-      keyword: model.keyword || null
+      keyword: model.keyword || null,
+      trangThai: model.trangThai,
     }
 
     if (model.dateRange) {
       params.tuNgay = model.dateRange[0]
-      params.denNgay = model.dateRange[1]
+      params.denNgay = dayjs(model.dateRange[1]).endOf('day').valueOf()
     }
 
     const res: any = await getLichSuHoatDong(params)
     const payload = res?.data?.data || res?.data || res
     const rows = payload?.content || payload?.data || []
-    data.value = model.trangThai
-      ? rows.filter((item: any) => item.trangThai === model.trangThai)
-      : rows
-    totalItems.value = model.trangThai
-      ? data.value.length
-      : payload?.totalElements || data.value.length || 0
-  } catch (error) {
+    data.value = rows
+    totalItems.value = payload?.totalElements ?? data.value.length
+  }
+  catch {
     message.error('Lỗi tải dữ liệu lịch sử hoạt động')
-  } finally {
+  }
+  finally {
     loading.value = false
   }
 }
 
-const handleResetSearch = () => {
+function handleResetSearch() {
   model.keyword = ''
   model.dateRange = null
   model.trangThai = null
@@ -214,7 +232,7 @@ watch(
   () => [model.keyword, model.dateRange, model.trangThai],
   () => {
     fetchData(1)
-  }
+  },
 )
 
 onMounted(() => {
@@ -227,7 +245,9 @@ onMounted(() => {
     <NSpace vertical size="large">
       <!-- Top Actions -->
       <div class="mb-2">
-        <h1 class="text-2xl font-bold text-gray-800 tracking-tight m-0">Lịch sử hoạt động</h1>
+        <h1 class="text-2xl font-bold text-gray-800 tracking-tight m-0">
+          Lịch sử hoạt động
+        </h1>
       </div>
 
       <!-- Filter Card -->
@@ -275,7 +295,8 @@ onMounted(() => {
                     <NButton
                       color="#A88148"
                       style="padding: 0 14px; border-radius: 4px; width: 100%; height: 34px;"
-                      @click="handleResetSearch">
+                      @click="handleResetSearch"
+                    >
                       <template #icon>
                         <NIcon><ReloadOutlined /></NIcon>
                       </template>

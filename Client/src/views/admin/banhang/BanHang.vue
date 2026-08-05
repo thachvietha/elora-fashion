@@ -23,7 +23,6 @@ import { DeleteOutlined, MinusOutlined, PlusOutlined, InfoCircleFilled } from '@
 const message = useMessage()
 const dialog = useDialog()
 
-import { useGiaoCaStore } from '@/store'
 import { useRouter, useRoute } from 'vue-router'
 
 const router = useRouter()

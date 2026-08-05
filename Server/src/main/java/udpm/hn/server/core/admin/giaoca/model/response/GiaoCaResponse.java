@@ -39,4 +39,5 @@ public class GiaoCaResponse {
   private BigDecimal tongTienHoan;
 
   private Boolean daXemKetCa;
+  private Boolean ketCaBatBuoc;
 }

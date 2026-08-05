@@ -62,20 +62,8 @@ public class GiaoCa extends PrimaryEntity implements Serializable {
   @Column(name = "tien_mat_he_thong")
   BigDecimal tienMatHeThong;
 
-  @Column(name = "so_phut_ot")
-  Integer soPhutOt;
-
-  @Column(name = "force_closed")
-  Boolean forceClosed;
-
-  @Column(name = "force_closed_by")
-  String forceClosedBy;
-
-  @Column(name = "force_closed_at")
-  LocalDateTime forceClosedAt;
-
-  @Column(name = "force_close_reason")
-  String forceCloseReason;
+  @Column(name = "ket_ca_bat_buoc")
+  Boolean ketCaBatBuoc = false;
 
   @Column(name = "ghi_chu")
   String ghiChu;

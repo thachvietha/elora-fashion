@@ -1,20 +1,16 @@
 <script setup lang="ts">
-import { useAppStore, useRouteStore, useGiaoCaStore, useAuthStore } from '@/store'
+import { useAppStore, useAuthStore, useGiaoCaStore, useRouteStore } from '@/store'
 import {
   Breadcrumb,
   CollapaseButton,
-  FullScreen,
-  Logo,
-  MobileDrawer,
-  Notices,
-  Search,
-  Setting,
-  SettingDrawer,
-  TabBar,
-  UserCenter,
   GiaoCaAction,
   GlobalGiaoCaGuard,
   GlobalThongBaoGuard,
+  Logo,
+  MobileDrawer,
+  Notices,
+  SettingDrawer,
+  UserCenter,
 } from './components'
 import Content from './Content.vue'
 import { ProLayout, useLayoutMenu } from 'pro-naive-ui'
@@ -31,8 +27,9 @@ const { layoutMode } = storeToRefs(useAppStore())
 const displayMenus = computed(() => {
   if (giaoCaStore.requiresShiftGuard && !giaoCaStore.hasActiveShift) {
     const filterMenus = (menus: any[]) => {
-      return menus.map(m => ({ ...m })).filter(menu => {
-        if (menu.key === '/ban-hang') return false
+      return menus.map(m => ({ ...m })).filter((menu) => {
+        if (menu.key === '/ban-hang')
+          return false
         if (menu.children && menu.children.length) {
           menu.children = filterMenus(menu.children)
         }
@@ -55,7 +52,7 @@ watch(
   () => {
     activeKey.value = routeStore.activeMenu
   },
-  { immediate: true }
+  { immediate: true },
 )
 
 // 移动端抽屉控制
@@ -65,11 +62,11 @@ const sidebarWidth = ref(240)
 const sidebarCollapsedWidth = ref(64)
 
 const hasHorizontalMenu = computed(() =>
-  ['horizontal', 'mixed-two-column', 'mixed-sidebar'].includes(layoutMode.value)
+  ['horizontal', 'mixed-two-column', 'mixed-sidebar'].includes(layoutMode.value),
 )
 
 const hidenCollapaseButton = computed(
-  () => ['horizontal'].includes(layoutMode.value) || appStore.isMobile
+  () => ['horizontal'].includes(layoutMode.value) || appStore.isMobile,
 )
 
 const showInternalAiWidget = computed(() => ['STAFF', 'ADMIN'].includes(authStore.userRole))
@@ -77,10 +74,12 @@ const showInternalAiWidget = computed(() => ['STAFF', 'ADMIN'].includes(authStor
 
 <template>
   <SettingDrawer />
-  <ProLayout v-model:collapsed="appStore.collapsed" :mode="layoutMode" :is-mobile="appStore.isMobile"
+  <ProLayout
+    v-model:collapsed="appStore.collapsed" :mode="layoutMode" :is-mobile="appStore.isMobile"
     :show-logo="appStore.showLogo && !appStore.isMobile" :show-footer="appStore.showFooter" :show-tabbar="false"
     nav-fixed show-nav show-sidebar :nav-height="100" :tabbar-height="45" :footer-height="40"
-    :sidebar-width="sidebarWidth" :sidebar-collapsed-width="sidebarCollapsedWidth">
+    :sidebar-width="sidebarWidth" :sidebar-collapsed-width="sidebarCollapsedWidth"
+  >
     <template #logo>
       <Logo />
     </template>
@@ -107,6 +106,7 @@ const showInternalAiWidget = computed(() => ['STAFF', 'ADMIN'].includes(authStor
     <template #nav-right>
       <div class="h-full flex-y-center gap-1 p-x-xl">
         <template v-if="appStore.isMobile">
+          <GiaoCaAction />
           <n-button quaternary @click="showMobileDrawer = true">
             <template #icon>
               <n-icon size="18">

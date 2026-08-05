@@ -1,5 +1,6 @@
 package udpm.hn.server.core.admin.giaoca.controller;
 
+import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
@@ -23,22 +24,25 @@ public class GiaoCaController {
   }
 
   @PostMapping("/nhan-ca")
-  public ResponseEntity<?> nhanCa(@RequestBody NhanCaRequest request) {
+  public ResponseEntity<?> nhanCa(@Valid @RequestBody NhanCaRequest request) {
     return ResponseEntity.ok(giaoCaService.nhanCa(Helper.getIdUser(), request));
   }
 
   @PostMapping("/ket-ca")
-  public ResponseEntity<?> ketCa(@RequestBody KetCaRequest request) {
+  public ResponseEntity<?> ketCa(@Valid @RequestBody KetCaRequest request) {
     return ResponseEntity.ok(giaoCaService.ketCa(Helper.getIdUser(), request));
   }
 
   @PreAuthorize("hasAuthority('ADMIN')")
   @PostMapping("/force-close")
   public ResponseEntity<?> forceClose(
-      @RequestBody udpm.hn.server.core.admin.giaoca.model.request.ForceCloseRequest request) {
+      @Valid
+          @RequestBody
+          udpm.hn.server.core.admin.giaoca.model.request.ForceCloseRequest request) {
     return ResponseEntity.ok(giaoCaService.forceClose(request));
   }
 
+  @PreAuthorize("hasAuthority('ADMIN')")
   @GetMapping("/lich-su")
   public ResponseEntity<?> getLichSuHoatDong(
       udpm.hn.server.core.admin.giaoca.model.request.LichSuHoatDongRequest request) {
@@ -55,6 +59,6 @@ public class GiaoCaController {
 
   @PutMapping("/{id}/da-xem")
   public ResponseEntity<?> xacNhanDaXem(@PathVariable String id) {
-    return ResponseEntity.ok(giaoCaService.xacNhanDaXemKetCa(id));
+    return ResponseEntity.ok(giaoCaService.xacNhanDaXemKetCa(id, Helper.getIdUser()));
   }
 }
