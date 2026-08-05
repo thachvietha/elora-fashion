@@ -22,13 +22,15 @@ import { local } from '@/utils/storage'
 import { VITE_BASE_URL_CLIENT_SOCKET } from '@/constants/url'
 import type { PhienChatResponse, TinNhanResponse } from '@/api/nhantin.api'
 import { getDanhSachPhienChatChuaNhan, getDanhSachPhienChatChuaNhanTuNhanVien, getMessagesByPhienChat, getPhienChatForNhanVien, markAsRead, nhanPhienChat, sendMessage as sendMessageApi, ketThucPhienChat } from '@/api/nhantin.api'
-import { useAppStore } from '@/store'
+import { useAppStore, useAuthStore } from '@/store'
 import { useRoute, useRouter } from 'vue-router'
 
 const WS_URL = `${VITE_BASE_URL_CLIENT_SOCKET}/ws`
+const DEFAULT_AVATAR_URL = 'https://res.cloudinary.com/dkeb5f3nm/image/upload/v1771331932/circle_avatar_l5obre.png'
 
 // ============ STATE ============
 const appStore = useAppStore()
+const authStore = useAuthStore()
 const primaryColor = computed(() => appStore.primaryColor || '#A88148')
 const chatContacts = ref<PhienChatResponse[]>([])
 const pendingChats = ref<PhienChatResponse[]>([])
@@ -96,6 +98,11 @@ function getNhanVienName(): string {
     return userInfo.email.split('@')[0]
   }
   return 'Nhân viên'
+}
+
+function getNhanVienAvatar(): string {
+  const userInfo: any = authStore.userInfo
+  return userInfo?.anhNhanVien || userInfo?.picture || userInfo?.avatar || DEFAULT_AVATAR_URL
 }
 
 function openImage(url: string) {
@@ -617,14 +624,12 @@ function formatMsgTime(timestamp: number): string {
 }
 
 function getAvatar(chat: PhienChatResponse): string {
-  return (
-    chat.anhKhachHang
-    || `https://ui-avatars.com/api/?name=${encodeURIComponent(chat.tenKhachHang || 'KH')}&background=16a34a&color=fff&size=128`
-  )
+  return chat.anhKhachHang || DEFAULT_AVATAR_URL
 }
 
 // ============ LIFECYCLE ============
 onMounted(async () => {
+  await authStore.getUserInfo()
   await loadMyChats()
   await loadPendingChats()
   await loadTiepNhanChats()
@@ -896,10 +901,10 @@ watch(tabValue, (newVal) => {
                 :class="msg.loaiNguoiGui === 'NHAN_VIEN' ? 'flex-row-reverse' : 'flex-row'"
               >
                 <!-- Avatar -->
-                <div class="flex-shrink-0 flex items-end">
+                <div class="flex-shrink-0 flex items-start">
                   <NAvatar
                     v-if="msg.loaiNguoiGui === 'NHAN_VIEN'"
-                    :src="`https://ui-avatars.com/api/?name=${encodeURIComponent(getNhanVienName())}&background=${primaryColor.replace('#', '')}&color=fff`"
+                    :src="getNhanVienAvatar()"
                     :size="28"
                     round
                     class="shadow-sm"

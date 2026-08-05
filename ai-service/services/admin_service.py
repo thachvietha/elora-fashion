@@ -1,4 +1,5 @@
 import os
+import re
 from datetime import datetime, timedelta, timezone
 
 try:
@@ -62,6 +63,26 @@ def enum_label(value, default="Chưa rõ"):
     if not text:
         return default
     return ENUM_LABELS.get(text.upper(), text)
+
+
+def humanize_admin_context(context):
+    """Ẩn mã enum nội bộ trong phần ngữ cảnh văn bản gửi từ backend."""
+    text = (context or "").strip()
+    if not text:
+        return ""
+
+    for code, label in ENUM_LABELS.items():
+        # Backend đôi khi gửi cả nhãn và mã, ví dụ: "chờ xác nhận
+        # (CHO_XAC_NHAN)". Khi đó chỉ giữ lại nhãn thân thiện.
+        duplicate_pattern = re.compile(
+            rf"(?i)({re.escape(label)})\s*\({re.escape(code)}\)"
+        )
+        text = duplicate_pattern.sub(r"\1", text)
+
+        # Nếu context chỉ có mã enum thì đổi mã sang nhãn tiếng Việt.
+        text = re.sub(rf"\b{re.escape(code)}\b", label, text)
+
+    return text
 
 
 def to_number(value, default=0):
@@ -636,7 +657,7 @@ def order_priority(value):
 def build_admin_realtime_context(admin_context="", admin_data=None):
     sections = []
     if admin_context:
-        sections.append(admin_context.strip())
+        sections.append(humanize_admin_context(admin_context))
 
     if isinstance(admin_data, dict) and admin_data:
         sections.append(build_admin_summary(admin_data))

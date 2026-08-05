@@ -16,6 +16,7 @@ import udpm.hn.server.exception.AppException;
 import udpm.hn.server.infrastructure.constant.AuthProvider;
 import udpm.hn.server.infrastructure.constant.EntityUserType;
 import udpm.hn.server.repository.KhachHangRepository;
+import udpm.hn.server.utils.Helper;
 
 @Service
 @RequiredArgsConstructor
@@ -196,17 +197,13 @@ public class KhachHangAuthService {
       // Update user info
       kh.setHoVaTen(request.getName());
       kh.setEmail(request.getEmail());
-      if (request.getPicture() != null && !request.getPicture().isBlank()) {
-        kh.setAnhKhachHang(request.getPicture());
-      }
+      updateGoogleAvatar(kh, request.getPicture());
     } else if (existingByEmail.isPresent()) {
       kh = existingByEmail.get();
       kh.setProviderId(request.getGoogleId());
       kh.setProvider(AuthProvider.google);
       kh.setHoVaTen(request.getName());
-      if (request.getPicture() != null && !request.getPicture().isBlank()) {
-        kh.setAnhKhachHang(request.getPicture());
-      }
+      updateGoogleAvatar(kh, request.getPicture());
     } else {
       kh = new KhachHang();
       kh.setEmail(request.getEmail());
@@ -214,6 +211,7 @@ public class KhachHangAuthService {
       kh.setProviderId(request.getGoogleId());
       kh.setProvider(AuthProvider.google);
       kh.setTaiKhoan(request.getEmail());
+      updateGoogleAvatar(kh, request.getPicture());
     }
 
     khachHangRepository.save(kh);
@@ -226,6 +224,14 @@ public class KhachHangAuthService {
         new KhachHangAuthResponse(token, refreshToken, kh.getTaiKhoan(), kh.getHoVaTen());
 
     return ResponseObject.successForward(response, "Đăng nhập Google thành công");
+  }
+
+  private void updateGoogleAvatar(KhachHang khachHang, String googlePicture) {
+    if (googlePicture != null && !googlePicture.isBlank()) {
+      khachHang.setAnhKhachHang(googlePicture);
+    } else if (khachHang.getAnhKhachHang() == null || khachHang.getAnhKhachHang().isBlank()) {
+      khachHang.setAnhKhachHang(Helper.DEFAULT_AVATAR_URL);
+    }
   }
 
   public ResponseObject<String> updateProfile(String email, UpdateProfileRequest request) {

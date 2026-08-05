@@ -15,7 +15,7 @@ import udpm.hn.server.utils.Helper;
 
 @RestController
 @RequiredArgsConstructor
-@RequestMapping(MappingConstants.API_ADMIN_PREFIX + "/thong-bao")
+@RequestMapping(MappingConstants.API_ADMIN_THONG_BAO)
 @FieldDefaults(level = AccessLevel.PRIVATE, makeFinal = true)
 public class ThongBaoController {
 
