@@ -573,6 +573,7 @@ const rules = {
                       type="date"
                       format="dd-MM-yyyy"
                       placeholder="dd-MM-yyyy"
+                      :default-calendar-start-time="new Date(2000, 0, 1).getTime()"
                       :is-date-disabled="disableFutureDate"
                       @update:value="val => {
                         formModel.ngaySinh = val

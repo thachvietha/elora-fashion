@@ -101,12 +101,18 @@ public class ADKhachHangServiceImpl implements ADKhachHangService {
   }
 
   /**
-   * Invariant bắt buộc khi thêm khách hàng mới: 1) Khách hàng phải có ít nhất 1 địa chỉ (diaChiIds
-   * không được rỗng/null). 2) Trong tập địa chỉ được gắn, phải có đúng 1 địa chỉ mặc định: - Nếu
-   * không có địa chỉ nào được đánh dấu mặc định -> tự động ép địa chỉ đầu tiên làm mặc định (đồng
-   * bộ với luồng importKhachHang). - Nếu có nhiều hơn 1 địa chỉ được đánh dấu mặc định -> từ chối,
-   * yêu cầu FE chỉ gửi đúng 1. @Transactional đảm bảo nếu bất kỳ bước nào thất bại (validate địa
-   * chỉ, ràng buộc mặc định...) thì khách hàng vừa insert cũng được rollback, không để lại bản ghi
+   * Invariant bắt buộc khi thêm khách hàng mới: 1) Khách hàng phải có ít nhất 1
+   * địa chỉ (diaChiIds
+   * không được rỗng/null). 2) Trong tập địa chỉ được gắn, phải có đúng 1 địa chỉ
+   * mặc định: - Nếu
+   * không có địa chỉ nào được đánh dấu mặc định -> tự động ép địa chỉ đầu tiên
+   * làm mặc định (đồng
+   * bộ với luồng importKhachHang). - Nếu có nhiều hơn 1 địa chỉ được đánh dấu mặc
+   * định -> từ chối,
+   * yêu cầu FE chỉ gửi đúng 1. @Transactional đảm bảo nếu bất kỳ bước nào thất
+   * bại (validate địa
+   * chỉ, ràng buộc mặc định...) thì khách hàng vừa insert cũng được rollback,
+   * không để lại bản ghi
    * khách hàng mồ côi không địa chỉ.
    */
   @Transactional
@@ -135,8 +141,7 @@ public class ADKhachHangServiceImpl implements ADKhachHangService {
           null, HttpStatus.NOT_FOUND, "Một hoặc nhiều địa chỉ không tồn tại");
     }
 
-    long soMacDinh =
-        diaChiList.stream().filter(d -> Boolean.TRUE.equals(d.getDiaChiMacDinh())).count();
+    long soMacDinh = diaChiList.stream().filter(d -> Boolean.TRUE.equals(d.getDiaChiMacDinh())).count();
     if (soMacDinh > 1) {
       return new ResponseObject<>(null, HttpStatus.CONFLICT, "Chỉ được chọn 1 địa chỉ mặc định");
     }
@@ -162,7 +167,8 @@ public class ADKhachHangServiceImpl implements ADKhachHangService {
     }
 
     // Chốt invariant: nếu FE không gửi lên địa chỉ nào là mặc định thì tự động
-    // ép địa chỉ đầu tiên làm mặc định, thay vì để khách hàng có 0 địa chỉ mặc định.
+    // ép địa chỉ đầu tiên làm mặc định, thay vì để khách hàng có 0 địa chỉ mặc
+    // định.
     if (soMacDinh == 0) {
       diaChiList.get(0).setDiaChiMacDinh(true);
     }
@@ -179,18 +185,24 @@ public class ADKhachHangServiceImpl implements ADKhachHangService {
       KhachHang khachHang = khachHangOptional.get();
       if (khachHang.getTrangThai().equals(EntityStatus.ACTIVE)) {
         khachHang.setTrangThai(EntityStatus.INACTIVE);
-      } else khachHang.setTrangThai(EntityStatus.ACTIVE);
+      } else
+        khachHang.setTrangThai(EntityStatus.ACTIVE);
       adKhachHangRepository.save(khachHang);
       return new ResponseObject<>(null, HttpStatus.OK, "Thay đổi trạng thái khách hàng thành công");
 
-    } else return new ResponseObject<>(null, HttpStatus.NOT_FOUND, "Không tìm thấy khách hàng");
+    } else
+      return new ResponseObject<>(null, HttpStatus.NOT_FOUND, "Không tìm thấy khách hàng");
   }
 
   /**
-   * Khi cập nhật khách hàng, nếu request có gắn thêm địa chỉ (diaChiIds), áp dụng lại đúng
-   * invariant "đúng 1 địa chỉ mặc định" nhưng xét trên TOÀN BỘ địa chỉ hiện có của khách hàng (bao
-   * gồm cả địa chỉ cũ đã có từ trước), không chỉ riêng danh sách gửi lên trong request. Điều này
-   * tránh trường hợp khách hàng đã có 1 mặc định từ trước, sau đó gắn thêm địa chỉ mới cũng được
+   * Khi cập nhật khách hàng, nếu request có gắn thêm địa chỉ (diaChiIds), áp dụng
+   * lại đúng
+   * invariant "đúng 1 địa chỉ mặc định" nhưng xét trên TOÀN BỘ địa chỉ hiện có
+   * của khách hàng (bao
+   * gồm cả địa chỉ cũ đã có từ trước), không chỉ riêng danh sách gửi lên trong
+   * request. Điều này
+   * tránh trường hợp khách hàng đã có 1 mặc định từ trước, sau đó gắn thêm địa
+   * chỉ mới cũng được
    * đánh dấu mặc định -> sinh ra 2 mặc định cùng lúc mà không bị phát hiện.
    */
   @Transactional
@@ -261,8 +273,7 @@ public class ADKhachHangServiceImpl implements ADKhachHangService {
             null, HttpStatus.NOT_FOUND, "Một hoặc nhiều địa chỉ không tồn tại");
       }
 
-      long soMacDinhTrongRequest =
-          diaChiList.stream().filter(d -> Boolean.TRUE.equals(d.getDiaChiMacDinh())).count();
+      long soMacDinhTrongRequest = diaChiList.stream().filter(d -> Boolean.TRUE.equals(d.getDiaChiMacDinh())).count();
       if (soMacDinhTrongRequest > 1) {
         return new ResponseObject<>(null, HttpStatus.CONFLICT, "Chỉ được chọn 1 địa chỉ mặc định");
       }
@@ -272,30 +283,30 @@ public class ADKhachHangServiceImpl implements ADKhachHangService {
       }
       adDiaChiRepository.saveAll(diaChiList);
 
-      // Xét lại trên TOÀN BỘ địa chỉ đang hoạt động của khách hàng (cũ + mới) để chốt invariant.
+      // Xét lại trên TOÀN BỘ địa chỉ đang hoạt động của khách hàng (cũ + mới) để chốt
+      // invariant.
       List<DiaChi> tatCaDiaChi = adDiaChiRepository.findByKhachHang_Id(khachHang.getId());
-      List<DiaChi> diaChiActive =
-          tatCaDiaChi.stream()
-              .filter(d -> d.getTrangThai() == null || d.getTrangThai().equals(EntityStatus.ACTIVE))
-              .collect(Collectors.toList());
+      List<DiaChi> diaChiActive = tatCaDiaChi.stream()
+          .filter(d -> d.getTrangThai() == null || d.getTrangThai().equals(EntityStatus.ACTIVE))
+          .collect(Collectors.toList());
 
-      long tongSoMacDinh =
-          diaChiActive.stream().filter(d -> Boolean.TRUE.equals(d.getDiaChiMacDinh())).count();
+      long tongSoMacDinh = diaChiActive.stream().filter(d -> Boolean.TRUE.equals(d.getDiaChiMacDinh())).count();
 
       if (tongSoMacDinh == 0 && !diaChiActive.isEmpty()) {
-        // Không có địa chỉ mặc định nào trong toàn bộ danh sách -> ép địa chỉ đầu tiên làm mặc định
+        // Không có địa chỉ mặc định nào trong toàn bộ danh sách -> ép địa chỉ đầu tiên
+        // làm mặc định
         DiaChi macDinhMoi = diaChiActive.get(0);
         macDinhMoi.setDiaChiMacDinh(true);
         adDiaChiRepository.save(macDinhMoi);
       } else if (tongSoMacDinh > 1) {
-        // Có nhiều hơn 1 địa chỉ mặc định (do dữ liệu cũ trước khi có fix, hoặc do race-condition)
-        // -> chỉ giữ lại mặc định của địa chỉ được cập nhật/tạo gần nhất trong request, reset các
+        // Có nhiều hơn 1 địa chỉ mặc định (do dữ liệu cũ trước khi có fix, hoặc do
+        // race-condition)
+        // -> chỉ giữ lại mặc định của địa chỉ được cập nhật/tạo gần nhất trong request,
+        // reset các
         // cái còn lại.
-        Set<String> idTrongRequest =
-            diaChiList.stream().map(DiaChi::getId).collect(Collectors.toSet());
+        Set<String> idTrongRequest = diaChiList.stream().map(DiaChi::getId).collect(Collectors.toSet());
         for (DiaChi d : diaChiActive) {
-          boolean giuMacDinh =
-              Boolean.TRUE.equals(d.getDiaChiMacDinh()) && idTrongRequest.contains(d.getId());
+          boolean giuMacDinh = Boolean.TRUE.equals(d.getDiaChiMacDinh()) && idTrongRequest.contains(d.getId());
           if (Boolean.TRUE.equals(d.getDiaChiMacDinh()) && !giuMacDinh) {
             d.setDiaChiMacDinh(false);
             adDiaChiRepository.save(d);
@@ -323,20 +334,19 @@ public class ADKhachHangServiceImpl implements ADKhachHangService {
 
     Pageable pageable = Helper.createPageable(request, "ngay_tao");
 
-    Page<ADDiaChiKhachHangResponse> diaChiPage =
-        adDiaChiRepository.getAllDiaChiKhachHangCoId(pageable, request, khachHang.getId());
+    Page<ADDiaChiKhachHangResponse> diaChiPage = adDiaChiRepository.getAllDiaChiKhachHangCoId(pageable, request,
+        khachHang.getId());
 
-    KhachHangDetailDTO dto =
-        new KhachHangDetailDTO(
-            khachHang.getId(),
-            khachHang.getHoVaTen(),
-            khachHang.getSoDienThoai(),
-            khachHang.getNgaySinh(),
-            khachHang.getGioiTinh(),
-            khachHang.getEmail(),
-            khachHang.getTrangThai(),
-            khachHang.getAnhKhachHang(),
-            diaChiPage);
+    KhachHangDetailDTO dto = new KhachHangDetailDTO(
+        khachHang.getId(),
+        khachHang.getHoVaTen(),
+        khachHang.getSoDienThoai(),
+        khachHang.getNgaySinh(),
+        khachHang.getGioiTinh(),
+        khachHang.getEmail(),
+        khachHang.getTrangThai(),
+        khachHang.getAnhKhachHang(),
+        diaChiPage);
 
     return new ResponseObject<>(dto, HttpStatus.OK, "Detail thành công");
   }
@@ -351,8 +361,7 @@ public class ADKhachHangServiceImpl implements ADKhachHangService {
 
     Pageable pageable = Helper.createPageable(request, "ngay_tao");
 
-    Page<ADLichSuKhachHangResponse> page =
-        adKhachHangRepository.getAllLichSuKhachHang(pageable, request, id);
+    Page<ADLichSuKhachHangResponse> page = adKhachHangRepository.getAllLichSuKhachHang(pageable, request, id);
 
     return new ResponseObject<>(
         PageableObject.of(page), HttpStatus.OK, "Lấy thành công lịch sử khách hàng");
@@ -435,7 +444,7 @@ public class ADKhachHangServiceImpl implements ADKhachHangService {
 
       // ================= HEADER =================
       String[] headers = {
-        "STT", "Ảnh", "Họ và tên", "Giới tính", "Ngày sinh", "Liên hệ", "Địa chỉ", "Trạng thái"
+          "STT", "Ảnh", "Họ và tên", "Giới tính", "Ngày sinh", "Liên hệ", "Địa chỉ", "Trạng thái"
       };
 
       Row headerRow = sheet.createRow(1);
@@ -530,10 +539,9 @@ public class ADKhachHangServiceImpl implements ADKhachHangService {
         row.getCell(5).setCellStyle(wrapStyle);
 
         // Địa chỉ
-        String diaChiText =
-            Stream.of(obj.getDiaChiChiTiet(), obj.getPhuongXa(), obj.getTinhThanh())
-                .filter(s -> s != null && !s.isBlank())
-                .collect(Collectors.joining(", "));
+        String diaChiText = Stream.of(obj.getDiaChiChiTiet(), obj.getPhuongXa(), obj.getTinhThanh())
+            .filter(s -> s != null && !s.isBlank())
+            .collect(Collectors.joining(", "));
 
         row.getCell(6).setCellValue(diaChiText);
         row.getCell(6).setCellStyle(wrapStyle);
@@ -611,7 +619,7 @@ public class ADKhachHangServiceImpl implements ADKhachHangService {
       Row headerRow2 = sheet.createRow(2);
 
       String[] mainColumns = {
-        "Họ và tên", "Ngày sinh (dd-MM-yyyy)", "Giới tính", "Số điện thoại", "Email"
+          "Họ và tên", "Ngày sinh (dd-MM-yyyy)", "Giới tính", "Số điện thoại", "Email"
       };
 
       for (int i = 0; i < mainColumns.length; i++) {
@@ -627,8 +635,8 @@ public class ADKhachHangServiceImpl implements ADKhachHangService {
       sheet.addMergedRegion(new CellRangeAddress(1, 1, 5, 8));
 
       String[] subAddress = {
-        "Tỉnh thành", "Phường xã",
-        "Địa chỉ chi tiết", "Mặc định (P)"
+          "Tỉnh thành", "Phường xã",
+          "Địa chỉ chi tiết", "Mặc định (P)"
       };
 
       for (int i = 0; i < 4; i++) {
@@ -699,10 +707,12 @@ public class ADKhachHangServiceImpl implements ADKhachHangService {
         List<WardResponse> wards = addressService.getWards(String.valueOf(province.getCode()));
         // giữ nguyên
 
-        if (wards == null || wards.isEmpty()) continue;
+        if (wards == null || wards.isEmpty())
+          continue;
 
         Row provinceRow = hiddenSheet.getRow(provinceIndex);
-        if (provinceRow == null) provinceRow = hiddenSheet.createRow(provinceIndex);
+        if (provinceRow == null)
+          provinceRow = hiddenSheet.createRow(provinceIndex);
 
         String provinceName = province.getName();
 
@@ -712,7 +722,8 @@ public class ADKhachHangServiceImpl implements ADKhachHangService {
 
         for (int i = 0; i < wards.size(); i++) {
           Row row = hiddenSheet.getRow(i);
-          if (row == null) row = hiddenSheet.createRow(i);
+          if (row == null)
+            row = hiddenSheet.createRow(i);
 
           row.createCell(wardCol).setCellValue(wards.get(i).getName());
         }
@@ -738,10 +749,9 @@ public class ADKhachHangServiceImpl implements ADKhachHangService {
       // ===== GIỚI TÍNH =====
       for (int row = 3; row <= 1000; row += 3) {
 
-        DataValidation genderValidation =
-            helper.createValidation(
-                helper.createExplicitListConstraint(new String[] {"Nam", "Nữ"}),
-                new CellRangeAddressList(row, row, 2, 2));
+        DataValidation genderValidation = helper.createValidation(
+            helper.createExplicitListConstraint(new String[] { "Nam", "Nữ" }),
+            new CellRangeAddressList(row, row, 2, 2));
 
         sheet.addValidationData(genderValidation);
 
@@ -754,24 +764,22 @@ public class ADKhachHangServiceImpl implements ADKhachHangService {
         int startBlock = row - (row - 3) % 3;
         int endBlock = startBlock + 2;
 
-        String formula =
-            "AND("
-                + "OR($I"
-                + (row + 1)
-                + "=\"\",$I"
-                + (row + 1)
-                + "=\"P\"),"
-                + "COUNTIF($I$"
-                + (startBlock + 1)
-                + ":$I$"
-                + (endBlock + 1)
-                + ",\"P\")<=1"
-                + ")";
+        String formula = "AND("
+            + "OR($I"
+            + (row + 1)
+            + "=\"\",$I"
+            + (row + 1)
+            + "=\"P\"),"
+            + "COUNTIF($I$"
+            + (startBlock + 1)
+            + ":$I$"
+            + (endBlock + 1)
+            + ",\"P\")<=1"
+            + ")";
 
         DataValidationConstraint constraint = helper.createCustomConstraint(formula);
 
-        DataValidation validation =
-            helper.createValidation(constraint, new CellRangeAddressList(row, row, 8, 8));
+        DataValidation validation = helper.createValidation(constraint, new CellRangeAddressList(row, row, 8, 8));
 
         validation.setErrorStyle(DataValidation.ErrorStyle.STOP);
         validation.setShowErrorBox(true);
@@ -797,7 +805,8 @@ public class ADKhachHangServiceImpl implements ADKhachHangService {
       for (int row = 3; row <= 1000; row += 3) {
 
         for (int col = 0; col <= 4; col++) {
-          if (col == 2) continue;
+          if (col == 2)
+            continue;
           sheet.addMergedRegion(new CellRangeAddress(row, row + 2, col, col));
         }
       }
@@ -816,17 +825,15 @@ public class ADKhachHangServiceImpl implements ADKhachHangService {
     try (Workbook workbook = new XSSFWorkbook(file.getInputStream())) {
       Sheet sheet = workbook.getSheetAt(0);
       List<ProvinceResponse> provinces = addressService.getProvinces();
-      Map<String, ProvinceResponse> provinceMap =
-          provinces.stream()
-              .collect(
-                  Collectors.toMap(
-                      p ->
-                          p.getName()
-                              .replaceFirst("(?i)^tỉnh\\s+", "")
-                              .replaceFirst("(?i)^thành phố\\s+", "")
-                              .toLowerCase()
-                              .trim(),
-                      p -> p));
+      Map<String, ProvinceResponse> provinceMap = provinces.stream()
+          .collect(
+              Collectors.toMap(
+                  p -> p.getName()
+                      .replaceFirst("(?i)^tỉnh\\s+", "")
+                      .replaceFirst("(?i)^thành phố\\s+", "")
+                      .toLowerCase()
+                      .trim(),
+                  p -> p));
       Map<String, List<WardResponse>> wardCache = new HashMap<>();
       Set<String> emailsInFile = new HashSet<>();
       Set<String> sdtsInFile = new HashSet<>();
@@ -834,12 +841,15 @@ public class ADKhachHangServiceImpl implements ADKhachHangService {
 
       for (int rowIndex = 3; rowIndex <= sheet.getLastRowNum(); rowIndex += 3) {
         Row mainRow = sheet.getRow(rowIndex);
-        if (mainRow == null) continue;
+        if (mainRow == null)
+          continue;
 
         String hoTen = Helper.getCellValue(mainRow.getCell(0));
         if (hoTen == null || hoTen.isBlank()) {
-          if (hasData) break;
-          else throw new RuntimeException("Họ tên không được để trống tại dòng " + (rowIndex + 1));
+          if (hasData)
+            break;
+          else
+            throw new RuntimeException("Họ tên không được để trống tại dòng " + (rowIndex + 1));
         }
         hasData = true;
 
@@ -869,8 +879,7 @@ public class ADKhachHangServiceImpl implements ADKhachHangService {
           ngaySinh = LocalDate.parse(cleaned, DateTimeFormatter.ofPattern("dd-MM-yyyy"));
         } catch (Exception e) {
           try {
-            ngaySinh =
-                LocalDate.parse(ngaySinhStr.trim(), DateTimeFormatter.ofPattern("yyyy-MM-dd"));
+            ngaySinh = LocalDate.parse(ngaySinhStr.trim(), DateTimeFormatter.ofPattern("yyyy-MM-dd"));
           } catch (Exception ex) {
             throw new RuntimeException(
                 "Sai định dạng ngày sinh tại dòng "
@@ -895,8 +904,10 @@ public class ADKhachHangServiceImpl implements ADKhachHangService {
           throw new RuntimeException("Giới tính không được để trống tại dòng " + currentMainRow);
         String gt = gioiTinhStr.trim();
         EntityGioiTinh gioiTinh;
-        if (gt.equalsIgnoreCase("Nam")) gioiTinh = EntityGioiTinh.NAM;
-        else if (gt.equalsIgnoreCase("Nữ")) gioiTinh = EntityGioiTinh.NU;
+        if (gt.equalsIgnoreCase("Nam"))
+          gioiTinh = EntityGioiTinh.NAM;
+        else if (gt.equalsIgnoreCase("Nữ"))
+          gioiTinh = EntityGioiTinh.NU;
         else
           throw new RuntimeException(
               "Giới tính chỉ chấp nhận 'Nam' hoặc 'Nữ' tại dòng " + currentMainRow);
@@ -945,7 +956,8 @@ public class ADKhachHangServiceImpl implements ADKhachHangService {
 
         for (int offset = 0; offset < 3; offset++) {
           Row addrRow = sheet.getRow(rowIndex + offset);
-          if (addrRow == null) continue;
+          if (addrRow == null)
+            continue;
 
           String provinceName = Helper.getCellValue(addrRow.getCell(5));
           String wardName = Helper.getCellValue(addrRow.getCell(6));
@@ -953,11 +965,11 @@ public class ADKhachHangServiceImpl implements ADKhachHangService {
           String macDinhRaw = Helper.getCellValue(addrRow.getCell(8));
           int currentAddrRow = rowIndex + offset + 1;
 
-          boolean isEmptyAddress =
-              (provinceName == null || provinceName.isBlank())
-                  && (wardName == null || wardName.isBlank())
-                  && (detailAddr == null || detailAddr.isBlank());
-          if (isEmptyAddress) continue;
+          boolean isEmptyAddress = (provinceName == null || provinceName.isBlank())
+              && (wardName == null || wardName.isBlank())
+              && (detailAddr == null || detailAddr.isBlank());
+          if (isEmptyAddress)
+            continue;
 
           if (provinceName == null || provinceName.isBlank())
             throw new RuntimeException(
@@ -968,12 +980,11 @@ public class ADKhachHangServiceImpl implements ADKhachHangService {
             throw new RuntimeException(
                 "Địa chỉ chi tiết không được để trống tại dòng " + currentAddrRow);
 
-          provinceName =
-              provinceName
-                  .trim()
-                  .replaceFirst("(?i)^tỉnh\\s+", "")
-                  .replaceFirst("(?i)^thành phố\\s+", "")
-                  .trim();
+          provinceName = provinceName
+              .trim()
+              .replaceFirst("(?i)^tỉnh\\s+", "")
+              .replaceFirst("(?i)^thành phố\\s+", "")
+              .trim();
           ProvinceResponse province = provinceMap.get(provinceName.toLowerCase());
           if (province == null)
             throw new RuntimeException(
@@ -991,17 +1002,15 @@ public class ADKhachHangServiceImpl implements ADKhachHangService {
             wardCache.put(provinceCode, wards);
           }
           List<WardResponse> wards = wardCache.get(provinceCode);
-          WardResponse ward =
-              wards.stream()
-                  .filter(w -> w.getName().equalsIgnoreCase(wardName.trim()))
-                  .findFirst()
-                  .orElseThrow(
-                      () ->
-                          new RuntimeException(
-                              "Phường/xã '"
-                                  + wardName
-                                  + "' không tồn tại tại dòng "
-                                  + currentAddrRow));
+          WardResponse ward = wards.stream()
+              .filter(w -> w.getName().equalsIgnoreCase(wardName.trim()))
+              .findFirst()
+              .orElseThrow(
+                  () -> new RuntimeException(
+                      "Phường/xã '"
+                          + wardName
+                          + "' không tồn tại tại dòng "
+                          + currentAddrRow));
 
           String detailTrim = detailAddr.trim();
           if (detailTrim.length() <= 2)
