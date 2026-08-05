@@ -775,8 +775,36 @@ async function saveAddress2(data: CustomerAddress) {
       await updateDiaChiKhachHang(payload, currentId)
       window.$message.success('Cập nhật địa chỉ thành công')
     } else {
-      await addDiaChiKhachHang(payload as any)
+      const res = await addDiaChiKhachHang(payload as any)
+      const savedId: string = (res as any)?.data || ''
       window.$message.success('Thêm địa chỉ thành công')
+      showModal.value = false
+      if (isEdit.value && customerId.value) {
+        const params: any = { page: currentPage.value, size: pageSize.value }
+        if (model.keyWord) params.keyWord = model.keyWord
+        if (model.trangThai) params.trangThai = model.trangThai
+        const data = await getDetailCustomers(customerId.value, params)
+        addressList.value = data.diaChiList.content || []
+      } else if (customerId.value) {
+        await fetchDiaChiCustomers(currentPage.value)
+      } else {
+        // Khách hàng MỚI (chưa có id): địa chỉ giữ trong bộ nhớ, append vào
+        // addressList để hiện ngay trên giao diện (fetchDiaChiCustomers sẽ
+        // return sớm vì chưa có customerId).
+        addressList.value.push({
+          id: savedId,
+          diaChiChiTiet: data.diaChiChiTiet,
+          diaChiMacDinh: data.diaChiMacDinh,
+          maTinhThanh: data.maTinhThanh,
+          tinhThanh: data.tinhThanh,
+          maPhuongXa: data.maPhuongXa,
+          phuongXa: data.phuongXa,
+          trangThai: 0,
+          orderNumber: addressList.value.length + 1,
+        })
+        totalItems.value = addressList.value.length
+      }
+      return
     }
     showModal.value = false
     if (isEdit.value && customerId.value) {
@@ -785,8 +813,24 @@ async function saveAddress2(data: CustomerAddress) {
       if (model.trangThai) params.trangThai = model.trangThai
       const data = await getDetailCustomers(customerId.value, params)
       addressList.value = data.diaChiList.content || []
-    } else {
+    } else if (customerId.value) {
       await fetchDiaChiCustomers(currentPage.value)
+    } else {
+      // Cập nhật địa chỉ của khách hàng MỚI trong bộ nhớ
+      const idx = addressList.value.findIndex((a) => a.id === currentId)
+      if (idx >= 0) {
+        addressList.value[idx] = {
+          ...addressList.value[idx],
+          ...data,
+          diaChiChiTiet: data.diaChiChiTiet,
+          maTinhThanh: data.maTinhThanh,
+          tinhThanh: data.tinhThanh,
+          maPhuongXa: data.maPhuongXa,
+          phuongXa: data.phuongXa,
+          diaChiMacDinh: data.diaChiMacDinh,
+        }
+      }
+      totalItems.value = addressList.value.length
     }
   } catch (err: any) {
     const msg = err?.response?.data?.message || err?.message || 'Có lỗi xảy ra khi lưu địa chỉ'

@@ -197,7 +197,9 @@ public class GoiYServiceImpl implements GoiYService {
         goiYRepository.findRecommendedProducts(
             chatLieuIds, coAoIds, ongTayAoIds, hoaTietIds, mauSacIds, kichCoIds, giaMin, giaMax);
 
+    boolean relaxed = false;
     if (rows.isEmpty()) {
+      relaxed = true;
       rows =
           goiYRepository.findRecommendedProducts(
               null, null, null, null, null, null, giaMin, giaMax);
@@ -206,16 +208,16 @@ public class GoiYServiceImpl implements GoiYService {
     if (rows.isEmpty()) {
       rows =
           goiYRepository.findRecommendedProducts(
-              null, null, null, null, null, null, giaMin, giaMax);
+              null, null, null, null, null, null, null, null);
     }
 
     List<SanPhamGoiY> products = rows.stream().map(this::mapRow).collect(Collectors.toList());
 
     String explanation;
     if (answers != null) {
-      explanation = callGeminiForExplanation(answers, products);
+      explanation = callGeminiForExplanation(answers, products, relaxed);
     } else {
-      explanation = callGeminiForExplanation(products);
+      explanation = callGeminiForExplanation(products, relaxed);
     }
 
     GoiYResponse response = new GoiYResponse();
@@ -389,32 +391,43 @@ public class GoiYServiceImpl implements GoiYService {
     return null;
   }
 
-  private String callGeminiForExplanation(Map<String, String> answers, List<SanPhamGoiY> products) {
+  private String callGeminiForExplanation(
+      Map<String, String> answers, List<SanPhamGoiY> products, boolean relaxed) {
     if (apiKey == null || apiKey.trim().isEmpty()) return "Đây là những gợi ý dành cho bạn!";
     return callExplanation(
-        getProductListString(products), "Sở thích khách hàng: " + formatAnswers(answers));
+        getProductListString(products),
+        "Sở thích khách hàng: " + formatAnswers(answers),
+        relaxed);
   }
 
-  private String callGeminiForExplanation(List<SanPhamGoiY> products) {
+  private String callGeminiForExplanation(List<SanPhamGoiY> products, boolean relaxed) {
     if (apiKey == null || apiKey.trim().isEmpty()) return "Đây là những gợi ý dành cho bạn!";
     return callExplanation(
-        getProductListString(products), "Khách hàng đã gửi ảnh và nhờ tư vấn thời trang");
+        getProductListString(products),
+        "Khách hàng đã gửi ảnh và nhờ tư vấn thời trang",
+        relaxed);
   }
 
-  private String callExplanation(String productList, String context) {
+  private String callExplanation(String productList, String context, boolean relaxed) {
+    String relaxedNote =
+        relaxed
+            ? "\n\nLưu ý: KHÔNG có sản phẩm nào khớp chính xác mọi tiêu chí (đặc biệt là ngân sách) của khách. "
+                + "Danh sách dưới đây là những sản phẩm phù hợp nhất hiện có. "
+                + "Đừng khẳng định các sản phẩm đúng hạn mức giá/tiêu chí khách đã chọn."
+            : "";
     String prompt =
         String.format(
             """
         Bạn là chuyên gia tư vấn thời trang thân thiện. Hãy viết 2-3 câu giới thiệu \
         ngắn gọn giải thích tại sao những sản phẩm dưới đây phù hợp với nhu cầu của khách hàng.
 
-        Bối cảnh: %s
+        Bối cảnh: %s%s
 
         Danh sách sản phẩm gợi ý:
         %s
 
         Viết bằng tiếng Việt, tự nhiên, thân thiện, không quá 3 câu.""",
-            context, productList);
+            context, relaxedNote, productList);
 
     try {
       String url = String.format(GEMINI_API_URL, model, apiKey);
