@@ -33,6 +33,7 @@ public interface GoiYRepository extends JpaRepository<SanPham, String> {
           AND (:ongTayAoIds IS NULL OR FIND_IN_SET(sp.ong_tay_ao_id, :ongTayAoIds) > 0)
           AND (:hoaTietIds IS NULL OR FIND_IN_SET(sp.hoa_tiet_id, :hoaTietIds) > 0)
           AND (:mauSacIds IS NULL OR FIND_IN_SET(spct.mau_sac_id, :mauSacIds) > 0)
+          AND (:kichCoIds IS NULL OR FIND_IN_SET(spct.kich_co_id, :kichCoIds) > 0)
           GROUP BY sp.id, sp.ma_san_pham, sp.ten_san_pham, th.ten_thuong_hieu, cl.ten_chat_lieu, sp.diem_trung_binh, sp.so_luong_danh_gia
           HAVING (:giaMin IS NULL OR :giaMin <= 0 OR MAX(spct.gia_ban) >= :giaMin)
           AND (:giaMax IS NULL OR :giaMax <= 0 OR MIN(spct.gia_ban) <= :giaMax)
@@ -46,6 +47,7 @@ public interface GoiYRepository extends JpaRepository<SanPham, String> {
       @Param("ongTayAoIds") String ongTayAoIds,
       @Param("hoaTietIds") String hoaTietIds,
       @Param("mauSacIds") String mauSacIds,
+      @Param("kichCoIds") String kichCoIds,
       @Param("giaMin") BigDecimal giaMin,
       @Param("giaMax") BigDecimal giaMax);
 }

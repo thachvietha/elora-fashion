@@ -57,6 +57,7 @@ export const API_CUSTOMER_GIO_HANG = `${PREFIX_API_CUSTOMER}/gio-hang` as string
 // PUBLIC API
 export const PREFIX_API_PUBLIC = `${API_URL}/public` as string
 export const API_PUBLIC_GOI_Y = `${PREFIX_API_PUBLIC}/goi-y` as string
+export const API_PUBLIC_GOI_Y_QUESTIONS = `${API_PUBLIC_GOI_Y}/questions` as string
 
 // COMMON API
 export const PREFIX_API_COMMON = `${API_URL}/common` as string

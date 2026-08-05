@@ -200,10 +200,10 @@ export const useCustomerAuthStore = defineStore('customer-auth-store', {
 
       // Xoá giỏ hàng khi đăng xuất
       useCartStore().clearCart()
-      
-      // Optionally redirect to home
-      if (router.currentRoute.value.path.includes('/profile') || router.currentRoute.value.path.includes('/orders')) {
-          router.replace('/customer/home')
+
+      // Redirect về trang chủ khi đăng xuất
+      if (!router.currentRoute.value.path.includes('/customer/home')) {
+        router.replace('/customer/home')
       }
     },
     
