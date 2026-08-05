@@ -21,6 +21,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.web.client.RestTemplate;
 import udpm.hn.server.core.common.base.ResponseObject;
 import udpm.hn.server.core.customer.dto.request.GoiYRequest;
+import udpm.hn.server.core.customer.dto.response.GoiYQuestionResponse;
 import udpm.hn.server.core.customer.dto.response.GoiYResponse;
 import udpm.hn.server.core.customer.dto.response.GoiYResponse.SanPhamGoiY;
 import udpm.hn.server.core.customer.repository.GoiYRepository;
@@ -86,6 +87,58 @@ public class GoiYServiceImpl implements GoiYService {
       return new ResponseObject<>(null, HttpStatus.BAD_REQUEST, "Vui lòng trả lời các câu hỏi");
     }
     return processGoiY(() -> callGeminiForFilter(request.getAnswers()), () -> request.getAnswers());
+  }
+
+  @Override
+  public ResponseObject<?> questions() {
+    List<GoiYQuestionResponse> questions = new ArrayList<>();
+    questions.add(
+        buildQuestion(
+            "dip",
+            "Đây là dịp bạn cần mua sắm?",
+            List.of(
+                "Đi làm hàng ngày",
+                "Dự tiệc sự kiện",
+                "Đi chơi cuối tuần",
+                "Thể thao ngoài trời",
+                "Mặc ở nhà")));
+    addAttributeQuestion(questions, "chatLieu", "Chất liệu vải bạn ưa thích?", chatLieuRepository.findAll());
+    addAttributeQuestion(questions, "mauSac", "Bạn thích tông màu nào?", mauSacRepository.findAll());
+    questions.add(
+        buildQuestion(
+            "nganSach",
+            "Ngân sách bạn dự kiến?",
+            List.of(
+                "Dưới 200.000₫",
+                "200.000₫ - 500.000₫",
+                "500.000₫ - 1.000.000₫",
+                "1.000.000₫ - 2.000.000₫",
+                "Trên 2.000.000₫")));
+    addAttributeQuestion(questions, "coAo", "Bạn thích kiểu cổ áo nào?", coAoRepository.findAll());
+    addAttributeQuestion(
+        questions, "ongTayAo", "Bạn muốn tay áo như thế nào?", ongTayAoRepository.findAll());
+    addAttributeQuestion(questions, "hoaTiet", "Bạn thích hoạ tiết ra sao?", hoaTietRepository.findAll());
+    return new ResponseObject<>(questions, HttpStatus.OK, "Lấy danh sách câu hỏi gợi ý thành công");
+  }
+
+  private void addAttributeQuestion(
+      List<GoiYQuestionResponse> questions, String key, String text, List<?> entities) {
+    List<String> options =
+        entities.stream()
+            .map(this::extractName)
+            .filter(n -> n != null && !n.isEmpty())
+            .collect(Collectors.toList());
+    if (!options.isEmpty()) {
+      questions.add(buildQuestion(key, text, options));
+    }
+  }
+
+  private GoiYQuestionResponse buildQuestion(String key, String question, List<String> options) {
+    GoiYQuestionResponse q = new GoiYQuestionResponse();
+    q.setKey(key);
+    q.setQuestion(question);
+    q.setOptions(options);
+    return q;
   }
 
   private ResponseObject<?> goiYWithImage(GoiYRequest request) {

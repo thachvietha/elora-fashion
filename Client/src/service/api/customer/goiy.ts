@@ -1,9 +1,15 @@
-import { API_PUBLIC_GOI_Y } from '@/constants/url'
+import { API_PUBLIC_GOI_Y, API_PUBLIC_GOI_Y_QUESTIONS } from '@/constants/url'
 import request from '@/service/request'
 
 export interface GoiYRequest {
   answers?: Record<string, string>
   imageBase64?: string
+}
+
+export interface GoiYQuestion {
+  key: string
+  question: string
+  options: string[]
 }
 
 export interface SanPhamGoiY {
@@ -49,6 +55,18 @@ export async function goiY(answers: Record<string, string>): Promise<{
   message: string
 }> {
   return goiYRequest({ answers })
+}
+
+export async function getGoiYQuestions(): Promise<GoiYQuestion[]> {
+  try {
+    const res: any = await request({
+      url: API_PUBLIC_GOI_Y_QUESTIONS,
+      method: 'GET',
+    })
+    return (res as any).data?.data || []
+  } catch {
+    return []
+  }
 }
 
 export async function goiYWithImage(file: File): Promise<{
