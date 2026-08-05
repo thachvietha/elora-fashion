@@ -19,6 +19,10 @@ public class UpdateSanPhamChiTietRequest {
 
   private String xuatXuId;
 
+  private String khoaId;
+
+  private String hoaTietId;
+
   private String mauSacId;
 
   private String kichCoId;

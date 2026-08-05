@@ -1,5 +1,6 @@
 import { defineStore } from 'pinia'
 import { router } from '@/router'
+import { useCartStore } from '@/store/customer/useCart'
 import {
   loginCustomer,
   registerCustomer,
@@ -196,10 +197,13 @@ export const useCustomerAuthStore = defineStore('customer-auth-store', {
       customerLocal.remove('userInfo')
       customerLocal.remove('refreshToken')
       this.$reset()
-      
-      // Optionally redirect to home
-      if (router.currentRoute.value.path.includes('/profile') || router.currentRoute.value.path.includes('/orders')) {
-          router.replace('/customer/home')
+
+      // Xoá giỏ hàng khi đăng xuất
+      useCartStore().clearCart()
+
+      // Redirect về trang chủ khi đăng xuất
+      if (!router.currentRoute.value.path.includes('/customer/home')) {
+        router.replace('/customer/home')
       }
     },
     

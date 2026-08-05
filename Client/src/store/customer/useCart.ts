@@ -43,16 +43,16 @@ export const useCartStore = defineStore('customer-cart', {
     }
   },
   actions: {
-    addToCart(item: Omit<CartItem, 'soLuong'>, quantity = 1) {
+    addToCart(item: Omit<CartItem, 'soLuong'>, quantity = 1, silent = false) {
       const existing = this.items.find(x => x.variantId === item.variantId)
       if (existing) {
         const newQty = existing.soLuong + quantity
         if (newQty > item.stock) {
           existing.soLuong = item.stock
-          window.$message?.warning('Số lượng trong giỏ hàng đã đạt giới hạn tồn kho')
+          if (!silent) window.$message?.warning('Số lượng trong giỏ hàng đã đạt giới hạn tồn kho')
         } else {
           existing.soLuong = newQty
-          window.$message?.success('Đã cập nhật số lượng trong giỏ hàng')
+          if (!silent) window.$message?.success('Đã cập nhật số lượng trong giỏ hàng')
         }
       } else {
         if (quantity > item.stock) {
@@ -64,7 +64,7 @@ export const useCartStore = defineStore('customer-cart', {
           giaBanKhiThem: item.giaBanKhiThem ?? item.giaBan,
           giaSauGiamKhiThem: item.giaSauGiamKhiThem !== undefined ? item.giaSauGiamKhiThem : item.giaSauGiam,
         })
-        window.$message?.success('Thêm sản phẩm vào giỏ hàng thành công')
+        if (!silent) window.$message?.success('Thêm sản phẩm vào giỏ hàng thành công')
       }
     },
     updateQuantity(variantId: string, quantity: number) {

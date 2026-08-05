@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref, onMounted, computed, watch } from 'vue'
+import { ref, onMounted, onBeforeUnmount, computed, watch } from 'vue'
 import { useRouter, useRoute } from 'vue-router'
 import { useCartStore } from '@/store/customer/useCart'
 import { useCustomerAuthStore } from '@/store/customerAuth'
@@ -74,6 +74,91 @@ const priceChangedIds = ref<Set<string>>(new Set())
 // VNPay QR modal
 const showVNPayModal = ref(false)
 const vnpayModalData = ref({ paymentUrl: '', orderCode: '', totalAmount: 0, orderId: '' })
+
+// VNPay popup window small (giữ nguyên trang checkout phía sau)
+const vnpayPopup = ref<Window | null>(null)
+const vnpayResultSeen = ref(false)
+let vnpayPollTimer: ReturnType<typeof setInterval> | null = null
+
+function stopVNPayPolling() {
+  if (vnpayPollTimer) {
+    clearInterval(vnpayPollTimer)
+    vnpayPollTimer = null
+  }
+}
+
+function openVNPayPopup() {
+  if (formModel.value.paymentMethod !== 'VNPAY') return
+  stopVNPayPolling()
+  vnpayResultSeen.value = false
+  const w = 560
+  const h = 800
+  const left = Math.max(0, Math.round((window.screen.width - w) / 2))
+  const top = Math.max(0, Math.round((window.screen.height - h) / 2))
+  const popup = window.open(
+    '',
+    '_blank',
+    `width=${w},height=${h},left=${left},top=${top},resizable=yes,scrollbars=yes`
+  )
+  vnpayPopup.value = popup
+}
+
+function startVNPayPolling(popup: Window) {
+  stopVNPayPolling()
+  const startedAt = Date.now()
+  vnpayPollTimer = setInterval(() => {
+    // Đã quay về trang kết quả → coi như xong, thôi theo dõi
+    if (vnpayResultSeen.value) {
+      stopVNPayPolling()
+      return
+    }
+    // Popup bị đóng khi chưa thanh toán xong → đưa về danh sách đơn hàng
+    if (popup.closed) {
+      stopVNPayPolling()
+      vnpayPopup.value = null
+      window.$message?.info(
+        'Thanh toán chưa hoàn tất. Đơn hàng đang chờ bạn thanh toán lại trong danh sách đơn hàng.'
+      )
+      router.push('/customer/donhang')
+      return
+    }
+    // Popup đã về trang kết quả (thanh toán xong) → đóng popup, hiển thị kết quả ở màn chính
+    try {
+      const href = popup.location.href || ''
+      if (href.includes('/customer/checkout/result')) {
+        vnpayResultSeen.value = true
+        stopVNPayPolling()
+        try {
+          popup.close()
+        } catch {
+          // ignore
+        }
+        vnpayPopup.value = null
+        window.location.href = href
+      }
+    } catch {
+      // Cross-origin (cổng VNPay) — chưa đọc được, bỏ qua
+    }
+    // Giới hạn theo dõi tối đa để tránh leak
+    if (Date.now() - startedAt > 10 * 60 * 1000) {
+      stopVNPayPolling()
+    }
+  }, 500)
+}
+
+function navigateVNPay(url: string) {
+  const popup = vnpayPopup.value
+  if (popup && !popup.closed) {
+    popup.location.href = url
+    popup.focus()
+    startVNPayPolling(popup)
+  } else {
+    // Popup bị chặn/đóng → fallback chuyển thẳng
+    window.location.href = url
+  }
+}
+
+onBeforeUnmount(() => stopVNPayPolling())
 
 const priceChangedItems = computed(() =>
   checkoutItems.value.filter((item: any) => priceChangedIds.value.has(item.variantId))
@@ -165,46 +250,6 @@ onMounted(async () => {
     }
     await loadTinhThanhPho()
     return
-  }
-
-  // Nếu có đơn chờ trong localStorage, hỏi user muốn tiếp tục hay mua mới
-  const pendingFromStorage = (() => {
-    try {
-      const raw = localStorage.getItem('payment_timeout')
-      if (!raw) return null
-      const parsed = JSON.parse(raw)
-      return { id: parsed.orderCode, maHoaDon: parsed.maHoaDon || parsed.orderCode }
-    } catch { return null }
-  })()
-  if (pendingFromStorage) {
-    await new Promise<void>((resolve) => {
-      window.$dialog?.warning({
-        title: 'Đơn hàng đang chờ thanh toán',
-        content: 'Bạn có đơn hàng chưa thanh toán xong. Bạn muốn tiếp tục thanh toán hay mua hàng mới?',
-        positiveText: 'Tiếp tục thanh toán',
-        negativeText: 'Mua hàng mới',
-        positiveButtonProps: { color: '#A98248' },
-        negativeButtonProps: { color: '#888' },
-        onPositiveClick: () => {
-          router.replace(`/customer/donhang/${pendingFromStorage.id}?public=1`)
-          resolve()
-        },
-        onNegativeClick: () => {
-          localStorage.removeItem('payment_timeout')
-          localStorage.removeItem('pending_checkout')
-          resolve()
-        },
-        onClose: () => {
-          router.replace(`/customer/donhang/${pendingFromStorage.id}?public=1`)
-          resolve()
-        },
-        onMaskClick: () => {
-          router.replace(`/customer/donhang/${pendingFromStorage.id}?public=1`)
-          resolve()
-        },
-      })
-    })
-    if (localStorage.getItem('payment_timeout')) return
   }
 
   if (checkoutItems.value.length === 0) {
@@ -589,6 +634,7 @@ function confirmCheckout() {
       negativeText: 'Hủy',
       positiveButtonProps: { color: '#A98248' },
       onPositiveClick: async () => {
+        openVNPayPopup()
         await handleCheckout()
       },
     })
@@ -602,6 +648,7 @@ function confirmCheckout() {
     negativeText: 'Hủy',
     positiveButtonProps: { color: '#A98248' },
     onPositiveClick: async () => {
+      openVNPayPopup()
       await handleCheckout()
     },
   })
@@ -617,7 +664,7 @@ async function handleCheckout() {
         maHoaDon: retryCheckoutData.value?.maHoaDon || retryOrderId!,
         deadline: Date.now() + 5 * 60 * 1000
       }))
-      window.location.href = data.paymentUrl
+      navigateVNPay(data.paymentUrl)
     } catch (e: any) {
       window.$message?.error(e.message || 'Không thể tạo URL thanh toán')
     } finally {
@@ -681,7 +728,11 @@ async function handleCheckout() {
     }
 
     const response = await submitCheckout(reqData)
-    window.$message?.success('Đặt đơn hàng thành công!')
+    if (formModel.value.paymentMethod === 'VNPAY' && response.paymentUrl) {
+      window.$message?.info('Đã tạo đơn hàng. Đang chuyển đến cổng thanh toán VNPay...')
+    } else {
+      window.$message?.success('Đặt đơn hàng thành công!')
+    }
 
     // Lưu pending checkout cho guest
     localStorage.setItem('pending_checkout', JSON.stringify({
@@ -698,7 +749,7 @@ async function handleCheckout() {
         maHoaDon: response.orderCode,
         deadline: Date.now() + 5 * 60 * 1000
       }))
-      window.location.href = response.paymentUrl
+      navigateVNPay(response.paymentUrl)
     } else {
       // Redirect to COD success page
       router.push({

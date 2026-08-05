@@ -3,7 +3,7 @@ import { ref, computed, onMounted, h } from 'vue'
 import { useRouter } from 'vue-router'
 import { NIcon, NDropdown, NBadge, NInput, NAvatar } from 'naive-ui'
 import { ShoppingCart, Menu } from '@vicons/carbon'
-import { SearchOutline as Search, PersonOutline as User, LogOutOutline, PersonCircleOutline, CubeOutline, HeartOutline, LogInOutline, SparklesOutline } from '@vicons/ionicons5'
+import { SearchOutline as Search, PersonOutline as User, LogOutOutline, PersonCircleOutline, CubeOutline, LogInOutline, SparklesOutline } from '@vicons/ionicons5'
 import { useCustomerAuthStore } from '@/store/customerAuth'
 import { useCartStore } from '@/store/customer/useCart'
 import AuthModal from './AuthModal.vue'
@@ -76,7 +76,6 @@ const userMenuOptions = computed(() => {
       },
       { label: 'Tài khoản của tôi', key: 'profile', icon: renderIcon(PersonCircleOutline) },
       { label: 'Đơn hàng của tôi', key: 'orders', icon: renderIcon(CubeOutline) },
-      { label: 'Yêu thích', key: 'wishlist', icon: renderIcon(HeartOutline) },
       { type: 'divider', key: 'd1' },
       { label: 'Đăng xuất', key: 'logout', icon: renderIcon(LogOutOutline) },
     ]
@@ -128,8 +127,6 @@ function handleUserMenuSelect(key: string) {
     navigateTo('/customer/taikhoan')
   } else if (key === 'orders') {
     navigateTo('/customer/donhang')
-  } else if (key === 'wishlist') {
-    navigateTo('/customer/yeuthich')
   }
 }
 
@@ -155,31 +152,17 @@ function navigateTo(path: string) {
               v-for="item in menuItems"
               :key="item.key"
               class="nav-link"
-              :class="{ 'nav-highlight': item.action === 'openGoiY' }"
+              :class="{ 
+                'active': $route.path === item.path || (item.key === 'home' && $route.path === '/customer')
+              }"
               @click="handleNavClick(item)"
             >
-              <template v-if="item.action === 'openGoiY'">
-                <NIcon :component="SparklesOutline" :size="16" style="margin-right: 4px;" />
-              </template>
               {{ item.label }}
             </a>
           </nav>
 
           <!-- Search & Actions -->
           <div class="header-actions">
-            <!-- Search -->
-            <div class="search-box">
-              <NInput
-                v-model:value="searchKeyword"
-                placeholder="Tìm kiếm sản phẩm..."
-                size="medium"
-                @keyup.enter="handleSearch"
-              >
-                <template #prefix>
-                  <NIcon :component="Search" />
-                </template>
-              </NInput>
-            </div>
 
             <!-- Cart -->
             <div id="cart-icon-btn" class="action-btn" @click="navigateTo('/customer/cart')">
@@ -223,11 +206,11 @@ function navigateTo(path: string) {
             v-for="item in menuItems"
             :key="item.key"
             class="mobile-nav-link"
+            :class="{ 
+              'active': $route.path === item.path || (item.key === 'home' && $route.path === '/customer')
+            }"
             @click="handleNavClick(item)"
           >
-            <template v-if="item.action === 'openGoiY'">
-              <NIcon :component="SparklesOutline" :size="16" style="margin-right: 4px;" />
-            </template>
             {{ item.label }}
           </a>
         </nav>
@@ -298,21 +281,13 @@ function navigateTo(path: string) {
   position: relative;
   padding: 8px 0;
   transition: color 0.2s;
+  white-space: nowrap;
 }
 
-.nav-link:hover {
+.nav-link:hover, .nav-link.active {
   color: #A88148;
 }
 
-.nav-highlight {
-  background: linear-gradient(90deg, #A88148, #c9a86c);
-  -webkit-background-clip: text;
-  -webkit-text-fill-color: transparent;
-  background-clip: text;
-  display: inline-flex;
-  align-items: center;
-  font-weight: 700 !important;
-}
 
 .nav-link::after {
   content: '';
@@ -325,7 +300,7 @@ function navigateTo(path: string) {
   transition: width 0.3s;
 }
 
-.nav-link:hover::after {
+.nav-link:hover::after, .nav-link.active::after {
   width: 100%;
 }
 
@@ -437,7 +412,7 @@ function navigateTo(path: string) {
   transition: all 0.2s;
 }
 
-.mobile-nav-link:hover {
+.mobile-nav-link:hover, .mobile-nav-link.active {
   background: #f5ecd9;
   color: #A88148;
 }

@@ -47,7 +47,7 @@ public interface ADSanPhamChiTietRepository extends SanPhamChiTietRepository {
       value =
           """
           SELECT
-              ROW_NUMBER() OVER (ORDER BY spct.ngay_tao DESC) AS orderNumber,
+              ROW_NUMBER() OVER (ORDER BY CASE WHEN dgg_info.giaTriGiamGia IS NOT NULL THEN 1 ELSE 0 END DESC, spct.ngay_tao DESC) AS orderNumber,
               spct.id AS id,
               spct.ma_san_pham_chi_tiet AS maSanPhamChiTiet,
               sp.id AS sanPhamId,
@@ -106,7 +106,7 @@ public interface ADSanPhamChiTietRepository extends SanPhamChiTietRepository {
               AND (:#{#request.trangThai} IS NULL OR spct.trang_thai = :#{#request.trangThai})
               AND (:#{#request.giaMin} IS NULL OR spct.gia_ban >= :#{#request.giaMin})
               AND (:#{#request.giaMax} IS NULL OR spct.gia_ban <= :#{#request.giaMax})
-          ORDER BY spct.ngay_tao DESC
+          ORDER BY CASE WHEN dgg_info.giaTriGiamGia IS NOT NULL THEN 1 ELSE 0 END DESC, spct.ngay_tao DESC
           """,
       countQuery =
           """
@@ -294,7 +294,7 @@ public interface ADSanPhamChiTietRepository extends SanPhamChiTietRepository {
       value =
           """
                   SELECT
-                      ROW_NUMBER() OVER (ORDER BY spct.ngay_tao DESC) AS orderNumber,
+                      ROW_NUMBER() OVER (ORDER BY CASE WHEN AVG(dgg.gia_tri_giam_gia) IS NOT NULL THEN 1 ELSE 0 END DESC, spct.ngay_tao DESC) AS orderNumber,
                       spct.id AS id,
                       spct.ma_san_pham_chi_tiet AS maSanPhamChiTiet,
                       sp.id AS sanPhamId,
@@ -360,7 +360,7 @@ public interface ADSanPhamChiTietRepository extends SanPhamChiTietRepository {
                       spct.gia_ban,
                       spct.trang_thai,
                       spct.ngay_tao
-                  ORDER BY spct.ngay_tao DESC
+                  ORDER BY CASE WHEN AVG(dgg.gia_tri_giam_gia) IS NOT NULL THEN 1 ELSE 0 END DESC, spct.ngay_tao DESC
                   """,
       countQuery =
           """

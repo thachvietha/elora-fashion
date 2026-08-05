@@ -15,7 +15,7 @@ const orderNotifications = computed<Entity.Message[]>(() => {
     icon: 'icon-park-outline:mail',
     tagTitle: n.daXem ? 'Đã xem' : 'Mới',
     tagType: n.daXem ? 'info' : 'error',
-    description: `${n.hoVaTenKhachHang} · ${(n.tongTien / 1000).toFixed(0)}k`,
+    description: `${n.hoVaTenKhachHang} · ${Number(n.tongTien).toLocaleString('vi-VN')}₫`,
     date: n.ngayTao ? new Date(n.ngayTao).toLocaleString('vi-VN') : '',
     isRead: n.daXem,
     hoaDonId: n.hoaDonId,

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref, computed } from 'vue'
+import { ref, computed, onMounted } from 'vue'
 import { useRouter } from 'vue-router'
 import { NIcon, NButton, NSpin, NEmpty } from 'naive-ui'
 import {
@@ -13,15 +13,16 @@ import {
   CloudUploadOutline,
   CloseCircleOutline,
   ImageOutline,
-  CalendarOutline,
   ShirtOutline,
   ColorPaletteOutline,
   WalletOutline,
   ManOutline,
   GridOutline,
+  ResizeOutline,
 } from '@vicons/ionicons5'
+import type { Component } from 'vue'
 import CustomerLayout from '@/components/customer/CustomerLayout.vue'
-import { goiY, goiYWithImage, validateImageFile, type GoiYResponse, type SanPhamGoiY } from '@/service/api/customer/goiy'
+import { goiY, goiYWithImage, getGoiYQuestions, validateImageFile, type GoiYResponse, type SanPhamGoiY, type GoiYQuestion } from '@/service/api/customer/goiy'
 
 const router = useRouter()
 
@@ -36,59 +37,74 @@ const error = ref('')
 const submitted = ref(false)
 
 // Image upload state
+const fileInput = ref<HTMLInputElement | null>(null)
 const selectedFile = ref<File | null>(null)
 const imagePreview = ref<string | null>(null)
 const imageError = ref<string | null>(null)
 
-const questions = [
-  {
-    key: 'dip',
-    question: 'Đây là dịp bạn cần mua sắm?',
-    options: ['Đi làm hàng ngày', 'Dự tiệc sự kiện', 'Đi chơi cuối tuần', 'Thể thao ngoài trời', 'Mặc ở nhà'],
-    icon: CalendarOutline,
-  },
-  {
-    key: 'chatLieu',
-    question: 'Chất liệu vải bạn ưa thích?',
-    options: ['Cotton', 'Linen', 'Silk', 'Polyester', 'Len', 'Jeans'],
-    icon: ShirtOutline,
-  },
-  {
-    key: 'mauSac',
-    question: 'Bạn thích tông màu nào?',
-    options: ['Trắng', 'Đen', 'Xanh dương', 'Đỏ', 'Be', 'Xám', 'Pastel'],
-    icon: ColorPaletteOutline,
-  },
-  {
-    key: 'nganSach',
-    question: 'Ngân sách bạn dự kiến?',
-    options: ['Dưới 200.000₫', '200.000₫ - 500.000₫', '500.000₫ - 1.000.000₫', '1.000.000₫ - 2.000.000₫', 'Trên 2.000.000₫'],
-    icon: WalletOutline,
-  },
-  {
-    key: 'coAo',
-    question: 'Bạn thích kiểu cổ áo nào?',
-    options: ['Cổ trụ', 'Cổ bẻ', 'Cổ tim', 'Cổ đức', 'Không quan trọng'],
-    icon: ShirtOutline,
-  },
-  {
-    key: 'tayAo',
-    question: 'Bạn muốn tay áo như thế nào?',
-    options: ['Tay ngắn', 'Tay dài', 'Không quan trọng'],
-    icon: ManOutline,
-  },
-  {
-    key: 'hoaTiet',
-    question: 'Bạn thích hoạ tiết ra sao?',
-    options: ['Trơn', 'Sọc', 'Caro', 'Hoạ tiết', 'Không quan trọng'],
-    icon: GridOutline,
-  },
-]
+const questions = ref<GoiYQuestion[]>([])
+const questionsLoading = ref(true)
 
-const totalSteps = computed(() => questions.length)
+const questionIcons: Record<string, Component> = {
+  kichCo: ResizeOutline,
+  chatLieu: ShirtOutline,
+  mauSac: ColorPaletteOutline,
+  nganSach: WalletOutline,
+  coAo: ShirtOutline,
+  ongTayAo: ManOutline,
+  hoaTiet: GridOutline,
+}
+
+onMounted(async () => {
+  await loadQuestions()
+})
+
+async function loadQuestions() {
+  questionsLoading.value = true
+  const qs = await getGoiYQuestions()
+  if (qs.length > 0) {
+    questions.value = qs
+  } else {
+    questions.value = [
+      {
+        key: 'kichCo',
+        question: 'Bạn mặc size áo nào?',
+        options: ['Size M', 'Size L', 'Size XL'],
+      },
+      {
+        key: 'chatLieu',
+        question: 'Chất liệu vải bạn ưa thích?',
+        options: ['Cotton 100%', 'Linen'],
+      },
+      {
+        key: 'nganSach',
+        question: 'Ngân sách bạn dự kiến?',
+        options: ['Dưới 200.000₫', '200.000₫ - 500.000₫', '500.000₫ - 1.000.000₫', '1.000.000₫ - 2.000.000₫', 'Trên 2.000.000₫'],
+      },
+      {
+        key: 'coAo',
+        question: 'Bạn thích kiểu cổ áo nào?',
+        options: ['Cổ tròn', 'Cổ V'],
+      },
+      {
+        key: 'ongTayAo',
+        question: 'Bạn muốn tay áo như thế nào?',
+        options: ['Ngắn tay', 'Dài tay'],
+      },
+      {
+        key: 'hoaTiet',
+        question: 'Bạn thích hoạ tiết ra sao?',
+        options: ['Trơn basic', 'In logo'],
+      },
+    ]
+  }
+  questionsLoading.value = false
+}
+
+const totalSteps = computed(() => questions.value.length)
 const isLastStep = computed(() => currentStep.value >= totalSteps.value - 1)
-const currentQuestion = computed(() => questions[currentStep.value])
-const hasAnswer = computed(() => !!answers.value[currentQuestion.value.key])
+const currentQuestion = computed(() => questions.value[currentStep.value] || questions.value[questions.value.length - 1])
+const currentIcon = computed(() => questionIcons[currentQuestion.value.key] || ShirtOutline)
 
 function selectOption(value: string) {
   answers.value[currentQuestion.value.key] = value
@@ -132,6 +148,9 @@ function reset() {
   result.value = null
   error.value = ''
   submitted.value = false
+  if (questions.value.length === 0) {
+    loadQuestions()
+  }
 }
 
 function viewDetail(product: SanPhamGoiY) {
@@ -246,7 +265,16 @@ function switchToImage() {
 
         <!-- Quiz Section -->
         <template v-if="activeTab === 'quiz' && !submitted">
-          <div class="quiz-card">
+          <div v-if="questionsLoading" class="loading-state">
+            <NSpin size="large" />
+            <p class="loading-text">Đang tải câu hỏi...</p>
+          </div>
+          <div v-else-if="questions.length === 0" class="error-state">
+            <NIcon :component="ReloadOutline" :size="48" color="#e74c3c" />
+            <p class="error-text">Không tải được câu hỏi</p>
+            <NButton type="primary" size="large" @click="reset">Thử lại</NButton>
+          </div>
+          <div v-else class="quiz-card">
             <div class="progress-bar">
               <div class="progress-fill" :style="{ width: ((currentStep + 1) / totalSteps * 100) + '%' }"></div>
             </div>
@@ -254,7 +282,7 @@ function switchToImage() {
 
             <div class="question-content">
               <div class="question-icon">
-                <NIcon :component="currentQuestion.icon" :size="56" color="#A88148" />
+                <NIcon :component="currentIcon" :size="56" color="#A88148" />
               </div>
               <h2 class="question-text">{{ currentQuestion.question }}</h2>
               <div class="options-grid">
@@ -297,7 +325,7 @@ function switchToImage() {
               class="drop-zone"
               @drop="handleDrop"
               @dragover="handleDragOver"
-              @click="$refs.fileInput?.click()"
+              @click="fileInput?.click()"
             >
               <NIcon :component="CloudUploadOutline" :size="56" color="#c9a86c" />
               <p class="drop-title">Kéo thả ảnh vào đây</p>

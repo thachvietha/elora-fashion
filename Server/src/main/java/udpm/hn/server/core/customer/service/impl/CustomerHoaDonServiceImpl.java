@@ -41,6 +41,7 @@ import udpm.hn.server.infrastructure.constant.EntityTrangThaiHoaDon;
 import udpm.hn.server.infrastructure.constant.EntityTrangThaiThanhToan;
 import udpm.hn.server.infrastructure.email.EmailService;
 import udpm.hn.server.infrastructure.vnpay.service.VNPayService;
+import udpm.hn.server.infrastructure.vnpay.util.VNPayUtil;
 import udpm.hn.server.repository.HinhThucThanhToanRepository;
 import udpm.hn.server.repository.HoaDonChiTietRepository;
 import udpm.hn.server.repository.KhachHangRepository;
@@ -291,7 +292,7 @@ public class CustomerHoaDonServiceImpl implements CustomerHoaDonService {
 
     String tenKH = resolveKhachHangName(khachHangId, email);
     lichSuHoaDonRepository.save(
-        buildLichSu(hd, tenKH, EntityLoaiNguoiThucHien.KHACH_HANG, "Khách hàng hủy đơn", ghiChu));
+        buildLichSu(hd, tenKH, EntityLoaiNguoiThucHien.KHACH_HANG, "Đã hủy", ghiChu));
 
     return new ResponseObject<>(null, HttpStatus.OK, "Hủy đơn hàng thành công");
   }
@@ -489,6 +490,8 @@ public class CustomerHoaDonServiceImpl implements CustomerHoaDonService {
     gd.setTrangThaiThanhToan(EntityTrangThaiThanhToan.PENDING);
     gd.setMaGiaoDich(null);
     gd.setThoiGianThanhToan(null);
+    // TxnRef mới mỗi lần thanh toán lại để tránh VNPay báo giao dịch cũ còn đang xử lý
+    gd.setTxnRef(VNPayUtil.generateTxnRef());
     hinhThucThanhToanRepository.save(gd);
 
     BigDecimal soTienThanhToanLai =
@@ -498,7 +501,7 @@ public class CustomerHoaDonServiceImpl implements CustomerHoaDonService {
         vnPayService.createPaymentUrl(
             soTienThanhToanLai.longValue(),
             "Thanh toan lai don hang " + hd.getMaHoaDon(),
-            hd.getId(),
+            gd.getTxnRef(),
             "",
             "vn",
             request);
@@ -583,6 +586,8 @@ public class CustomerHoaDonServiceImpl implements CustomerHoaDonService {
     gd.setTrangThaiThanhToan(EntityTrangThaiThanhToan.PENDING);
     gd.setMaGiaoDich(null);
     gd.setThoiGianThanhToan(null);
+    // TxnRef mới mỗi lần thanh toán lại để tránh VNPay báo giao dịch cũ còn đang xử lý
+    gd.setTxnRef(VNPayUtil.generateTxnRef());
     hinhThucThanhToanRepository.save(gd);
 
     BigDecimal soTienThanhToanLai =
@@ -592,7 +597,7 @@ public class CustomerHoaDonServiceImpl implements CustomerHoaDonService {
         vnPayService.createPaymentUrl(
             soTienThanhToanLai.longValue(),
             "Thanh toan lai don hang " + hd.getMaHoaDon(),
-            hd.getId(),
+            gd.getTxnRef(),
             "",
             "vn",
             request);
@@ -704,7 +709,7 @@ public class CustomerHoaDonServiceImpl implements CustomerHoaDonService {
             hd,
             "Khách hàng",
             EntityLoaiNguoiThucHien.KHACH_HANG,
-            "Khách hàng hủy đơn (không đăng nhập)",
+            "Đã hủy",
             ghiChu));
 
     return new ResponseObject<>(null, HttpStatus.OK, "Hủy đơn hàng thành công");

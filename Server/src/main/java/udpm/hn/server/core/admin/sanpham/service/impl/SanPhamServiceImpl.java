@@ -11,6 +11,7 @@ import java.util.Set;
 import lombok.AccessLevel;
 import lombok.RequiredArgsConstructor;
 import lombok.experimental.FieldDefaults;
+import lombok.extern.slf4j.Slf4j;
 import org.apache.poi.ss.usermodel.Row;
 import org.apache.poi.ss.usermodel.Sheet;
 import org.apache.poi.xssf.usermodel.XSSFWorkbook;
@@ -62,6 +63,7 @@ import udpm.hn.server.utils.Helper;
 import udpm.hn.server.utils.ProductValidationUtils;
 import udpm.hn.server.utils.QRCodeGenerator;
 
+@Slf4j
 @Service
 @RequiredArgsConstructor
 @FieldDefaults(level = AccessLevel.PRIVATE, makeFinal = true)
@@ -545,7 +547,7 @@ public class SanPhamServiceImpl implements SanPhamService {
       saveImages(savedChiTiet, resolveImages(request.getDanhSachAnh(), request.getAnhSanPham()));
       return new ResponseObject<>(null, HttpStatus.CREATED, "Thêm biến thể thành công");
     } catch (Exception e) {
-      e.printStackTrace();
+      log.error("Lỗi thêm biến thể: ", e);
       return new ResponseObject<>(null, HttpStatus.INTERNAL_SERVER_ERROR, "Lỗi: " + e.getMessage());
     }
   }
@@ -660,6 +662,16 @@ public class SanPhamServiceImpl implements SanPhamService {
       kieuDang.setId(request.getKieuDangId());
       sanPham.setKieuDang(kieuDang);
     }
+    if (request.getKhoaId() != null && !request.getKhoaId().isBlank()) {
+      Khoa khoa = new Khoa();
+      khoa.setId(request.getKhoaId());
+      sanPham.setKhoa(khoa);
+    }
+    if (request.getHoaTietId() != null && !request.getHoaTietId().isBlank()) {
+      HoaTiet hoaTiet = new HoaTiet();
+      hoaTiet.setId(request.getHoaTietId());
+      sanPham.setHoaTiet(hoaTiet);
+    }
     if (request.getTayAoId() != null && !request.getTayAoId().isBlank()) {
       OngTayAo ongTayAo = new OngTayAo();
       ongTayAo.setId(request.getTayAoId());
@@ -704,16 +716,25 @@ public class SanPhamServiceImpl implements SanPhamService {
     sanPhamRepository.save(sanPham);
     sanPhamChiTietRepository.save(spct);
     if (request.getDanhSachAnh() != null || request.getAnhSanPham() != null) {
-      List<SanPhamChiTiet> sameColorVariants =
-          sanPhamChiTietRepository.findBySanPhamIdAndMauSacId(sanPham.getId(), targetMauSacId);
-      for (SanPhamChiTiet sameColorVariant : sameColorVariants) {
-        hinhAnhRepository.deleteBySanPhamChiTietId(sameColorVariant.getId());
-        saveImages(sameColorVariant, requestedImageUrls);
-      }
+      hinhAnhRepository.deleteBySanPhamChiTietId(spct.getId());
+      saveImages(spct, requestedImageUrls);
     }
     updateGiaSanPhamChiTietService.updateGiaThuocDotGiamGia(request.getGiaBan(), spct);
     //    dotGiamGiaGioHangService.addDotUpdateGiaOSanPham(spct.getId());
     return new ResponseObject<>(null, HttpStatus.OK, "Cập nhật biến thể thành công");
+  }
+
+  @Override
+  @Transactional
+  public ResponseObject<?> deleteSanPhamChiTiet(String id) {
+    Optional<SanPhamChiTiet> spctOptional = sanPhamChiTietRepository.findById(id);
+    if (spctOptional.isEmpty()) {
+      return new ResponseObject<>(null, HttpStatus.NOT_FOUND, "Chi tiết sản phẩm không tồn tại");
+    }
+    SanPhamChiTiet spct = spctOptional.get();
+    spct.setTrangThai(EntityStatus.INACTIVE);
+    sanPhamChiTietRepository.save(spct);
+    return new ResponseObject<>(null, HttpStatus.OK, "Xóa biến thể thành công");
   }
 
   @Override

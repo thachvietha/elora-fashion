@@ -528,11 +528,11 @@ const handleSavedInfo = () => {
             </NIcon>
           </div>
           <h1 class="text-2xl font-bold text-gray-800 tracking-tight m-0 flex items-center gap-2">
-            Chi tiết đơn hàng
+            Chi tiết hóa đơn
           </h1>
         </div>
         <p class="text-sm text-gray-500 m-0">
-          Mã đơn hàng: <span class="font-semibold text-gray-700">{{ hoaDonDetail.maHoaDon }}</span> | Ngày tạo: {{ new
+          Mã hóa đơn: <span class="font-semibold text-gray-700">{{ hoaDonDetail.maHoaDon }}</span> | Ngày tạo: {{ new
             Date(hoaDonDetail.ngayTao).toLocaleString('vi-VN') }}
         </p>
         <p class="text-xs text-gray-400 m-0">
@@ -549,7 +549,7 @@ const handleSavedInfo = () => {
               <ArrowBackOutline />
             </NIcon>
           </div>
-          <h1 class="text-2xl font-bold text-gray-800 tracking-tight m-0">Chi tiết đơn hàng</h1>
+          <h1 class="text-2xl font-bold text-gray-800 tracking-tight m-0">Chi tiết hóa đơn</h1>
         </div>
         <p class="text-sm text-gray-500 m-0">Đang tải dữ liệu...</p>
       </div>

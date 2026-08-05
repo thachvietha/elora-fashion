@@ -70,6 +70,7 @@ public interface CustomerSanPhamRepository extends SanPhamRepository {
           AND (:#{#request.hasTayAoFilter()} = false OR sp.ong_tay_ao_id IN (:#{#request.getTayAoIdsForQuery()}))
           AND (:#{#request.hasKichCoFilter()} = false OR spct.kich_co_id IN (:#{#request.getKichCoIdsForQuery()}))
           AND (:#{#request.hasMauSacFilter()} = false OR spct.mau_sac_id IN (:#{#request.getMauSacIdsForQuery()}))
+          AND (:#{#request.hasKieuDangFilter()} = false OR sp.kieu_dang_id IN (:#{#request.getKieuDangIdsForQuery()}))
         GROUP BY
            sp.id,
            sp.ma_san_pham,
@@ -116,6 +117,7 @@ public interface CustomerSanPhamRepository extends SanPhamRepository {
               AND (:#{#request.hasTayAoFilter()} = false OR sp.ong_tay_ao_id IN (:#{#request.getTayAoIdsForQuery()}))
               AND (:#{#request.hasKichCoFilter()} = false OR spct.kich_co_id IN (:#{#request.getKichCoIdsForQuery()}))
               AND (:#{#request.hasMauSacFilter()} = false OR spct.mau_sac_id IN (:#{#request.getMauSacIdsForQuery()}))
+              AND (:#{#request.hasKieuDangFilter()} = false OR sp.kieu_dang_id IN (:#{#request.getKieuDangIdsForQuery()}))
             GROUP BY sp.id
             HAVING (:minGia IS NULL OR MIN(
                        CASE

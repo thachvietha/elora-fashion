@@ -1,7 +1,8 @@
 <script setup lang="ts">
 import { ref, computed, watch, onMounted, onUnmounted } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { NButton, NCheckbox, NCheckboxGroup, NPagination, NSpin } from 'naive-ui'
+import { NButton, NCheckbox, NCheckboxGroup, NPagination, NSpin, NIcon } from 'naive-ui'
+import { SearchOutline } from '@vicons/ionicons5'
 import CustomerLayout from '@/components/customer/CustomerLayout.vue'
 import ProductCard, { type ProductCardData } from '@/components/customer/ProductCard.vue'
 import {
@@ -27,7 +28,7 @@ const currentPage = ref(1)
 
 // Filter options from API
 const filterOptions = ref<CustomerFilterOptionsResponse>({
-  thuongHieu: [], kichCo: [], mauSac: [], chatLieu: [], coAo: [], tayAo: [],
+  thuongHieu: [], kichCo: [], mauSac: [], chatLieu: [], coAo: [], tayAo: [], kieuDang: [],
 })
 
 // Active sidebar filters
@@ -35,6 +36,7 @@ const selectedBrands = ref<string[]>([])
 const selectedMaterials = ref<string[]>([])
 const selectedCollars = ref<string[]>([])
 const selectedSleeves = ref<string[]>([])
+const selectedStyles = ref<string[]>([])
 
 // Sort mode
 const sortMode = ref<'newest' | 'ban-chay' | 'price-asc' | 'price-desc'>('newest')
@@ -83,6 +85,7 @@ async function fetchProducts() {
       chatLieuIds: selectedMaterials.value.length ? selectedMaterials.value : undefined,
       coAoIds: selectedCollars.value.length ? selectedCollars.value : undefined,
       tayAoIds: selectedSleeves.value.length ? selectedSleeves.value : undefined,
+      kieuDangIds: selectedStyles.value.length ? selectedStyles.value : undefined,
       sortBy: sortMode.value === 'ban-chay' ? 'tong_da_ban'
             : sortMode.value === 'price-asc' || sortMode.value === 'price-desc' ? 'gia_ban'
             : 'ngay_tao',
@@ -115,6 +118,7 @@ function resetFilters() {
   selectedMaterials.value = []
   selectedCollars.value = []
   selectedSleeves.value = []
+  selectedStyles.value = []
   sortMode.value = 'newest'
   showPriceDropdown.value = false
   applyFilters()
@@ -159,7 +163,7 @@ async function handleAddToCart(product: ProductCardData, e?: MouseEvent) {
 }
 
 watch(currentPage, fetchProducts)
-watch([selectedBrands, selectedMaterials, selectedCollars, selectedSleeves], applyFilters)
+watch([selectedBrands, selectedMaterials, selectedCollars, selectedSleeves, selectedStyles], applyFilters)
 watch(() => route.query.search, () => { currentPage.value = 1; fetchProducts() })
 
 onMounted(() => {
@@ -183,7 +187,7 @@ onUnmounted(() => {
           <aside class="pp-sidebar">
             <div class="sb-header">
               <span class="sb-title">Bộ lọc</span>
-              <NButton text size="small" style="color:#A88148" @click="resetFilters">
+              <NButton size="small" style="background:#f5ecd9; color:#A88148; border: none; font-weight: 600; padding: 0 12px; border-radius: 6px;" @click="resetFilters">
                 Đặt lại
               </NButton>
             </div>
@@ -240,6 +244,21 @@ onUnmounted(() => {
                 <div class="sb-options">
                   <NCheckbox
                     v-for="s in filterOptions.tayAo"
+                    :key="s.id"
+                    :value="s.id"
+                    :label="s.ten"
+                  />
+                </div>
+              </NCheckboxGroup>
+            </div>
+
+            <!-- Kiểu dáng -->
+            <div class="sb-group">
+              <h3 class="sb-group-title">Kiểu dáng</h3>
+              <NCheckboxGroup v-model:value="selectedStyles">
+                <div class="sb-options">
+                  <NCheckbox
+                    v-for="s in filterOptions.kieuDang"
                     :key="s.id"
                     :value="s.id"
                     :label="s.ten"
@@ -323,7 +342,9 @@ onUnmounted(() => {
               </div>
 
               <div v-else-if="!loading" class="pp-empty">
-                <div class="pp-empty-icon">🔍</div>
+                <div class="pp-empty-icon">
+                  <NIcon :component="SearchOutline" size="64" color="#ccc" />
+                </div>
                 <p class="pp-empty-title">Không tìm thấy sản phẩm</p>
                 <p class="pp-empty-desc">Thử điều chỉnh bộ lọc để xem thêm</p>
                 <NButton style="margin-top:16px;background:#A88148;color:white;border:none" @click="resetFilters">

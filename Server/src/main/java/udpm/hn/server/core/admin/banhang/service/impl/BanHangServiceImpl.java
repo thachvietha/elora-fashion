@@ -197,10 +197,11 @@ public class BanHangServiceImpl implements BanHangService {
       optionalSanPhamChiTiet =
           sanPhamChiTietRepository.findByMaSanPhamChiTiet(request.getSanPhamChiTietId());
     }
-    log.info("op {}", optionalSanPhamChiTiet.get());
     if (!optionalSanPhamChiTiet.isPresent()) {
-      return new ResponseObject<>(null, HttpStatus.NOT_FOUND, "Không tìm thấy sản phẩm ");
+      String errorMessage = request.getThemOrQuet() ? "Không tìm thấy sản phẩm" : "Mã sản phẩm không tồn tại";
+      return new ResponseObject<>(null, HttpStatus.NOT_FOUND, errorMessage);
     }
+    log.info("op {}", optionalSanPhamChiTiet.get());
     SanPhamChiTiet sanPhamChiTiet = optionalSanPhamChiTiet.get();
     if (sanPhamChiTiet.getSanPham().getTrangThai().equals(EntityStatus.INACTIVE)) {
       return new ResponseObject<>(null, HttpStatus.CONFLICT, "Sản phẩm đã ngưng hoạt động");

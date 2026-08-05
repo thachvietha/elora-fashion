@@ -24,12 +24,13 @@ import {
   NUpload,
   type UploadFileInfo,
 } from 'naive-ui'
-import { ArrowLeft, Reset, View, CloudUpload, QrCode, Download } from '@vicons/carbon'
+import { ArrowLeft, Reset, View, CloudUpload, QrCode, Download, TrashCan } from '@vicons/carbon'
 import { BrowserQRCodeReader } from '@zxing/library'
 import {
   getToanBoSanPhamChiTiet,
   getSanPhamChiTietDetail,
   updateSanPhamChiTiet,
+  deleteSanPhamChiTiet,
   getMaxGiaBan,
   type SanPhamChiTietResponse,
   type SanPhamChiTietDetailResponse,
@@ -99,6 +100,21 @@ async function handleDownloadQR(row: SanPhamChiTietResponse) {
     }
   } catch (error: any) {
     window.$message.error(error.message || 'Không thể tải mã QR')
+  }
+}
+
+async function handleDeleteVariant(row: SanPhamChiTietResponse) {
+  const confirmed = await confirmAction(
+    'Xóa biến thể',
+    `Bạn có chắc muốn xóa biến thể "${row.maSanPhamChiTiet}"?`,
+  )
+  if (!confirmed) return
+  try {
+    await deleteSanPhamChiTiet(row.id)
+    window.$message.success('Xóa biến thể thành công')
+    fetchData(currentPage.value)
+  } catch (error: any) {
+    window.$message.error(error.message || 'Không thể xóa biến thể')
   }
 }
 
@@ -639,7 +655,7 @@ const columns: DataTableColumns<SanPhamChiTietResponse> = [
     title: 'Thao tác',
     key: 'actions',
     align: 'center',
-    width: 150,
+    width: 220,
     render: (row: SanPhamChiTietResponse) => (
       <NSpace justify="center" size={8}>
         <NTooltip trigger="hover" style="--n-color: #A88148; background-color: #A88148; color: white;">
@@ -668,6 +684,20 @@ const columns: DataTableColumns<SanPhamChiTietResponse> = [
               </NButton>
             ),
             default: () => 'Tải QR nhanh',
+          }}
+        </NTooltip>
+        <NTooltip trigger="hover" style="--n-color: #d03050; background-color: #d03050; color: white;">
+          {{
+            trigger: () => (
+              <NButton
+                size="medium"
+                style="background:#fde8e8;padding:6px 10px;border:none;border-radius:8px;"
+                onClick={() => handleDeleteVariant(row)}
+              >
+                <NIcon component={TrashCan} size="18" color="#d03050" />
+              </NButton>
+            ),
+            default: () => 'Xóa biến thể',
           }}
         </NTooltip>
       </NSpace>

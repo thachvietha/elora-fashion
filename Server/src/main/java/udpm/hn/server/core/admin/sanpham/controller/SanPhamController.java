@@ -9,6 +9,7 @@ import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PatchMapping;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
@@ -111,6 +112,11 @@ public class SanPhamController {
   public ResponseEntity<?> updateSanPhamChiTiet(
       @PathVariable String id, @RequestBody UpdateSanPhamChiTietRequest request) {
     return Helper.createResponseEntity(sanPhamService.updateSanPhamChiTiet(id, request));
+  }
+
+  @DeleteMapping("/chi-tiet/{id}")
+  public ResponseEntity<?> deleteSanPhamChiTiet(@PathVariable String id) {
+    return Helper.createResponseEntity(sanPhamService.deleteSanPhamChiTiet(id));
   }
 
   @GetMapping("/{id}/chi-tiet/so-luong-trang-thai")
