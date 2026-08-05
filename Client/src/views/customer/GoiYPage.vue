@@ -13,12 +13,12 @@ import {
   CloudUploadOutline,
   CloseCircleOutline,
   ImageOutline,
-  CalendarOutline,
   ShirtOutline,
   ColorPaletteOutline,
   WalletOutline,
   ManOutline,
   GridOutline,
+  ResizeOutline,
 } from '@vicons/ionicons5'
 import type { Component } from 'vue'
 import CustomerLayout from '@/components/customer/CustomerLayout.vue'
@@ -46,7 +46,7 @@ const questions = ref<GoiYQuestion[]>([])
 const questionsLoading = ref(true)
 
 const questionIcons: Record<string, Component> = {
-  dip: CalendarOutline,
+  kichCo: ResizeOutline,
   chatLieu: ShirtOutline,
   mauSac: ColorPaletteOutline,
   nganSach: WalletOutline,
@@ -67,14 +67,14 @@ async function loadQuestions() {
   } else {
     questions.value = [
       {
-        key: 'dip',
-        question: 'Đây là dịp bạn cần mua sắm?',
-        options: ['Đi làm hàng ngày', 'Dự tiệc sự kiện', 'Đi chơi cuối tuần', 'Thể thao ngoài trời', 'Mặc ở nhà'],
+        key: 'kichCo',
+        question: 'Bạn mặc size áo nào?',
+        options: ['Size M', 'Size L', 'Size XL'],
       },
       {
         key: 'chatLieu',
         question: 'Chất liệu vải bạn ưa thích?',
-        options: ['Cotton', 'Linen'],
+        options: ['Cotton 100%', 'Linen'],
       },
       {
         key: 'nganSach',

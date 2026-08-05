@@ -92,16 +92,8 @@ public class GoiYServiceImpl implements GoiYService {
   @Override
   public ResponseObject<?> questions() {
     List<GoiYQuestionResponse> questions = new ArrayList<>();
-    questions.add(
-        buildQuestion(
-            "dip",
-            "Đây là dịp bạn cần mua sắm?",
-            List.of(
-                "Đi làm hàng ngày",
-                "Dự tiệc sự kiện",
-                "Đi chơi cuối tuần",
-                "Thể thao ngoài trời",
-                "Mặc ở nhà")));
+    addAttributeQuestion(
+        questions, "kichCo", "Bạn mặc size áo nào?", kichCoRepository.findAll());
     addAttributeQuestion(questions, "chatLieu", "Chất liệu vải bạn ưa thích?", chatLieuRepository.findAll());
     addAttributeQuestion(questions, "mauSac", "Bạn thích tông màu nào?", mauSacRepository.findAll());
     questions.add(
@@ -196,20 +188,25 @@ public class GoiYServiceImpl implements GoiYService {
     String ongTayAoIds = toCsv(resolveIds(filter, "ongTayAo", ongTayAoRepository));
     String hoaTietIds = toCsv(resolveIds(filter, "hoaTiet", hoaTietRepository));
     String mauSacIds = toCsv(resolveIds(filter, "mauSac", mauSacRepository));
+    String kichCoIds = toCsv(resolveIds(filter, "kichCo", kichCoRepository));
 
     BigDecimal giaMin = resolveGia(filter, "giaMin");
     BigDecimal giaMax = resolveGia(filter, "giaMax");
 
     List<Object[]> rows =
         goiYRepository.findRecommendedProducts(
-            chatLieuIds, coAoIds, ongTayAoIds, hoaTietIds, mauSacIds, giaMin, giaMax);
+            chatLieuIds, coAoIds, ongTayAoIds, hoaTietIds, mauSacIds, kichCoIds, giaMin, giaMax);
 
     if (rows.isEmpty()) {
-      rows = goiYRepository.findRecommendedProducts(null, null, null, null, null, giaMin, giaMax);
+      rows =
+          goiYRepository.findRecommendedProducts(
+              null, null, null, null, null, null, giaMin, giaMax);
     }
 
     if (rows.isEmpty()) {
-      rows = goiYRepository.findRecommendedProducts(null, null, null, null, null, giaMin, giaMax);
+      rows =
+          goiYRepository.findRecommendedProducts(
+              null, null, null, null, null, null, giaMin, giaMax);
     }
 
     List<SanPhamGoiY> products = rows.stream().map(this::mapRow).collect(Collectors.toList());
@@ -237,6 +234,7 @@ public class GoiYServiceImpl implements GoiYService {
     appendEnumValues(attributeContext, "ongTayAo", ongTayAoRepository.findAll());
     appendEnumValues(attributeContext, "hoaTiet", hoaTietRepository.findAll());
     appendEnumValues(attributeContext, "mauSac", mauSacRepository.findAll());
+    appendEnumValues(attributeContext, "kichCo", kichCoRepository.findAll());
 
     String prompt =
         String.format(
@@ -258,7 +256,7 @@ public class GoiYServiceImpl implements GoiYService {
 
         Ví dụ format:
         {"chatLieu":["Cotton"],"coAo":["Co be"],\
-        "ongTayAo":["Tay dai"],"hoaTiet":[],"mauSac":["Trang","Xam"],\
+        "ongTayAo":["Tay dai"],"hoaTiet":[],"mauSac":["Trang","Xam"],"kichCo":["Size M"],\
         "giaMin":200000,"giaMax":1000000}
         """,
             formatAnswers(answers), attributeContext.toString());
@@ -308,6 +306,7 @@ public class GoiYServiceImpl implements GoiYService {
     appendEnumValues(attributeContext, "ongTayAo", ongTayAoRepository.findAll());
     appendEnumValues(attributeContext, "hoaTiet", hoaTietRepository.findAll());
     appendEnumValues(attributeContext, "mauSac", mauSacRepository.findAll());
+    appendEnumValues(attributeContext, "kichCo", kichCoRepository.findAll());
 
     String prompt =
         String.format(
@@ -328,13 +327,14 @@ public class GoiYServiceImpl implements GoiYService {
            - ongTayAo: mảng kiểu tay áo
            - hoaTiet: mảng hoạ tiết
            - mauSac: mảng màu sắc phù hợp (dựa vào màu da, tóc, v.v.)
+           - kichCo: mảng kích cỡ phù hợp (dựa vào dáng người, nếu không rõ thì để rỗng)
            - giaMin: số (VND), giaMax: số (VND) — khoảng giá phù hợp, để null nếu không chắc chắn
 
         Chỉ dùng các tên giá trị hợp lệ sau (viết KHÔNG DẤU, phân biệt hoa thường):
         %s
 
         Ví dụ format đúng:
-        {"chatLieu":["Cotton"],"coAo":["Co be"],"ongTayAo":["Tay dai"],"hoaTiet":["Tron"],"mauSac":["Xam","Den"],"giaMin":200000,"giaMax":null}
+        {"chatLieu":["Cotton"],"coAo":["Co be"],"ongTayAo":["Tay dai"],"hoaTiet":["Tron"],"mauSac":["Xam","Den"],"kichCo":["Size L"],"giaMin":200000,"giaMax":null}
 
         Trả về JSON, không thêm text giải thích nào khác.
         """,
