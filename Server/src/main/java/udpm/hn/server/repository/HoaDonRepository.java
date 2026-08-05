@@ -53,7 +53,10 @@ public interface HoaDonRepository extends JpaRepository<HoaDon, String> {
     long countByTrangThaiHoaDon(
             @Param("trangThai") udpm.hn.server.infrastructure.constant.EntityTrangThaiHoaDon trangThai);
 
-    @Query("SELECT hd FROM HoaDon hd WHERE hd.trangThaiHoaDon = :trangThai AND hd.ngayTao < :deadline")
+    @Query("SELECT hd FROM HoaDon hd WHERE hd.trangThaiHoaDon = :trangThai AND hd.ngayTao < :deadline "
+            + "AND hd.loaiHoaDon = udpm.hn.server.infrastructure.constant.EntityLoaiHoaDon.TRUC_TUYEN "
+            + "AND EXISTS (SELECT ht FROM ThanhToan ht WHERE ht.hoaDon = hd "
+            + "AND ht.hinhThucThucTe = udpm.hn.server.infrastructure.constant.EntityHinhThucThucTe.CHUYEN_KHOAN)")
     List<HoaDon> findPendingAutoCancel(
             @Param("trangThai") udpm.hn.server.infrastructure.constant.EntityTrangThaiHoaDon trangThai,
             @Param("deadline") Long deadline);
