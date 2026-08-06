@@ -37,7 +37,7 @@ import udpm.hn.server.utils.Helper;
 @RequiredArgsConstructor
 @FieldDefaults(level = AccessLevel.PRIVATE, makeFinal = true)
 @RequestMapping(MappingConstants.API_ADMIN_BAN_HANG)
-@PreAuthorize("@giaoCaAuthorization.canUseBanHang(authentication)")
+@PreAuthorize("hasAnyAuthority('ADMIN', 'STAFF')")
 public class BanHangController {
   BanHangService banHangService;
   KhachHangService khachHangService;
@@ -59,16 +59,19 @@ public class BanHangController {
   }
 
   @PostMapping("/khach-hang")
+  @PreAuthorize("@giaoCaAuthorization.canUseBanHang(authentication)")
   public ResponseEntity<?> addKhachHangBanHang(@RequestBody ThemKhachHangBanHangRequest request) {
     return Helper.createResponseEntity(khachHangService.themKhachHang(request));
   }
 
   @PostMapping()
+  @PreAuthorize("@giaoCaAuthorization.canUseBanHang(authentication)")
   public ResponseEntity<?> taoHoaDonCho() {
     return broadcastAndUpdate(Helper.createResponseEntity(banHangService.taoHoaDonCho()));
   }
 
   @PatchMapping("/{id}")
+  @PreAuthorize("@giaoCaAuthorization.canUseBanHang(authentication)")
   public ResponseEntity<?> xoaHoaDonCho(@PathVariable String id) {
     return broadcastAndUpdate(Helper.createResponseEntity(banHangService.xoaHoaDonCho(id)));
   }
@@ -79,6 +82,7 @@ public class BanHangController {
   }
 
   @PostMapping("/{id}/add-gio-hang")
+  @PreAuthorize("@giaoCaAuthorization.canUseBanHang(authentication)")
   public ResponseEntity<?> themSanPhamVaoGioHang(
       @PathVariable String id, @RequestBody AddSanPhamGioHangRequest request) {
     return broadcastAndUpdate(
@@ -92,6 +96,7 @@ public class BanHangController {
   }
 
   @PatchMapping("/{id}/them-so-luong")
+  @PreAuthorize("@giaoCaAuthorization.canUseBanHang(authentication)")
   public ResponseEntity<?> tangGiamSoLuongSanPhamGioHang(
       @PathVariable String id, @RequestBody TangGiamSoLuongSanPhamRequest request) {
     return broadcastAndUpdate(
@@ -99,16 +104,19 @@ public class BanHangController {
   }
 
   @PostMapping("/xoa-san-pham-gio-hang")
+  @PreAuthorize("@giaoCaAuthorization.canUseBanHang(authentication)")
   public ResponseEntity<?> xoaSanPhamGioHang(@RequestBody List<String> ids) {
     return broadcastAndUpdate(Helper.createResponseEntity(banHangService.xoaSanPhamGioHang(ids)));
   }
 
   @PatchMapping("/{id}/mac-dich-khach-hang")
+  @PreAuthorize("@giaoCaAuthorization.canUseBanHang(authentication)")
   public ResponseEntity<?> defaultKhachVangLai(@PathVariable String id) {
     return broadcastAndUpdate(Helper.createResponseEntity(banHangService.defaultKhachVangLai(id)));
   }
 
   @PatchMapping("/{id}/chon-khach-hang")
+  @PreAuthorize("@giaoCaAuthorization.canUseBanHang(authentication)")
   public ResponseEntity<?> chonKhachHang(
       @PathVariable String id, @RequestBody ChonKhachHangRequest request) {
     return broadcastAndUpdate(
@@ -131,12 +139,14 @@ public class BanHangController {
   }
 
   @PostMapping("/{id}/them-dia-chi-giao-hang")
+  @PreAuthorize("@giaoCaAuthorization.canUseBanHang(authentication)")
   public ResponseEntity<?> themDiaChiGiaoHang(
       @PathVariable String id, @RequestBody AddDiaChiKhachHangBanHangRequest request) {
     return Helper.createResponseEntity(khachHangService.addDiaChiKhachHangBanHang(id, request));
   }
 
   @PatchMapping("/{id}/chinh-sua-nguoi-nhan")
+  @PreAuthorize("@giaoCaAuthorization.canUseBanHang(authentication)")
   public ResponseEntity<?> chonKhachHang(
       @PathVariable String id, @RequestBody UpdateThongTinNguoiNhanRequest request) {
     return broadcastAndUpdate(
@@ -144,6 +154,7 @@ public class BanHangController {
   }
 
   @PatchMapping("/{id}/thanh-toan")
+  @PreAuthorize("@giaoCaAuthorization.canUseBanHang(authentication)")
   public ResponseEntity<?> thanhToan(
       @PathVariable String id, @RequestBody ThanhToanHoaDonRequest request) {
     return broadcastAndUpdate(Helper.createResponseEntity(banHangService.thanhToan(id, request)));
@@ -155,17 +166,20 @@ public class BanHangController {
   }
 
   @PostMapping("/check-dgg")
+  @PreAuthorize("@giaoCaAuthorization.canUseBanHang(authentication)")
   public ResponseEntity<?> checkDgg(@RequestBody CheckPggAndDggRequest request) {
     return Helper.createResponseEntity(banHangService.checkDgg(request));
   }
 
   @PostMapping("/{id}/check-thong-tin")
+  @PreAuthorize("@giaoCaAuthorization.canUseBanHang(authentication)")
   public ResponseEntity<?> checkThongTin(
       @PathVariable String id, @RequestBody ThanhToanHoaDonRequest request) {
     return Helper.createResponseEntity(banHangService.checkThongTin(id, request));
   }
 
   @PatchMapping("/{id}/loai-hoa-don")
+  @PreAuthorize("@giaoCaAuthorization.canUseBanHang(authentication)")
   public ResponseEntity<?> updateLoaiHoaDon(
       @PathVariable String id,
       @RequestBody udpm.hn.server.core.admin.banhang.dto.request.UpdateLoaiHoaDonRequest request) {
@@ -174,6 +188,7 @@ public class BanHangController {
   }
 
   @PostMapping("/{id}/broadcast-vnpay")
+  @PreAuthorize("@giaoCaAuthorization.canUseBanHang(authentication)")
   public ResponseEntity<?> broadcastVNPay(
       @PathVariable String id, @RequestBody BroadcastVNPayRequest request) {
     messagingTemplate.convertAndSend("/topic/vnpay-sync", request);
