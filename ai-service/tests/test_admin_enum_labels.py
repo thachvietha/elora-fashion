@@ -5,6 +5,7 @@ from services.admin_service import (
     build_today_order_alerts,
     build_urgent_orders,
     enum_label,
+    humanize_admin_context,
 )
 
 
@@ -13,6 +14,27 @@ class AdminEnumLabelTests(unittest.TestCase):
         self.assertEqual(enum_label("WAITING_AGENT"), "Đang chờ nhân viên tiếp nhận")
         self.assertEqual(enum_label("CHO_XAC_NHAN"), "Chờ xác nhận")
         self.assertEqual(enum_label("Nội dung có sẵn"), "Nội dung có sẵn")
+
+    def test_admin_context_hides_duplicate_internal_enum_code(self):
+        context = (
+            "Hóa đơn chờ tại quầy đang mở: 3 hóa đơn. "
+            "Đơn hàng online chờ xác nhận (CHO_XAC_NHAN): 2 đơn."
+        )
+
+        result = humanize_admin_context(context)
+
+        self.assertEqual(
+            result,
+            "Hóa đơn chờ tại quầy đang mở: 3 hóa đơn. "
+            "Đơn hàng online chờ xác nhận: 2 đơn.",
+        )
+        self.assertNotIn("CHO_XAC_NHAN", result)
+
+    def test_admin_context_translates_standalone_enum_code(self):
+        self.assertEqual(
+            humanize_admin_context("Trạng thái: CHO_XAC_NHAN"),
+            "Trạng thái: Chờ xác nhận",
+        )
 
     def test_order_alert_does_not_expose_enum_codes(self):
         result = build_today_order_alerts(

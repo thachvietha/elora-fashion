@@ -64,6 +64,7 @@ import udpm.hn.server.repository.PhanCongChatRepository;
 import udpm.hn.server.repository.PhienChatRepository;
 import udpm.hn.server.repository.TinNhanAnhRepository;
 import udpm.hn.server.repository.TinNhanRepository;
+import udpm.hn.server.utils.Helper;
 
 @Service
 @RequiredArgsConstructor
@@ -78,6 +79,8 @@ public class NhanTinServiceImpl implements NhanTinService {
       ADMIN_WEB_BASE_URL + "/san-pham/%s/chi-tiet";
   private static final String ADMIN_SHIFT_SCHEDULE_URL =
       ADMIN_WEB_BASE_URL + "/lich-lam-viec/lich-lam";
+  private static final String ADMIN_SHIFT_TYPE_URL =
+      ADMIN_WEB_BASE_URL + "/lich-lam-viec/ca-lam";
   private static final String ADMIN_PENDING_CHAT_URL =
       ADMIN_WEB_BASE_URL + "/nhan-vien-chat?tab=tiepNhan";
   private static final ZoneId VIETNAM_ZONE = ZoneId.of("Asia/Ho_Chi_Minh");
@@ -423,9 +426,14 @@ public class NhanTinServiceImpl implements NhanTinService {
                     ? request.getTenKhachHang()
                     : (khachHang != null ? khachHang.getHoVaTen() : "Khách vãng lai"))
             .anhKhachHang(
-                request.getAnhKhachHang() != null
-                    ? request.getAnhKhachHang()
-                    : (khachHang != null ? khachHang.getAnhKhachHang() : null))
+                khachHang != null
+                        && khachHang.getAnhKhachHang() != null
+                        && !khachHang.getAnhKhachHang().isBlank()
+                    ? khachHang.getAnhKhachHang()
+                    : (request.getAnhKhachHang() != null
+                            && !request.getAnhKhachHang().isBlank()
+                        ? request.getAnhKhachHang()
+                        : Helper.DEFAULT_AVATAR_URL))
             .loaiPhienChat(loai)
             .thoiGianBatDau(LocalDateTime.now())
             .lanCuoiHoatDong(System.currentTimeMillis())
@@ -465,11 +473,17 @@ public class NhanTinServiceImpl implements NhanTinService {
       return new ResponseObject<>(null, HttpStatus.NOT_FOUND, "Không tìm thấy phiên chat");
     }
     PhienChat pc = phienChatOpt.get();
+    String customerAvatar =
+        pc.getKhachHang() != null
+                && pc.getKhachHang().getAnhKhachHang() != null
+                && !pc.getKhachHang().getAnhKhachHang().isBlank()
+            ? pc.getKhachHang().getAnhKhachHang()
+            : pc.getAnhKhachHang();
     PhienChatResponse response =
         new PhienChatResponse(
             pc.getId(),
             pc.getTenKhachHang(),
-            pc.getAnhKhachHang(),
+            customerAvatar,
             pc.getLanCuoiHoatDong(),
             0L,
             pc.getLoaiPhienChat());
@@ -676,27 +690,45 @@ public class NhanTinServiceImpl implements NhanTinService {
     }
     data.put("productVariants", lowStockItems);
 
-    LocalDate today = LocalDate.now();
+    LocalDateTime scheduleWindowStart = LocalDateTime.now(VIETNAM_ZONE);
+    LocalDateTime scheduleWindowEnd = scheduleWindowStart.plusHours(2);
+    LocalDate today = scheduleWindowStart.toLocalDate();
+    LocalDate windowEndDate = scheduleWindowEnd.toLocalDate();
     List<Map<String, Object>> shiftSchedules = new ArrayList<>();
-    List<LichLamViec> todaySchedules =
-        adLichLamViecRepository.findByNgayLamViecBetween(today, today);
-    if (todaySchedules.isEmpty()) {
-      shiftSchedules.add(buildMissingTodayScheduleItem(today));
+    List<LichLamViec> upcomingSchedules =
+        adLichLamViecRepository.findByNgayLamViecBetween(today, windowEndDate).stream()
+            .filter(schedule -> isScheduleStartingWithinWindow(
+                schedule, scheduleWindowStart, scheduleWindowEnd))
+            .toList();
+    if (upcomingSchedules.isEmpty()) {
+      shiftSchedules.add(buildMissingUpcomingScheduleItem(scheduleWindowStart, scheduleWindowEnd));
     } else {
-      List<LichLamViec> schedulesWithoutEmployees =
-          adLichLamViecRepository.findTodaySchedulesWithoutEmployees(today);
+      List<LichLamViec> schedulesWithoutEmployees = new ArrayList<>();
+      LocalDate date = today;
+      while (!date.isAfter(windowEndDate)) {
+        schedulesWithoutEmployees.addAll(
+            adLichLamViecRepository.findTodaySchedulesWithoutEmployees(date));
+        date = date.plusDays(1);
+      }
       for (LichLamViec schedule : schedulesWithoutEmployees) {
-        shiftSchedules.add(buildShiftScheduleItem(schedule, "NO_EMPLOYEE_ASSIGNED", null));
+        if (isScheduleStartingWithinWindow(schedule, scheduleWindowStart, scheduleWindowEnd)) {
+          shiftSchedules.add(buildShiftScheduleItem(schedule, "NO_EMPLOYEE_ASSIGNED", null));
+        }
       }
 
       List<LichLamViecNhanVien> unreceivedSchedules =
-          lichLamViecNhanVienRepository.findUnreceivedSchedules(today, today);
+          lichLamViecNhanVienRepository.findUnreceivedSchedules(today, windowEndDate);
       for (LichLamViecNhanVien assignment : unreceivedSchedules) {
-        shiftSchedules.add(
-            buildShiftScheduleItem(
-                assignment.getLichLamViec(),
-                "ASSIGNED_BUT_NOT_RECEIVED",
-                assignment.getNhanVien() != null ? assignment.getNhanVien().getHoVaTen() : null));
+        if (isScheduleStartingWithinWindow(
+            assignment.getLichLamViec(), scheduleWindowStart, scheduleWindowEnd)) {
+          shiftSchedules.add(
+              buildShiftScheduleItem(
+                  assignment.getLichLamViec(),
+                  "ASSIGNED_BUT_NOT_RECEIVED",
+                  assignment.getNhanVien() != null
+                      ? assignment.getNhanVien().getHoVaTen()
+                      : null));
+        }
       }
     }
     data.put("shiftSchedules", shiftSchedules);
@@ -787,17 +819,31 @@ public class NhanTinServiceImpl implements NhanTinService {
     return item;
   }
 
-  private Map<String, Object> buildMissingTodayScheduleItem(LocalDate today) {
+  private boolean isScheduleStartingWithinWindow(
+      LichLamViec schedule, LocalDateTime windowStart, LocalDateTime windowEnd) {
+    if (schedule == null
+        || schedule.getNgayLamViec() == null
+        || schedule.getCaLam() == null
+        || schedule.getCaLam().getThoiGianBatDau() == null) {
+      return false;
+    }
+    LocalDateTime scheduleStart =
+        LocalDateTime.of(schedule.getNgayLamViec(), schedule.getCaLam().getThoiGianBatDau());
+    return !scheduleStart.isBefore(windowStart) && !scheduleStart.isAfter(windowEnd);
+  }
+
+  private Map<String, Object> buildMissingUpcomingScheduleItem(
+      LocalDateTime windowStart, LocalDateTime windowEnd) {
     Map<String, Object> item = new HashMap<>();
     item.put("id", "");
     item.put("issueType", "NO_SCHEDULE_CREATED");
     item.put("status", "NO_SCHEDULE_CREATED");
-    item.put("date", today.toString());
-    item.put("shiftName", "Lịch làm việc hôm nay");
-    item.put("startTime", "");
-    item.put("endTime", "");
+    item.put("date", windowStart.toLocalDate().toString());
+    item.put("shiftName", "Chưa có lịch làm việc, vui lòng thêm lịch làm việc");
+    item.put("startTime", windowStart.toLocalTime().toString());
+    item.put("endTime", windowEnd.toLocalTime().toString());
     item.put("employeeName", null);
-    item.put("url", ADMIN_SHIFT_SCHEDULE_URL);
+    item.put("url", ADMIN_SHIFT_TYPE_URL);
     return item;
   }
 
@@ -1335,7 +1381,7 @@ public class NhanTinServiceImpl implements NhanTinService {
     }
 
     if (phienChatOpt.isEmpty()) {
-      return new ResponseObject<>(null, HttpStatus.NOT_FOUND, "Không tìm thấy phiên chat AI");
+      return ResponseObject.successForward(null, "Chưa có phiên chat AI");
     }
 
     PhienChat pc = phienChatOpt.get();
@@ -1380,23 +1426,7 @@ public class NhanTinServiceImpl implements NhanTinService {
   @Override
   public ResponseObject<PhienChatResponse> taoPhienChatAi(TaoPhienChatRequest request) {
     request.setLoaiPhienChat(EntityLoaiPhienChat.AI.name());
-    ResponseObject<PhienChatResponse> result = taoPhienChat(request);
-
-    // Nếu phiên chat mới và là phiên nội bộ nhân viên thì tự động gửi tóm tắt công việc
-    if (result.getData() != null && request.getNhanVienId() != null) {
-      String phienChatId = result.getData().getId();
-      Optional<PhienChat> phienChatOpt = phienChatRepository.findById(phienChatId);
-      phienChatOpt.ifPresent(
-          phienChat -> {
-            long messageCount = tinNhanRepository.countByPhienChatId(phienChatId);
-            if (messageCount == 0) {
-              // Gọi thẳng Python proactive-summary thay vì fake câu hỏi
-              sendProactiveSummary(phienChat, request.getNhanVienId());
-            }
-          });
-    }
-
-    return result;
+    return taoPhienChat(request);
   }
 
   private void sendProactiveSummary(PhienChat phienChat, String nhanVienId) {

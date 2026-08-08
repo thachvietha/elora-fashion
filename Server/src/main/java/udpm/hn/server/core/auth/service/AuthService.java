@@ -187,10 +187,11 @@ public class AuthService {
 
   public udpm.hn.server.core.common.base.ResponseObject<
           udpm.hn.server.core.auth.dto.NhanVienProfileResponse>
-      getProfile(String email) {
+      getProfile(String identifier) {
     NhanVien nv =
         repository
-            .findByEmail(email)
+            .findByEmail(identifier)
+            .or(() -> repository.findById(identifier))
             .orElseThrow(() -> AppException.notFound("Tài khoản không tồn tại"));
     udpm.hn.server.core.auth.dto.NhanVienProfileResponse response =
         new udpm.hn.server.core.auth.dto.NhanVienProfileResponse(
@@ -210,10 +211,11 @@ public class AuthService {
   }
 
   public udpm.hn.server.core.common.base.ResponseObject<String> updateProfile(
-      String email, udpm.hn.server.core.auth.dto.UpdateNhanVienProfileRequest request) {
+      String identifier, udpm.hn.server.core.auth.dto.UpdateNhanVienProfileRequest request) {
     NhanVien nv =
         repository
-            .findByEmail(email)
+            .findByEmail(identifier)
+            .or(() -> repository.findById(identifier))
             .orElseThrow(() -> AppException.notFound("Tài khoản không tồn tại"));
     nv.setHoVaTen(request.getHoVaTen());
     nv.setSoDienThoai(request.getSoDienThoai());

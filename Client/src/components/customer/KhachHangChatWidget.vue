@@ -28,6 +28,7 @@ const phienChatId = ref<string | null>(null)
 const conversationMode = ref<'AI' | 'NHAN_VIEN'>('AI')
 const staffName = ref<string | null>(null)
 const staffAvatar = ref<string | null>(null)
+const isStaffConnected = ref(false)
 const archivedMessages = ref<TinNhanResponse[]>([])
 const messages = ref<TinNhanResponse[]>([])
 const inputMessage = ref('')
@@ -35,6 +36,7 @@ const isCreatingSession = ref(false)
 const isTransferringToStaff = ref(false)
 const isRating = ref(false)
 const isRatingSubmitted = ref(false)
+const showSuggestions = ref(true)
 const ratingData = ref({ diemDanhGia: 5, nhanXet: '' })
 const socketPhienChatId = ref<string | null>(null)
 const messagesEndRef = ref<HTMLElement | null>(null)
@@ -84,6 +86,7 @@ const { changePhienChat } = useChatSocket(socketPhienChatId, (msg) => {
 }, (statusMsg) => {
   if (statusMsg.type === 'AGENT_SUPPORTING') {
     conversationMode.value = 'NHAN_VIEN'
+    isStaffConnected.value = true
     staffName.value = statusMsg.nhanVienName || null
     staffAvatar.value = statusMsg.nhanVienAvatar || null
   } else if (statusMsg.type === 'SESSION_ENDED' || statusMsg.type === 'SESSION_EXPIRED') {
@@ -131,6 +134,7 @@ const loadSession = async () => {
           conversationMode.value = finalData.loaiPhienChat || 'NHAN_VIEN'
           staffName.value = finalData.tenNhanVien || null
           staffAvatar.value = finalData.anhNhanVien || null
+          isStaffConnected.value = finalData.trangThaiPhienChat === 'NHAN_VIEN_DANG_HO_TRO'
         }
       } catch (error) {
         console.error('Không tải được phiên chat nhân viên', error)
@@ -147,6 +151,7 @@ const loadSession = async () => {
         conversationMode.value = finalData?.loaiPhienChat || 'AI'
         staffName.value = finalData?.tenNhanVien || null
         staffAvatar.value = finalData?.anhNhanVien || null
+        isStaffConnected.value = finalData?.trangThaiPhienChat === 'NHAN_VIEN_DANG_HO_TRO'
       } catch (error) {
         console.error('Không tải được chi tiết phiên chat', error)
       }
@@ -197,6 +202,7 @@ const clearCurrentSession = () => {
   archivedMessages.value = []
   messages.value = []
   conversationMode.value = 'AI'
+  isStaffConnected.value = false
   staffName.value = null
   staffAvatar.value = null
   changePhienChat(null)
@@ -210,7 +216,7 @@ const startChat = async (options: { loadMessages?: boolean } = {}) => {
       ? {
           khachHangId: customerStore.userInfo.id,
           tenKhachHang: customerStore.userInfo.hoVaTen,
-          anhKhachHang: customerStore.userInfo.anhDaiDien || '',
+          anhKhachHang: customerStore.userInfo.anhKhachHang || '',
           loaiPhienChat: 'AI'
         }
       : {
@@ -256,6 +262,7 @@ const handleTransferToStaff = async () => {
     const finalData = res?.data?.data || res?.data || res
     if (finalData?.success !== false) {
       conversationMode.value = 'NHAN_VIEN'
+      isStaffConnected.value = false
       await loadMessages()
     }
   } catch (error) {
@@ -278,6 +285,7 @@ const handleReturnToAi = async () => {
   archivedMessages.value = previousMessages
   messages.value = []
   conversationMode.value = 'AI'
+  isStaffConnected.value = false
   staffName.value = null
   staffAvatar.value = null
   changePhienChat(null)
@@ -429,7 +437,7 @@ watch(() => customerStore.isLogin, (newVal, oldVal) => {
             <div class="title">{{ conversationMode === 'NHAN_VIEN' && staffName ? staffName : 'Hỗ trợ Khách hàng' }}</div>
             <div class="subtitle">
               <span class="dot" :style="{ backgroundColor: conversationMode === 'AI' ? '#a7f3d0' : '#4ade80' }"></span>
-              {{ conversationMode === 'AI' ? 'Trợ lý AI trực tuyến' : 'Đang chờ nhân viên hỗ trợ' }}
+              {{ conversationMode === 'AI' ? 'Trợ lý AI trực tuyến' : isStaffConnected ? 'Nhân viên đang hỗ trợ' : 'Đang chờ nhân viên hỗ trợ' }}
             </div>
           </div>
         </div>
@@ -529,7 +537,7 @@ watch(() => customerStore.isLogin, (newVal, oldVal) => {
                 @click="handleTransferToStaff"
               >
                 <n-icon><PeopleOutline /></n-icon>
-                {{ isTransferringToStaff ? 'Đang kết nối...' : conversationMode === 'NHAN_VIEN' ? 'Đang chờ nhân viên' : 'Gặp nhân viên' }}
+                {{ isTransferringToStaff ? 'Đang kết nối...' : conversationMode === 'NHAN_VIEN' ? (isStaffConnected ? 'Nhân viên đang hỗ trợ' : 'Đang chờ nhân viên') : 'Gặp nhân viên' }}
               </button>
             </div>
             
@@ -541,8 +549,16 @@ watch(() => customerStore.isLogin, (newVal, oldVal) => {
       <div class="faq-section" v-if="!isRating">
         <div class="faq-header">
           <span class="faq-title">CÂU HỎI THƯỜNG GẶP</span>
+          <button
+            type="button"
+            class="faq-toggle"
+            :aria-expanded="showSuggestions"
+            @click="showSuggestions = !showSuggestions"
+          >
+            {{ showSuggestions ? 'Ẩn ▲' : 'Hiện ▼' }}
+          </button>
         </div>
-        <div class="faq-tags">
+        <div v-show="showSuggestions" class="faq-tags">
           <span class="faq-tag" @click="selectFaq('Tư vấn chọn kích cỡ')">Tư vấn chọn kích cỡ (Size)</span>
           <span class="faq-tag" @click="selectFaq('Sản phẩm Hot bán chạy')">Sản phẩm Hot bán chạy</span>
           <span class="faq-tag" @click="selectFaq('Phương thức thanh toán')">Phương thức thanh toán</span>
@@ -811,6 +827,20 @@ watch(() => customerStore.isLogin, (newVal, oldVal) => {
   font-weight: 600;
   color: #9ca3af;
   letter-spacing: 0.05em;
+}
+
+.faq-toggle {
+  padding: 2px 6px;
+  border: 0;
+  background: transparent;
+  color: v-bind('primaryColor');
+  font-size: 11px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.faq-toggle:hover {
+  opacity: 0.75;
 }
 
 .faq-tags {

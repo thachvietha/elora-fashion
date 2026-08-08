@@ -23,5 +23,5 @@ public interface GiaoCaService {
 
   ResponseObject<?> getChuaXemKetCa(String nhanVienId);
 
-  ResponseObject<?> xacNhanDaXemKetCa(String giaoCaId);
+  ResponseObject<?> xacNhanDaXemKetCa(String giaoCaId, String nhanVienId);
 }

@@ -20,7 +20,7 @@ public interface PhienChatRepository extends JpaRepository<PhienChat, String> {
             SELECT new udpm.hn.server.core.nhantin.response.PhienChatResponse(
                 pc.id,
                 pc.tenKhachHang,
-                pc.anhKhachHang,
+                COALESCE(NULLIF(pc.khachHang.anhKhachHang, ''), pc.anhKhachHang),
                 pc.lanCuoiHoatDong,
                 0L
             )
@@ -37,7 +37,7 @@ public interface PhienChatRepository extends JpaRepository<PhienChat, String> {
             SELECT new udpm.hn.server.core.nhantin.response.PhienChatResponse(
                 pc.id,
                 pc.tenKhachHang,
-                pc.anhKhachHang,
+                COALESCE(NULLIF(pc.khachHang.anhKhachHang, ''), pc.anhKhachHang),
                 pc.lanCuoiHoatDong,
                 0L
             )
@@ -54,7 +54,7 @@ public interface PhienChatRepository extends JpaRepository<PhienChat, String> {
             SELECT new udpm.hn.server.core.nhantin.response.PhienChatResponse(
                 pc.id,
                 pc.tenKhachHang,
-                pc.anhKhachHang,
+                COALESCE(NULLIF(pc.khachHang.anhKhachHang, ''), pc.anhKhachHang),
                 pc.lanCuoiHoatDong,
                 0L
             )
@@ -98,7 +98,7 @@ public interface PhienChatRepository extends JpaRepository<PhienChat, String> {
             SELECT new udpm.hn.server.core.nhantin.response.PhienChatResponse(
                 pc.id,
                 pc.tenKhachHang,
-                pc.anhKhachHang,
+                COALESCE(NULLIF(pc.khachHang.anhKhachHang, ''), pc.anhKhachHang),
                 pc.lanCuoiHoatDong,
                 0L
             )
@@ -116,7 +116,7 @@ public interface PhienChatRepository extends JpaRepository<PhienChat, String> {
             SELECT new udpm.hn.server.core.nhantin.response.PhienChatResponse(
                 pc.id,
                 pc.tenKhachHang,
-                pc.anhKhachHang,
+                COALESCE(NULLIF(pc.khachHang.anhKhachHang, ''), pc.anhKhachHang),
                 pc.lanCuoiHoatDong,
                 0L
             )

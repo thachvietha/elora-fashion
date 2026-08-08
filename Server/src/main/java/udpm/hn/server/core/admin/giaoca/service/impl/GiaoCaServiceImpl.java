@@ -30,6 +30,7 @@ import udpm.hn.server.entity.PhanCongChat;
 import udpm.hn.server.entity.PhienChat;
 import udpm.hn.server.exception.AppException;
 import udpm.hn.server.infrastructure.constant.EntityHinhThucThucTe;
+import udpm.hn.server.infrastructure.constant.EntityStatus;
 import udpm.hn.server.infrastructure.constant.EntityTrangThaiGiaoCa;
 import udpm.hn.server.infrastructure.constant.EntityTrangThaiHoaDon;
 import udpm.hn.server.repository.GiaoCaRepository;
@@ -46,6 +47,8 @@ import udpm.hn.server.repository.TinNhanRepository;
 @RequiredArgsConstructor
 @Slf4j
 public class GiaoCaServiceImpl implements GiaoCaService {
+
+  private static final ZoneId STORE_ZONE = ZoneId.of("Asia/Ho_Chi_Minh");
 
   private final GiaoCaRepository giaoCaRepository;
   private final NhanVienRepository nhanVienRepository;
@@ -78,7 +81,7 @@ public class GiaoCaServiceImpl implements GiaoCaService {
               previousGiaoCa,
               giaoCa.getThoiGianNhanCa() != null
                   ? giaoCa.getThoiGianNhanCa()
-                  : LocalDateTime.now());
+                  : currentDateTime());
       response.setTienMatBanGiaoCaTruoc(handoverAmounts.tienMat());
       response.setTienChuyenKhoanBanGiaoCaTruoc(handoverAmounts.tienChuyenKhoan());
       mapToResponse(giaoCa, response);
@@ -88,16 +91,16 @@ public class GiaoCaServiceImpl implements GiaoCaService {
       // Chưa nhận ca - tìm lịch làm việc hôm nay của nhân viên này
       response.setTrangThaiGiaoCa(EntityTrangThaiGiaoCa.CHUA_NHAN);
       HandoverAmounts handoverAmounts =
-          calculateExpectedHandoverAmounts(previousGiaoCa, LocalDateTime.now());
+          calculateExpectedHandoverAmounts(previousGiaoCa, currentDateTime());
       response.setTienMatBanGiaoCaTruoc(handoverAmounts.tienMat());
       response.setTienChuyenKhoanBanGiaoCaTruoc(handoverAmounts.tienChuyenKhoan());
 
       // Tìm LichLamViec của nhân viên này cho ngày hôm nay
       List<LichLamViec> todaySchedules =
-          lichLamViecRepository.findTodaySchedulesByNhanVienId(nhanVienId, LocalDate.now());
+          lichLamViecRepository.findTodaySchedulesByNhanVienId(nhanVienId, currentDate());
 
       Optional<LichLamViec> selectedSchedule =
-          resolveTodaySchedule(todaySchedules, LocalTime.now(), nhanVienId);
+          resolveTodaySchedule(todaySchedules, currentTime(), nhanVienId);
       if (selectedSchedule.isPresent()) {
         LichLamViec llv = selectedSchedule.get();
         Optional<GiaoCa> existedGiaoCa =
@@ -170,6 +173,7 @@ public class GiaoCaServiceImpl implements GiaoCaService {
   }
 
   @Override
+  @Transactional(isolation = org.springframework.transaction.annotation.Isolation.SERIALIZABLE)
   public ResponseObject<GiaoCaResponse> nhanCa(String nhanVienId, NhanCaRequest request) {
     NhanVien nhanVien =
         nhanVienRepository
@@ -189,13 +193,14 @@ public class GiaoCaServiceImpl implements GiaoCaService {
       throw AppException.badRequest("Cửa hàng đang có ca chưa kết thúc, vui lòng liên hệ quản lý.");
     }
 
+    LocalDateTime now = currentDateTime();
     List<LichLamViec> todaySchedules =
-        lichLamViecRepository.findTodaySchedulesByNhanVienId(nhanVienId, LocalDate.now());
+        lichLamViecRepository.findTodaySchedulesByNhanVienId(nhanVienId, now.toLocalDate());
     LichLamViec lichLamViec =
-        resolveTodaySchedule(todaySchedules, LocalTime.now(), nhanVienId)
+        resolveTodaySchedule(todaySchedules, now.toLocalTime(), nhanVienId)
             .orElseThrow(
                 () -> AppException.badRequest("Bạn không có lịch làm việc trong hôm nay."));
-    validateCanReceiveSchedule(lichLamViec, LocalTime.now());
+    validateCanReceiveSchedule(lichLamViec, now.toLocalTime());
 
     Optional<GiaoCa> existedGiaoCa =
         giaoCaRepository.findFirstByNhanVien_IdAndLichLamViec_IdOrderByNgayTaoDesc(
@@ -211,7 +216,7 @@ public class GiaoCaServiceImpl implements GiaoCaService {
         giaoCaRepository.findFirstByTrangThaiGiaoCaOrderByThoiGianKetThucCaDesc(
             EntityTrangThaiGiaoCa.DA_KET_CA);
     HandoverAmounts handoverAmounts =
-        calculateExpectedHandoverAmounts(previousGiaoCa, LocalDateTime.now());
+        calculateExpectedHandoverAmounts(previousGiaoCa, now);
     BigDecimal expectedTienDauCa = handoverAmounts.tienMat();
     BigDecimal expectedTienChuyenKhoanDauCa = handoverAmounts.tienChuyenKhoan();
 
@@ -228,7 +233,7 @@ public class GiaoCaServiceImpl implements GiaoCaService {
     GiaoCa newGiaoCa = new GiaoCa();
     newGiaoCa.setNhanVien(nhanVien);
     newGiaoCa.setLichLamViec(lichLamViec);
-    newGiaoCa.setThoiGianNhanCa(LocalDateTime.now());
+    newGiaoCa.setThoiGianNhanCa(now);
     newGiaoCa.setTrangThaiGiaoCa(EntityTrangThaiGiaoCa.DANG_LAM);
     newGiaoCa.setTienDauCa(request.getTienMat());
     if (previousGiaoCa.isPresent()) {
@@ -240,7 +245,8 @@ public class GiaoCaServiceImpl implements GiaoCaService {
     GiaoCaResponse response = new GiaoCaResponse();
     mapToResponse(newGiaoCa, response);
     response.setTienMatBanGiaoCaTruoc(expectedTienDauCa);
-    publishShiftChange(nhanVienId, response);
+    response.setTienChuyenKhoanBanGiaoCaTruoc(expectedTienChuyenKhoanDauCa);
+    publishShiftChange(nhanVienId);
 
     return ResponseObject.successForward(response, "Nhận ca thành công");
   }
@@ -279,18 +285,16 @@ public class GiaoCaServiceImpl implements GiaoCaService {
   private record HandoverAmounts(BigDecimal tienMat, BigDecimal tienChuyenKhoan) {}
 
   @Override
+  @Transactional
   public ResponseObject<GiaoCaResponse> ketCa(String nhanVienId, KetCaRequest request) {
     GiaoCa giaoCa =
         giaoCaRepository
             .findByNhanVien_IdAndTrangThaiGiaoCa(nhanVienId, EntityTrangThaiGiaoCa.DANG_LAM)
             .orElseThrow(() -> AppException.badRequest("Không tìm thấy ca làm việc đang mở."));
 
-    LocalDateTime caStart = giaoCa.getThoiGianNhanCa();
-    LocalDateTime caEnd =
-        giaoCa.getThoiGianKetThucCa() != null ? giaoCa.getThoiGianKetThucCa() : LocalDateTime.now();
     long pendingBills =
-        hoaDonRepository.countPendingBillsByTimeRange(
-            caStart, caEnd, EntityTrangThaiHoaDon.TAO_MOI);
+        hoaDonRepository.countPendingCounterBills(
+            EntityTrangThaiHoaDon.TAO_MOI, EntityStatus.ACTIVE);
     if (pendingBills > 0) {
       throw AppException.badRequest(
           "Không thể kết ca. Còn " + pendingBills + " hóa đơn đang chờ thanh toán.");
@@ -316,7 +320,7 @@ public class GiaoCaServiceImpl implements GiaoCaService {
           "Số tiền chuyển khoản thực tế phải khớp với tổng tiền chuyển khoản trong ca.");
     }
 
-    giaoCa.setThoiGianKetThucCa(LocalDateTime.now());
+    giaoCa.setThoiGianKetThucCa(currentDateTime());
     giaoCa.setTrangThaiGiaoCa(EntityTrangThaiGiaoCa.DA_KET_CA);
     giaoCa.setTienMatHeThong(tienMatHeThong);
     giaoCa.setTienMatBanGiao(tienMatThucTe); // Handed over to next shift
@@ -331,12 +335,17 @@ public class GiaoCaServiceImpl implements GiaoCaService {
 
     GiaoCaResponse response = new GiaoCaResponse();
     mapToResponse(giaoCa, response);
-    publishShiftChange(nhanVienId, response);
+    response.setDoanhThuTamTinh(tempRes.getDoanhThuTamTinh());
+    response.setTongTienMat(tempRes.getTongTienMat());
+    response.setTongTienChuyenKhoan(tempRes.getTongTienChuyenKhoan());
+    response.setTongTienHoan(tienHoan);
+    publishShiftChange(nhanVienId);
 
     return ResponseObject.successForward(response, "Kết ca thành công");
   }
 
   @Override
+  @Transactional
   public ResponseObject<?> forceClose(
       udpm.hn.server.core.admin.giaoca.model.request.ForceCloseRequest request) {
     GiaoCa giaoCa =
@@ -344,8 +353,8 @@ public class GiaoCaServiceImpl implements GiaoCaService {
             .findById(request.getGiaoCaId())
             .orElseThrow(() -> AppException.notFound("Không tìm thấy ca làm việc."));
 
-    if (giaoCa.getTrangThaiGiaoCa() == EntityTrangThaiGiaoCa.DA_KET_CA) {
-      throw AppException.badRequest("Ca làm việc đã kết thúc.");
+    if (giaoCa.getTrangThaiGiaoCa() != EntityTrangThaiGiaoCa.DANG_LAM) {
+      throw AppException.badRequest("Chỉ có thể kết ca bắt buộc với ca đang làm việc.");
     }
 
     GiaoCaResponse tempRes = new GiaoCaResponse();
@@ -353,26 +362,22 @@ public class GiaoCaServiceImpl implements GiaoCaService {
     BigDecimal tienHoan = tempRes.getTongTienHoan();
     BigDecimal tienMatHeThong = calculateTienMatHeThong(giaoCa, tempRes);
 
-    giaoCa.setThoiGianKetThucCa(LocalDateTime.now());
+    giaoCa.setThoiGianKetThucCa(currentDateTime());
     giaoCa.setTrangThaiGiaoCa(EntityTrangThaiGiaoCa.DA_KET_CA);
     giaoCa.setTienMatHeThong(tienMatHeThong);
     giaoCa.setTienMatBanGiao(tienMatHeThong); // Assume no difference for force close
-    giaoCa.setGhiChu("Kết ca ép buộc bởi Admin.");
+    giaoCa.setGhiChu(request.getLyDo());
     giaoCa.setTongTien(tempRes.getDoanhThuTamTinh());
     giaoCa.setTienChuyenKhoanBanGiao(tempRes.getTongTienChuyenKhoan());
     giaoCa.setSoTienHoan(tienHoan);
 
-    // Lưu thông tin Force Close Audit
-    giaoCa.setForceClosed(true);
-    giaoCa.setForceClosedAt(LocalDateTime.now());
-    giaoCa.setForceClosedBy(udpm.hn.server.utils.Helper.getIdUser());
-    giaoCa.setForceCloseReason(request.getLyDo());
+    giaoCa.setKetCaBatBuoc(true);
     giaoCa.setDaXemKetCa(false);
 
     giaoCaRepository.save(giaoCa);
     clearEmployeeChatHistoryAtShiftEnd(giaoCa);
     if (giaoCa.getNhanVien() != null) {
-      publishShiftChange(giaoCa.getNhanVien().getId(), null);
+      publishShiftChange(giaoCa.getNhanVien().getId());
     }
 
     return ResponseObject.successForward(null, "Kết ca ép buộc thành công.");
@@ -387,6 +392,7 @@ public class GiaoCaServiceImpl implements GiaoCaService {
     response.setGhiChu(giaoCa.getGhiChu());
     response.setTrangThaiGiaoCa(giaoCa.getTrangThaiGiaoCa());
     response.setDaXemKetCa(giaoCa.getDaXemKetCa());
+    response.setKetCaBatBuoc(Boolean.TRUE.equals(giaoCa.getKetCaBatBuoc()));
     if (giaoCa.getNhanVien() != null) {
       response.setNhanVienId(giaoCa.getNhanVien().getId());
       response.setHoVaTenNhanVien(giaoCa.getNhanVien().getHoVaTen());
@@ -403,9 +409,14 @@ public class GiaoCaServiceImpl implements GiaoCaService {
       return;
     }
     LocalDate ngayLamViec =
-        lichLamViec.getNgayLamViec() != null ? lichLamViec.getNgayLamViec() : LocalDate.now();
+        lichLamViec.getNgayLamViec() != null ? lichLamViec.getNgayLamViec() : currentDate();
     LocalTime startTime = lichLamViec.getCaLam().getThoiGianBatDau();
     LocalTime endTime = lichLamViec.getCaLam().getThoiGianKetThuc();
+
+    response.setTenCaLam(lichLamViec.getCaLam().getTenCaLam());
+    if (startTime == null || endTime == null) {
+      return;
+    }
 
     response.setThoiGianBatDauCaLichPhan(LocalDateTime.of(ngayLamViec, startTime));
 
@@ -416,7 +427,6 @@ public class GiaoCaServiceImpl implements GiaoCaService {
       response.setThoiGianKetThucCaLichPhan(LocalDateTime.of(ngayLamViec.plusDays(1), endTime));
     }
 
-    response.setTenCaLam(lichLamViec.getCaLam().getTenCaLam());
   }
 
   private void validateCanReceiveSchedule(LichLamViec lichLamViec, LocalTime now) {
@@ -442,9 +452,29 @@ public class GiaoCaServiceImpl implements GiaoCaService {
     }
   }
 
-  private void publishShiftChange(String nhanVienId, GiaoCaResponse response) {
-    messagingTemplate.convertAndSend("/topic/giao-ca", response);
-    messagingTemplate.convertAndSend("/topic/giao-ca/" + nhanVienId, response);
+  private void publishShiftChange(String nhanVienId) {
+    // WebSocket chỉ là tín hiệu làm mới. Dữ liệu ca được lấy lại qua API có xác thực để không
+    // broadcast doanh thu/thông tin nhân viên cho những người đang subscribe topic chung.
+    Runnable publisher =
+        () -> {
+          Map<String, String> signal = Map.of("type", "GIAO_CA_CHANGED");
+          messagingTemplate.convertAndSend("/topic/giao-ca", signal);
+          messagingTemplate.convertAndSend("/topic/giao-ca/" + nhanVienId, signal);
+        };
+
+    if (org.springframework.transaction.support.TransactionSynchronizationManager
+        .isSynchronizationActive()) {
+      org.springframework.transaction.support.TransactionSynchronizationManager
+          .registerSynchronization(
+              new org.springframework.transaction.support.TransactionSynchronization() {
+                @Override
+                public void afterCommit() {
+                  publisher.run();
+                }
+              });
+      return;
+    }
+    publisher.run();
   }
 
   @Transactional
@@ -578,7 +608,9 @@ public class GiaoCaServiceImpl implements GiaoCaService {
 
     LocalDateTime tuThoiGian = giaoCa.getThoiGianNhanCa();
     LocalDateTime denThoiGian =
-        giaoCa.getThoiGianKetThucCa() != null ? giaoCa.getThoiGianKetThucCa() : LocalDateTime.now();
+        giaoCa.getThoiGianKetThucCa() != null
+            ? giaoCa.getThoiGianKetThucCa()
+            : currentDateTime();
     String nhanVienId = giaoCa.getNhanVien().getId();
 
     BigDecimal tongTienMat =
@@ -603,11 +635,13 @@ public class GiaoCaServiceImpl implements GiaoCaService {
   }
 
   private BigDecimal calculateTienMatHeThong(GiaoCa giaoCa, GiaoCaResponse response) {
+    BigDecimal tienDauCa =
+        giaoCa.getTienDauCa() != null ? giaoCa.getTienDauCa() : BigDecimal.ZERO;
     BigDecimal tongTienMat =
         response.getTongTienMat() != null ? response.getTongTienMat() : BigDecimal.ZERO;
     BigDecimal tongTienHoan =
         response.getTongTienHoan() != null ? response.getTongTienHoan() : BigDecimal.ZERO;
-    return tongTienMat.subtract(tongTienHoan);
+    return tienDauCa.add(tongTienMat).subtract(tongTienHoan);
   }
 
   private LocalDateTime getScheduledShiftEndTime(GiaoCa giaoCa) {
@@ -626,7 +660,7 @@ public class GiaoCaServiceImpl implements GiaoCaService {
             ? giaoCa.getLichLamViec().getNgayLamViec()
             : (giaoCa.getThoiGianNhanCa() != null
                 ? giaoCa.getThoiGianNhanCa().toLocalDate()
-                : LocalDate.now());
+                : currentDate());
 
     LocalDateTime scheduledEnd = LocalDateTime.of(workDate, endTime);
     if (startTime.isAfter(endTime)) {
@@ -651,9 +685,7 @@ public class GiaoCaServiceImpl implements GiaoCaService {
     giaoCa.setTongTien(tempRes.getDoanhThuTamTinh());
     giaoCa.setTienChuyenKhoanBanGiao(tempRes.getTongTienChuyenKhoan());
     giaoCa.setSoTienHoan(tienHoan);
-    giaoCa.setForceClosed(true);
-    giaoCa.setForceClosedAt(closedAt);
-    giaoCa.setForceCloseReason("Hệ thống tự động kết ca do hết giờ.");
+    giaoCa.setKetCaBatBuoc(true);
     giaoCa.setDaXemKetCa(false);
 
     giaoCaRepository.save(giaoCa);
@@ -666,7 +698,7 @@ public class GiaoCaServiceImpl implements GiaoCaService {
       response.setTongTienMat(tempRes.getTongTienMat());
       response.setTongTienChuyenKhoan(tempRes.getTongTienChuyenKhoan());
       response.setTongTienHoan(tienHoan);
-      publishShiftChange(giaoCa.getNhanVien().getId(), response);
+      publishShiftChange(giaoCa.getNhanVien().getId());
     }
   }
 
@@ -676,23 +708,33 @@ public class GiaoCaServiceImpl implements GiaoCaService {
       getLichSuHoatDong(
           udpm.hn.server.core.admin.giaoca.model.request.LichSuHoatDongRequest request) {
     org.springframework.data.domain.Pageable pageable =
-        udpm.hn.server.utils.Helper.createPageable(request);
+        org.springframework.data.domain.PageRequest.of(
+            Math.max(request.getPage() - 1, 0),
+            request.getSize() > 0
+                ? Math.min(request.getSize(), 100)
+                : udpm.hn.server.infrastructure.constant.PaginationConstant.DEFAULT_SIZE,
+            org.springframework.data.domain.Sort.by(
+                    org.springframework.data.domain.Sort.Direction.DESC, "ngayTao")
+                .and(
+                    org.springframework.data.domain.Sort.by(
+                        org.springframework.data.domain.Sort.Direction.DESC, "id")));
 
     LocalDateTime tuNgay =
         request.getTuNgay() != null
             ? LocalDateTime.ofInstant(
                 java.time.Instant.ofEpochMilli(request.getTuNgay()),
-                java.time.ZoneId.systemDefault())
+                STORE_ZONE)
             : null;
     LocalDateTime denNgay =
         request.getDenNgay() != null
             ? LocalDateTime.ofInstant(
                 java.time.Instant.ofEpochMilli(request.getDenNgay()),
-                java.time.ZoneId.systemDefault())
+                STORE_ZONE)
             : null;
 
     org.springframework.data.domain.Page<GiaoCa> page =
-        giaoCaRepository.findLichSuHoatDong(request.getKeyword(), tuNgay, denNgay, pageable);
+        giaoCaRepository.findLichSuHoatDong(
+            request.getKeyword(), tuNgay, denNgay, request.getTrangThai(), pageable);
 
     org.springframework.data.domain.Page<
             udpm.hn.server.core.admin.giaoca.model.response.LichSuHoatDongResponse>
@@ -711,32 +753,40 @@ public class GiaoCaServiceImpl implements GiaoCaService {
                       && giaoCa.getLichLamViec().getCaLam() != null) {
                     udpm.hn.server.entity.CaLam cl = giaoCa.getLichLamViec().getCaLam();
                     res.setTenCaLam(cl.getTenCaLam());
-                    String timeString =
-                        String.format(
-                            "%s (%s - %s)",
-                            cl.getTenCaLam(),
-                            cl.getThoiGianBatDau().toString(),
-                            cl.getThoiGianKetThuc().toString());
-                    res.setThoiGianCaLam(timeString);
+                    if (cl.getThoiGianBatDau() != null && cl.getThoiGianKetThuc() != null) {
+                      String timeString =
+                          String.format(
+                              "%s (%s - %s)",
+                              cl.getTenCaLam(),
+                              cl.getThoiGianBatDau(),
+                              cl.getThoiGianKetThuc());
+                      res.setThoiGianCaLam(timeString);
+                    } else {
+                      res.setThoiGianCaLam(cl.getTenCaLam() + " (Chưa cấu hình giờ)");
+                    }
 
                     // Calculate lateness and early departure
                     if (giaoCa.getThoiGianNhanCa() != null && cl.getThoiGianBatDau() != null) {
+                      LocalDate workDate =
+                          giaoCa.getLichLamViec().getNgayLamViec() != null
+                              ? giaoCa.getLichLamViec().getNgayLamViec()
+                              : giaoCa.getThoiGianNhanCa().toLocalDate();
                       LocalDateTime scheduledStart =
-                          LocalDateTime.of(
-                              giaoCa.getThoiGianNhanCa().toLocalDate(), cl.getThoiGianBatDau());
+                          LocalDateTime.of(workDate, cl.getThoiGianBatDau());
                       long lateMinutes =
                           java.time.Duration.between(scheduledStart, giaoCa.getThoiGianNhanCa())
                               .toMinutes();
                       res.setSoPhutDiMuon(lateMinutes > 0 ? (int) lateMinutes : 0);
                     }
                     if (giaoCa.getThoiGianKetThucCa() != null && cl.getThoiGianKetThuc() != null) {
-                      LocalDateTime scheduledEnd =
-                          LocalDateTime.of(
-                              giaoCa.getThoiGianKetThucCa().toLocalDate(), cl.getThoiGianKetThuc());
-                      long earlyMinutes =
-                          java.time.Duration.between(giaoCa.getThoiGianKetThucCa(), scheduledEnd)
-                              .toMinutes();
-                      res.setSoPhutRaSom(earlyMinutes > 0 ? (int) earlyMinutes : 0);
+                      LocalDateTime scheduledEnd = getScheduledShiftEndTime(giaoCa);
+                      if (scheduledEnd != null) {
+                        long earlyMinutes =
+                            java.time.Duration.between(
+                                    giaoCa.getThoiGianKetThucCa(), scheduledEnd)
+                                .toMinutes();
+                        res.setSoPhutRaSom(earlyMinutes > 0 ? (int) earlyMinutes : 0);
+                      }
                     }
                   } else {
                     res.setTenCaLam("Ca Tự Do");
@@ -746,10 +796,13 @@ public class GiaoCaServiceImpl implements GiaoCaService {
                   res.setThoiGianVaoCa(giaoCa.getThoiGianNhanCa());
                   res.setThoiGianRaCa(giaoCa.getThoiGianKetThucCa());
 
-                  // Re-calculate or use stored revenue
-                  // Since tongTien is doanhThuTamTinh
                   GiaoCaResponse tempRes = new GiaoCaResponse();
-                  calculateTemporaryRevenue(giaoCa, tempRes);
+                  if (giaoCa.getTrangThaiGiaoCa() == EntityTrangThaiGiaoCa.DA_KET_CA
+                      && giaoCa.getTongTien() != null) {
+                    applyStoredRevenue(giaoCa, tempRes);
+                  } else {
+                    calculateTemporaryRevenue(giaoCa, tempRes);
+                  }
 
                   res.setTongDoanhThu(tempRes.getDoanhThuTamTinh());
                   res.setTienMat(tempRes.getTongTienMat());
@@ -765,10 +818,11 @@ public class GiaoCaServiceImpl implements GiaoCaService {
   }
 
   @Scheduled(fixedDelay = 60000)
+  @Transactional
   public void autoKetCaJob() {
     List<GiaoCa> activeShifts =
         giaoCaRepository.findByTrangThaiGiaoCa(EntityTrangThaiGiaoCa.DANG_LAM);
-    LocalDateTime now = LocalDateTime.now();
+    LocalDateTime now = currentDateTime();
     for (GiaoCa giaoCa : activeShifts) {
       LocalDateTime scheduledEnd = getScheduledShiftEndTime(giaoCa);
       if (scheduledEnd != null && !now.isBefore(scheduledEnd)) {
@@ -780,19 +834,20 @@ public class GiaoCaServiceImpl implements GiaoCaService {
     // Handle missed shifts (KHONG_NHAN_CA)
     LocalDate today = now.toLocalDate();
     List<LichLamViecNhanVien> unreceivedSchedules =
-        lichLamViecNhanVienRepository.findUnreceivedSchedules(today, today);
+        lichLamViecNhanVienRepository.findUnreceivedSchedules(today.minusDays(1), today);
     for (LichLamViecNhanVien llvnv : unreceivedSchedules) {
       LichLamViec lich = llvnv.getLichLamViec();
       if (lich == null || lich.getCaLam() == null || lich.getNgayLamViec() == null) continue;
 
       LocalTime endTime = lich.getCaLam().getThoiGianKetThuc();
       LocalTime startTime = lich.getCaLam().getThoiGianBatDau();
+      if (startTime == null || endTime == null) continue;
       LocalDateTime scheduledEnd = LocalDateTime.of(lich.getNgayLamViec(), endTime);
-      if (startTime != null && startTime.isAfter(endTime)) {
+      if (startTime.isAfter(endTime)) {
         scheduledEnd = scheduledEnd.plusDays(1);
       }
 
-      if (now.isAfter(scheduledEnd)) {
+      if (!now.isBefore(scheduledEnd)) {
         // The shift time has passed and they didn't receive it. Mark as KHONG_NHAN_CA
         GiaoCa missedGiaoCa = new GiaoCa();
         missedGiaoCa.setNhanVien(llvnv.getNhanVien());
@@ -813,8 +868,9 @@ public class GiaoCaServiceImpl implements GiaoCaService {
   }
 
   @Scheduled(cron = "0 59 23 * * *", zone = "Asia/Ho_Chi_Minh")
+  @Transactional
   public void autoClearAdminChatHistoryJob() {
-    clearAdminChatHistoryAtEndOfDay(LocalDate.now(ZoneId.of("Asia/Ho_Chi_Minh")));
+    clearAdminChatHistoryAtEndOfDay(currentDate());
   }
 
   @Override
@@ -828,24 +884,57 @@ public class GiaoCaServiceImpl implements GiaoCaService {
     GiaoCa giaoCa = listGiaoCa.get(0);
     GiaoCaResponse response = new GiaoCaResponse();
     mapToResponse(giaoCa, response);
-    calculateTemporaryRevenue(giaoCa, response);
-    response.setTienMatHeThong(calculateTienMatHeThong(giaoCa, response));
+    applyStoredRevenue(giaoCa, response);
 
     return ResponseObject.successForward(response, "Có ca chưa xem tổng kết");
   }
 
   @Override
-  public ResponseObject<?> xacNhanDaXemKetCa(String giaoCaId) {
+  @Transactional
+  public ResponseObject<?> xacNhanDaXemKetCa(String giaoCaId, String nhanVienId) {
     GiaoCa giaoCa =
         giaoCaRepository
-            .findById(giaoCaId)
-            .orElseThrow(() -> AppException.notFound("Không tìm thấy ca làm việc."));
+            .findByIdAndNhanVien_Id(giaoCaId, nhanVienId)
+            .orElseThrow(() -> AppException.forbidden("Bạn không có quyền xác nhận ca này."));
+    if (giaoCa.getTrangThaiGiaoCa() != EntityTrangThaiGiaoCa.DA_KET_CA) {
+      throw AppException.badRequest("Chỉ có thể xác nhận ca đã kết thúc.");
+    }
     giaoCa.setDaXemKetCa(true);
     giaoCaRepository.save(giaoCa);
     return ResponseObject.successForward(null, "Đã xác nhận xem tổng kết ca");
   }
 
   private long toEpochMillis(LocalDateTime value) {
-    return value.atZone(ZoneId.systemDefault()).toInstant().toEpochMilli();
+    return value.atZone(STORE_ZONE).toInstant().toEpochMilli();
+  }
+
+  private void applyStoredRevenue(GiaoCa giaoCa, GiaoCaResponse response) {
+    BigDecimal doanhThu =
+        giaoCa.getTongTien() != null ? giaoCa.getTongTien() : BigDecimal.ZERO;
+    BigDecimal tienChuyenKhoan =
+        giaoCa.getTienChuyenKhoanBanGiao() != null
+            ? giaoCa.getTienChuyenKhoanBanGiao()
+            : BigDecimal.ZERO;
+    BigDecimal tienHoan =
+        giaoCa.getSoTienHoan() != null ? giaoCa.getSoTienHoan() : BigDecimal.ZERO;
+
+    response.setDoanhThuTamTinh(doanhThu);
+    response.setTongTienChuyenKhoan(tienChuyenKhoan);
+    response.setTongTienHoan(tienHoan);
+    response.setTongTienMat(doanhThu.subtract(tienChuyenKhoan).add(tienHoan));
+    response.setTienMatHeThong(
+        giaoCa.getTienMatHeThong() != null ? giaoCa.getTienMatHeThong() : BigDecimal.ZERO);
+  }
+
+  private LocalDateTime currentDateTime() {
+    return LocalDateTime.now(STORE_ZONE);
+  }
+
+  private LocalDate currentDate() {
+    return LocalDate.now(STORE_ZONE);
+  }
+
+  private LocalTime currentTime() {
+    return LocalTime.now(STORE_ZONE);
   }
 }

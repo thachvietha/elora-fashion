@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed, onMounted, ref } from 'vue'
 import { useAuthStore } from '@/store'
 import { useGiaoCaStore } from '@/store/giaoca'
 import { storeToRefs } from 'pinia'
@@ -30,6 +30,10 @@ const isReadOnlyStaff = computed(() => {
   return userInfo.value?.role === 'STAFF'
     && !giaoCaStore.isFetching
     && !giaoCaStore.hasActiveShift
+})
+
+onMounted(() => {
+  authStore.getUserInfo()
 })
 
 const options = computed(() => {

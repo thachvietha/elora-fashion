@@ -23,6 +23,7 @@ import udpm.hn.server.infrastructure.security.user.UserPrincipal;
 import udpm.hn.server.repository.KhachHangRepository;
 import udpm.hn.server.repository.NhanVienRepository;
 import udpm.hn.server.utils.CookieUtils;
+import udpm.hn.server.utils.Helper;
 
 @RequiredArgsConstructor
 @Service
@@ -114,6 +115,11 @@ public class CustomOAuth2UserService extends DefaultOAuth2UserService {
 
         nhanVien.setProvider(AuthProvider.google);
         nhanVien.setProviderId(oAuth2UserInfo.getId());
+        if (oAuth2UserInfo.getImageUrl() != null && !oAuth2UserInfo.getImageUrl().isBlank()) {
+          nhanVien.setAnhNhanVien(oAuth2UserInfo.getImageUrl());
+        } else if (nhanVien.getAnhNhanVien() == null || nhanVien.getAnhNhanVien().isBlank()) {
+          nhanVien.setAnhNhanVien(Helper.DEFAULT_AVATAR_URL);
+        }
 
         nhanVienRepository.save(nhanVien);
 

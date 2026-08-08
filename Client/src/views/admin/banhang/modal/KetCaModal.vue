@@ -1,7 +1,7 @@
 <script setup lang="ts">
-import { ref, watch, computed } from 'vue'
-import { NModal, NCard, NForm, NFormItem, NInputNumber, NButton, useMessage, NText, NSpace, NInput } from 'naive-ui'
-import { ketCa, getCurrentGiaoCa } from '@/service/api/admin/giaoca'
+import { ref, watch } from 'vue'
+import { NButton, NCard, NForm, NFormItem, NInput, NInputNumber, NModal, NSpace, useMessage } from 'naive-ui'
+import { getCurrentGiaoCa, ketCa } from '@/service/api/admin/giaoca'
 import type { GiaoCaResponse } from '@/service/api/admin/giaoca'
 
 const props = defineProps<{
@@ -23,17 +23,19 @@ const tienMatThucTe = ref<number | null>(null)
 const tienChuyenKhoanThucTe = ref<number | null>(null)
 const ghiChu = ref('')
 
-const fmtVND = (val: number | null | undefined) =>
-  new Intl.NumberFormat('vi-VN').format(val ?? 0) + ' ₫'
+function fmtVND(val: number | null | undefined) {
+  return `${new Intl.NumberFormat('vi-VN').format(val ?? 0)} ₫`
+}
 
-const formatCurrency = (value: number | null) => {
-  if (value === null) return ''
+function formatCurrency(value: number | null) {
+  if (value === null)
+    return ''
   return new Intl.NumberFormat('vi-VN').format(value)
 }
 
-const parseCurrency = (input: string) => {
-  const nums = input.replace(/[^0-9]/g, '')
-  return nums ? parseInt(nums, 10) : null
+function parseCurrency(input: string) {
+  const nums = input.replace(/\D/g, '')
+  return nums ? Number.parseInt(nums, 10) : null
 }
 
 watch(() => props.show, async (newVal) => {
@@ -45,7 +47,7 @@ watch(() => props.show, async (newVal) => {
   }
 })
 
-const loadGiaoCaInfo = async () => {
+async function loadGiaoCaInfo() {
   fetching.value = true
   try {
     const res: any = await getCurrentGiaoCa()
@@ -55,16 +57,16 @@ const loadGiaoCaInfo = async () => {
       tienMatThucTe.value = data.tienMatHeThong || 0
       tienChuyenKhoanThucTe.value = data.tongTienChuyenKhoan || 0
     }
-  } catch (error) {
+  }
+  catch {
     message.error('Lỗi khi lấy thông tin ca hiện tại')
-  } finally {
+  }
+  finally {
     fetching.value = false
   }
 }
 
-
-
-const onSubmit = async () => {
+async function onSubmit() {
   if (tienMatThucTe.value === null) {
     message.warning('Vui lòng nhập số tiền mặt thực tế!')
     return
@@ -87,18 +89,21 @@ const onSubmit = async () => {
     const res: any = await ketCa({
       tienMatThucTe: tienMatThucTe.value,
       tienChuyenKhoanThucTe: tienChuyenKhoanThucTe.value,
-      ghiChu: ghiChu.value
+      ghiChu: ghiChu.value,
     })
     if (res.status === 200) {
       message.success('Kết ca thành công!')
       emit('success')
       emit('update:show', false)
-    } else {
+    }
+    else {
       message.error(res.message || 'Lỗi kết ca!')
     }
-  } catch (error: any) {
+  }
+  catch (error: any) {
     message.error(error.response?.data?.message || 'Có lỗi xảy ra!')
-  } finally {
+  }
+  finally {
     loading.value = false
   }
 }
@@ -107,15 +112,15 @@ const onSubmit = async () => {
 <template>
   <NModal
     :show="show"
-    @update:show="!forced && $emit('update:show', $event)"
     preset="card"
     title="Kết Ca Làm Việc"
     style="width: 600px"
     :mask-closable="!forced"
     :close-on-esc="!forced"
     :closable="!forced"
+    @update:show="!forced && $emit('update:show', $event)"
   >
-    <NCard :bordered="false" size="small" v-if="giaoCaInfo" :loading="fetching">
+    <NCard v-if="giaoCaInfo" :bordered="false" size="small" :loading="fetching">
       <NForm>
         <NFormItem label="Tiền mặt cuối ca" required>
           <NInputNumber
@@ -151,15 +156,17 @@ const onSubmit = async () => {
           </NInputNumber>
         </NFormItem>
 
-
-
         <NFormItem label="Ghi chú kết ca (Tùy chọn)">
           <NInput v-model:value="ghiChu" type="textarea" placeholder="Nhập ghi chú thêm..." />
         </NFormItem>
 
         <NSpace justify="end">
-          <NButton v-if="!forced" @click="$emit('update:show', false)">Hủy</NButton>
-          <NButton type="primary" color="#A88148" :loading="loading" @click="onSubmit">Xác Nhận Kết Ca</NButton>
+          <NButton v-if="!forced" @click="$emit('update:show', false)">
+            Hủy
+          </NButton>
+          <NButton type="primary" color="#A88148" :loading="loading" @click="onSubmit">
+            Xác Nhận Kết Ca
+          </NButton>
         </NSpace>
       </NForm>
     </NCard>

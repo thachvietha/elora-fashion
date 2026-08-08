@@ -23,10 +23,10 @@ function isCustomerRequest(url?: string) {
 // ============ REQUEST INTERCEPTOR ============
 request.interceptors.request.use(
   async (config) => {
+    const isCustomerApi = isCustomerRequest(config.url)
     if (!config.url?.includes('/refresh')) {
-      const isCustomerApi = isCustomerRequest(config.url)
       let token = isCustomerApi ? localStorage.getItem('customer_accessToken') : local.get('accessToken')
-      
+
       if (!token && !isCustomerApi && local.get('refreshToken')) {
         token = await refreshAccessToken()
       }
@@ -38,7 +38,7 @@ request.interceptors.request.use(
 
     // Chặn thao tác Thêm/Sửa/Xóa nếu đang ở chế độ Chỉ Xem (Chưa nhận ca / Đã hết ca)
     const method = (config.method || '').toLowerCase()
-    if (['post', 'put', 'delete', 'patch'].includes(method)) {
+    if (!isCustomerApi && ['post', 'put', 'delete', 'patch'].includes(method)) {
       // Bỏ qua các API auth, upload và giao-ca
       if (!config.url?.includes('/auth/') && !config.url?.includes('/giao-ca/')) {
         if (document.body.classList.contains('is-read-only')) {
@@ -86,7 +86,8 @@ function redirectToLogin(isCustomerApi = false) {
     if (needsRedirect) {
       window.location.href = '/customer/home'
     }
-  } else {
+  }
+  else {
     local.remove('accessToken')
     local.remove('refreshToken')
     local.remove('userInfo')

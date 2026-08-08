@@ -1,6 +1,6 @@
 <script setup lang="ts">
-import { ref, onMounted, onUnmounted } from 'vue'
-import { Client, type IMessage } from '@stomp/stompjs'
+import { onMounted, onUnmounted, ref } from 'vue'
+import { Client } from '@stomp/stompjs'
 import SockJS from 'sockjs-client'
 import { useAuthStore, useGiaoCaStore } from '@/store'
 import { VITE_BASE_URL_CLIENT_SOCKET } from '@/constants/url'
@@ -21,39 +21,36 @@ const showThongBaoKetCa = ref(false)
 const thongBaoShiftData = ref<GiaoCaResponse | null>(null)
 
 async function checkChuaXemKetCa() {
-  if (!authStore.isLogin || authStore.userRole !== 'STAFF') return
+  if (!authStore.isLogin || authStore.userRole !== 'STAFF')
+    return
   try {
     const res = await getChuaXemKetCa()
-    const data = (res as Record<string, unknown>)?.data as Record<string, unknown> || res
-    const actualData = (data?.data as GiaoCaResponse) || (data as GiaoCaResponse)
+    const responseBody: unknown = res.data
+    const actualData = (
+      responseBody && typeof responseBody === 'object' && 'data' in responseBody
+        ? (responseBody as { data?: unknown }).data
+        : responseBody
+    ) as GiaoCaResponse | null
     if (actualData && actualData.id) {
       thongBaoShiftData.value = actualData
       showThongBaoKetCa.value = true
     }
-  } catch (error) {
+    else {
+      thongBaoShiftData.value = null
+      showThongBaoKetCa.value = false
+    }
+  }
+  catch {
     // Silently ignore
   }
 }
 
-function refreshShiftFromSocket(message?: IMessage) {
-  giaoCaStore.fetchShift()
-
-  if (message && message.body) {
-    try {
-      const data = JSON.parse(message.body)
-      // Nếu data trả về là ca đã kết thúc và daXemKetCa = false (tự động/ép buộc đóng)
-      if (data && data.id && data.trangThaiGiaoCa === 'DA_KET_CA' && data.daXemKetCa === false) {
-        thongBaoShiftData.value = data
-        showThongBaoKetCa.value = true
-        return // Pop up instantly, skip API fallback
-      }
-    } catch (e) {
-      console.error('Lỗi parse websocket message', e)
-    }
-  }
-
-  // Backup call API nếu không có message hoặc parse thất bại
-  checkChuaXemKetCa()
+async function refreshShiftFromSocket() {
+  // WebSocket chỉ báo có thay đổi; dữ liệu ca luôn lấy lại qua API có xác thực.
+  await Promise.all([
+    giaoCaStore.fetchShift(),
+    checkChuaXemKetCa(),
+  ])
 }
 
 function handleAcknowledged() {
@@ -63,7 +60,8 @@ function handleAcknowledged() {
 }
 
 function connectShiftSocket() {
-  if (stompClient || !authStore.isLogin || authStore.userRole !== 'STAFF') return
+  if (stompClient || !authStore.isLogin || authStore.userRole !== 'STAFF')
+    return
 
   stompClient = new Client({
     webSocketFactory: () => new (SockJS as any)(WS_URL),
@@ -76,15 +74,10 @@ function connectShiftSocket() {
     onConnect: () => {
       shiftSubscriptions.forEach(subscription => subscription.unsubscribe())
       shiftSubscriptions = [
-        stompClient!.subscribe('/topic/giao-ca', refreshShiftFromSocket),
+        stompClient!.subscribe('/topic/giao-ca', () => {
+          void refreshShiftFromSocket()
+        }),
       ]
-
-      const employeeId = authStore.userInfo?.id
-      if (employeeId) {
-        shiftSubscriptions.push(
-          stompClient!.subscribe(`/topic/giao-ca/${employeeId}`, refreshShiftFromSocket),
-        )
-      }
     },
     onStompError: (frame) => {
       console.error('Giao ca STOMP error', frame.headers.message)
@@ -97,7 +90,7 @@ function connectShiftSocket() {
 function disconnectShiftSocket() {
   shiftSubscriptions.forEach(subscription => subscription.unsubscribe())
   shiftSubscriptions = []
-  stompClient?.deactivate()
+  void stompClient?.deactivate()
   stompClient = null
 }
 
@@ -117,9 +110,12 @@ onMounted(() => {
 })
 
 onUnmounted(() => {
-  if (pollingInterval) clearInterval(pollingInterval)
-  if (pollingFetchInterval) clearInterval(pollingFetchInterval)
+  if (pollingInterval)
+    clearInterval(pollingInterval)
+  if (pollingFetchInterval)
+    clearInterval(pollingFetchInterval)
   disconnectShiftSocket()
+  giaoCaStore.resetShift()
 })
 </script>
 

@@ -41,10 +41,13 @@ public interface HoaDonRepository extends JpaRepository<HoaDon, String> {
             @Param("denThoiGian") LocalDateTime denThoiGian,
             @Param("trangThai") udpm.hn.server.infrastructure.constant.EntityTrangThaiHoaDon trangThai);
 
-    @Query("SELECT COUNT(hd) FROM HoaDon hd WHERE hd.thoiGianHoanThanh BETWEEN :tuThoiGian AND :denThoiGian AND hd.trangThaiHoaDon = :trangThai")
-    long countPendingBillsByTimeRange(@Param("tuThoiGian") LocalDateTime tuThoiGian,
-            @Param("denThoiGian") LocalDateTime denThoiGian,
-            @Param("trangThai") udpm.hn.server.infrastructure.constant.EntityTrangThaiHoaDon trangThai);
+    @Query("SELECT COUNT(hd) FROM HoaDon hd " +
+            "WHERE hd.trangThaiHoaDon = :trangThai " +
+            "AND hd.trangThai = :entityStatus " +
+            "AND (hd.loaiHoaDon IS NULL OR hd.loaiHoaDon <> udpm.hn.server.infrastructure.constant.EntityLoaiHoaDon.TRUC_TUYEN)")
+    long countPendingCounterBills(
+            @Param("trangThai") udpm.hn.server.infrastructure.constant.EntityTrangThaiHoaDon trangThai,
+            @Param("entityStatus") udpm.hn.server.infrastructure.constant.EntityStatus entityStatus);
 
     @Query("SELECT COUNT(hd) FROM HoaDon hd WHERE hd.trangThaiHoaDon = :trangThai")
     long countByTrangThaiHoaDon(
