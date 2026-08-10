@@ -34,5 +34,6 @@ public class CustomerSanPhamDetailResponse {
     private String maMauHex;
     private String kichCoId;
     private String tenKichCo;
+    private List<String> listHinhAnh;
   }
 }

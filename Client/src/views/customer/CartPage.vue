@@ -177,7 +177,7 @@ function goToCheckout() {
   <CustomerLayout>
     <div class="cart-container">
       <div class="cart-header-title">
-        <h1>GIỎ HÀNG CỦA BẠN</h1>
+        <h1>Giỏ hàng của bạn</h1>
         <p v-if="items.length > 0">Có {{ totalItemsCount }} sản phẩm trong giỏ hàng</p>
       </div>
 

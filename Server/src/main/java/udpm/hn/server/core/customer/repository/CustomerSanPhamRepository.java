@@ -212,6 +212,19 @@ public interface CustomerSanPhamRepository extends SanPhamRepository {
   @Query(
       value =
           """
+        SELECT ha.san_pham_chi_tiet_id, ha.duong_dan_anh
+        FROM hinh_anh ha
+        JOIN san_pham_chi_tiet spct ON spct.id = ha.san_pham_chi_tiet_id
+        WHERE spct.san_pham_id = :sanPhamId
+          AND ha.danh_gia_id IS NULL
+        ORDER BY ha.la_anh_chinh DESC, ha.ngay_tao ASC
+    """,
+      nativeQuery = true)
+  List<Object[]> getImagesBySanPhamIdGroupedByVariant(@Param("sanPhamId") String sanPhamId);
+
+  @Query(
+      value =
+          """
         SELECT
             ranked.id          AS id,
             ranked.maSanPham   AS maSanPham,

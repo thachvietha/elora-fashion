@@ -74,6 +74,7 @@ export interface SanPhamChiTietDto {
   maMauHex: string
   kichCoId: string
   tenKichCo: string
+  listHinhAnh?: string[]
 }
 
 export interface CustomerSanPhamDetailResponse {

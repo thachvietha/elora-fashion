@@ -2,6 +2,7 @@ package udpm.hn.server.core.customer.service.impl;
 
 import java.math.BigDecimal;
 import java.util.List;
+import java.util.Map;
 import java.util.stream.Collectors;
 import lombok.AccessLevel;
 import lombok.RequiredArgsConstructor;
@@ -145,6 +146,13 @@ public class CustomerSanPhamServiceImpl implements CustomerSanPhamService {
     }
 
     // Fetch variants
+    Map<String, List<String>> anhTheoBienThe =
+        customerSanPhamRepository.getImagesBySanPhamIdGroupedByVariant(id).stream()
+            .collect(
+                Collectors.groupingBy(
+                    row -> (String) row[0],
+                    Collectors.mapping(row -> (String) row[1], Collectors.toList())));
+
     response.setBienTheList(
         customerSanPhamRepository.getChiTietVariantsBySanPhamId(id).stream()
             .map(
@@ -161,6 +169,8 @@ public class CustomerSanPhamServiceImpl implements CustomerSanPhamService {
                   dto.setMaMauHex(variant.getMaMauHex());
                   dto.setKichCoId(variant.getKichCoId());
                   dto.setTenKichCo(variant.getTenKichCo());
+                  dto.setListHinhAnh(
+                      anhTheoBienThe.getOrDefault(variant.getId(), List.of()));
                   return dto;
                 })
             .collect(Collectors.toList()));
