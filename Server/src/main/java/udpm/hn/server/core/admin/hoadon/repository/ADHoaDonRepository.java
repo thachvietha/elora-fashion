@@ -94,14 +94,14 @@ public interface ADHoaDonRepository extends HoaDonRepository {
                             hd.trang_thai_hoa_don,
                             hd.ngay_tao
                         FROM hoa_don hd
-                        JOIN nhan_vien nv ON nv.id = hd.nhan_vien_id
+                        LEFT JOIN nhan_vien nv ON nv.id = hd.nhan_vien_id
                         WHERE hd.trang_thai=0 and hd.trang_thai_hoa_don != 'TAO_MOI' and (:#{#request.maHoaDon} IS NULL OR hd.ma_hoa_don LIKE CONCAT('%', :#{#request.maHoaDon}, '%'))
                             AND (:#{#request.ngayBatDau} IS NULL OR hd.ngay_tao >= :#{#request.ngayBatDau})
                             AND (:#{#request.ngayKetThuc} IS NULL OR hd.ngay_tao <= :#{#request.ngayKetThuc})
                             AND (:#{#request.loaiHoaDon} IS NULL OR hd.loai_hoa_don = :#{#request.loaiHoaDon})
                             AND (:#{#request.trangThaiHoaDon} IS NULL OR hd.trang_thai_hoa_don = :#{#request.trangThaiHoaDon})
                              AND (:#{#request.daHoanPhi} IS NULL OR hd.da_hoan_phi = :#{#request.daHoanPhi})
-                        ORDER BY hd.ngay_tao DESC
+                        ORDER BY hd.ngay_tao ASC
             """,
       nativeQuery = true)
   List<XuatExcelHoaDonResponse> xuatExcelHoaDon(SearchHoaDonXuatExcelRequest request);

@@ -159,7 +159,7 @@ export interface SanPhamChiTietHoaDonRequest extends PaginationParams {
   tenOrMa?: string;
   mauSacId?: string;
   kichCoId?: string;
-  donGiaForm?: number;
+  donGiaFrom?: number;
   donGiaTo?: number;
 
 }

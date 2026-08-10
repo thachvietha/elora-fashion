@@ -1038,9 +1038,10 @@ function handleVNPayCancel() {
                 size="large"
                 color="#A98248"
                 @click="confirmCheckout"
-                :disabled="checkoutItems.length === 0"
+                :disabled="checkoutItems.length === 0 || loadingShipFee"
+                :loading="loadingShipFee"
               >
-                {{ isRetryMode ? 'THANH TOÁN LẠI' : 'XÁC NHẬN ĐẶT HÀNG' }}
+                {{ isRetryMode ? 'THANH TOÁN LẠI' : (loadingShipFee ? 'ĐANG TÍNH PHÍ SHIP...' : 'XÁC NHẬN ĐẶT HÀNG') }}
               </NButton>
 
               <div class="security-badge-footer">
