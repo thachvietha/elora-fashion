@@ -66,20 +66,22 @@ async function loadPhuongXa(maTinh: string) {
   }
 }
 
-watch(() => guestAddress.value.maTinhThanh, (val) => {
+const handleTinhThanhChange = (val: string, option: any) => {
+  guestAddress.value.tinhThanh = option?.label || ''
+  guestAddress.value.maPhuongXa = null
+  guestAddress.value.phuongXa = ''
   if (val) {
-    const tinh = tinhThanhOptions.value.find(t => t.value === val)
-    guestAddress.value.tinhThanh = tinh?.label || ''
     loadPhuongXa(val)
+  } else {
+    phuongXaOptions.value = []
   }
-})
+}
 
-watch(() => guestAddress.value.maPhuongXa, (val) => {
-  if (val) {
-    const xa = phuongXaOptions.value.find(p => p.value === val)
-    guestAddress.value.phuongXa = xa?.label || ''
-  }
-})
+const handlePhuongXaChange = (val: string, option: any) => {
+  guestAddress.value.phuongXa = option?.label || ''
+}
+
+
 
 // --- Form chỉnh sửa chung ---
 const handleAddAddressSave = async (addressData: any) => {
@@ -229,7 +231,22 @@ const fetchThongTin = async () => {
 
       // Nếu là khách vãng lai, load danh sách tỉnh/thành
       if (!res.idKhachHang) {
-        loadTinhThanh()
+        await loadTinhThanh()
+        if (res.diaChiKhachHang) {
+          try {
+            const parsedAddress = JSON.parse(res.diaChiKhachHang)
+            guestAddress.value.maTinhThanh = parsedAddress.maTinhThanh || null
+            guestAddress.value.tinhThanh = parsedAddress.tinhThanh || ''
+            guestAddress.value.diaChiChiTiet = parsedAddress.diaChiChiTiet || ''
+            if (parsedAddress.maTinhThanh) {
+              await loadPhuongXa(parsedAddress.maTinhThanh)
+              guestAddress.value.maPhuongXa = parsedAddress.maPhuongXa || null
+              guestAddress.value.phuongXa = parsedAddress.phuongXa || ''
+            }
+          } catch (e) {
+            console.error('Lỗi parse địa chỉ khách vãng lai:', e)
+          }
+        }
       }
     }
   } catch (error: any) {
@@ -407,14 +424,14 @@ const handleCancel = () => {
                 <div class="mb-1 text-xs text-gray-500">Tỉnh / Thành phố <span class="text-red-500">*</span></div>
                 <n-form-item path="maTinhThanh" :show-label="false">
                   <n-select v-model:value="guestAddress.maTinhThanh" :options="tinhThanhOptions" :loading="loadingTinh"
-                    filterable placeholder="Chọn tỉnh / thành phố" :disabled="loading" />
+                    filterable placeholder="Chọn tỉnh / thành phố" :disabled="loading" @update:value="handleTinhThanhChange" />
                 </n-form-item>
               </div>
               <div>
                 <div class="mb-1 text-xs text-gray-500">Phường / Xã <span class="text-red-500">*</span></div>
                 <n-form-item path="maPhuongXa" :show-label="false">
                   <n-select v-model:value="guestAddress.maPhuongXa" :options="phuongXaOptions" :loading="loadingPhuong"
-                    filterable placeholder="Chọn phường / xã" :disabled="!guestAddress.maTinhThanh || loading" />
+                    filterable placeholder="Chọn phường / xã" :disabled="!guestAddress.maTinhThanh || loading" @update:value="handlePhuongXaChange" />
                 </n-form-item>
               </div>
             </div>

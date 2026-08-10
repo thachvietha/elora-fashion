@@ -51,6 +51,7 @@ import {
   chuyenTTChoXacNhanSangHuy,
   muaLaiAPI
 } from '@/service/api/admin/hoadon'
+import { getMaxGiaBan } from '@/service/api/admin/sanpham'
 import type {
   HoaDonDetailResponse,
   LichSuThanhToanHoaDonResponse,
@@ -158,12 +159,19 @@ const formatAddress = (addressString: string | undefined | null) => {
 
 const fetchOptions = async () => {
   try {
-    const res1 = await getAllMauSacCombobox()
-    console.log('Màu sắc options:', res1)
-    const res2 = await getAllKichCoCombobox()
-    console.log('Kích cỡ options:', res2)
+    const [res1, res2, max] = await Promise.all([
+      getAllMauSacCombobox(),
+      getAllKichCoCombobox(),
+      getMaxGiaBan()
+    ])
     mauSacOptions.value = res1
     kichCoOptions.value = res2
+    if (max > 0) {
+      maxDonGia.value = max
+      if (isFirstLoad.value) {
+        filterParams.value.donGiaRange = [0, max]
+      }
+    }
   } catch (error) {
     console.error('Lỗi khi tải combobox:', error)
   }
@@ -177,16 +185,12 @@ const fetchSanPham = async () => {
       tenOrMa: filterParams.value.tenOrMa.trim() || undefined,
       mauSacId: filterParams.value.mauSacId || undefined,
       kichCoId: filterParams.value.kichCoId || undefined,
-      donGiaForm: filterParams.value.donGiaRange[0] > 0 ? filterParams.value.donGiaRange[0] : undefined,
+      donGiaFrom: filterParams.value.donGiaRange[0] > 0 ? filterParams.value.donGiaRange[0] : undefined,
       donGiaTo: filterParams.value.donGiaRange[1] < maxDonGia.value ? filterParams.value.donGiaRange[1] : undefined,
     }, hoaDonId)
     sanPhamHoaDon.value = sanPham.items
     sanPhamTotalItems.value = sanPham.totalItems
-    if (isFirstLoad.value) {
-      maxDonGia.value = sanPham.maxDonGia
-      filterParams.value.donGiaRange = [0, sanPham.maxDonGia]
-      isFirstLoad.value = false
-    }
+    isFirstLoad.value = false
   } catch (error) {
     console.error('Lỗi khi tải sản phẩm hóa đơn:', error)
   }

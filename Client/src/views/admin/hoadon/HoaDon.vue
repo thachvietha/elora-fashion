@@ -41,6 +41,20 @@ const model = reactive({
   loaiDon: null as string | null,
 })
 
+const disabledStartDate = (ts: number) => {
+  if (model.ngayKetThuc) {
+    return ts > model.ngayKetThuc
+  }
+  return false
+}
+
+const disabledEndDate = (ts: number) => {
+  if (model.ngayBatDau) {
+    return ts < dayjs(model.ngayBatDau).startOf('day').valueOf()
+  }
+  return false
+}
+
 function handleResetSearch() {
   model.maHoaDon = ''
   model.ngayBatDau = null
@@ -482,12 +496,12 @@ async function handleExport() {
 
             <NFormItemGi :span="6" label="Ngày bắt đầu">
               <NDatePicker v-model:value="model.ngayBatDau" style="width: 100%" type="date" format="dd-MM-yyyy"
-                placeholder="dd-MM-yyyy" clearable />
+                placeholder="dd-MM-yyyy" clearable :is-date-disabled="disabledStartDate" />
             </NFormItemGi>
 
             <NFormItemGi :span="6" label="Ngày kết thúc">
               <NDatePicker v-model:value="model.ngayKetThuc" style="width: 100%" type="date" format="dd-MM-yyyy"
-                placeholder="dd-MM-yyyy" clearable  />
+                placeholder="dd-MM-yyyy" clearable :is-date-disabled="disabledEndDate" />
             </NFormItemGi>
 
             <NFormItemGi :span="5" label="Loại đơn" path="loaiDon">

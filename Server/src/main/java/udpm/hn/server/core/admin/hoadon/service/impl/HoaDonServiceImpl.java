@@ -256,16 +256,18 @@ public class HoaDonServiceImpl implements HoaDonService {
         row.getCell(1).setCellValue(obj.getMaHoaDon() != null ? obj.getMaHoaDon() : "");
 
         // 2. Tên nhân viên
-        row.getCell(2).setCellValue(obj.getHoVaTen() != null ? obj.getHoVaTen() : "");
+        row.getCell(2).setCellValue(
+            (obj.getHoVaTen() != null && !obj.getHoVaTen().trim().isEmpty()) ? obj.getHoVaTen() : "Hệ thống");
 
         // 3. Tên khách hàng
         row.getCell(3)
-            .setCellValue(obj.getHoVaTenKhachHang() != null ? obj.getHoVaTenKhachHang() : "");
+            .setCellValue(
+                (obj.getHoVaTenKhachHang() != null && !obj.getHoVaTenKhachHang().trim().isEmpty()) ? obj.getHoVaTenKhachHang() : "Khách vãng lai");
 
         // 4. SĐT khách hàng
         row.getCell(4)
             .setCellValue(
-                obj.getSoDienThoaiKhachHang() != null ? obj.getSoDienThoaiKhachHang() : "");
+                (obj.getSoDienThoaiKhachHang() != null && !obj.getSoDienThoaiKhachHang().trim().isEmpty()) ? obj.getSoDienThoaiKhachHang() : "Không xác định");
 
         // 5. Tổng tiền (Format số hoặc chuỗi, khuyến nghị truyền số nếu có)
         if (obj.getTongTienSauGiam() != null) {

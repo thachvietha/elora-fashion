@@ -282,6 +282,27 @@ const tienGiam = computed(() => {
 })
 
 const phiVanChuyen = ref<number | null>(null)
+const phiVanChuyenRaw = ref<string>('')
+
+watch(phiVanChuyen, (newVal) => {
+  if (newVal === null || newVal === undefined) {
+    phiVanChuyenRaw.value = ''
+  } else {
+    phiVanChuyenRaw.value = new Intl.NumberFormat('vi-VN').format(newVal)
+  }
+})
+
+const handlePhiVanChuyenUpdate = (val: string) => {
+  const num = val.replace(/\D/g, '')
+  if (num) {
+    phiVanChuyen.value = Number(num)
+    phiVanChuyenRaw.value = new Intl.NumberFormat('vi-VN').format(Number(num))
+  } else {
+    phiVanChuyen.value = 0
+    phiVanChuyenRaw.value = ''
+  }
+}
+
 const tongThanhToan = computed(() => {
   let sum = tongTienHang.value - tienGiam.value
   if (sum < 0) sum = 0
@@ -1633,7 +1654,15 @@ const showInvalidDggModal = ref(false)
                   />
                 </span>
                 <span v-if="tongTienHang >= 5000000" class="font-bold text-green-600 text-lg">Miễn phí</span>
-                <span v-else class="font-bold text-gray-800">{{ fmt(phiVanChuyen || 0) }}</span>
+                <n-input
+                  v-else
+                  :value="phiVanChuyenRaw"
+                  @update:value="handlePhiVanChuyenUpdate"
+                  placeholder="Phí ship"
+                  style="width: 120px"
+                >
+                  <template #suffix>đ</template>
+                </n-input>
               </div>
               <div v-if="isDelivery && tongTienHang < 5000000" class="text-sm text-orange-600 italic text-center mt-1 bg-orange-50 p-1.5 rounded border border-orange-100">
                 Mua thêm <span class="font-bold">{{ fmt(5000000 - tongTienHang) }}</span> để được miễn phí vận chuyển!
