@@ -10,7 +10,6 @@ import {
   NEmpty,
 } from 'naive-ui'
 import { ShoppingCart, CheckmarkOutline } from '@vicons/carbon'
-import { HeartOutline as Heart } from '@vicons/ionicons5'
 import CustomerLayout from '@/components/customer/CustomerLayout.vue'
 import ReviewSection from '@/components/customer/review/ReviewSection.vue'
 import {
@@ -54,12 +53,17 @@ async function loadProductDetail() {
         const firstVariant = data.bienTheList.find(v => v.soLuong > 0) || data.bienTheList[0]
         selectedColorId.value = firstVariant.mauSacId
         selectedSizeId.value = firstVariant.kichCoId
+
+        // Set first image as active (prefer variant image)
+        if (firstVariant.listHinhAnh && firstVariant.listHinhAnh.length > 0) {
+          activeImage.value = firstVariant.listHinhAnh[0]
+        }
       }
 
       // Set first image as active
-      if (data.listHinhAnh && data.listHinhAnh.length > 0) {
+      if (!activeImage.value && data.listHinhAnh && data.listHinhAnh.length > 0) {
         activeImage.value = data.listHinhAnh[0]
-      } else {
+      } else if (!activeImage.value) {
         activeImage.value = 'https://images.unsplash.com/photo-1602810318660-d452a0497d65?w=600&h=600&fit=crop'
       }
     }
@@ -104,6 +108,12 @@ const selectedVariant = computed<SanPhamChiTietDto | null>(() => {
   return productDetail.value.bienTheList.find(
     v => v.mauSacId === selectedColorId.value && v.kichCoId === selectedSizeId.value
   ) || null
+})
+
+// Images of the selected variant (fallback to product images)
+const selectedImages = computed<string[]>(() => {
+  if (selectedVariant.value?.listHinhAnh?.length) return selectedVariant.value.listHinhAnh
+  return productDetail.value?.listHinhAnh || []
 })
 
 // Formatted prices
@@ -164,8 +174,13 @@ function getValidQuantity() {
   return Math.max(1, Math.min(Number(quantity.value) || 1, selectedVariant.value.soLuong))
 }
 
-watch(selectedVariant, () => {
+watch(selectedVariant, (nv) => {
   quantity.value = 1
+  if (nv?.listHinhAnh?.length) {
+    activeImage.value = nv.listHinhAnh[0]
+  } else if (productDetail.value?.listHinhAnh?.length) {
+    activeImage.value = productDetail.value.listHinhAnh[0]
+  }
 })
 
 function handleAddToCart(e: MouseEvent) {
@@ -254,9 +269,9 @@ onMounted(() => {
               <div class="active-image-card">
                 <img :src="activeImage" alt="Active Image" class="active-img" />
               </div>
-              <div class="thumbnails-row" v-if="productDetail.listHinhAnh && productDetail.listHinhAnh.length > 0">
+              <div class="thumbnails-row" v-if="selectedImages.length > 0">
                 <div
-                  v-for="(img, idx) in productDetail.listHinhAnh"
+                  v-for="(img, idx) in selectedImages"
                   :key="idx"
                   class="thumbnail-card"
                   :class="{ active: activeImage === img }"

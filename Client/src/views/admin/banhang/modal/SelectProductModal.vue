@@ -2,6 +2,7 @@
 import { ref, watch, h, onMounted } from 'vue'
 import { getSanPhamChonGioHang } from '@/service/api/admin/banhang'
 import { getAllMauSacCombobox, getAllKichCoCombobox } from '@/service/api/admin/hoadon'
+import { getMaxGiaBan } from '@/service/api/admin/sanpham'
 import type { SanPhamChonGioHangResponse } from '@/service/api/admin/banhang'
 import type { DataCombobox } from '@/typings/api/api.common'
 import { 
@@ -130,10 +131,21 @@ const handleResetFilter = () => {
 
 const fetchOptions = async () => {
   try {
-    const res1 = await getAllMauSacCombobox()
-    const res2 = await getAllKichCoCombobox()
+    const [res1, res2, max] = await Promise.all([
+      getAllMauSacCombobox(),
+      getAllKichCoCombobox(),
+      getMaxGiaBan()
+    ])
     mauSacOptions.value = res1
     kichCoOptions.value = res2
+    if (max > 0) {
+      maxDonGia.value = max
+      if (isFirstLoad.value) {
+        isProgrammatic = true
+        filterParams.value.donGiaRange = [0, max]
+        setTimeout(() => { isProgrammatic = false }, 100)
+      }
+    }
   } catch (error) {
     console.error('Lỗi khi tải combobox:', error)
   }
@@ -148,17 +160,12 @@ async function fetchData() {
       tenOrMa: filterParams.value.tenOrMa.trim() || undefined,
       mauSacId: filterParams.value.mauSacId || undefined,
       kichCoId: filterParams.value.kichCoId || undefined,
-      donGiaForm: filterParams.value.donGiaRange[0] > 0 ? filterParams.value.donGiaRange[0] : undefined,
+      donGiaFrom: filterParams.value.donGiaRange[0] > 0 ? filterParams.value.donGiaRange[0] : undefined,
       donGiaTo: filterParams.value.donGiaRange[1] < maxDonGia.value ? filterParams.value.donGiaRange[1] : undefined,
     })
     products.value = res.items
     sanPhamTotalItems.value = res.totalItems
-    
-    if (isFirstLoad.value && res.items.length > 0 && res.items[0].maxGiaBan) {
-      maxDonGia.value = res.items[0].maxGiaBan
-      filterParams.value.donGiaRange = [0, maxDonGia.value]
-      isFirstLoad.value = false
-    }
+    isFirstLoad.value = false
   } catch (error: any) {
     message.error(error.message || 'Lỗi khi tải danh sách sản phẩm')
   } finally {
@@ -187,9 +194,12 @@ function closeModal() {
 }
 
 let timeout: any = null
+let isProgrammatic = false
+
 watch(
   () => [filterParams.value.tenOrMa, filterParams.value.mauSacId, filterParams.value.kichCoId, filterParams.value.donGiaRange],
   () => {
+    if (isProgrammatic) return
     sanPhamPage.value = 1
     clearTimeout(timeout)
     timeout = setTimeout(() => {
@@ -203,9 +213,16 @@ watch(
   () => props.show,
   (newVal) => {
     if (newVal) {
+      isProgrammatic = true
       isFirstLoad.value = true
       sanPhamPage.value = 1
+      filterParams.value.tenOrMa = ''
+      filterParams.value.mauSacId = null
+      filterParams.value.kichCoId = null
+      filterParams.value.donGiaRange = [0, maxDonGia.value]
+      
       fetchData()
+      setTimeout(() => { isProgrammatic = false }, 100)
     }
   }
 )

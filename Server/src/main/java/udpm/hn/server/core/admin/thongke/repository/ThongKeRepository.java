@@ -168,20 +168,7 @@ public interface ThongKeRepository extends JpaRepository<HoaDon, String> {
                           AND (hd.da_hoan_phi IS NULL OR hd.da_hoan_phi != 'DA_HOAN_PHI')
                           AND httt.thoi_gian_thanh_toan BETWEEN FROM_UNIXTIME(:tuMs / 1000) AND FROM_UNIXTIME(:denMs / 1000)
                     ), 0)
-                    +
-                    COALESCE((
-                        SELECT SUM(hd.phi_van_chuyen)
-                        FROM hoa_don hd
-                        WHERE (hd.da_hoan_phi IS NULL OR hd.da_hoan_phi != 'DA_HOAN_PHI')
-                          AND hd.id IN (
-                            SELECT httt.hoa_don_id
-                            FROM thanh_toan httt
-                            JOIN phuong_thuc_thanh_toan ptt ON httt.phuong_thuc_thanh_toan_id = ptt.id
-                            WHERE ptt.ma_phuong_thuc = 'PAY_VNPAY'
-                              AND httt.trang_thai_thanh_toan = 'SUCCESS'
-                              AND httt.thoi_gian_thanh_toan BETWEEN FROM_UNIXTIME(:tuMs / 1000) AND FROM_UNIXTIME(:denMs / 1000)
-                          )
-                    ), 0) AS chuyen_khoan,
+                     AS chuyen_khoan,
          
                   
                     COALESCE((

@@ -31,27 +31,39 @@ public interface CustomerSanPhamRepository extends SanPhamRepository {
                LIMIT 1
            ) AS duongDanAnh,
            sp.ten_san_pham AS tenSanPham,
-           SUM(spct.so_luong) AS soLuong,
+           SUM(CASE WHEN spct.so_luong > 0 THEN spct.so_luong ELSE 0 END) AS soLuong,
            sp.trang_thai AS trangThai,
-           MIN(spct.gia_ban) AS minGiaBan,
-           MAX(spct.gia_ban) AS maxGiaBan,
+           COALESCE(
+               MIN(CASE WHEN spct.so_luong > 0 THEN spct.gia_ban END),
+               MIN(spct.gia_ban)
+           ) AS minGiaBan,
+           COALESCE(
+               MAX(CASE WHEN spct.so_luong > 0 THEN spct.gia_ban END),
+               MAX(spct.gia_ban)
+           ) AS maxGiaBan,
            MAX(dgg.gia_tri_giam_gia) AS giaTriGiamGia,
-           MIN(
-               CASE
-                   WHEN dgg.gia_tri_giam_gia IS NOT NULL
-                   THEN ROUND(spct.gia_ban * (1 - dgg.gia_tri_giam_gia / 100), 0)
-                   ELSE spct.gia_ban
-               END
+           COALESCE(
+               MIN(CASE WHEN spct.so_luong > 0 THEN
+                   CASE WHEN dgg.gia_tri_giam_gia IS NOT NULL
+                        THEN ROUND(spct.gia_ban * (1 - dgg.gia_tri_giam_gia / 100), 0)
+                        ELSE spct.gia_ban END
+               END),
+               MIN(CASE WHEN dgg.gia_tri_giam_gia IS NOT NULL
+                        THEN ROUND(spct.gia_ban * (1 - dgg.gia_tri_giam_gia / 100), 0)
+                        ELSE spct.gia_ban END)
            ) AS minGiaBanSauGiam,
-           MAX(
-               CASE
-                   WHEN dgg.gia_tri_giam_gia IS NOT NULL
-                   THEN ROUND(spct.gia_ban * (1 - dgg.gia_tri_giam_gia / 100), 0)
-                   ELSE spct.gia_ban
-               END
+           COALESCE(
+               MAX(CASE WHEN spct.so_luong > 0 THEN
+                   CASE WHEN dgg.gia_tri_giam_gia IS NOT NULL
+                        THEN ROUND(spct.gia_ban * (1 - dgg.gia_tri_giam_gia / 100), 0)
+                        ELSE spct.gia_ban END
+               END),
+               MAX(CASE WHEN dgg.gia_tri_giam_gia IS NOT NULL
+                        THEN ROUND(spct.gia_ban * (1 - dgg.gia_tri_giam_gia / 100), 0)
+                        ELSE spct.gia_ban END)
            ) AS maxGiaBanSauGiam
         FROM san_pham sp
-        LEFT JOIN san_pham_chi_tiet spct ON sp.id = spct.san_pham_id AND spct.so_luong > 0
+        LEFT JOIN san_pham_chi_tiet spct ON sp.id = spct.san_pham_id
         LEFT JOIN chi_tiet_dot_giam_gia ctdgg ON ctdgg.san_pham_chi_tiet_id = spct.id AND ctdgg.trang_thai = 0
         LEFT JOIN dot_giam_gia dgg            ON dgg.id = ctdgg.dot_giam_gia_id
                                              AND dgg.trang_thai = 0
@@ -68,8 +80,8 @@ public interface CustomerSanPhamRepository extends SanPhamRepository {
           AND (:#{#request.hasChatLieuFilter()} = false OR sp.chat_lieu_id IN (:#{#request.getChatLieuIdsForQuery()}))
           AND (:#{#request.hasCoAoFilter()} = false OR sp.co_ao_id IN (:#{#request.getCoAoIdsForQuery()}))
           AND (:#{#request.hasTayAoFilter()} = false OR sp.ong_tay_ao_id IN (:#{#request.getTayAoIdsForQuery()}))
-          AND (:#{#request.hasKichCoFilter()} = false OR spct.kich_co_id IN (:#{#request.getKichCoIdsForQuery()}))
-          AND (:#{#request.hasMauSacFilter()} = false OR spct.mau_sac_id IN (:#{#request.getMauSacIdsForQuery()}))
+          AND (:#{#request.hasKichCoFilter()} = false OR (spct.kich_co_id IN (:#{#request.getKichCoIdsForQuery()}) AND spct.so_luong > 0))
+          AND (:#{#request.hasMauSacFilter()} = false OR (spct.mau_sac_id IN (:#{#request.getMauSacIdsForQuery()}) AND spct.so_luong > 0))
           AND (:#{#request.hasKieuDangFilter()} = false OR sp.kieu_dang_id IN (:#{#request.getKieuDangIdsForQuery()}))
         GROUP BY
            sp.id,
@@ -77,19 +89,25 @@ public interface CustomerSanPhamRepository extends SanPhamRepository {
            sp.ten_san_pham,
            sp.trang_thai,
            sp.ngay_tao
-        HAVING (:minGia IS NULL OR MIN(
-                   CASE
-                       WHEN dgg.gia_tri_giam_gia IS NOT NULL
-                       THEN ROUND(spct.gia_ban * (1 - dgg.gia_tri_giam_gia / 100), 0)
-                       ELSE spct.gia_ban
-                   END
+        HAVING (:minGia IS NULL OR COALESCE(
+                   MIN(CASE WHEN spct.so_luong > 0 THEN
+                       CASE WHEN dgg.gia_tri_giam_gia IS NOT NULL
+                            THEN ROUND(spct.gia_ban * (1 - dgg.gia_tri_giam_gia / 100), 0)
+                            ELSE spct.gia_ban END
+                   END),
+                   MIN(CASE WHEN dgg.gia_tri_giam_gia IS NOT NULL
+                            THEN ROUND(spct.gia_ban * (1 - dgg.gia_tri_giam_gia / 100), 0)
+                            ELSE spct.gia_ban END)
                ) >= :minGia)
-           AND (:maxGia IS NULL OR MAX(
-                   CASE
-                       WHEN dgg.gia_tri_giam_gia IS NOT NULL
-                       THEN ROUND(spct.gia_ban * (1 - dgg.gia_tri_giam_gia / 100), 0)
-                       ELSE spct.gia_ban
-                   END
+           AND (:maxGia IS NULL OR COALESCE(
+                   MAX(CASE WHEN spct.so_luong > 0 THEN
+                       CASE WHEN dgg.gia_tri_giam_gia IS NOT NULL
+                            THEN ROUND(spct.gia_ban * (1 - dgg.gia_tri_giam_gia / 100), 0)
+                            ELSE spct.gia_ban END
+                   END),
+                   MAX(CASE WHEN dgg.gia_tri_giam_gia IS NOT NULL
+                            THEN ROUND(spct.gia_ban * (1 - dgg.gia_tri_giam_gia / 100), 0)
+                            ELSE spct.gia_ban END)
                ) <= :maxGia)
         ORDER BY sp.ngay_tao DESC
        """,
@@ -98,7 +116,7 @@ public interface CustomerSanPhamRepository extends SanPhamRepository {
         SELECT COUNT(*) FROM (
             SELECT sp.id
             FROM san_pham sp
-            LEFT JOIN san_pham_chi_tiet spct ON sp.id = spct.san_pham_id AND spct.so_luong > 0
+            LEFT JOIN san_pham_chi_tiet spct ON sp.id = spct.san_pham_id
             LEFT JOIN chi_tiet_dot_giam_gia ctdgg ON ctdgg.san_pham_chi_tiet_id = spct.id AND ctdgg.trang_thai = 0
             LEFT JOIN dot_giam_gia dgg            ON dgg.id = ctdgg.dot_giam_gia_id
                                                  AND dgg.trang_thai = 0
@@ -115,23 +133,29 @@ public interface CustomerSanPhamRepository extends SanPhamRepository {
               AND (:#{#request.hasChatLieuFilter()} = false OR sp.chat_lieu_id IN (:#{#request.getChatLieuIdsForQuery()}))
               AND (:#{#request.hasCoAoFilter()} = false OR sp.co_ao_id IN (:#{#request.getCoAoIdsForQuery()}))
               AND (:#{#request.hasTayAoFilter()} = false OR sp.ong_tay_ao_id IN (:#{#request.getTayAoIdsForQuery()}))
-              AND (:#{#request.hasKichCoFilter()} = false OR spct.kich_co_id IN (:#{#request.getKichCoIdsForQuery()}))
-              AND (:#{#request.hasMauSacFilter()} = false OR spct.mau_sac_id IN (:#{#request.getMauSacIdsForQuery()}))
+              AND (:#{#request.hasKichCoFilter()} = false OR (spct.kich_co_id IN (:#{#request.getKichCoIdsForQuery()}) AND spct.so_luong > 0))
+              AND (:#{#request.hasMauSacFilter()} = false OR (spct.mau_sac_id IN (:#{#request.getMauSacIdsForQuery()}) AND spct.so_luong > 0))
               AND (:#{#request.hasKieuDangFilter()} = false OR sp.kieu_dang_id IN (:#{#request.getKieuDangIdsForQuery()}))
             GROUP BY sp.id
-            HAVING (:minGia IS NULL OR MIN(
-                       CASE
-                           WHEN dgg.gia_tri_giam_gia IS NOT NULL
-                           THEN ROUND(spct.gia_ban * (1 - dgg.gia_tri_giam_gia / 100), 0)
-                           ELSE spct.gia_ban
-                       END
+            HAVING (:minGia IS NULL OR COALESCE(
+                       MIN(CASE WHEN spct.so_luong > 0 THEN
+                           CASE WHEN dgg.gia_tri_giam_gia IS NOT NULL
+                                THEN ROUND(spct.gia_ban * (1 - dgg.gia_tri_giam_gia / 100), 0)
+                                ELSE spct.gia_ban END
+                       END),
+                       MIN(CASE WHEN dgg.gia_tri_giam_gia IS NOT NULL
+                                THEN ROUND(spct.gia_ban * (1 - dgg.gia_tri_giam_gia / 100), 0)
+                                ELSE spct.gia_ban END)
                    ) >= :minGia)
-               AND (:maxGia IS NULL OR MAX(
-                       CASE
-                           WHEN dgg.gia_tri_giam_gia IS NOT NULL
-                           THEN ROUND(spct.gia_ban * (1 - dgg.gia_tri_giam_gia / 100), 0)
-                           ELSE spct.gia_ban
-                       END
+               AND (:maxGia IS NULL OR COALESCE(
+                       MAX(CASE WHEN spct.so_luong > 0 THEN
+                           CASE WHEN dgg.gia_tri_giam_gia IS NOT NULL
+                                THEN ROUND(spct.gia_ban * (1 - dgg.gia_tri_giam_gia / 100), 0)
+                                ELSE spct.gia_ban END
+                       END),
+                       MAX(CASE WHEN dgg.gia_tri_giam_gia IS NOT NULL
+                                THEN ROUND(spct.gia_ban * (1 - dgg.gia_tri_giam_gia / 100), 0)
+                                ELSE spct.gia_ban END)
                    ) <= :maxGia)
         ) AS count_tmp
        """,
@@ -188,6 +212,19 @@ public interface CustomerSanPhamRepository extends SanPhamRepository {
   @Query(
       value =
           """
+        SELECT ha.san_pham_chi_tiet_id, ha.duong_dan_anh
+        FROM hinh_anh ha
+        JOIN san_pham_chi_tiet spct ON spct.id = ha.san_pham_chi_tiet_id
+        WHERE spct.san_pham_id = :sanPhamId
+          AND ha.danh_gia_id IS NULL
+        ORDER BY ha.la_anh_chinh DESC, ha.ngay_tao ASC
+    """,
+      nativeQuery = true)
+  List<Object[]> getImagesBySanPhamIdGroupedByVariant(@Param("sanPhamId") String sanPhamId);
+
+  @Query(
+      value =
+          """
         SELECT
             ranked.id          AS id,
             ranked.maSanPham   AS maSanPham,
@@ -214,25 +251,41 @@ public interface CustomerSanPhamRepository extends SanPhamRepository {
                     WHERE si.san_pham_id = sp.id AND ha.la_anh_chinh = true
                     LIMIT 1
                 ) AS duongDanAnh,
-                CAST(COALESCE(SUM(spct.so_luong), 0) AS SIGNED) AS soLuong,
+                CAST(COALESCE(SUM(CASE WHEN spct.so_luong > 0 THEN spct.so_luong ELSE 0 END), 0) AS SIGNED) AS soLuong,
                 sp.trang_thai AS trangThai,
-                MIN(spct.gia_ban) AS minGiaBan,
-                MAX(spct.gia_ban) AS maxGiaBan,
+                COALESCE(
+                    MIN(CASE WHEN spct.so_luong > 0 THEN spct.gia_ban END),
+                    MIN(spct.gia_ban)
+                ) AS minGiaBan,
+                COALESCE(
+                    MAX(CASE WHEN spct.so_luong > 0 THEN spct.gia_ban END),
+                    MAX(spct.gia_ban)
+                ) AS maxGiaBan,
                 MAX(dgg.gia_tri_giam_gia) AS giaTriGiamGia,
-                MIN(CASE
-                    WHEN dgg.gia_tri_giam_gia IS NOT NULL
-                    THEN ROUND(spct.gia_ban * (1 - dgg.gia_tri_giam_gia / 100), 0)
-                    ELSE spct.gia_ban
-                END) AS minGiaBanSauGiam,
-                MAX(CASE
-                    WHEN dgg.gia_tri_giam_gia IS NOT NULL
-                    THEN ROUND(spct.gia_ban * (1 - dgg.gia_tri_giam_gia / 100), 0)
-                    ELSE spct.gia_ban
-                END) AS maxGiaBanSauGiam,
+                COALESCE(
+                    MIN(CASE WHEN spct.so_luong > 0 THEN
+                        CASE WHEN dgg.gia_tri_giam_gia IS NOT NULL
+                        THEN ROUND(spct.gia_ban * (1 - dgg.gia_tri_giam_gia / 100), 0)
+                        ELSE spct.gia_ban END
+                    END),
+                    MIN(CASE WHEN dgg.gia_tri_giam_gia IS NOT NULL
+                        THEN ROUND(spct.gia_ban * (1 - dgg.gia_tri_giam_gia / 100), 0)
+                        ELSE spct.gia_ban END)
+                ) AS minGiaBanSauGiam,
+                COALESCE(
+                    MAX(CASE WHEN spct.so_luong > 0 THEN
+                        CASE WHEN dgg.gia_tri_giam_gia IS NOT NULL
+                        THEN ROUND(spct.gia_ban * (1 - dgg.gia_tri_giam_gia / 100), 0)
+                        ELSE spct.gia_ban END
+                    END),
+                    MAX(CASE WHEN dgg.gia_tri_giam_gia IS NOT NULL
+                        THEN ROUND(spct.gia_ban * (1 - dgg.gia_tri_giam_gia / 100), 0)
+                        ELSE spct.gia_ban END)
+                ) AS maxGiaBanSauGiam,
                 COALESCE(SUM(hdct.so_luong), 0) AS tongDaBan,
                 ROW_NUMBER() OVER (ORDER BY COALESCE(SUM(hdct.so_luong), 0) DESC) AS rn
             FROM san_pham sp
-            LEFT JOIN san_pham_chi_tiet spct ON sp.id = spct.san_pham_id AND spct.so_luong > 0
+            LEFT JOIN san_pham_chi_tiet spct ON sp.id = spct.san_pham_id
             LEFT JOIN chi_tiet_dot_giam_gia ctdgg ON ctdgg.san_pham_chi_tiet_id = spct.id AND ctdgg.trang_thai = 0
             LEFT JOIN dot_giam_gia dgg ON dgg.id = ctdgg.dot_giam_gia_id
                                        AND dgg.trang_thai = 0
