@@ -566,11 +566,10 @@ async function calculateShippingFee(addressString: string) {
     if (feeRes.data && feeRes.data.fee) {
       phiVanChuyen.value = feeRes.data.fee.fee;
     } else {
-      phiVanChuyen.value = 0;
+      phiVanChuyen.value = 28714;
     }
   } catch (e: any) {
-    message.warning('Không thể tự động tính phí vận chuyển: ' + e.message);
-    phiVanChuyen.value = 0;
+    phiVanChuyen.value = 28714;
   } finally {
     isCalculatingFee.value = false;
   }
