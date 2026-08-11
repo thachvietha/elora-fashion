@@ -91,7 +91,7 @@ public class DBGenerator {
       nhanVien.setAnhNhanVien(Helper.DEFAULT_AVATAR_URL);
       nhanVien.setGioiTinh(EntityGioiTinh.NAM);
       nhanVien.setNgaySinh(LocalDate.of(2000, 1, 15));
-      nhanVien.setFirstLogin(false);
+      nhanVien.setCheckLogin(false);
       nhanVien.setMaNhanVien("Thudtt6");
       nhanVienRepository.save(nhanVien);
     } else {

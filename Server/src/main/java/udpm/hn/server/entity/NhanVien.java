@@ -53,15 +53,8 @@ public class NhanVien extends PrimaryEntity implements Serializable {
   @Column(name = "mat_khau")
   String matKhau;
 
-  @Column(name = "provider")
-  @Enumerated(EnumType.STRING)
-  AuthProvider provider;
-
-  @Column(name = "provider_id")
-  String providerId;
-
-  @Column(name = "first_login")
-  Boolean firstLogin = true;
+  @Column(name = "check_login_lan_dau")
+  Boolean checkLogin = true;
 
   @JoinColumn(name = "vai_tro_id")
   @ManyToOne

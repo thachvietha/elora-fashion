@@ -112,9 +112,6 @@ public class CustomOAuth2UserService extends DefaultOAuth2UserService {
 
         String email = oAuth2UserInfo.getEmail();
         nhanVien.setHoVaTen(oAuth2UserInfo.getName());
-
-        nhanVien.setProvider(AuthProvider.google);
-        nhanVien.setProviderId(oAuth2UserInfo.getId());
         if (oAuth2UserInfo.getImageUrl() != null && !oAuth2UserInfo.getImageUrl().isBlank()) {
           nhanVien.setAnhNhanVien(oAuth2UserInfo.getImageUrl());
         } else if (nhanVien.getAnhNhanVien() == null || nhanVien.getAnhNhanVien().isBlank()) {

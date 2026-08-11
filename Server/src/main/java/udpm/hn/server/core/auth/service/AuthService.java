@@ -42,7 +42,6 @@ public class AuthService {
     nv.setEmail(request.getEmail());
     nv.setHoVaTen(request.getHoVaTen());
     nv.setMatKhau(passwordEncoder.encode(request.getPassword()));
-    nv.setProvider(AuthProvider.local);
 
     nv.setVaiTro(role);
 
@@ -59,7 +58,7 @@ public class AuthService {
         nv.getEmail(),
         role.getTenVaiTro(),
         refreshToken,
-        nv.getFirstLogin() != null ? nv.getFirstLogin() : true);
+        nv.getCheckLogin() != null ? nv.getCheckLogin() : true);
   }
 
   public AuthResponse login(LoginRequest request) {
@@ -85,7 +84,7 @@ public class AuthService {
         nv.getEmail(),
         nv.getVaiTro().getMaVaiTro(),
         refreshToken,
-        nv.getFirstLogin() != null ? nv.getFirstLogin() : true);
+        nv.getCheckLogin() != null ? nv.getCheckLogin() : true);
   }
 
   public AuthResponse refreshToken(String refreshToken) {
@@ -110,7 +109,7 @@ public class AuthService {
         nv.getEmail(),
         nv.getVaiTro().getMaVaiTro(),
         refreshToken,
-        nv.getFirstLogin() != null ? nv.getFirstLogin() : true);
+        nv.getCheckLogin() != null ? nv.getCheckLogin() : true);
   }
 
   private void ensureAccountIsActive(NhanVien nhanVien) {
@@ -144,7 +143,7 @@ public class AuthService {
     passwordResetOtpService.verifyAndConsume(
         nhanVien.getEmail(), EntityUserType.NHAN_VIEN, request.getOtp());
     nhanVien.setMatKhau(passwordEncoder.encode(request.getNewPassword()));
-    nhanVien.setFirstLogin(false);
+    nhanVien.setCheckLogin(false);
     repository.save(nhanVien);
     authRefreshTokenService.deleteByUserId(nhanVien.getId());
     return ResponseObject.successForward(null, "Đặt lại mật khẩu thành công");
@@ -178,7 +177,7 @@ public class AuthService {
     }
 
     nv.setMatKhau(passwordEncoder.encode(request.getNewPassword()));
-    nv.setFirstLogin(false);
+    nv.setCheckLogin(false);
     repository.save(nv);
 
     return udpm.hn.server.core.common.base.ResponseObject.successForward(
