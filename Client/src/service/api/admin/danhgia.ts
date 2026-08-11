@@ -41,6 +41,43 @@ export interface AdminPhanHoiRequest {
   phanHoiAdmin: string
 }
 
+export interface AdminDanhGiaAiResponse {
+  id: string
+  phienChatId: string
+  khachHangId: string
+  tenKhachHang: string
+  emailKhachHang: string
+  soSao: number
+  nhanXet: string | null
+  ngayDanhGia: number
+  thoiGianBatDau: number | null
+  thoiGianKetThuc: number | null
+}
+
+export async function getAdminDanhSachDanhGiaAi(params: PaginationParams & { keyword?: string; soSao?: number }) {
+  try {
+    const res = (await request({
+      url: `${API_BASE}/ai`,
+      method: 'GET',
+      params,
+    })) as AxiosResponse<DefaultResponse<{
+      content: AdminDanhGiaAiResponse[]
+      totalPages: number
+      totalElements: number
+      number: number
+      size: number
+    }>>
+
+    return {
+      items: res.data.data.content || [],
+      totalItems: res.data.data.totalElements || 0,
+      totalPages: res.data.data.totalPages || 0,
+    }
+  } catch (error: any) {
+    throw new Error(error.response?.data?.message || 'Không thể tải danh sách đánh giá AI')
+  }
+}
+
 // ========== APIs ==========
 
 /**

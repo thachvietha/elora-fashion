@@ -28,7 +28,9 @@ import {
   phanHoiDanhGia,
   xoaDanhGia,
   getThongKeTrangThai,
+  getAdminDanhSachDanhGiaAi,
   type AdminDanhGiaResponse,
+  type AdminDanhGiaAiResponse,
 } from '@/service/api/admin/danhgia'
 import { useAuthStore } from '@/store'
 
@@ -40,6 +42,16 @@ const tableData = ref<AdminDanhGiaResponse[]>([])
 const totalItems = ref(0)
 const currentPage = ref(1)
 const pageSize = ref(5)
+const activeManagementTab = ref<'product' | 'ai'>('product')
+const aiLoading = ref(false)
+const aiTableData = ref<AdminDanhGiaAiResponse[]>([])
+const aiTotalItems = ref(0)
+const aiCurrentPage = ref(1)
+const aiPageSize = ref(5)
+const aiFilters = reactive({
+  keyword: '',
+  soSao: null as number | null,
+})
 
 const filters = reactive({
   keyword: '',
@@ -220,6 +232,79 @@ const columns: DataTableColumns<AdminDanhGiaResponse> = [
   },
 ]
 
+const aiColumns: DataTableColumns<AdminDanhGiaAiResponse> = [
+  {
+    title: 'STT',
+    key: 'index',
+    align: 'center',
+    width: 80,
+    render: (_, index) => (aiCurrentPage.value - 1) * aiPageSize.value + index + 1,
+  },
+  {
+    title: 'Khách hàng',
+    key: 'tenKhachHang',
+    align: 'center',
+    minWidth: 190,
+    render: row => h('div', { style: 'display:flex;flex-direction:column;align-items:center;gap:2px' }, [
+      h('strong', {}, row.tenKhachHang || 'Khách hàng'),
+      h('span', { style: 'font-size:11px;color:#999' }, row.emailKhachHang || '--'),
+    ]),
+  },
+  {
+    title: 'Đánh giá AI',
+    key: 'soSao',
+    align: 'center',
+    width: 140,
+    render: row => h('span', { style: 'color:#fbbf24;font-size:16px' }, renderStars(row.soSao)),
+  },
+  {
+    title: 'Nhận xét',
+    key: 'nhanXet',
+    align: 'center',
+    minWidth: 260,
+    ellipsis: { tooltip: true },
+    render: row => row.nhanXet || 'Không có nhận xét',
+  },
+  {
+    title: 'Bắt đầu phiên',
+    key: 'thoiGianBatDau',
+    align: 'center',
+    width: 160,
+    render: row => row.thoiGianBatDau ? formatDate(row.thoiGianBatDau) : '--',
+  },
+  {
+    title: 'Ngày đánh giá',
+    key: 'ngayDanhGia',
+    align: 'center',
+    width: 160,
+    render: row => formatDate(row.ngayDanhGia),
+  },
+]
+
+async function fetchAiData(page = 1) {
+  aiLoading.value = true
+  try {
+    const params: any = { page: page - 1, size: aiPageSize.value }
+    if (aiFilters.keyword.trim()) params.keyword = aiFilters.keyword.trim()
+    if (aiFilters.soSao) params.soSao = aiFilters.soSao
+    const res = await getAdminDanhSachDanhGiaAi(params)
+    aiTableData.value = res.items
+    aiTotalItems.value = res.totalItems
+    aiCurrentPage.value = page
+  } catch (error: any) {
+    aiTableData.value = []
+    window.$message?.error(error.message || 'Không thể tải danh sách đánh giá AI')
+  } finally {
+    aiLoading.value = false
+  }
+}
+
+function handleAiReset() {
+  aiFilters.keyword = ''
+  aiFilters.soSao = null
+  fetchAiData(1)
+}
+
 function buildQueryParams(page?: number) {
   const params: any = {}
   if (page) {
@@ -352,6 +437,17 @@ watch(
   }
 )
 
+watch(
+  () => [aiFilters.keyword, aiFilters.soSao],
+  () => {
+    if (activeManagementTab.value === 'ai') fetchAiData(1)
+  }
+)
+
+watch(activeManagementTab, (tab) => {
+  if (tab === 'ai') fetchAiData(1)
+})
+
 onMounted(() => {
   fetchData(1)
 })
@@ -363,10 +459,29 @@ onMounted(() => {
       <!-- Top Title -->
       <div class="mb-2">
         <h1 class="text-2xl font-bold text-gray-800 tracking-tight m-0">
-          Quản lý đánh giá sản phẩm
+          Quản lý đánh giá
         </h1>
+        <div class="flex gap-3 mt-4">
+          <NButton
+            :color="activeManagementTab === 'product' ? '#A88148' : undefined"
+            :secondary="activeManagementTab !== 'product'"
+            round
+            @click="activeManagementTab = 'product'"
+          >
+            Quản lý đánh giá sản phẩm
+          </NButton>
+          <NButton
+            :color="activeManagementTab === 'ai' ? '#A88148' : undefined"
+            :secondary="activeManagementTab !== 'ai'"
+            round
+            @click="activeManagementTab = 'ai'"
+          >
+            Quản lý đánh giá AI
+          </NButton>
+        </div>
       </div>
 
+      <template v-if="activeManagementTab === 'product'">
       <!-- Filter Card -->
       <NCard title="Bộ lọc tìm kiếm" class="shadow-sm border-none rounded-xl mb-4">
         <NForm :model="filters" label-placement="top" :show-feedback="false">
@@ -497,6 +612,91 @@ onMounted(() => {
           </div>
         </NSpace>
       </NCard>
+      </template>
+
+      <template v-else>
+        <NCard title="Bộ lọc đánh giá AI" class="shadow-sm border-none rounded-xl mb-4">
+          <NForm :model="aiFilters" label-placement="top" :show-feedback="false">
+            <NGrid :cols="24" :x-gap="12">
+              <NFormItemGi :span="14" label="Từ khóa">
+                <NInput
+                  v-model:value="aiFilters.keyword"
+                  clearable
+                  placeholder="Tìm theo khách hàng, email hoặc nhận xét..."
+                />
+              </NFormItemGi>
+              <NFormItemGi :span="8" label="Số sao">
+                <NSelect
+                  v-model:value="aiFilters.soSao"
+                  :options="soSaoOptions"
+                  clearable
+                  placeholder="Tất cả"
+                />
+              </NFormItemGi>
+              <NFormItemGi :span="2" label=" ">
+                <div class="flex justify-start w-full">
+                  <NTooltip trigger="hover">
+                    <template #trigger>
+                      <NButton
+                        color="#A88148"
+                        style="width: 46px; height: 34px; padding: 0"
+                        aria-label="Làm mới bộ lọc"
+                        @click="handleAiReset"
+                      >
+                        <template #icon><NIcon><Reset /></NIcon></template>
+                      </NButton>
+                    </template>
+                    Làm mới bộ lọc
+                  </NTooltip>
+                </div>
+              </NFormItemGi>
+            </NGrid>
+          </NForm>
+        </NCard>
+
+        <NCard class="shadow-sm border-none rounded-xl">
+          <div class="mb-5 flex items-center gap-2">
+            <div class="w-8 h-8 rounded-lg bg-orange-50 flex items-center justify-center text-[#A88148]">
+              <icon-park-outline-star />
+            </div>
+            <div>
+              <h2 class="text-base font-bold text-gray-800 m-0">Danh sách đánh giá AI</h2>
+              <p class="text-xs text-gray-500 m-0">Phản hồi của khách hàng sau phiên chatbot AI</p>
+            </div>
+          </div>
+          <NSpace vertical size="large">
+            <NDataTable
+              :columns="aiColumns"
+              :data="aiTableData"
+              :loading="aiLoading"
+              bordered
+              striped
+              size="small"
+            />
+            <div class="flex items-center justify-between w-full">
+              <span class="text-sm text-gray-500">Tổng {{ aiTotalItems }} đánh giá</span>
+              <NPagination
+                v-model:page="aiCurrentPage"
+                :page-count="Math.max(1, Math.ceil(aiTotalItems / aiPageSize))"
+                :page-size="aiPageSize"
+                @update:page="fetchAiData"
+              />
+              <NSelect
+                v-model:value="aiPageSize"
+                :options="[
+                  { label: '5 / trang', value: 5 },
+                  { label: '10 / trang', value: 10 },
+                  { label: '20 / trang', value: 20 },
+                  { label: '50 / trang', value: 50 },
+                ]"
+                size="small"
+                style="width:120px"
+                @update:value="() => fetchAiData(1)"
+              />
+            </div>
+          </NSpace>
+        </NCard>
+      </template>
     </NSpace>
 
     <!-- Detail Modal -->

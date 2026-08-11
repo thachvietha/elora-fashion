@@ -20,14 +20,17 @@ import udpm.hn.server.core.admin.danhgia.dto.request.AdminPhanHoiRequest;
 import udpm.hn.server.core.admin.danhgia.dto.request.AdminSearchDanhGiaRequest;
 import udpm.hn.server.core.admin.danhgia.dto.request.AdminSuaTrangThaiRequest;
 import udpm.hn.server.core.admin.danhgia.dto.response.AdminDanhGiaResponse;
+import udpm.hn.server.core.admin.danhgia.dto.response.AdminDanhGiaAiResponse;
 import udpm.hn.server.core.admin.danhgia.repository.AdminDanhGiaRepository;
 import udpm.hn.server.core.admin.danhgia.service.AdminDanhGiaService;
 import udpm.hn.server.core.common.base.ResponseObject;
 import udpm.hn.server.entity.DanhGia;
+import udpm.hn.server.entity.DanhGiaPhienChat;
 import udpm.hn.server.entity.HinhAnh;
 import udpm.hn.server.entity.SanPham;
 import udpm.hn.server.infrastructure.constant.TrangThaiDanhGia;
 import udpm.hn.server.repository.HinhAnhRepository;
+import udpm.hn.server.repository.DanhGiaPhienChatRepository;
 import udpm.hn.server.repository.SanPhamRepository;
 
 @Service
@@ -39,6 +42,7 @@ public class AdminDanhGiaServiceImpl implements AdminDanhGiaService {
   AdminDanhGiaRepository danhGiaRepository;
   HinhAnhRepository hinhAnhRepository;
   SanPhamRepository sanPhamRepository;
+  DanhGiaPhienChatRepository danhGiaPhienChatRepository;
 
   @Override
   public ResponseObject<?> getAllDanhGia(AdminSearchDanhGiaRequest request) {
@@ -67,6 +71,51 @@ public class AdminDanhGiaServiceImpl implements AdminDanhGiaService {
 
     return ResponseObject.successForward(
         mapToAdminResponse(danhGia), "Lấy chi tiết đánh giá thành công");
+  }
+
+  @Override
+  @Transactional(readOnly = true)
+  public ResponseObject<?> getDanhGiaAi(
+      String keyword, Integer soSao, int page, int size) {
+    int safePage = Math.max(page, 0);
+    int safeSize = Math.min(Math.max(size, 1), 100);
+    Page<AdminDanhGiaAiResponse> responsePage =
+        danhGiaPhienChatRepository
+            .searchDanhGiaAi(keyword, soSao, PageRequest.of(safePage, safeSize))
+            .map(this::mapToAdminDanhGiaAiResponse);
+    return ResponseObject.successForward(
+        responsePage, "Lấy danh sách đánh giá AI thành công");
+  }
+
+  private AdminDanhGiaAiResponse mapToAdminDanhGiaAiResponse(DanhGiaPhienChat danhGia) {
+    var phienChat = danhGia.getPhienChat();
+    var khachHang = danhGia.getKhachHang();
+    return AdminDanhGiaAiResponse.builder()
+        .id(danhGia.getId())
+        .phienChatId(phienChat.getId())
+        .khachHangId(khachHang.getId())
+        .tenKhachHang(khachHang.getHoVaTen())
+        .emailKhachHang(khachHang.getEmail())
+        .soSao(danhGia.getDiemDanhGia())
+        .nhanXet(danhGia.getNhanXet())
+        .ngayDanhGia(danhGia.getNgayDanhGia())
+        .thoiGianBatDau(
+            phienChat.getThoiGianBatDau() == null
+                ? null
+                : phienChat
+                    .getThoiGianBatDau()
+                    .atZone(java.time.ZoneId.systemDefault())
+                    .toInstant()
+                    .toEpochMilli())
+        .thoiGianKetThuc(
+            phienChat.getThoiGianKetThuc() == null
+                ? null
+                : phienChat
+                    .getThoiGianKetThuc()
+                    .atZone(java.time.ZoneId.systemDefault())
+                    .toInstant()
+                    .toEpochMilli())
+        .build();
   }
 
   @Override

@@ -18,4 +18,6 @@ public interface AdminDanhGiaService {
   ResponseObject<?> xoaDanhGia(String id);
 
   ResponseObject<?> getThongKeTheoTrangThai();
+
+  ResponseObject<?> getDanhGiaAi(String keyword, Integer soSao, int page, int size);
 }

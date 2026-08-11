@@ -44,6 +44,18 @@ public class AdminDanhGiaController {
     return Helper.createResponseEntity(adminDanhGiaService.getAllDanhGia(request));
   }
 
+  /** GET /api/v1/admin/danh-gia/ai Danh sách đánh giá các phiên chatbot AI. */
+  @GetMapping("/ai")
+  @PreAuthorize("hasAnyAuthority('ADMIN', 'STAFF')")
+  public ResponseEntity<?> getDanhGiaAi(
+      @RequestParam(required = false) String keyword,
+      @RequestParam(required = false) Integer soSao,
+      @RequestParam(defaultValue = "0") int page,
+      @RequestParam(defaultValue = "10") int size) {
+    return Helper.createResponseEntity(
+        adminDanhGiaService.getDanhGiaAi(keyword, soSao, page, size));
+  }
+
   /** GET /api/v1/admin/danh-gia/{id} Chi tiết đánh giá */
   @GetMapping("/{id}")
   @PreAuthorize("hasAnyAuthority('ADMIN', 'STAFF')")
