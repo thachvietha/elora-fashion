@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { onMounted, onUnmounted } from 'vue'
+import { onMounted, onUnmounted, watch } from 'vue'
 import { Client, type IMessage } from '@stomp/stompjs'
 import SockJS from 'sockjs-client'
 import { useAuthStore } from '@/store'
@@ -26,6 +26,7 @@ function connectThongBaoSocket() {
     },
     onConnect: () => {
       thongBaoStore.isConnected = true
+      thongBaoStore.fetchAll()
       stompClient!.subscribe('/topic/admin/thong-bao', (message: IMessage) => {
         try {
           const data = JSON.parse(message.body)

@@ -476,7 +476,7 @@ onMounted(() => {
             round
             @click="activeManagementTab = 'ai'"
           >
-            Quản lý đánh giá AI
+            Quản lý đánh giá phiên chat
           </NButton>
         </div>
       </div>
@@ -494,7 +494,7 @@ onMounted(() => {
               />
             </NFormItemGi>
 
-            <NFormItemGi :span="5" label="AI kết quả">
+            <NFormItemGi :span="8" label="AI kết quả">
               <NSelect
                 v-model:value="filters.aiKetQua"
                 :options="aiKetQuaOptions"
@@ -503,7 +503,7 @@ onMounted(() => {
               />
             </NFormItemGi>
 
-            <NFormItemGi :span="5" label="Số sao">
+            <NFormItemGi :span="7" label="Số sao">
               <NSelect
                 v-model:value="filters.soSao"
                 :options="soSaoOptions"
@@ -512,7 +512,7 @@ onMounted(() => {
               />
             </NFormItemGi>
 
-            <NFormItemGi :span="5" label=" " style="display: flex; align-items: flex-end;">
+            <NFormItemGi :span="1" label=" ">
               <div style="display: flex; justify-content: flex-end; width: 100%;">
                 <NTooltip trigger="hover" style="--n-color: #A88148; background-color: #A88148; color: white;">
                   <template #trigger>
@@ -615,10 +615,10 @@ onMounted(() => {
       </template>
 
       <template v-else>
-        <NCard title="Bộ lọc đánh giá AI" class="shadow-sm border-none rounded-xl mb-4">
+        <NCard title="Bộ lọc tìm kiếm" class="shadow-sm border-none rounded-xl mb-4">
           <NForm :model="aiFilters" label-placement="top" :show-feedback="false">
-            <NGrid :cols="24" :x-gap="12">
-              <NFormItemGi :span="14" label="Từ khóa">
+            <NGrid :cols="24" :x-gap="12" :y-gap="12">
+              <NFormItemGi :span="15" label="Từ khóa">
                 <NInput
                   v-model:value="aiFilters.keyword"
                   clearable
@@ -633,20 +633,21 @@ onMounted(() => {
                   placeholder="Tất cả"
                 />
               </NFormItemGi>
-              <NFormItemGi :span="2" label=" ">
-                <div class="flex justify-start w-full">
-                  <NTooltip trigger="hover">
+              <NFormItemGi :span="1" label=" ">
+                <div style="display: flex; justify-content: flex-end; width: 100%;">
+                  <NTooltip trigger="hover" style="--n-color: #A88148; background-color: #A88148; color: white;">
                     <template #trigger>
                       <NButton
                         color="#A88148"
-                        style="width: 46px; height: 34px; padding: 0"
-                        aria-label="Làm mới bộ lọc"
+                        style="padding: 0 14px; border-radius: 4px; width: 100%; height: 34px;"
                         @click="handleAiReset"
                       >
-                        <template #icon><NIcon><Reset /></NIcon></template>
+                        <template #icon>
+                          <NIcon><Reset /></NIcon>
+                        </template>
                       </NButton>
                     </template>
-                    Làm mới bộ lọc
+                    <span>Làm mới bộ lọc</span>
                   </NTooltip>
                 </div>
               </NFormItemGi>
@@ -660,8 +661,8 @@ onMounted(() => {
               <icon-park-outline-star />
             </div>
             <div>
-              <h2 class="text-base font-bold text-gray-800 m-0">Danh sách đánh giá AI</h2>
-              <p class="text-xs text-gray-500 m-0">Phản hồi của khách hàng sau phiên chatbot AI</p>
+              <h2 class="text-base font-bold text-gray-800 m-0">Danh sách đánh giá phiên chat</h2>
+              <p class="text-xs text-gray-500 m-0">Phản hồi của khách hàng về phiên chat</p>
             </div>
           </div>
           <NSpace vertical size="large">

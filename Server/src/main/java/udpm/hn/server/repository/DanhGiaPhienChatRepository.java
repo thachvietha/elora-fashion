@@ -25,8 +25,7 @@ public interface DanhGiaPhienChatRepository extends JpaRepository<DanhGiaPhienCh
           SELECT dg FROM DanhGiaPhienChat dg
           JOIN FETCH dg.phienChat pc
           JOIN FETCH dg.khachHang kh
-          WHERE pc.loaiPhienChat = udpm.hn.server.infrastructure.constant.EntityLoaiPhienChat.AI
-            AND (:keyword IS NULL OR :keyword = ''
+          WHERE (:keyword IS NULL OR :keyword = ''
                  OR LOWER(COALESCE(kh.hoVaTen, '')) LIKE LOWER(CONCAT('%', :keyword, '%'))
                  OR LOWER(COALESCE(kh.email, '')) LIKE LOWER(CONCAT('%', :keyword, '%'))
                  OR LOWER(COALESCE(dg.nhanXet, '')) LIKE LOWER(CONCAT('%', :keyword, '%')))
@@ -38,8 +37,7 @@ public interface DanhGiaPhienChatRepository extends JpaRepository<DanhGiaPhienCh
           SELECT COUNT(dg) FROM DanhGiaPhienChat dg
           JOIN dg.phienChat pc
           JOIN dg.khachHang kh
-          WHERE pc.loaiPhienChat = udpm.hn.server.infrastructure.constant.EntityLoaiPhienChat.AI
-            AND (:keyword IS NULL OR :keyword = ''
+          WHERE (:keyword IS NULL OR :keyword = ''
                  OR LOWER(COALESCE(kh.hoVaTen, '')) LIKE LOWER(CONCAT('%', :keyword, '%'))
                  OR LOWER(COALESCE(kh.email, '')) LIKE LOWER(CONCAT('%', :keyword, '%'))
                  OR LOWER(COALESCE(dg.nhanXet, '')) LIKE LOWER(CONCAT('%', :keyword, '%')))

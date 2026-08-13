@@ -7,6 +7,8 @@ public interface ThongBaoResponse {
 
   String getMaHoaDon();
 
+  String getHoaDonId();
+
   String getHoVaTenKhachHang();
 
   BigDecimal getTongTien();

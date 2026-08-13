@@ -36,12 +36,11 @@ function handleRead(idx: number) {
   }
   if (hoaDonId) {
     router.push({ name: 'chiTietHoaDon', params: { id: hoaDonId } })
+  } else {
+    router.push({ name: 'hoaDon' })
   }
 }
 
-const groupMessage = computed(() => {
-  return group(orderNotifications.value, (i) => i.type)
-})
 </script>
 
 <template>

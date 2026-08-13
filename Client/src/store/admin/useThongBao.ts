@@ -5,7 +5,7 @@ import { PREFIX_API_ADMIN } from '@/constants/url'
 
 export interface ThongBaoItem {
   id: string
-  hoaDonId: string
+  hoaDonId?: string
   maHoaDon: string
   hoVaTenKhachHang: string
   tongTien: number
@@ -35,6 +35,11 @@ export const useThongBaoStore = defineStore('thongBao', () => {
   }
 
   function addNotification(item: ThongBaoItem) {
+    const index = notifications.value.findIndex((n) => n.id === item.id)
+    if (index >= 0) {
+      notifications.value[index] = { ...notifications.value[index], ...item }
+      return
+    }
     notifications.value.unshift(item)
   }
 
