@@ -905,14 +905,14 @@ watch(tabValue, (newVal) => {
                   <NAvatar
                     v-if="msg.loaiNguoiGui === 'NHAN_VIEN'"
                     :src="getNhanVienAvatar()"
-                    :size="28"
+                    :size="40"
                     round
                     class="shadow-sm"
                   />
                   <NAvatar
                     v-else
                     :src="getAvatar(selectedChat)"
-                    :size="28"
+                    :size="40"
                     round
                     class="shadow-sm"
                   />
@@ -980,7 +980,7 @@ watch(tabValue, (newVal) => {
           class="flex-shrink-0 pl-6 py-4 pr-[90px] bg-white dark:bg-zinc-900 border-t border-gray-100 dark:border-zinc-800"
         >
           <div class="flex items-center gap-3 w-full">
-            <!-- Input Field (Chức năng gửi ảnh đã bị loại bỏ) -->
+            <!-- Input Field -->
             <div
               class="flex-1 bg-gray-50 dark:bg-zinc-800/80 border border-gray-200/80 dark:border-zinc-700/80 focus-within:ring-2 rounded-2xl px-2 py-1 relative transition-all duration-200"
               :style="{ '--tw-ring-color': primaryColor + '33', '--tw-border-color': primaryColor }"
@@ -992,7 +992,7 @@ watch(tabValue, (newVal) => {
                 placeholder="Nhắn tin..."
                 :autosize="{ minRows: 1, maxRows: 5 }"
                 :bordered="false"
-                class="!bg-transparent text-[15px]"
+                class="!bg-transparent text-[15px] w-full chat-textarea-centered"
                 @keydown.enter.prevent="handleKeydown"
               />
             </div>
@@ -1070,5 +1070,11 @@ body {
 .chat-messages-area img {
   max-width: 100%;
   object-fit: cover;
+}
+
+:deep(.chat-textarea-centered .n-input__textarea-el) {
+  padding-top: 10px !important;
+  padding-bottom: 10px !important;
+  line-height: 22px !important;
 }
 </style>

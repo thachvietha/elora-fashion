@@ -11,6 +11,7 @@ import {
   Notices,
   SettingDrawer,
   UserCenter,
+  GlobalChatGuard,
 } from './components'
 import Content from './Content.vue'
 import { ProLayout, useLayoutMenu } from 'pro-naive-ui'
@@ -25,6 +26,8 @@ const authStore = useAuthStore()
 const { layoutMode } = storeToRefs(useAppStore())
 
 const displayMenus = computed(() => {
+  let baseMenus = routeStore.menus
+
   if (giaoCaStore.requiresShiftGuard && !giaoCaStore.hasActiveShift) {
     const filterMenus = (menus: any[]) => {
       return menus.map(m => ({ ...m })).filter((menu) => {
@@ -36,9 +39,23 @@ const displayMenus = computed(() => {
         return true
       })
     }
-    return filterMenus(routeStore.menus)
+    baseMenus = filterMenus(baseMenus)
   }
-  return routeStore.menus
+
+  const modifyMenus = (menus: any[]) => {
+    return menus.map(m => {
+      const menu = { ...m }
+      if (menu.key === '/nhan-vien-chat') {
+        menu.className = appStore.hasPendingChats ? 'blinking-chat-menu' : ''
+      }
+      if (menu.children && menu.children.length) {
+        menu.children = modifyMenus(menu.children)
+      }
+      return menu
+    })
+  }
+
+  return modifyMenus(baseMenus)
 })
 
 const { layout, activeKey } = useLayoutMenu({
@@ -163,6 +180,7 @@ const showInternalAiWidget = computed(() => ['STAFF', 'ADMIN'].includes(authStor
 
     <GlobalGiaoCaGuard />
     <GlobalThongBaoGuard />
+    <GlobalChatGuard />
     <AdminAiWidget v-if="showInternalAiWidget" />
   </ProLayout>
 </template>
@@ -177,5 +195,28 @@ const showInternalAiWidget = computed(() => ['STAFF', 'ADMIN'].includes(authStor
 }
 :deep(.hide-n-scrollbar .n-scrollbar-rail) {
   display: none !important;
+}
+:deep(.blinking-chat-menu),
+:global(body.has-pending-chats .n-menu-item-content:has(a[href="/nhan-vien-chat"])) {
+  position: relative;
+}
+
+:deep(.blinking-chat-menu::after),
+:global(body.has-pending-chats .n-menu-item-content:has(a[href="/nhan-vien-chat"])::after) {
+  content: '';
+  position: absolute;
+  right: 16px;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 8px;
+  height: 8px;
+  background-color: #fbbf24;
+  border-radius: 50%;
+  animation: blink-dot 1s infinite alternate;
+}
+
+@keyframes blink-dot {
+  0% { opacity: 1; box-shadow: 0 0 6px #fbbf24; }
+  100% { opacity: 0.2; box-shadow: none; }
 }
 </style>
