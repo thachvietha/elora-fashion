@@ -149,7 +149,7 @@ const columns: DataTableColumns<any> = [
     },
   },
   {
-    title: 'Doanh thu ca',
+    title: 'Doanh thu ca làm',
     key: 'doanhThu',
     width: 180,
     render: (row: any) => {

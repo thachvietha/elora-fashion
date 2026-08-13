@@ -18,7 +18,7 @@ interface PhieuGiamGia {
   giaTriGiam: number
   giamToiDa: number
   giaTriGiamToiThieu: number
-  soLuong: number
+  soLuong: number | null
   soLuongSuDung: number
   thoiGianBatDau: string | null
   thoiGianKetThuc: string | null
@@ -101,7 +101,10 @@ const fetchData = async () => {
       giaTriGiam: Number(item.giaTriGiam ?? 0),
       giamToiDa: Number(item.giamToiDa ?? 0),
       giaTriGiamToiThieu: Number(item.giaTriGiamToiThieu ?? 0),
-      soLuong: Number(item.soLuong ?? 0),
+      // API quy ước null là phiếu có số lượt sử dụng vô hạn.
+      soLuong: item.soLuong === null || item.soLuong === undefined
+        ? null
+        : Number(item.soLuong),
       soLuongSuDung: Number(item.soLuongSuDung ?? 0),
       thoiGianBatDau: item.thoiGianBatDau,
       thoiGianKetThuc: item.thoiGianKetThuc,

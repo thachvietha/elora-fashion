@@ -24,7 +24,7 @@ declare namespace Entity {
     giaTriGiam: number
     giamToiDa: number
     giaTriGiamToiThieu: number
-    soLuong: number
+    soLuong: number | null
     soLuongSuDung?: number
     thoiGianBatDau: number | null
     thoiGianKetThuc: number | null

@@ -266,7 +266,10 @@ public class GiaoCaServiceImpl implements GiaoCaService {
               ? previous.getTienChuyenKhoanBanGiao()
               : BigDecimal.ZERO;
       if (previous.getThoiGianKetThucCa() != null) {
-        fromTime = previous.getThoiGianKetThucCa();
+        // Chỉ tính tiền trong ngày hôm nay: lấy max(đầu ngày, thoiGianKetThucCa ca trước)
+        LocalDateTime startOfToday = receiveTime.toLocalDate().atStartOfDay();
+        LocalDateTime prevEnd = previous.getThoiGianKetThucCa();
+        fromTime = prevEnd.isAfter(startOfToday) ? prevEnd : startOfToday;
       }
     }
 
