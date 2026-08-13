@@ -579,21 +579,30 @@ const columns: DataTableColumns<SanPhamChiTietResponse> = [
     ),
   },
   {
-    title: 'Tên sản phẩm',
-    key: 'tenSanPham',
+    title: 'Mã SP',
+    key: 'maSanPham',
     align: 'center',
-    width: 200,
-    ellipsis: { tooltip: true },
-    render: (row: SanPhamChiTietResponse) => row.tenSanPham,
+    width: 100,
+    render: (row: SanPhamChiTietResponse) => (
+      <span class="font-semibold text-slate-700">{row.maSanPham}</span>
+    ),
   },
   {
-    title: 'Mã SKU',
+    title: 'Mã SPCT',
     key: 'maSanPhamChiTiet',
     align: 'center',
     width: 120,
     render: (row: SanPhamChiTietResponse) => (
       <span class="font-semibold text-slate-700">{row.maSanPhamChiTiet}</span>
     ),
+  },
+  {
+    title: 'Tên sản phẩm',
+    key: 'tenSanPham',
+    align: 'center',
+    width: 200,
+    ellipsis: { tooltip: true },
+    render: (row: SanPhamChiTietResponse) => row.tenSanPham,
   },
   {
     title: 'Màu sắc',
@@ -741,7 +750,7 @@ onMounted(async () => {
       <NForm :model="filters" label-placement="top" :show-feedback="false">
         <NGrid :cols="20" :x-gap="12" :y-gap="12">
           <NFormItemGi :span="4" label="Từ khóa">
-            <NInput v-model:value="filters.keyword" clearable placeholder="Tìm theo tên SP / mã SKU..." />
+            <NInput v-model:value="filters.keyword" clearable placeholder="Tìm theo tên SP / mã SPCT..." />
           </NFormItemGi>
 
           <NFormItemGi :span="4" label="Màu sắc">

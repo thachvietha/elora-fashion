@@ -745,7 +745,7 @@ const columns = [
     render: (row: SanPhamChiTietResponse) => <span class="font-semibold text-slate-700">{row.maSanPham}</span>,
   },
   {
-    title: 'Mã SKU',
+    title: 'Mã SPCT',
     key: 'maSanPhamChiTiet',
     align: 'center',
     titleAlign: 'center',

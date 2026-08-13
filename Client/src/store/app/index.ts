@@ -46,6 +46,7 @@ export const useAppStore = defineStore('app-store', {
       showSetting: false,
       transitionAnimation: 'fade-slide' as TransitionAnimation,
       layoutMode: 'vertical' as ProLayoutMode,
+      hasPendingChats: false,
     }
   },
   getters: {

@@ -618,14 +618,14 @@ public class NhanTinServiceImpl implements NhanTinService {
       return new ResponseObject<>(
           null, HttpStatus.BAD_REQUEST, "Bạn cần nhắn tin trong phiên chat trước khi đánh giá");
     }
-    // Kiểm tra khách hàng đã từng đánh giá bất kỳ phiên nào chưa (1 khách = 1 lần đánh giá)
+    // Kiểm tra phiên chat đã được đánh giá chưa (1 phiên = 1 lần đánh giá)
     Optional<DanhGiaPhienChat> danhGiaOpt =
-        danhGiaPhienChatRepository.findFirstByKhachHangId(phienChat.getKhachHang().getId());
+        danhGiaPhienChatRepository.findByPhienChatId(phienChat.getId());
     if (danhGiaOpt.isPresent()) {
       return new ResponseObject<>(
           null,
           HttpStatus.BAD_REQUEST,
-          "Khách hàng đã đánh giá rồi, mỗi khách hàng chỉ được đánh giá một lần");
+          "Phiên chat này đã được đánh giá");
     }
     DanhGiaPhienChat danhGia =
         DanhGiaPhienChat.builder()
@@ -877,7 +877,7 @@ public class NhanTinServiceImpl implements NhanTinService {
       return false;
     }
     return danhGiaPhienChatRepository
-        .findFirstByKhachHangId(phienChat.getKhachHang().getId())
+        .findByPhienChatId(phienChat.getId())
         .isEmpty();
   }
 
