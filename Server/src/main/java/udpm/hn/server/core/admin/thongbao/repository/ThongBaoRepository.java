@@ -19,11 +19,13 @@ public interface ThongBaoRepository extends JpaRepository<ThongBao, String> {
           SELECT
             tb.id AS id,
             tb.maHoaDon AS maHoaDon,
+            hd.id AS hoaDonId,
             tb.hoVaTenKhachHang AS hoVaTenKhachHang,
             tb.tongTien AS tongTien,
             tb.ngayTao AS ngayTao,
             tb.daXem AS daXem
           FROM ThongBao tb
+          LEFT JOIN HoaDon hd ON hd.maHoaDon = tb.maHoaDon
           ORDER BY tb.ngayTao DESC
           """)
   List<ThongBaoResponse> findAllThongBao();

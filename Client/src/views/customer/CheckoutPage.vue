@@ -22,6 +22,7 @@ import {
   NModal,
   NCheckbox
 } from 'naive-ui'
+import type { FormRules } from 'naive-ui'
 import {
   fetchTinhThanhPho,
   fetchPhuongXaQuanHuyen
@@ -46,8 +47,6 @@ import {
   AlertCircleOutline,
   LocationOutline,
   AddOutline,
-  TrashOutline,
-  CheckmarkOutline
 } from '@vicons/ionicons5'
 
 const router = useRouter()
@@ -182,6 +181,33 @@ const loadingShipFee = ref(false)
 
 const tinhThanhPhoOptions = ref<any[]>([])
 const phuongOptions = ref<any[]>([])
+const ADDRESS_CACHE_PREFIX = 'elora_address_options'
+
+function getAddressCacheKey(key: string) {
+  return `${ADDRESS_CACHE_PREFIX}:${key}`
+}
+
+function readCachedOptions(key: string) {
+  try {
+    const raw = localStorage.getItem(getAddressCacheKey(key))
+    return raw ? JSON.parse(raw) : []
+  } catch {
+    return []
+  }
+}
+
+function writeCachedOptions(key: string, options: any[]) {
+  try {
+    localStorage.setItem(getAddressCacheKey(key), JSON.stringify(options))
+  } catch {
+    // Ignore cache failures.
+  }
+}
+
+function ensureOption(options: any[], option: any) {
+  if (!option?.value) return options
+  return options.some((item) => item.value === option.value) ? options : [option, ...options]
+}
 
 const formRef = ref<any>(null)
 const formModel = ref({
@@ -198,7 +224,7 @@ const formModel = ref({
 })
 
 // Rules
-const formRules = {
+const formRules: FormRules = {
   hoVaTen: [{ required: true, message: 'Vui lòng nhập họ và tên', trigger: 'blur' }],
   soDienThoai: [
     { required: true, message: 'Vui lòng nhập số điện thoại', trigger: 'blur' },
@@ -206,7 +232,7 @@ const formRules = {
   ],
   email: [
     { required: true, message: 'Vui lòng nhập email', trigger: 'blur' },
-    { type: 'email', message: 'Email không hợp lệ', trigger: 'blur' }
+    { type: 'email' as const, message: 'Email không hợp lệ', trigger: 'blur' }
   ],
   maTinhThanh: [{ required: true, message: 'Vui lòng chọn Tỉnh/Thành phố', trigger: 'change' }],
   maPhuongXa: [{ required: true, message: 'Vui lòng chọn Quận/Huyện/Xã', trigger: 'change' }],
@@ -324,7 +350,7 @@ const newAddressModel = ref({
 })
 const newAddressPhuongOptions = ref<any[]>([])
 
-const newAddressRules = {
+const newAddressRules: FormRules = {
   maTinhThanh: [{ required: true, message: 'Vui lòng chọn Tỉnh/Thành phố', trigger: 'change' }],
   maPhuongXa: [{ required: true, message: 'Vui lòng chọn Quận/Huyện/Xã', trigger: 'change' }],
   diaChiChiTiet: [{ required: true, message: 'Vui lòng nhập địa chỉ chi tiết', trigger: 'blur' }]
@@ -341,15 +367,7 @@ watch(
     if (selectedTinh) {
       newAddressModel.value.tinhThanh = selectedTinh.label
     }
-    try {
-      const res = await fetchPhuongXaQuanHuyen(newVal)
-      newAddressPhuongOptions.value = res.map((p: any) => ({
-        label: p.name,
-        value: String(p.code)
-      }))
-    } catch (error) {
-      console.error('Không thể tải phường xã:', error)
-    }
+    await loadNewAddressPhuong(newVal)
   }
 )
 
@@ -385,15 +403,25 @@ async function loadSavedAddresses() {
 
 async function selectAddress(addr: any) {
   isSelectingSavedAddress.value = true
+  const maTinhThanh = String(addr.maTinhThanh)
+  const maPhuongXa = String(addr.maPhuongXa)
+  const selectedPhuongOption = {
+    label: addr.phuongXa,
+    value: maPhuongXa
+  }
+
   try {
-    formModel.value.maTinhThanh = String(addr.maTinhThanh)
+    formModel.value.maTinhThanh = maTinhThanh
     formModel.value.tinhThanh = addr.tinhThanh
-    
-    await loadPhuong(String(addr.maTinhThanh))
-    formModel.value.maPhuongXa = String(addr.maPhuongXa)
+    phuongOptions.value = ensureOption(phuongOptions.value, selectedPhuongOption)
+    formModel.value.maPhuongXa = maPhuongXa
     formModel.value.phuongXa = addr.phuongXa
     formModel.value.diaChiChiTiet = addr.diaChiChiTiet
-    
+
+    loadPhuong(maTinhThanh, selectedPhuongOption).catch((error) => {
+      console.error('Không thể tải lại danh sách phường xã:', error)
+    })
+
     // Tính lại phí ship ngay lập tức
     await calculateShippingFee(addr.tinhThanh, addr.phuongXa)
   } catch (error) {
@@ -479,24 +507,68 @@ async function handleCreateAddress() {
 async function loadTinhThanhPho() {
   try {
     const res = await fetchTinhThanhPho()
-    tinhThanhPhoOptions.value = res.map((p: any) => ({
+    const options = res.map((p: any) => ({
       label: p.name,
       value: String(p.code),
     }))
+    tinhThanhPhoOptions.value = options
+    writeCachedOptions('tinh-thanh-pho', options)
   } catch (error: any) {
-    window.$message?.error(error.message || 'Không thể tải tỉnh thành')
+    const cachedOptions = readCachedOptions('tinh-thanh-pho')
+    tinhThanhPhoOptions.value = cachedOptions
+    if (!cachedOptions.length) {
+      window.$message?.error(error.message || 'Không thể tải tỉnh thành')
+    } else {
+      window.$message?.warning('Đang dùng dữ liệu tỉnh thành đã lưu do mất kết nối')
+    }
   }
 }
 
-async function loadPhuong(maTinh: string) {
+async function loadPhuong(maTinh: string, fallbackOption?: any) {
   try {
     const res = await fetchPhuongXaQuanHuyen(maTinh)
-    phuongOptions.value = res.map((p: any) => ({
+    let options = res.map((p: any) => ({
       label: p.name,
       value: String(p.code),
     }))
+    if (fallbackOption) {
+      options = ensureOption(options, fallbackOption)
+    }
+    phuongOptions.value = options
+    writeCachedOptions(`phuong:${maTinh}`, options)
+    return true
   } catch (error: any) {
-    window.$message?.error(error.message || 'Không thể tải phường xã')
+    let cachedOptions = readCachedOptions(`phuong:${maTinh}`)
+    if (fallbackOption) {
+      cachedOptions = ensureOption(cachedOptions, fallbackOption)
+    }
+    phuongOptions.value = cachedOptions
+    if (!cachedOptions.length) {
+      window.$message?.error(error.message || 'Không thể tải phường xã')
+    } else {
+      window.$message?.warning('Đang dùng dữ liệu quận/huyện/xã đã lưu do mất kết nối')
+    }
+    return false
+  }
+}
+
+async function loadNewAddressPhuong(maTinh: string) {
+  try {
+    const res = await fetchPhuongXaQuanHuyen(maTinh)
+    const options = res.map((p: any) => ({
+      label: p.name,
+      value: String(p.code),
+    }))
+    newAddressPhuongOptions.value = options
+    writeCachedOptions(`phuong:${maTinh}`, options)
+  } catch (error: any) {
+    const cachedOptions = readCachedOptions(`phuong:${maTinh}`)
+    newAddressPhuongOptions.value = cachedOptions
+    if (!cachedOptions.length) {
+      window.$message?.error(error.message || 'Không thể tải phường xã')
+    } else {
+      window.$message?.warning('Đang dùng dữ liệu quận/huyện/xã đã lưu do mất kết nối')
+    }
   }
 }
 
@@ -514,7 +586,8 @@ watch(
   () => formModel.value.maTinhThanh,
   async (newVal, oldVal) => {
     if (!newVal) return
-    if (!isSelectingSavedAddress.value && oldVal && newVal !== oldVal) {
+    if (isSelectingSavedAddress.value) return
+    if (oldVal && newVal !== oldVal) {
       formModel.value.maPhuongXa = null
       formModel.value.phuongXa = ''
       shippingFee.value = 0
@@ -531,7 +604,9 @@ watch(
   () => formModel.value.maPhuongXa,
   async (newVal) => {
     if (!newVal) {
-      shippingFee.value = 0
+      if (!isSelectingSavedAddress.value) {
+        shippingFee.value = 0
+      }
       return
     }
     const selectedPhuong = phuongOptions.value.find(p => p.value === newVal)

@@ -26,6 +26,7 @@ function connectThongBaoSocket() {
     },
     onConnect: () => {
       thongBaoStore.isConnected = true
+      thongBaoStore.fetchAll()
       stompClient!.subscribe('/topic/admin/thong-bao', (message: IMessage) => {
         try {
           const data = JSON.parse(message.body)

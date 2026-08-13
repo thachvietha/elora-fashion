@@ -13,6 +13,8 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.HttpStatus;
 import org.springframework.messaging.simp.SimpMessagingTemplate;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.support.TransactionSynchronization;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
 import udpm.hn.server.core.admin.thongbao.repository.ThongBaoRepository;
 import udpm.hn.server.core.common.base.ResponseObject;
 import udpm.hn.server.core.customer.dto.request.CustomerCheckoutRequest;
@@ -290,36 +292,6 @@ ThanhToan httt = new ThanhToan();
       hinhThucThanhToanRepository.save(httt);
     }
 
-    // VNPay: gửi mail sau khi xác nhận thanh toán (trong updatePaymentSuccess)
-    if (!isVnpay) {
-      emailService.sendEmail(
-          hoaDon.getEmailKhachHang(),
-          "Xác nhận đặt hàng – " + hoaDon.getMaHoaDon() + " - Elora Fashion",
-          "<div style='font-family:sans-serif;max-width:600px;margin:0 auto;'>"
-              + "<div style='background:linear-gradient(135deg,#1a0f00,#A98248);padding:24px 32px;text-align:center;border-radius:12px 12px 0 0;'>"
-              + "<h1 style='color:#fff;margin:0;font-size:20px;letter-spacing:2px;'>ELORA FASHION</h1>"
-              + "</div>"
-              + "<div style='background:#fff;padding:32px;border:1px solid #e0d5c0;border-top:none;'>"
-              + "<h2 style='color:#A98148;margin:0 0 16px;font-size:18px;'>Đặt hàng thành công</h2>"
-              + "<p style='color:#555;'>Cảm ơn bạn đã đặt hàng tại Elora Fashion.</p>"
-              + "<div style='background:#faf8f5;padding:16px;border-radius:8px;margin:16px 0;'>"
-              + "<p style='margin:4px 0;'><strong>Mã đơn hàng:</strong> "
-              + hoaDon.getMaHoaDon()
-              + "</p>"
-              + "<p style='margin:4px 0;'><strong>Trạng thái:</strong> Chờ xác nhận</p>"
-              + "<p style='margin:4px 0;'><strong>Phương thức:</strong> COD</p>"
-              + "<p style='margin:4px 0;'><strong>Tổng tiền:</strong> "
-              + String.format("%,.0f", totalAmountAfterDiscount.add(hoaDon.getPhiVanChuyen()))
-              + "₫</p>"
-              + "</div>"
-              + "<p style='color:#888;font-size:13px;'>Chúng tôi sẽ xử lý đơn hàng và gửi thông báo khi có cập nhật.</p>"
-              + "</div>"
-              + "<div style='background:#1a0f00;padding:16px;text-align:center;border-radius:0 0 12px 12px;'>"
-              + "<p style='color:#A98248;font-size:12px;margin:0;'>© Elora Fashion</p>"
-              + "</div>"
-              + "</div>");
-    }
-
     // Thông báo admin qua WebSocket (chỉ cho COD; VNPay gửi sau khi thanh toán thành công)
     if (!isVnpay) {
       try {
@@ -342,11 +314,63 @@ ThanhToan httt = new ThanhToan();
         wsMessage.put("tongTien", thongBao.getTongTien());
         wsMessage.put("ngayTao", System.currentTimeMillis());
         wsMessage.put("daXem", false);
-        messagingTemplate.convertAndSend("/topic/admin/thong-bao", wsMessage);
+        TransactionSynchronizationManager.registerSynchronization(
+            new TransactionSynchronization() {
+              @Override
+              public void afterCommit() {
+                messagingTemplate.convertAndSend("/topic/admin/thong-bao", wsMessage);
+              }
+            });
       } catch (Exception e) {
         log.error("Lỗi gửi thông báo admin: {}", e.getMessage());
       }
     }
+    // VNPay: gửi mail sau khi xác nhận thanh toán (trong updatePaymentSuccess)
+    if (!isVnpay) {
+      String emailKhachHang = hoaDon.getEmailKhachHang();
+      String maHoaDon = hoaDon.getMaHoaDon();
+      BigDecimal tongThanhToan = totalAmountAfterDiscount.add(hoaDon.getPhiVanChuyen());
+      TransactionSynchronizationManager.registerSynchronization(
+          new TransactionSynchronization() {
+            @Override
+            public void afterCommit() {
+              java.util.concurrent.CompletableFuture.runAsync(
+                  () -> {
+                    try {
+                      emailService.sendEmail(
+                          emailKhachHang,
+                          "Xác nhận đặt hàng – " + maHoaDon + " - Elora Fashion",
+                          "<div style='font-family:sans-serif;max-width:600px;margin:0 auto;'>"
+                              + "<div style='background:linear-gradient(135deg,#1a0f00,#A98248);padding:24px 32px;text-align:center;border-radius:12px 12px 0 0;'>"
+                              + "<h1 style='color:#fff;margin:0;font-size:20px;letter-spacing:2px;'>ELORA FASHION</h1>"
+                              + "</div>"
+                              + "<div style='background:#fff;padding:32px;border:1px solid #e0d5c0;border-top:none;'>"
+                              + "<h2 style='color:#A98148;margin:0 0 16px;font-size:18px;'>Đặt hàng thành công</h2>"
+                              + "<p style='color:#555;'>Cảm ơn bạn đã đặt hàng tại Elora Fashion.</p>"
+                              + "<div style='background:#faf8f5;padding:16px;border-radius:8px;margin:16px 0;'>"
+                              + "<p style='margin:4px 0;'><strong>Mã đơn hàng:</strong> "
+                              + maHoaDon
+                              + "</p>"
+                              + "<p style='margin:4px 0;'><strong>Trạng thái:</strong> Chờ xác nhận</p>"
+                              + "<p style='margin:4px 0;'><strong>Phương thức:</strong> COD</p>"
+                              + "<p style='margin:4px 0;'><strong>Tổng tiền:</strong> "
+                              + String.format("%,.0f", tongThanhToan)
+                              + "₫</p>"
+                              + "</div>"
+                              + "<p style='color:#888;font-size:13px;'>Chúng tôi sẽ xử lý đơn hàng và gửi thông báo khi có cập nhật.</p>"
+                              + "</div>"
+                              + "<div style='background:#1a0f00;padding:16px;text-align:center;border-radius:0 0 12px 12px;'>"
+                              + "<p style='color:#A98248;font-size:12px;margin:0;'>© Elora Fashion</p>"
+                              + "</div>"
+                              + "</div>");
+                    } catch (Exception e) {
+                      log.error("Lỗi gửi email xác nhận COD {}: {}", maHoaDon, e.getMessage());
+                    }
+                  });
+            }
+          });
+    }
+
 
     CustomerCheckoutResponse response =
         new CustomerCheckoutResponse(
