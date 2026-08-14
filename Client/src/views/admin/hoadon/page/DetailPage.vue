@@ -249,6 +249,7 @@ const handleInHoaDon = () => {
     content: 'Bạn có chắc chắn muốn in hóa đơn này không?',
     positiveText: 'In hóa đơn',
     negativeText: 'Hủy',
+    positiveButtonProps: { color: '#A88148' },
     onPositiveClick: () => {
       const loadingMsg = message.loading('Đang xuất hóa đơn...', { duration: 0 })
 

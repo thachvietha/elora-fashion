@@ -98,15 +98,20 @@ public class EmailService {
                         <td>
                           <table cellpadding="0" cellspacing="0">
                             <tr>
-                              <td style="background:rgba(255,255,255,.12);
+                              <td style="background:#ffffff;
                                          border:1.5px solid rgba(255,255,255,.2);
                                          border-radius:10px;
-                                         padding:8px 14px;
-                                         font-size:11px;font-weight:700;
-                                         letter-spacing:.15em;
-                                         color:rgba(255,255,255,.9);
-                                         text-transform:uppercase;">
-                                ELORA FASHION
+                                         padding:8px 14px;">
+                                <table cellpadding="0" cellspacing="0" border="0">
+                                  <tr>
+                                    <td style="padding-right: 12px;">
+                                      <img src="https://res.cloudinary.com/dkeb5f3nm/image/upload/v1786701334/elora_fashion/j6hnhghgf3dpru2tf5eg.png" alt="Logo" style="height: 48px; display: block;" />
+                                    </td>
+                                    <td>
+                                      <span style="font-size:14px;font-weight:700;letter-spacing:.15em;color:rgba(0,0,0,.8);text-transform:uppercase;">ELORA FASHION</span>
+                                    </td>
+                                  </tr>
+                                </table>
                               </td>
                             </tr>
                           </table>

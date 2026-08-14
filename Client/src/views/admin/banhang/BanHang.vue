@@ -18,10 +18,49 @@ import BetterVoucherModal from './modal/BetterVoucherModal.vue'
 import InvalidDggModal from './modal/InvalidDggModal.vue'
 import QrScannerModal from './modal/QrScannerModal.vue'
 import { tinhPhiVanChuyen, type ShippingFeeRequest } from '@/service/api/admin/phivanchuyen'
+import { inHoaDonAPI } from '@/service/api/admin/hoadon'
 import { DeleteOutlined, MinusOutlined, PlusOutlined, InfoCircleFilled } from '@vicons/antd'
 
 const message = useMessage()
 const dialog = useDialog()
+
+function thongBaoVaInHoaDon(hoaDonId: string): Promise<boolean> {
+  return new Promise((resolve) => {
+    dialog.warning({
+      title: 'Xác nhận in hóa đơn',
+      content: 'Bạn có muốn in hóa đơn cho giao dịch này không?',
+      positiveText: 'In hóa đơn',
+      negativeText: 'Hủy',
+      positiveButtonProps: { color: '#A88148' },
+      onPositiveClick: () => {
+        const loadingMsg = message.loading('Đang xuất hóa đơn...', { duration: 0 })
+        inHoaDonAPI(hoaDonId)
+          .then((res) => {
+            const blob = new Blob([res.data], { type: 'application/pdf' })
+            const url = window.URL.createObjectURL(blob)
+            const link = document.createElement('a')
+            link.href = url
+            link.setAttribute('download', `hoa-don-${hoaDonId}.pdf`)
+            document.body.appendChild(link)
+            link.click()
+            link.remove()
+            window.URL.revokeObjectURL(url)
+            resolve(true)
+          })
+          .catch((error: any) => {
+            message.error(error.message || 'Lỗi khi in hóa đơn')
+            resolve(false)
+          })
+          .finally(() => {
+            loadingMsg.destroy()
+          })
+      },
+      onNegativeClick: () => { resolve(false) },
+      onClose: () => { resolve(false) },
+      onMaskClick: () => { resolve(false) }
+    })
+  })
+}
 
 import { useRouter, useRoute } from 'vue-router'
 
@@ -801,6 +840,11 @@ const filteredPtttList = computed(() => {
 });
 
 const selectedPtttId = ref<string | null>(null)
+const isCOD = computed(() => {
+  const pttt = ptttList.value.find(p => p.id === selectedPtttId.value)
+  const name = pttt?.tenPhuongThuc?.toLowerCase() || ''
+  return name.includes('cod') || name.includes('thanh toán khi nhận hàng')
+})
 const tienKhachDuaRaw = ref<string>('')
 
 const tienKhachDua = computed(() => {
@@ -892,7 +936,16 @@ const handleVNPayConfirm = async () => {
 
     await thanhToan(activeHoaDonId.value, requestData)
 
-    message.success('Thanh toán thành công')
+    const completedId = activeHoaDonId.value;
+    let isPrinted = false;
+    if (completedId) {
+      isPrinted = await thongBaoVaInHoaDon(completedId);
+    }
+    if (isPrinted) {
+      message.success('Thanh toán và in hóa đơn thành công')
+    } else {
+      message.success('Thanh toán thành công')
+    }
     await resetSauThanhToan()
   } catch (error: any) {
     message.error(error.message || 'Lỗi khi thanh toán')
@@ -972,9 +1025,9 @@ function handleXacNhanThanhToan() {
   }
 
   dialog.warning({
-    title: 'Xác nhận thanh toán',
-    content: 'Bạn có chắc chắn muốn thanh toán hóa đơn này?',
-    positiveText: 'Thanh toán',
+    title: isCOD.value ? 'Xác nhận đặt hàng' : 'Xác nhận thanh toán',
+    content: isCOD.value ? 'Bạn có chắc chắn muốn đặt hàng không?' : 'Bạn có chắc chắn muốn thanh toán hóa đơn này?',
+    positiveText: isCOD.value ? 'Đặt hàng' : 'Thanh toán',
     negativeText: 'Hủy',
     positiveButtonProps: { color: '#A88148' },
     onPositiveClick: async () => {
@@ -1148,7 +1201,16 @@ async function processThanhToan(finalPggId: string | null, finalTienGiam: number
   try {
     await thanhToan(activeHoaDonId.value, requestData)
 
-    message.success('Thanh toán thành công')
+    const completedId = activeHoaDonId.value;
+    let isPrinted = false;
+    if (completedId) {
+      isPrinted = await thongBaoVaInHoaDon(completedId);
+    }
+    if (isPrinted) {
+      message.success(isCOD.value ? 'Đặt hàng và in hóa đơn thành công' : 'Thanh toán và in hóa đơn thành công')
+    } else {
+      message.success(isCOD.value ? 'Đặt hàng thành công' : 'Thanh toán thành công')
+    }
     await resetSauThanhToan()
   } catch (error: any) {
     message.error(error.message || 'Lỗi khi thanh toán')
@@ -1208,9 +1270,11 @@ onMounted(() => {
     onConnect: () => {
       stompClient?.subscribe('/topic/ban-hang', (messageStr) => {
         if (messageStr.body === 'update') {
-          fetchHoaDonCho(false)
-          if (activeHoaDonId.value) {
-            fetchGioHang(activeHoaDonId.value)
+          if (!loading.value) {
+            fetchHoaDonCho(false)
+            if (activeHoaDonId.value) {
+              fetchGioHang(activeHoaDonId.value)
+            }
           }
         }
       })
@@ -1224,9 +1288,19 @@ onMounted(() => {
               if (showVNPayModal.value) {
                 showVNPayModal.value = false;
                 if (data.action === 'SUCCESS') {
-                  message.success('Thanh toán thành công!');
-                  fetchHoaDonCho(true);
-                  resetSauThanhToan();
+                  const completedId = activeHoaDonId.value;
+                  if (completedId) {
+                    loading.value = true;
+                    thongBaoVaInHoaDon(completedId).then((isPrinted) => {
+                      if (isPrinted) {
+                        message.success('Thanh toán và in hóa đơn thành công!');
+                      } else {
+                        message.success('Thanh toán thành công!');
+                      }
+                      resetSauThanhToan();
+                      loading.value = false;
+                    })
+                  }
                 }
               }
             }
@@ -1730,7 +1804,7 @@ const showInvalidDggModal = ref(false)
                     : 'background-color: #A88148; border: none; color: white; border-radius: 6px; font-weight: bold; height: 50px; font-size: 16px; cursor: pointer;'"
                   @click="handleXacNhanThanhToan"
                 >
-                  {{ isCalculatingFee ? 'Đang tính phí vận chuyển...' : 'Xác nhận thanh toán' }}
+                  {{ isCalculatingFee ? 'Đang tính phí vận chuyển...' : (isCOD ? 'Xác nhận đặt hàng' : 'Xác nhận thanh toán') }}
                 </n-button>
               </div>
             </n-space>

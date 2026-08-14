@@ -481,15 +481,20 @@ public class AccountEmailService {
                           <!-- Logo mark -->
                           <table cellpadding="0" cellspacing="0">
                             <tr>
-                              <td style="background:rgba(255,255,255,.12);
+                              <td style="background:#ffffff;
                                          border:1.5px solid rgba(255,255,255,.2);
                                          border-radius:10px;
-                                         padding:8px 14px;
-                                         font-size:11px;font-weight:700;
-                                         letter-spacing:.15em;
-                                         color:rgba(255,255,255,.9);
-                                         text-transform:uppercase;">
-                                ELORA FASHION
+                                         padding:8px 14px;">
+                                <table cellpadding="0" cellspacing="0" border="0">
+                                  <tr>
+                                    <td style="padding-right: 12px;">
+                                      <img src="https://res.cloudinary.com/dkeb5f3nm/image/upload/v1786701334/elora_fashion/j6hnhghgf3dpru2tf5eg.png" alt="Logo" style="height: 48px; display: block;" />
+                                    </td>
+                                    <td>
+                                      <span style="font-size:14px;font-weight:700;letter-spacing:.15em;color:rgba(0,0,0,.8);text-transform:uppercase;">ELORA FASHION</span>
+                                    </td>
+                                  </tr>
+                                </table>
                               </td>
                             </tr>
                           </table>
@@ -722,15 +727,20 @@ public class AccountEmailService {
                           <!-- Logo mark -->
                           <table cellpadding="0" cellspacing="0">
                             <tr>
-                              <td style="background:rgba(255,255,255,.12);
+                              <td style="background:#ffffff;
                                          border:1.5px solid rgba(255,255,255,.2);
                                          border-radius:10px;
-                                         padding:8px 14px;
-                                         font-size:11px;font-weight:700;
-                                         letter-spacing:.15em;
-                                         color:rgba(255,255,255,.9);
-                                         text-transform:uppercase;">
-                                ELORA FASHION
+                                         padding:8px 14px;">
+                                <table cellpadding="0" cellspacing="0" border="0">
+                                  <tr>
+                                    <td style="padding-right: 12px;">
+                                      <img src="https://res.cloudinary.com/dkeb5f3nm/image/upload/v1786701334/elora_fashion/j6hnhghgf3dpru2tf5eg.png" alt="Logo" style="height: 48px; display: block;" />
+                                    </td>
+                                    <td>
+                                      <span style="font-size:14px;font-weight:700;letter-spacing:.15em;color:rgba(0,0,0,.8);text-transform:uppercase;">ELORA FASHION</span>
+                                    </td>
+                                  </tr>
+                                </table>
                               </td>
                             </tr>
                           </table>
@@ -898,5 +908,273 @@ public class AccountEmailService {
 
   private String value(String value, String fallback) {
     return isBlank(value) ? fallback : value;
+  }
+
+  @Async
+  public void sendCancelOrderEmail(udpm.hn.server.entity.HoaDon hoaDon, java.util.List<udpm.hn.server.entity.HoaDonChiTiet> chiTietList, String lyDoHuy) {
+    if (hoaDon == null || isBlank(hoaDon.getEmailKhachHang())) return;
+
+    String hoTen = value(hoaDon.getHoVaTenKhachHang(), "Quý khách");
+    String email = hoaDon.getEmailKhachHang();
+    String maHoaDon = value(hoaDon.getMaHoaDon(), "N/A");
+    String lyDo = value(lyDoHuy, "Không có lý do");
+    
+    java.math.BigDecimal phivc = hoaDon.getPhiVanChuyen() != null ? hoaDon.getPhiVanChuyen() : java.math.BigDecimal.ZERO;
+    java.math.BigDecimal giamGia = hoaDon.getTongTienGiamGia() != null ? hoaDon.getTongTienGiamGia() : java.math.BigDecimal.ZERO;
+    java.math.BigDecimal tongTien = hoaDon.getTongTienSauGiam() != null ? hoaDon.getTongTienSauGiam().add(phivc) : java.math.BigDecimal.ZERO;
+    
+    String giamGiaRow = "";
+    if (giamGia.compareTo(java.math.BigDecimal.ZERO) > 0) {
+      if (hoaDon.getPhieuGiamGia() != null && "PHAN_TRAM".equals(hoaDon.getPhieuGiamGia().getLoaiGiamGia().name())) {
+        String percent = hoaDon.getPhieuGiamGia().getGiaTriGiam() != null ? String.format("%,.0f%%", hoaDon.getPhieuGiamGia().getGiaTriGiam()) : "";
+        giamGiaRow = String.format("""
+                      <tr>
+                        <td style="padding:4px 0;">Giảm giá (Giảm %s):</td>
+                        <td style="padding:4px 0;text-align:right;color:#16a34a;">-%s ₫</td>
+                      </tr>
+        """, percent, String.format("%,.0f", giamGia));
+      } else {
+        giamGiaRow = String.format("""
+                      <tr>
+                        <td style="padding:4px 0;">Giảm giá:</td>
+                        <td style="padding:4px 0;text-align:right;color:#16a34a;">-%s ₫</td>
+                      </tr>
+        """, String.format("%,.0f", giamGia));
+      }
+    }
+
+    StringBuilder sbItems = new StringBuilder();
+    for (udpm.hn.server.entity.HoaDonChiTiet ct : chiTietList) {
+      String tenSp = ct.getSanPhamChiTiet() != null && ct.getSanPhamChiTiet().getSanPham() != null ? ct.getSanPhamChiTiet().getSanPham().getTenSanPham() : "Sản phẩm";
+      String mauSac = ct.getSanPhamChiTiet() != null && ct.getSanPhamChiTiet().getMauSac() != null ? ct.getSanPhamChiTiet().getMauSac().getTenMauSac() : "";
+      String kichCo = ct.getSanPhamChiTiet() != null && ct.getSanPhamChiTiet().getKichCo() != null ? ct.getSanPhamChiTiet().getKichCo().getTenKichCo() : "";
+      String phanLoai = (!mauSac.isEmpty() || !kichCo.isEmpty()) ? String.format("(%s, %s)", mauSac, kichCo) : "";
+      
+      java.math.BigDecimal donGia = ct.getDonGia() != null ? ct.getDonGia() : java.math.BigDecimal.ZERO;
+      java.math.BigDecimal thanhTien = donGia.multiply(new java.math.BigDecimal(ct.getSoLuong()));
+      
+      sbItems.append(String.format("""
+          <tr>
+            <td style="padding:10px 0; border-bottom:1px solid #eee;">
+              <p style="margin:0;font-weight:600;color:#333;">%s %s</p>
+              <p style="margin:0;font-size:13px;color:#777;">Số lượng: %d</p>
+            </td>
+            <td style="padding:10px 0; border-bottom:1px solid #eee; text-align:right;">
+              <p style="margin:0;font-weight:600;color:#A98248;">%s ₫</p>
+            </td>
+          </tr>
+      """, tenSp, phanLoai, ct.getSoLuong(), String.format("%,.0f", thanhTien)));
+    }
+
+    String content = String.format("""
+        <!DOCTYPE html>
+        <html lang="vi">
+        <head>
+          <meta charset="UTF-8"/>
+          <title>Thông báo hủy đơn hàng – Elora Fashion</title>
+        </head>
+        <body style="margin:0;padding:0;background:#f4f1ec;font-family:'Segoe UI',Arial,sans-serif;">
+          <table width="100%%" cellpadding="0" cellspacing="0" border="0" style="background:#f4f1ec;padding:36px 16px;">
+            <tr><td align="center">
+              <table width="600" cellpadding="0" cellspacing="0" border="0" style="max-width:600px;width:100%%;background:#ffffff;border-radius:12px;overflow:hidden;">
+                <tr>
+                  <td style="background:linear-gradient(135deg,#1a0f00,#A98248);padding:30px;text-align:center;">
+                    <table cellpadding="0" cellspacing="0" border="0" align="center" style="margin:0 auto;">
+                      <tr>
+                        <td style="padding-right: 20px;">
+                          <img src="https://res.cloudinary.com/dkeb5f3nm/image/upload/v1786701334/elora_fashion/j6hnhghgf3dpru2tf5eg.png" alt="Logo" style="height: 75px; display: block; background: #ffffff; padding: 6px; border-radius: 8px;" />
+                        </td>
+                        <td>
+                          <h1 style="color:#fff;margin:0;font-size:28px;letter-spacing:2px;">ELORA FASHION</h1>
+                        </td>
+                      </tr>
+                    </table>
+                  </td>
+                </tr>
+                <tr>
+                  <td style="padding:40px;">
+                    <h2 style="color:#e11d48;margin:0 0 16px;font-size:20px;">Đơn hàng của bạn đã bị hủy</h2>
+                    <p style="color:#4b5563;font-size:15px;line-height:1.6;margin-bottom:24px;">
+                      Xin chào <strong>%s</strong>,<br/>
+                      Đơn hàng <strong>%s</strong> của bạn đã bị hủy với lý do:<br/>
+                      <span style="color:#e11d48;font-weight:600;">%s</span>
+                    </p>
+                    
+                    <h3 style="color:#A98248;font-size:16px;border-bottom:2px solid #f4f1ec;padding-bottom:8px;">Chi tiết đơn hàng</h3>
+                    <table width="100%%" cellpadding="0" cellspacing="0" border="0" style="margin-bottom:24px;">
+                      %s
+                    </table>
+                    
+                    <table width="100%%" cellpadding="0" cellspacing="0" border="0" style="font-size:14px;color:#4b5563;">
+                      <tr>
+                        <td style="padding:4px 0;">Tạm tính:</td>
+                        <td style="padding:4px 0;text-align:right;">%s ₫</td>
+                      </tr>
+                      <tr>
+                        <td style="padding:4px 0;">Phí vận chuyển:</td>
+                        <td style="padding:4px 0;text-align:right;">+%s ₫</td>
+                      </tr>
+%s
+                      <tr>
+                        <td style="padding:12px 0;font-weight:bold;color:#111827;font-size:16px;border-top:1px solid #eee;">Tổng cộng:</td>
+                        <td style="padding:12px 0;font-weight:bold;color:#e11d48;font-size:16px;border-top:1px solid #eee;text-align:right;">%s ₫</td>
+                      </tr>
+                    </table>
+                    
+                    <p style="margin:32px 0 0;font-size:14px;color:#6b7280;line-height:1.6;text-align:center;">
+                      Nếu bạn có bất kỳ thắc mắc nào, vui lòng liên hệ với chúng tôi.<br/>
+                      Trân trọng,<br/>
+                      <strong style="color:#A98248;">Elora Fashion Team</strong>
+                    </p>
+                  </td>
+                </tr>
+              </table>
+            </td></tr>
+          </table>
+        </body>
+        </html>
+        """, hoTen, maHoaDon, lyDo, sbItems.toString(), 
+        String.format("%,.0f", hoaDon.getTongTienTruocGiam() != null ? hoaDon.getTongTienTruocGiam() : java.math.BigDecimal.ZERO),
+        String.format("%,.0f", phivc),
+        giamGiaRow,
+        String.format("%,.0f", tongTien));
+        
+    emailService.sendEmail(email, "Thông báo hủy đơn hàng - " + maHoaDon + " - Elora Fashion", content);
+  }
+
+  @Async
+  public void sendOrderConfirmationEmail(udpm.hn.server.entity.HoaDon hoaDon, java.util.List<udpm.hn.server.entity.HoaDonChiTiet> chiTietList, String phuongThuc, String trangThai, String tieuDeH2) {
+    if (hoaDon == null || isBlank(hoaDon.getEmailKhachHang())) return;
+
+    String hoTen = value(hoaDon.getHoVaTenKhachHang(), "Quý khách");
+    String email = hoaDon.getEmailKhachHang();
+    String maHoaDon = value(hoaDon.getMaHoaDon(), "N/A");
+    
+    java.math.BigDecimal phivc = hoaDon.getPhiVanChuyen() != null ? hoaDon.getPhiVanChuyen() : java.math.BigDecimal.ZERO;
+    java.math.BigDecimal giamGia = hoaDon.getTongTienGiamGia() != null ? hoaDon.getTongTienGiamGia() : java.math.BigDecimal.ZERO;
+    java.math.BigDecimal tongTien = hoaDon.getTongTienSauGiam() != null ? hoaDon.getTongTienSauGiam().add(phivc) : java.math.BigDecimal.ZERO;
+    
+    String giamGiaRow = "";
+    if (giamGia.compareTo(java.math.BigDecimal.ZERO) > 0) {
+      if (hoaDon.getPhieuGiamGia() != null && "PHAN_TRAM".equals(hoaDon.getPhieuGiamGia().getLoaiGiamGia().name())) {
+        String percent = hoaDon.getPhieuGiamGia().getGiaTriGiam() != null ? String.format("%,.0f%%", hoaDon.getPhieuGiamGia().getGiaTriGiam()) : "";
+        giamGiaRow = String.format("""
+                      <tr>
+                        <td style="padding:4px 0;">Giảm giá (Giảm %s):</td>
+                        <td style="padding:4px 0;text-align:right;color:#16a34a;">-%s ₫</td>
+                      </tr>
+        """, percent, String.format("%,.0f", giamGia));
+      } else {
+        giamGiaRow = String.format("""
+                      <tr>
+                        <td style="padding:4px 0;">Giảm giá:</td>
+                        <td style="padding:4px 0;text-align:right;color:#16a34a;">-%s ₫</td>
+                      </tr>
+        """, String.format("%,.0f", giamGia));
+      }
+    }
+
+    StringBuilder sbItems = new StringBuilder();
+    for (udpm.hn.server.entity.HoaDonChiTiet ct : chiTietList) {
+      String tenSp = ct.getSanPhamChiTiet() != null && ct.getSanPhamChiTiet().getSanPham() != null ? ct.getSanPhamChiTiet().getSanPham().getTenSanPham() : "Sản phẩm";
+      String mauSac = ct.getSanPhamChiTiet() != null && ct.getSanPhamChiTiet().getMauSac() != null ? ct.getSanPhamChiTiet().getMauSac().getTenMauSac() : "";
+      String kichCo = ct.getSanPhamChiTiet() != null && ct.getSanPhamChiTiet().getKichCo() != null ? ct.getSanPhamChiTiet().getKichCo().getTenKichCo() : "";
+      String phanLoai = (!mauSac.isEmpty() || !kichCo.isEmpty()) ? String.format("(%s, %s)", mauSac, kichCo) : "";
+      
+      java.math.BigDecimal donGia = ct.getDonGia() != null ? ct.getDonGia() : java.math.BigDecimal.ZERO;
+      java.math.BigDecimal thanhTien = donGia.multiply(new java.math.BigDecimal(ct.getSoLuong()));
+      
+      sbItems.append(String.format("""
+          <tr>
+            <td style="padding:10px 0; border-bottom:1px solid #eee;">
+              <p style="margin:0;font-weight:600;color:#333;">%s %s</p>
+              <p style="margin:0;font-size:13px;color:#777;">Số lượng: %d</p>
+            </td>
+            <td style="padding:10px 0; border-bottom:1px solid #eee; text-align:right;">
+              <p style="margin:0;font-weight:600;color:#A98248;">%s ₫</p>
+            </td>
+          </tr>
+      """, tenSp, phanLoai, ct.getSoLuong(), String.format("%,.0f", thanhTien)));
+    }
+
+    String content = String.format("""
+        <!DOCTYPE html>
+        <html lang="vi">
+        <head>
+          <meta charset="UTF-8"/>
+          <title>Xác nhận đơn hàng – Elora Fashion</title>
+        </head>
+        <body style="margin:0;padding:0;background:#f4f1ec;font-family:'Segoe UI',Arial,sans-serif;">
+          <table width="100%%" cellpadding="0" cellspacing="0" border="0" style="background:#f4f1ec;padding:36px 16px;">
+            <tr><td align="center">
+              <table width="600" cellpadding="0" cellspacing="0" border="0" style="max-width:600px;width:100%%;background:#ffffff;border-radius:12px;overflow:hidden;">
+                <tr>
+                  <td style="background:linear-gradient(135deg,#1a0f00,#A98248);padding:30px;text-align:center;">
+                    <table cellpadding="0" cellspacing="0" border="0" align="center" style="margin:0 auto;">
+                      <tr>
+                        <td style="padding-right: 20px;">
+                          <img src="https://res.cloudinary.com/dkeb5f3nm/image/upload/v1786701334/elora_fashion/j6hnhghgf3dpru2tf5eg.png" alt="Logo" style="height: 70px; display: block; background: #ffffff; padding: 6px; border-radius: 8px;" />
+                        </td>
+                        <td>
+                          <h1 style="color:#fff;margin:0;font-size:26px;letter-spacing:2px;">ELORA FASHION</h1>
+                        </td>
+                      </tr>
+                    </table>
+                  </td>
+                </tr>
+                <tr>
+                  <td style="padding:40px;">
+                    <h2 style="color:#A98148;margin:0 0 16px;font-size:20px;">%s</h2>
+                    <p style="color:#4b5563;font-size:15px;line-height:1.6;margin-bottom:24px;">
+                      Xin chào <strong>%s</strong>,<br/>
+                      Cảm ơn bạn đã đặt hàng tại Elora Fashion.
+                    </p>
+                    
+                    <div style="background:#faf8f5;padding:16px;border-radius:8px;margin-bottom:24px;">
+                      <p style="margin:4px 0;font-size:14px;color:#4b5563;"><strong>Mã đơn hàng:</strong> %s</p>
+                      <p style="margin:4px 0;font-size:14px;color:#4b5563;"><strong>Trạng thái:</strong> %s</p>
+                      <p style="margin:4px 0;font-size:14px;color:#4b5563;"><strong>Phương thức:</strong> %s</p>
+                    </div>
+
+                    <h3 style="color:#A98248;font-size:16px;border-bottom:2px solid #f4f1ec;padding-bottom:8px;">Chi tiết đơn hàng</h3>
+                    <table width="100%%" cellpadding="0" cellspacing="0" border="0" style="margin-bottom:24px;">
+                      %s
+                    </table>
+                    
+                    <table width="100%%" cellpadding="0" cellspacing="0" border="0" style="font-size:14px;color:#4b5563;">
+                      <tr>
+                        <td style="padding:4px 0;">Tạm tính:</td>
+                        <td style="padding:4px 0;text-align:right;">%s ₫</td>
+                      </tr>
+                      <tr>
+                        <td style="padding:4px 0;">Phí vận chuyển:</td>
+                        <td style="padding:4px 0;text-align:right;">+%s ₫</td>
+                      </tr>
+%s
+                      <tr>
+                        <td style="padding:12px 0;font-weight:bold;color:#111827;font-size:16px;border-top:1px solid #eee;">Tổng cộng:</td>
+                        <td style="padding:12px 0;font-weight:bold;color:#16a34a;font-size:16px;border-top:1px solid #eee;text-align:right;">%s ₫</td>
+                      </tr>
+                    </table>
+                    
+                    <p style="margin:32px 0 0;font-size:14px;color:#6b7280;line-height:1.6;text-align:center;">
+                      Chúng tôi sẽ xử lý đơn hàng và gửi thông báo khi có cập nhật.<br/>
+                      Trân trọng,<br/>
+                      <strong style="color:#A98248;">Elora Fashion Team</strong>
+                    </p>
+                  </td>
+                </tr>
+              </table>
+            </td></tr>
+          </table>
+        </body>
+        </html>
+        """, tieuDeH2, hoTen, maHoaDon, trangThai, phuongThuc, sbItems.toString(), 
+        String.format("%,.0f", hoaDon.getTongTienTruocGiam() != null ? hoaDon.getTongTienTruocGiam() : java.math.BigDecimal.ZERO),
+        String.format("%,.0f", phivc),
+        giamGiaRow,
+        String.format("%,.0f", tongTien));
+        
+    emailService.sendEmail(email, "Xác nhận đặt hàng - " + maHoaDon + " - Elora Fashion", content);
   }
 }
