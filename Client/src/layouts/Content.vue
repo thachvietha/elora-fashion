@@ -14,7 +14,7 @@ const routeStore = useRouteStore()
     <router-view v-slot="{ Component, route }">
       <transition :name="appStore.transitionAnimation" mode="out-in">
         <keep-alive :include="routeStore.cacheRoutes">
-          <component :is="Component" v-if="appStore.loadFlag" :key="route.name || route.fullPath" />
+          <component :is="Component" v-if="appStore.loadFlag" :key="route.fullPath" />
         </keep-alive>
       </transition>
     </router-view>

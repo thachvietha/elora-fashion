@@ -144,17 +144,14 @@ public interface ThongKeRepository extends JpaRepository<HoaDon, String> {
                 SELECT
                   
                     COALESCE((
-                        SELECT SUM(hd.tong_tien_sau_giam + hd.phi_van_chuyen)
-                        FROM hoa_don hd
-                        WHERE (hd.da_hoan_phi IS NULL OR hd.da_hoan_phi != 'DA_HOAN_PHI')
-                          AND hd.thoi_gian_hoan_thanh BETWEEN FROM_UNIXTIME(:tuMs / 1000) AND FROM_UNIXTIME(:denMs / 1000)
-                          AND EXISTS (
-                              SELECT 1 FROM thanh_toan httt
-                              JOIN phuong_thuc_thanh_toan ptt ON httt.phuong_thuc_thanh_toan_id = ptt.id
-                              WHERE httt.hoa_don_id = hd.id
-                                AND ptt.ma_phuong_thuc IN ('PAY_CASH', 'PAY_COD')
-                                AND httt.trang_thai_thanh_toan = 'SUCCESS'
-                          )
+                        SELECT SUM(httt.so_tien)
+                        FROM thanh_toan httt
+                        JOIN phuong_thuc_thanh_toan ptt ON httt.phuong_thuc_thanh_toan_id = ptt.id
+                        JOIN hoa_don hd ON httt.hoa_don_id = hd.id
+                        WHERE ptt.ma_phuong_thuc IN ('PAY_CASH', 'PAY_COD')
+                          AND httt.trang_thai_thanh_toan = 'SUCCESS'
+                          AND (hd.da_hoan_phi IS NULL OR hd.da_hoan_phi != 'DA_HOAN_PHI')
+                          AND httt.thoi_gian_thanh_toan BETWEEN FROM_UNIXTIME(:tuMs / 1000) AND FROM_UNIXTIME(:denMs / 1000)
                     ), 0) AS tien_mat,
          
                   

@@ -31,8 +31,8 @@ const displayMenus = computed(() => {
   if (giaoCaStore.requiresShiftGuard && !giaoCaStore.hasActiveShift) {
     const filterMenus = (menus: any[]) => {
       return menus.map(m => ({ ...m })).filter((menu) => {
-        if (menu.key === '/ban-hang')
-          return false
+        // if (menu.key === '/ban-hang')
+        //   return false
         if (menu.children && menu.children.length) {
           menu.children = filterMenus(menu.children)
         }
