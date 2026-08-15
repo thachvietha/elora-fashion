@@ -55,7 +55,7 @@ async function loadGiaoCaInfo() {
     if (data) {
       giaoCaInfo.value = data
       tienMatThucTe.value = data.tienMatHeThong || 0
-      tienChuyenKhoanThucTe.value = data.tongTienChuyenKhoan || 0
+      tienChuyenKhoanThucTe.value = (data.tienChuyenKhoanBanGiaoCaTruoc || 0) + (data.tongTienChuyenKhoan || 0)
     }
   }
   catch {
@@ -79,8 +79,9 @@ async function onSubmit() {
     message.warning('Vui lòng nhập số tiền chuyển khoản thực tế!')
     return
   }
-  if (tienChuyenKhoanThucTe.value !== giaoCaInfo.value?.tongTienChuyenKhoan) {
-    message.warning(`Số tiền chuyển khoản thực tế phải khớp với tổng tiền chuyển khoản (${fmtVND(giaoCaInfo.value?.tongTienChuyenKhoan)})!`)
+  const tongChuyenKhoan = (giaoCaInfo.value?.tienChuyenKhoanBanGiaoCaTruoc || 0) + (giaoCaInfo.value?.tongTienChuyenKhoan || 0)
+  if (tienChuyenKhoanThucTe.value !== tongChuyenKhoan) {
+    message.warning(`Số tiền chuyển khoản thực tế phải khớp với tổng tiền chuyển khoản (${fmtVND(tongChuyenKhoan)})!`)
     return
   }
 
@@ -139,7 +140,7 @@ async function onSubmit() {
           </NInputNumber>
         </NFormItem>
 
-        <NFormItem label="Tiền chuyển khoản ca này (Kiểm tra tài khoản ngân hàng)" required>
+        <NFormItem label="Tổng tiền chuyển khoản trên hệ thống (Kiểm tra tài khoản ngân hàng)" required>
           <NInputNumber
             v-model:value="tienChuyenKhoanThucTe"
             :min="0"

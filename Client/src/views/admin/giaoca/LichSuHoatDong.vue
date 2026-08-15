@@ -77,6 +77,7 @@ const columns: DataTableColumns<any> = [
     key: 'index',
     width: 60,
     align: 'center',
+    titleAlign: 'center',
     render: (_: any, index: number) => {
       return (currentPage.value - 1) * pageSize.value + index + 1
     },
@@ -84,16 +85,24 @@ const columns: DataTableColumns<any> = [
   {
     title: 'Nhân viên / Ca làm việc',
     key: 'nhanVien',
-    minWidth: 230,
+    minWidth: 200,
+    align: 'center',
+    titleAlign: 'center',
     render: (row: any) => {
-      return h('div', { class: 'history-employee' }, [
-        h(NAvatar, {
-          round: true,
-          size: 32,
-          src: row.anhNhanVien || undefined,
-          style: 'background:#ecfdf5;color:#059669;font-weight:700;',
-        }, { default: () => getInitial(row.tenNhanVien) }),
-        h('div', { class: 'history-employee__info' }, [
+      return h('div', { class: 'history-employee flex justify-center text-center' }, [
+        row.anhNhanVien 
+          ? h(NAvatar, {
+              round: true,
+              size: 32,
+              src: row.anhNhanVien,
+              fallbackSrc: 'https://cdn-icons-png.flaticon.com/512/149/149071.png'
+            })
+          : h(NAvatar, {
+              round: true,
+              size: 32,
+              style: 'background:#ecfdf5;color:#059669;font-weight:700;',
+            }, { default: () => getInitial(row.tenNhanVien) }),
+        h('div', { class: 'history-employee__info text-left' }, [
           h('div', { class: 'history-employee__name' }, `${row.tenNhanVien || 'Không rõ'} (${row.maNhanVien || 'N/A'})`),
           h('div', { class: 'history-employee__shift' }, row.thoiGianCaLam || 'N/A'),
         ]),
@@ -103,12 +112,14 @@ const columns: DataTableColumns<any> = [
   {
     title: 'Vào ca',
     key: 'thoiGianVaoCa',
-    minWidth: 170,
+    minWidth: 140,
+    align: 'center',
+    titleAlign: 'center',
     render: (row: any) => {
       const vaoCa = formatDateParts(row.thoiGianVaoCa)
       const lateMinutes = Number(row.soPhutDiMuon || 0)
 
-      return h('div', { class: 'history-time' }, [
+      return h('div', { class: 'history-time', style: 'align-items: center;' }, [
         h('div', { class: 'history-time__line history-time__line--in' }, [
           h(NIcon, { style: 'margin-right: 4px' }, { default: () => h(LoginOutlined) }),
           vaoCa.time
@@ -125,14 +136,29 @@ const columns: DataTableColumns<any> = [
     },
   },
   {
+    title: 'Xác nhận tiền đầu ca',
+    key: 'tienDauCa',
+    minWidth: 180,
+    align: 'center',
+    titleAlign: 'center',
+    render: (row: any) => {
+      return h('div', { class: 'flex flex-col items-center whitespace-nowrap' }, [
+        h(NText, { depth: 3, size: 'small', class: 'text-[#52c41a]' }, { default: () => `Tiền mặt: ${formatMoney(row.tienMatDauCa)}` }),
+        h(NText, { depth: 3, size: 'small', class: 'text-[#1890ff]' }, { default: () => `Chuyển khoản: ${formatMoney(row.tienChuyenKhoanDauCa)}` }),
+      ])
+    },
+  },
+  {
     title: 'Ra ca',
     key: 'thoiGianRaCa',
-    minWidth: 170,
+    minWidth: 140,
+    align: 'center',
+    titleAlign: 'center',
     render: (row: any) => {
       const raCa = formatDateParts(row.thoiGianRaCa)
       const earlyMinutes = Number(row.soPhutRaSom || 0)
 
-      return h('div', { class: 'history-time' }, [
+      return h('div', { class: 'history-time', style: 'align-items: center;' }, [
         h('div', { class: 'history-time__line history-time__line--out' }, [
           h(NIcon, { style: 'margin-right: 4px' }, { default: () => h(LogoutOutlined) }),
           raCa.time
@@ -149,12 +175,33 @@ const columns: DataTableColumns<any> = [
     },
   },
   {
-    title: 'Doanh thu ca làm',
-    key: 'doanhThu',
-    width: 180,
+    title: 'Xác nhận tiền kết ca',
+    key: 'tienKetCa',
+    minWidth: 180,
+    align: 'center',
+    titleAlign: 'center',
     render: (row: any) => {
-      return h('div', { class: 'flex flex-col items-end whitespace-nowrap' }, [
-        h(NText, { strong: true, class: 'text-lg mb-1' }, { default: () => formatMoney(row.tongDoanhThu) }),
+      if (row.trangThai === 'KHONG_NHAN_CA' || row.trangThai === 'DANG_LAM') {
+        return h(NText, { depth: 3, italic: true }, { default: () => 'Chưa kết ca' })
+      }
+      return h('div', { class: 'flex flex-col items-center whitespace-nowrap' }, [
+        h(NText, { depth: 3, size: 'small', class: 'text-[#52c41a]' }, { default: () => `Tiền mặt: ${formatMoney(row.tienMatKetCa)}` }),
+        h(NText, { depth: 3, size: 'small', class: 'text-[#1890ff]' }, { default: () => `Chuyển khoản: ${formatMoney(row.tienChuyenKhoanKetCa)}` }),
+      ])
+    },
+  },
+  {
+    title: 'Tiền ca làm',
+    key: 'doanhThu',
+    minWidth: 180,
+    align: 'center',
+    titleAlign: 'center',
+    render: (row: any) => {
+      if (row.trangThai === 'KHONG_NHAN_CA' || row.trangThai === 'DANG_LAM') {
+        return h(NText, { depth: 3, italic: true }, { default: () => 'Chưa kết ca' })
+      }
+      return h('div', { class: 'flex flex-col items-center whitespace-nowrap' }, [
+        h(NText, { strong: true, class: 'text-lg mb-1' }, { default: () => `Tổng: ${formatMoney(row.tongDoanhThu)}` }),
         h(NText, { depth: 3, size: 'small', class: 'text-[#52c41a]' }, { default: () => `Tiền mặt: ${formatMoney(row.tienMat)}` }),
         h(NText, { depth: 3, size: 'small', class: 'text-[#1890ff]' }, { default: () => `Chuyển khoản: ${formatMoney(row.tienChuyenKhoan)}` }),
       ])
@@ -163,7 +210,9 @@ const columns: DataTableColumns<any> = [
   {
     title: 'Trạng thái',
     key: 'trangThai',
+    minWidth: 120,
     align: 'center',
+    titleAlign: 'center',
     render: (row: any) => {
       let type = 'default'
       let label = row.trangThai
@@ -185,6 +234,9 @@ const columns: DataTableColumns<any> = [
   {
     title: 'Ghi chú',
     key: 'ghiChu',
+    minWidth: 150,
+    align: 'center',
+    titleAlign: 'center',
     render: (row: any) => {
       return h(NText, { depth: 3, italic: true }, { default: () => row.ghiChu || 'Không có' })
     },

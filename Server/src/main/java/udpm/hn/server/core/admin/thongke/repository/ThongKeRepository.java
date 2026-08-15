@@ -146,9 +146,8 @@ public interface ThongKeRepository extends JpaRepository<HoaDon, String> {
                     COALESCE((
                         SELECT SUM(httt.so_tien)
                         FROM thanh_toan httt
-                        JOIN phuong_thuc_thanh_toan ptt ON httt.phuong_thuc_thanh_toan_id = ptt.id
                         JOIN hoa_don hd ON httt.hoa_don_id = hd.id
-                        WHERE ptt.ma_phuong_thuc IN ('PAY_CASH', 'PAY_COD')
+                        WHERE httt.hinh_thuc_thuc_te = 'TIEN_MAT'
                           AND httt.trang_thai_thanh_toan = 'SUCCESS'
                           AND (hd.da_hoan_phi IS NULL OR hd.da_hoan_phi != 'DA_HOAN_PHI')
                           AND httt.thoi_gian_thanh_toan BETWEEN FROM_UNIXTIME(:tuMs / 1000) AND FROM_UNIXTIME(:denMs / 1000)
@@ -158,9 +157,8 @@ public interface ThongKeRepository extends JpaRepository<HoaDon, String> {
                     COALESCE((
                         SELECT SUM(httt.so_tien)
                         FROM thanh_toan httt
-                        JOIN phuong_thuc_thanh_toan ptt ON httt.phuong_thuc_thanh_toan_id = ptt.id
                         JOIN hoa_don hd ON httt.hoa_don_id = hd.id
-                        WHERE ptt.ma_phuong_thuc = 'PAY_VNPAY'
+                        WHERE httt.hinh_thuc_thuc_te = 'CHUYEN_KHOAN'
                           AND httt.trang_thai_thanh_toan = 'SUCCESS'
                           AND (hd.da_hoan_phi IS NULL OR hd.da_hoan_phi != 'DA_HOAN_PHI')
                           AND httt.thoi_gian_thanh_toan BETWEEN FROM_UNIXTIME(:tuMs / 1000) AND FROM_UNIXTIME(:denMs / 1000)
@@ -171,9 +169,8 @@ public interface ThongKeRepository extends JpaRepository<HoaDon, String> {
                     COALESCE((
                         SELECT SUM(httt.so_tien)
                         FROM thanh_toan httt
-                        JOIN phuong_thuc_thanh_toan ptt ON httt.phuong_thuc_thanh_toan_id = ptt.id
                         JOIN hoa_don hd ON httt.hoa_don_id = hd.id
-                        WHERE ptt.ma_phuong_thuc NOT IN ('PAY_CASH', 'PAY_COD', 'PAY_VNPAY')
+                        WHERE (httt.hinh_thuc_thuc_te NOT IN ('TIEN_MAT', 'CHUYEN_KHOAN') OR httt.hinh_thuc_thuc_te IS NULL)
                           AND httt.trang_thai_thanh_toan = 'SUCCESS'
                           AND (hd.da_hoan_phi IS NULL OR hd.da_hoan_phi != 'DA_HOAN_PHI')
                           AND httt.thoi_gian_thanh_toan BETWEEN FROM_UNIXTIME(:tuMs / 1000) AND FROM_UNIXTIME(:denMs / 1000)
