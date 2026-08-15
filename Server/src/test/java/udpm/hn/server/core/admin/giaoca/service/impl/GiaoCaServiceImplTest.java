@@ -76,18 +76,16 @@ class GiaoCaServiceImplTest {
     when(hoaDonRepository.countPendingCounterBills(
             EntityTrangThaiHoaDon.TAO_MOI, EntityStatus.ACTIVE))
         .thenReturn(0L);
-    when(hoaDonRepository.sumTienThanhToanByTimeRangeAndNhanVienAndHinhThucThucTe(
+    when(hoaDonRepository.sumTienThanhToanByTimeRangeAndHinhThucThucTe(
             any(LocalDateTime.class),
             any(LocalDateTime.class),
-            eq(NHAN_VIEN_ID),
             eq(EntityHinhThucThucTe.TIEN_MAT)))
-        .thenReturn(new BigDecimal("50000"));
-    when(hoaDonRepository.sumTienThanhToanByTimeRangeAndNhanVienAndHinhThucThucTe(
+        .thenReturn(new BigDecimal("50000"), BigDecimal.ZERO);
+    when(hoaDonRepository.sumTienThanhToanByTimeRangeAndHinhThucThucTe(
             any(LocalDateTime.class),
             any(LocalDateTime.class),
-            eq(NHAN_VIEN_ID),
             eq(EntityHinhThucThucTe.CHUYEN_KHOAN)))
-        .thenReturn(new BigDecimal("20000"));
+        .thenReturn(new BigDecimal("20000"), BigDecimal.ZERO);
     when(phanCongChatRepository.findAssignmentsOverlappingShift(
             eq(NHAN_VIEN_ID), any(LocalDateTime.class), any(LocalDateTime.class)))
         .thenReturn(List.of());
@@ -202,16 +200,14 @@ class GiaoCaServiceImplTest {
     GiaoCa giaoCa = activeShift();
     giaoCa.setTienDauCa(new BigDecimal("100000"));
     when(giaoCaRepository.findById(GIAO_CA_ID)).thenReturn(Optional.of(giaoCa));
-    when(hoaDonRepository.sumTienThanhToanByTimeRangeAndNhanVienAndHinhThucThucTe(
+    when(hoaDonRepository.sumTienThanhToanByTimeRangeAndHinhThucThucTe(
             any(LocalDateTime.class),
             any(LocalDateTime.class),
-            eq(NHAN_VIEN_ID),
             eq(EntityHinhThucThucTe.TIEN_MAT)))
         .thenReturn(new BigDecimal("50000"));
-    when(hoaDonRepository.sumTienThanhToanByTimeRangeAndNhanVienAndHinhThucThucTe(
+    when(hoaDonRepository.sumTienThanhToanByTimeRangeAndHinhThucThucTe(
             any(LocalDateTime.class),
             any(LocalDateTime.class),
-            eq(NHAN_VIEN_ID),
             eq(EntityHinhThucThucTe.CHUYEN_KHOAN)))
         .thenReturn(BigDecimal.ZERO);
     when(phanCongChatRepository.findAssignmentsOverlappingShift(
