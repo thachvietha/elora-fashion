@@ -41,7 +41,7 @@ public class CustomerSanPhamServiceImpl implements CustomerSanPhamService {
     if (request.getPage() <= 0) {
       request.setPage(1);
     }
-    Pageable pageable = Helper.createPageable(request, "ngay_tao");
+    Pageable pageable = Helper.createPageable(request, "ngayTao");
     return new ResponseObject<>(
         PageableObject.of(
             customerSanPhamRepository.searchSanPhamOnline(

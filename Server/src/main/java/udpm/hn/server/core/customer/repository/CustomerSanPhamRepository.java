@@ -19,6 +19,7 @@ public interface CustomerSanPhamRepository extends SanPhamRepository {
   @Query(
       value =
           """
+        SELECT sp.* FROM (
         SELECT
            ROW_NUMBER() OVER (ORDER BY sp.ngay_tao DESC) AS orderNumber,
            sp.id AS id,
@@ -61,7 +62,15 @@ public interface CustomerSanPhamRepository extends SanPhamRepository {
                MAX(CASE WHEN dgg.gia_tri_giam_gia IS NOT NULL
                         THEN ROUND(spct.gia_ban * (1 - dgg.gia_tri_giam_gia / 100), 0)
                         ELSE spct.gia_ban END)
-           ) AS maxGiaBanSauGiam
+           ) AS maxGiaBanSauGiam,
+           sp.ngay_tao AS ngayTao,
+           COALESCE(
+               (SELECT SUM(hdct.so_luong) 
+                FROM hoa_don_chi_tiet hdct 
+                JOIN hoa_don hd ON hd.id = hdct.hoa_don_id 
+                WHERE hdct.san_pham_chi_tiet_id IN (SELECT spct2.id FROM san_pham_chi_tiet spct2 WHERE spct2.san_pham_id = sp.id) 
+                  AND hd.trang_thai_hoa_don IN ('DA_HOAN_THANH', 'DA_GIAO_HANG')), 0
+           ) AS tongDaBan
         FROM san_pham sp
         LEFT JOIN san_pham_chi_tiet spct ON sp.id = spct.san_pham_id
         LEFT JOIN chi_tiet_dot_giam_gia ctdgg ON ctdgg.san_pham_chi_tiet_id = spct.id AND ctdgg.trang_thai = 0
@@ -109,7 +118,7 @@ public interface CustomerSanPhamRepository extends SanPhamRepository {
                             THEN ROUND(spct.gia_ban * (1 - dgg.gia_tri_giam_gia / 100), 0)
                             ELSE spct.gia_ban END)
                ) <= :maxGia)
-        ORDER BY sp.ngay_tao DESC
+        ) sp
        """,
       countQuery =
           """
@@ -282,8 +291,20 @@ public interface CustomerSanPhamRepository extends SanPhamRepository {
                         THEN ROUND(spct.gia_ban * (1 - dgg.gia_tri_giam_gia / 100), 0)
                         ELSE spct.gia_ban END)
                 ) AS maxGiaBanSauGiam,
-                COALESCE(SUM(hdct.so_luong), 0) AS tongDaBan,
-                ROW_NUMBER() OVER (ORDER BY COALESCE(SUM(hdct.so_luong), 0) DESC) AS rn
+                COALESCE(
+                    (SELECT SUM(hdct2.so_luong) 
+                     FROM hoa_don_chi_tiet hdct2 
+                     JOIN hoa_don hd2 ON hd2.id = hdct2.hoa_don_id 
+                     WHERE hdct2.san_pham_chi_tiet_id IN (SELECT spct2.id FROM san_pham_chi_tiet spct2 WHERE spct2.san_pham_id = sp.id) 
+                       AND hd2.trang_thai_hoa_don IN ('DA_HOAN_THANH', 'DA_GIAO_HANG')), 0
+                ) AS tongDaBan,
+                ROW_NUMBER() OVER (ORDER BY COALESCE(
+                    (SELECT SUM(hdct2.so_luong) 
+                     FROM hoa_don_chi_tiet hdct2 
+                     JOIN hoa_don hd2 ON hd2.id = hdct2.hoa_don_id 
+                     WHERE hdct2.san_pham_chi_tiet_id IN (SELECT spct2.id FROM san_pham_chi_tiet spct2 WHERE spct2.san_pham_id = sp.id) 
+                       AND hd2.trang_thai_hoa_don IN ('DA_HOAN_THANH', 'DA_GIAO_HANG')), 0
+                ) DESC) AS rn
             FROM san_pham sp
             LEFT JOIN san_pham_chi_tiet spct ON sp.id = spct.san_pham_id
             LEFT JOIN chi_tiet_dot_giam_gia ctdgg ON ctdgg.san_pham_chi_tiet_id = spct.id AND ctdgg.trang_thai = 0
@@ -291,9 +312,6 @@ public interface CustomerSanPhamRepository extends SanPhamRepository {
                                        AND dgg.trang_thai = 0
                                        AND dgg.trang_thai_dot_giam_gia = 'ONGOING'
                                        AND CURRENT_TIMESTAMP BETWEEN dgg.ngay_bat_dau AND dgg.ngay_ket_thuc
-            LEFT JOIN hoa_don_chi_tiet hdct ON hdct.san_pham_chi_tiet_id = spct.id
-            LEFT JOIN hoa_don hd ON hd.id = hdct.hoa_don_id
-                                 AND hd.trang_thai_hoa_don IN ('DA_HOAN_THANH', 'DA_GIAO_HANG')
             WHERE sp.trang_thai = 0
             GROUP BY sp.id, sp.ma_san_pham, sp.ten_san_pham, sp.trang_thai
         ) ranked

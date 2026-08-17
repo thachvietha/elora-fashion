@@ -10,7 +10,13 @@ export const router = createRouter({
       ? createWebHashHistory(VITE_BASE_URL)
       : createWebHistory(VITE_BASE_URL),
   routes,
-  scrollBehavior() {
+  scrollBehavior(to, from, savedPosition) {
+    if (savedPosition) {
+      return savedPosition
+    }
+    if (to.path === from.path) {
+      return {}
+    }
     return { top: 0 }
   },
 })

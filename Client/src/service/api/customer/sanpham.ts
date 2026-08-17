@@ -44,6 +44,7 @@ export interface HienThiSanPhamOnlineResponse {
   maxGiaBan: number
   minGiaBanSauGiam: number
   maxGiaBanSauGiam: number
+  tongDaBan?: number
 }
 
 export interface AttributeOption {
