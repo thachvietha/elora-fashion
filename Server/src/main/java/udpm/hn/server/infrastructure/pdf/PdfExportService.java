@@ -117,7 +117,7 @@ public class PdfExportService {
 
       // ── THÔNG TIN HÓA ĐƠN – 2 hàng, mỗi hàng 2 cột ──
       String ngayXuat =
-          LocalDateTime.now().format(DateTimeFormatter.ofPattern("HH:mm:ss dd/MM/yy"));
+          LocalDateTime.now().format(DateTimeFormatter.ofPattern("HH:mm:ss dd/MM/yyyy"));
 
       // Hàng 1: Mã HĐ | Loại
       addTwoColumnRow(
@@ -148,8 +148,7 @@ public class PdfExportService {
                 .setFontColor(COLOR_SECTION)
                 .setMarginBottom(3));
 
-        addLabelValue(doc, font, fontBold, pageWidth, "Họ tên:", data.getHoVaTenKhachHang());
-        addLabelValue(doc, font, fontBold, pageWidth, "SĐT:", data.getSoDienThoaiKhachHang());
+        addTwoColumnRow(doc, font, fontBold, "Họ tên:", data.getHoVaTenKhachHang(), "SĐT:", data.getSoDienThoaiKhachHang());
         addLabelValue(
             doc, font, fontBold, pageWidth, "Địa chỉ:", formatAddress(data.getDiaChiKhachHang()));
         if (data.getGhiChu() != null && !data.getGhiChu().isBlank()) {
@@ -266,7 +265,7 @@ public class PdfExportService {
             fontBold,
             pageWidth,
             "Phí vận chuyển:",
-            formatMoney(data.getPhiVanChuyen()),
+            "+" + formatMoney(data.getPhiVanChuyen()),
             false);
       }
 
@@ -274,6 +273,9 @@ public class PdfExportService {
           data.getTongTienSauGiam()
               .add(data.getPhiVanChuyen() != null ? data.getPhiVanChuyen() : BigDecimal.ZERO);
       addMoneyRow(doc, font, fontBold, pageWidth, "Tổng cộng:", formatMoney(tongCong), true);
+      
+      addDivider(doc, pageWidth);
+      addMoneyRow(doc, font, fontBold, pageWidth, "Phương thức thanh toán:", data.getPhuongThucThanhToan(), false);
 
       addDivider(doc, pageWidth);
 

@@ -69,6 +69,8 @@ const isRetryMode = computed(() => !!retryOrderId && !!retryCheckoutData.value)
 
 // Giá thay đổi kể từ lúc thêm vào giỏ
 const priceChangedIds = ref<Set<string>>(new Set())
+// variantId → quantity trước khi bị tự động điều chỉnh do vượt tồn kho hiện tại
+const qtyAdjustedFrom = ref<Map<string, number>>(new Map())
 
 // VNPay QR modal
 const showVNPayModal = ref(false)
@@ -307,6 +309,12 @@ onMounted(async () => {
           .forEach((cartItem: any) => {
             const fresh = detail.bienTheList?.find((v: any) => v.id === cartItem.variantId)
             if (!fresh) return
+            cartItem.stock = fresh.soLuong
+            // Số lượng đang có trong giỏ đã vượt tồn kho hiện tại → tự điều chỉnh xuống
+            if (cartItem.soLuong > fresh.soLuong) {
+              qtyAdjustedFrom.value = new Map(qtyAdjustedFrom.value).set(cartItem.variantId, cartItem.soLuong)
+              cartItem.soLuong = Math.max(1, fresh.soLuong)
+            }
             const snapshotGia = cartItem.giaBanKhiThem ?? cartItem.giaBan
             const snapshotSauGiam = cartItem.giaSauGiamKhiThem !== undefined
               ? cartItem.giaSauGiamKhiThem : cartItem.giaSauGiam
@@ -649,12 +657,6 @@ function getBestVoucher(vouchers: VoucherResponse[]) {
     .find(v => calculateVoucherDiscount(v) > 0) || null
 }
 
-const suggestedVouchers = computed(() => {
-  return [...listVouchers.value]
-    .sort((a, b) => calculateVoucherDiscount(b) - calculateVoucherDiscount(a))
-    .slice(0, 3)
-})
-
 const bestVoucher = computed(() => getBestVoucher(listVouchers.value))
 
 // Discount Calculation
@@ -745,6 +747,12 @@ async function handleCheckout() {
     } finally {
       submitLoading.value = false
     }
+    return
+  }
+
+  const outOfStockItem = checkoutItems.value.find((item: any) => item.stock <= 0)
+  if (outOfStockItem) {
+    window.$message?.error(`Sản phẩm "${outOfStockItem.productName}" đã hết hàng, vui lòng quay lại giỏ hàng để xóa sản phẩm này trước khi đặt hàng`)
     return
   }
 
@@ -1013,6 +1021,12 @@ function handleVNPayCancel() {
                       <s>{{ formatPrice(item.giaBanKhiThem ?? item.giaBan) }}</s>
                       <span>→ {{ formatPrice(item.giaSauGiam !== null ? item.giaSauGiam : item.giaBan) }}</span>
                     </div>
+                    <div v-if="item.stock <= 0" class="qty-changed-inline out-of-stock">
+                      Sản phẩm đã hết hàng, vui lòng quay lại giỏ hàng để xóa
+                    </div>
+                    <div v-else-if="qtyAdjustedFrom.has(item.variantId)" class="qty-changed-inline">
+                      Kho chỉ còn {{ item.stock }}, đã tự điều chỉnh số lượng từ {{ qtyAdjustedFrom.get(item.variantId) }} xuống {{ item.soLuong }}
+                    </div>
                   </div>
                   <div class="item-total-price">
                     {{ formatPrice((item.giaSauGiam !== null ? item.giaSauGiam : item.giaBan) * item.soLuong) }}
@@ -1053,20 +1067,6 @@ function handleVNPayCancel() {
                   >
                     {{ selectedVoucherId === bestVoucher.id ? 'Đang áp dụng' : 'Áp dụng' }}
                   </NButton>
-                </div>
-
-                <div v-if="suggestedVouchers.length > 1" class="voucher-suggestion-list">
-                  <button
-                    v-for="voucher in suggestedVouchers"
-                    :key="voucher.id"
-                    type="button"
-                    class="voucher-suggestion-item"
-                    :class="{ active: selectedVoucherId === voucher.id }"
-                    @click="applyVoucher(voucher)"
-                  >
-                    <span>{{ voucher.maPhieuGiamGia }}</span>
-                    <strong>-{{ formatPrice(calculateVoucherDiscount(voucher)) }}</strong>
-                  </button>
                 </div>
 
                 <div v-if="selectedVoucher" class="voucher-applied-info">
@@ -1113,7 +1113,7 @@ function handleVNPayCancel() {
                 size="large"
                 color="#A98248"
                 @click="confirmCheckout"
-                :disabled="checkoutItems.length === 0 || loadingShipFee"
+                :disabled="checkoutItems.length === 0 || loadingShipFee || (!isRetryMode && checkoutItems.some((item: any) => item.stock <= 0))"
                 :loading="loadingShipFee"
               >
                 {{ isRetryMode ? 'THANH TOÁN LẠI' : (loadingShipFee ? 'ĐANG TÍNH PHÍ SHIP...' : 'XÁC NHẬN ĐẶT HÀNG') }}
@@ -1444,41 +1444,6 @@ function handleVNPayCancel() {
   flex-shrink: 0;
 }
 
-.voucher-suggestion-list {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 8px;
-}
-
-.voucher-suggestion-item {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  padding: 8px;
-  border: 1px solid #eee1cf;
-  border-radius: 8px;
-  background: #fff;
-  color: #6f4f22;
-  cursor: pointer;
-  text-align: left;
-}
-
-.voucher-suggestion-item.active,
-.voucher-suggestion-item:hover {
-  border-color: #a98248;
-  background: #fff8ed;
-}
-
-.voucher-suggestion-item span {
-  font-size: 11px;
-  font-weight: 700;
-}
-
-.voucher-suggestion-item strong {
-  color: #27ae60;
-  font-size: 12px;
-}
-
 /* Calculations */
 .calc-box {
   display: flex;
@@ -1580,6 +1545,17 @@ function handleVNPayCancel() {
 .price-changed-inline span {
   font-weight: 600;
   color: #d97706;
+}
+
+.qty-changed-inline {
+  margin-top: 4px;
+  font-size: 12px;
+  font-weight: 600;
+  color: #92400e;
+}
+
+.qty-changed-inline.out-of-stock {
+  color: #cf1322;
 }
 
 /* Address Book Modal styles */

@@ -90,3 +90,23 @@ export const useCartStore = defineStore('customer-cart', {
   },
   persist: true
 })
+
+// Đồng bộ giỏ hàng giữa các tab: pinia-plugin-persistedstate chỉ ghi vào
+// localStorage, nó không tự đồng bộ ngược lại các tab khác đang mở. Lắng
+// nghe sự kiện `storage` (chỉ bắn ở các tab KHÁC, không bắn ở tab vừa ghi)
+// để nạp lại state mới nhất mỗi khi tab khác thay đổi giỏ hàng.
+if (typeof window !== 'undefined') {
+  window.addEventListener('storage', (event) => {
+    if (event.key !== 'customer-cart' || !event.newValue) return
+    try {
+      const parsed = JSON.parse(event.newValue)
+      const store = useCartStore()
+      store.$patch({
+        items: parsed.items ?? [],
+        selectedCheckoutIds: parsed.selectedCheckoutIds ?? [],
+      })
+    } catch (_) {
+      // Dữ liệu từ tab khác không hợp lệ — bỏ qua
+    }
+  })
+}

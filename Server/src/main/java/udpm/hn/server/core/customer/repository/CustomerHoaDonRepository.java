@@ -95,7 +95,6 @@ public interface CustomerHoaDonRepository extends HoaDonRepository {
             LEFT JOIN hoa_don_chi_tiet hdct ON hdct.hoa_don_id = hd.id
             WHERE hd.trang_thai = 0
               AND hd.loai_hoa_don = 'TRUC_TUYEN'
-              AND hd.khach_hang_id IS NULL
               AND (
                 hd.so_dien_thoai_khach_hang = :searchTerm
                 OR hd.ma_hoa_don LIKE CONCAT('%', :searchTerm, '%')
@@ -109,7 +108,6 @@ public interface CustomerHoaDonRepository extends HoaDonRepository {
             FROM hoa_don hd
             WHERE hd.trang_thai = 0
               AND hd.loai_hoa_don = 'TRUC_TUYEN'
-              AND hd.khach_hang_id IS NULL
               AND (
                 hd.so_dien_thoai_khach_hang = :searchTerm
                 OR hd.ma_hoa_don LIKE CONCAT('%', :searchTerm, '%')

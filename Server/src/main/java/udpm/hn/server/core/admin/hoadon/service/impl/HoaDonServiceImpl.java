@@ -98,6 +98,7 @@ public class HoaDonServiceImpl implements HoaDonService {
   SanPhamChiTietRepository sanPhamChiTietRepository;
   LichSuHoaDonService lichSuHoaDonService;
   DiaChiRepository diaChiRepository;
+  udpm.hn.server.infrastructure.email.AccountEmailService accountEmailService;
   ADBanHangKhachHangRepository adBanHangKhachHangRepository;
   EmailService emailService;
   ChiTietDotGiamGiaRepository chiTietDotGiamGiaRepository;
@@ -483,6 +484,14 @@ public class HoaDonServiceImpl implements HoaDonService {
       inThongTinHoaDonResponse.setDiaChiKhachHang(hoaDon.getDiaChiKhachHang());
     }
 
+    List<udpm.hn.server.entity.ThanhToan> thanhToanList = hinhThucThanhToanRepository.findAllByHoaDon(hoaDon).orElse(new ArrayList<>());
+    String ptttNames = thanhToanList.stream()
+        .filter(tt -> tt.getPhuongThucThanhToan() != null)
+        .map(tt -> tt.getPhuongThucThanhToan().getTenPhuongThuc())
+        .distinct()
+        .collect(java.util.stream.Collectors.joining(", "));
+    inThongTinHoaDonResponse.setPhuongThucThanhToan(ptttNames.isEmpty() ? "Chưa thanh toán" : ptttNames);
+
     byte[] pdfBytes = pdfExportService.xuatPdfHoaDon(inThongTinHoaDonResponse);
 
     String base64Pdf = Base64.getEncoder().encodeToString(pdfBytes);
@@ -628,6 +637,10 @@ public class HoaDonServiceImpl implements HoaDonService {
       String mes = "Đã hủy";
       hoaDon.setTrangThaiHoaDon(EntityTrangThaiHoaDon.DA_HUY);
       lichSuHoaDonService.luuLichSuHoaDon(hoaDon, mes, Helper.normalizeSpace(request.getGhiChu()));
+      
+      java.util.List<HoaDonChiTiet> chiTietList = hoaDonChiTietRepository.findByHoaDon(hoaDon);
+      accountEmailService.sendCancelOrderEmail(hoaDon, chiTietList, request.getGhiChu());
+      
       return new ResponseObject<>(null, HttpStatus.OK, mes);
 
     } else {
@@ -653,6 +666,9 @@ public class HoaDonServiceImpl implements HoaDonService {
         hoaDon.setTrangThaiHoaDon(EntityTrangThaiHoaDon.DA_HUY);
         lichSuHoaDonService.luuLichSuHoaDon(
             hoaDon, mes, Helper.normalizeSpace(request.getGhiChu()));
+            
+        accountEmailService.sendCancelOrderEmail(hoaDon, list, request.getGhiChu());
+        
         return new ResponseObject<>(null, HttpStatus.OK, mes);
       }
       return new ResponseObject<>(

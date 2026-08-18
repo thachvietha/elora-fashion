@@ -37,6 +37,12 @@ public class LichSuHoatDongResponse {
   private BigDecimal tienMat;
   private BigDecimal tienChuyenKhoan;
 
+  // Handover Money
+  private BigDecimal tienMatDauCa;
+  private BigDecimal tienChuyenKhoanDauCa;
+  private BigDecimal tienMatKetCa;
+  private BigDecimal tienChuyenKhoanKetCa;
+
   private EntityTrangThaiGiaoCa trangThai;
   private String ghiChu;
 }

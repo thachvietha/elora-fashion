@@ -3,7 +3,6 @@ plugins {
 	id 'java'
 	id 'org.springframework.boot' version '3.5.0'
 	id 'io.spring.dependency-management' version '1.1.7'
-	id "com.diffplug.spotless" version "6.25.0"
 }
 
 group = 'udpm.hn'
@@ -74,11 +73,5 @@ sonarqube {
 		property "sonar.projectKey", "server-key"
 		property "sonar.host.url", "http://localhost:9000"
 		property "sonar.login", "11f99c39ff3f4d987dff5853218353ca93f32d6c"
-	}
-}
-spotless {
-	java {
-		googleJavaFormat() // Tự động format theo chuẩn Google
-		removeUnusedImports() // Xóa các import thừa (Sonar rất hay bắt lỗi này)
 	}
 }

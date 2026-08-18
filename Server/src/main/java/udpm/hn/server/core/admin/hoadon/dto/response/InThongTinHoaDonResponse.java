@@ -30,6 +30,7 @@ public class InThongTinHoaDonResponse {
   BigDecimal tongTienGiamGia;
   BigDecimal tongTienSauGiam;
   EntityTrangThaiHoaDon trangThaiHoaDon;
+  String phuongThucThanhToan;
 
   List<ThongTinSanPhamInHoaDonResponse> listSp;
 }

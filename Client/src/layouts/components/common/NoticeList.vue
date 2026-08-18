@@ -11,10 +11,10 @@ interface Emits {
 </script>
 
 <template>
-  <n-scrollbar style="height: 400px">
+  <n-scrollbar style="max-height: 400px">
     <n-list hoverable clickable>
       <n-list-item v-for="item in list" :key="item.id" @click="emit('read', item.id)">
-        <n-thing content-indented :class="{ 'opacity-30': item.isRead }">
+        <n-thing content-indented>
           <template #header>
             <n-ellipsis :line-clamp="1">
               {{ item.title }}

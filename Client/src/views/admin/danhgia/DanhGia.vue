@@ -251,7 +251,7 @@ const aiColumns: DataTableColumns<AdminDanhGiaAiResponse> = [
     ]),
   },
   {
-    title: 'Đánh giá AI',
+    title: 'Số sao đánh giá',
     key: 'soSao',
     align: 'center',
     width: 140,

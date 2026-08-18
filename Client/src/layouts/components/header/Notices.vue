@@ -1,8 +1,10 @@
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import NoticeList from '../common/NoticeList.vue'
 import { useThongBaoStore } from '@/store/admin/useThongBao'
+
+const showPopover = ref(false)
 
 const router = useRouter()
 const thongBaoStore = useThongBaoStore()
@@ -29,6 +31,7 @@ const thongBaoIdByMsgId = computed(() => {
 })
 
 function handleRead(idx: number) {
+  showPopover.value = false
   const tbId = thongBaoIdByMsgId.value.get(idx)
   const hoaDonId = orderNotifications.value.find((i) => i.id === idx)?.hoaDonId
   if (tbId) {
@@ -44,7 +47,7 @@ function handleRead(idx: number) {
 </script>
 
 <template>
-  <n-popover placement="bottom" trigger="click" arrow-point-to-center class="!p-0">
+  <n-popover v-model:show="showPopover" placement="bottom" trigger="click" arrow-point-to-center class="!p-0">
     <template #trigger>
       <n-tooltip placement="bottom" trigger="hover">
         <template #trigger>
