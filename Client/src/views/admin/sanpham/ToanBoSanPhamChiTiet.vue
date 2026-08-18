@@ -495,10 +495,7 @@ async function handleSubmitUpdate() {
   }
 
   try {
-    if (detailFileList.value.length === 0) {
-      window.$message.error('Sản phẩm chi tiết phải có ít nhất 1 ảnh')
-      return
-    }
+
     updateForm.moTa = updateForm.moTa?.trim().replace(/[ \t]+/g, ' ')
     const confirmed = await confirmAction(
       'Xác nhận cập nhật biến thể',

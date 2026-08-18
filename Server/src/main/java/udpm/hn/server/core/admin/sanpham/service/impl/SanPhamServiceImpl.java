@@ -804,7 +804,7 @@ public class SanPhamServiceImpl implements SanPhamService {
 
   private void saveImages(SanPhamChiTiet sanPhamChiTiet, List<String> imageUrls) {
     if (imageUrls == null || imageUrls.isEmpty()) {
-      return;
+      imageUrls = List.of("https://res.cloudinary.com/dkeb5f3nm/image/upload/v1787067009/vngslhrfct4kyiynxhzc.jpg");
     }
     List<String> validUrls =
         imageUrls.stream()
@@ -928,7 +928,7 @@ public class SanPhamServiceImpl implements SanPhamService {
 
   private Optional<String> validateImages(List<String> images) {
     if (images == null || images.isEmpty()) {
-      return Optional.of("Phải có ít nhất một ảnh sản phẩm");
+      return Optional.empty();
     }
     if (images.size() > 5) {
       return Optional.of("Mỗi màu chỉ được chọn tối đa 5 ảnh");

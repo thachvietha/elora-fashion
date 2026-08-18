@@ -31,6 +31,8 @@ services:
       - "5005:5005"
     networks:
       - app-network
+    environment:
+      - BACKEND_URL=http://server-be:8386
     restart: unless-stopped
 
   app-elora:
@@ -42,6 +44,8 @@ services:
     networks:
       - app-network
     restart: unless-stopped
+    stdin_open: true
+    tty: true
       
   ngrok:
     image: ngrok/ngrok:latest
