@@ -59,8 +59,7 @@ public class DBGenerator {
       vaiTroAdmin.setMaVaiTro(Role.ADMIN.name());
       vaiTroAdmin.setTenVaiTro("Quản lý");
       vaiTroAdmin.setTrangThai(EntityStatus.ACTIVE);
-      vaiTroRepository.save(vaiTroAdmin);
-
+      vaiTroRepository.save(vaiTroAdmin); 
     } else {
       vaiTroAdmin = vaiTroAdminOptional.get();
     }
