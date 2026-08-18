@@ -109,6 +109,8 @@ function toggleSelect(variantId: string) {
 
 // variantId → true means price has changed since add-to-cart
 const priceChangedIds = ref<Set<string>>(new Set())
+// variantId → quantity that was in the cart before it got auto-clamped to live stock
+const qtyAdjustedFrom = ref<Map<string, number>>(new Map())
 
 onMounted(async () => {
   const sanPhamIds = [...new Set(
@@ -126,6 +128,16 @@ onMounted(async () => {
           if (!fresh) return
           // Update stock
           cartItem.stock = fresh.soLuong
+          // If the quantity already in the cart no longer fits the live stock, clamp it
+          // down and remember the original value so we can show a clear warning below.
+          if (cartItem.soLuong > fresh.soLuong) {
+            qtyAdjustedFrom.value = new Map(qtyAdjustedFrom.value).set(cartItem.variantId, cartItem.soLuong)
+            cartItem.soLuong = Math.max(1, fresh.soLuong)
+            if (fresh.soLuong <= 0) {
+              // Out of stock entirely — can't be checked out, drop it from the selection.
+              selectedIds.value = selectedIds.value.filter(id => id !== cartItem.variantId)
+            }
+          }
           // Detect price change vs snapshot at add-to-cart
           const snapshotGia = cartItem.giaBanKhiThem ?? cartItem.giaBan
           const snapshotSauGiam = cartItem.giaSauGiamKhiThem !== undefined
@@ -166,6 +178,13 @@ function goToProducts() {
 function goToCheckout() {
   if (selectedIds.value.length === 0) {
     window.$message?.warning('Vui lòng chọn ít nhất 1 sản phẩm để thanh toán')
+    return
+  }
+  const outOfStockSelected = items.value.some(
+    i => selectedIds.value.includes(i.variantId) && i.stock <= 0
+  )
+  if (outOfStockSelected) {
+    window.$message?.warning('Có sản phẩm đã hết hàng trong lựa chọn của bạn, vui lòng bỏ chọn trước khi thanh toán')
     return
   }
   cartStore.selectedCheckoutIds = selectedIds.value
@@ -212,21 +231,22 @@ function goToCheckout() {
               Chọn tất cả ({{ items.length }} sản phẩm)
             </NCheckbox>
           </div>
-          <div v-for="item in items" :key="item.variantId" class="cart-item-card" :class="{ 'item-dimmed': !selectedIds.includes(item.variantId) }">
+          <div v-for="item in items" :key="item.variantId" class="cart-item-card" :class="{ 'item-dimmed': !selectedIds.includes(item.variantId), 'item-outofstock': item.stock <= 0 }">
             <NCheckbox
               :checked="selectedIds.includes(item.variantId)"
+              :disabled="item.stock <= 0"
               @update:checked="toggleSelect(item.variantId)"
               class="item-checkbox"
             />
             <div class="item-image">
               <img :src="item.image || 'https://placehold.co/120x150'" :alt="item.productName" />
             </div>
-            
+
             <div class="item-details">
               <h3 class="product-name" @click="router.push(`/customer/products/${item.variantId}`)">
                 {{ item.productName }}
               </h3>
-              
+
               <div class="product-specs">
                 <span class="spec-badge">Màu: {{ item.mauSac }}</span>
                 <span class="spec-badge">Size: {{ item.kichCo }}</span>
@@ -241,7 +261,20 @@ function goToCheckout() {
                   sang {{ formatPrice(item.giaSauGiam !== null ? item.giaSauGiam : item.giaBan) }}
                 </span>
               </div>
-              
+
+              <div v-if="item.stock <= 0" class="qty-changed-notice out-of-stock">
+                <NIcon :component="AlertCircleOutline" :size="14" style="flex-shrink:0" />
+                <span>Sản phẩm này đã hết hàng. Vui lòng xóa khỏi giỏ hoặc quay lại sau.</span>
+              </div>
+              <div v-else-if="qtyAdjustedFrom.has(item.variantId)" class="qty-changed-notice">
+                <NIcon :component="AlertCircleOutline" :size="14" style="flex-shrink:0" />
+                <span>
+                  Kho chỉ còn {{ item.stock }} sản phẩm, số lượng đã được tự động điều chỉnh từ
+                  <s>{{ qtyAdjustedFrom.get(item.variantId) }}</s>
+                  xuống còn {{ item.soLuong }}.
+                </span>
+              </div>
+
               <div class="item-price-quantity">
                 <div class="price-box">
                   <template v-if="item.giaSauGiam !== null && item.giaSauGiam < item.giaBan">
@@ -253,7 +286,7 @@ function goToCheckout() {
                   </template>
                 </div>
 
-                <div class="qty-selector">
+                <div v-if="item.stock > 0" class="qty-selector">
                   <NInputNumber
                     v-model:value="item.soLuong"
                     :min="1"
@@ -513,6 +546,34 @@ function goToCheckout() {
 
 .price-changed-notice s {
   color: #aaa;
+}
+
+.qty-changed-notice {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+  background: #fffbe6;
+  border: 1px solid #ffe58f;
+  border-radius: 6px;
+  padding: 6px 10px;
+  font-size: 12px;
+  color: #92610a;
+  margin-top: 4px;
+  line-height: 1.5;
+}
+
+.qty-changed-notice s {
+  color: #aaa;
+}
+
+.qty-changed-notice.out-of-stock {
+  background: #fff1f0;
+  border-color: #ffccc7;
+  color: #cf1322;
+}
+
+.item-outofstock {
+  opacity: 0.75;
 }
 
 .item-price-quantity {

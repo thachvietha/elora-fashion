@@ -150,6 +150,10 @@ const maxQuantity = computed(() => {
   return selectedVariant.value ? selectedVariant.value.soLuong : 10
 })
 
+const isMaxQuantityReached = computed(() => {
+  return !!selectedVariant.value && selectedVariant.value.soLuong > 0 && quantity.value >= selectedVariant.value.soLuong
+})
+
 function selectColor(colorId: string) {
   selectedColorId.value = colorId
   // Auto select first available size for this color
@@ -334,7 +338,7 @@ onMounted(() => {
                       active: selectedSizeId === size.id,
                       'out-of-stock': size.soLuong <= 0
                     }"
-                    @click="selectSize(size.id)"
+                    @click="size.soLuong > 0 && selectSize(size.id)"
                   >
                     <span>{{ size.ten }}</span>
                     <small class="stock-badge" v-if="size.soLuong <= 0">(Hết)</small>
@@ -363,13 +367,19 @@ onMounted(() => {
               <!-- Quantity Selector -->
               <div class="quantity-section">
                 <span class="config-label">Số lượng</span>
-                <NInputNumber
-                  v-model:value="quantity"
-                  :min="1"
-                  :max="maxQuantity"
-                  size="large"
-                  style="width: 140px;"
-                />
+                <div class="quantity-input-row">
+                  <NInputNumber
+                    v-model:value="quantity"
+                    :min="1"
+                    :max="maxQuantity"
+                    size="large"
+                    style="width: 140px;"
+                  />
+                  <span v-if="isMaxQuantityReached" class="max-qty-stock">{{ selectedVariant?.soLuong }} sản phẩm có sẵn</span>
+                </div>
+                <div v-if="isMaxQuantityReached" class="max-qty-warning">
+                  <p>Bạn đã đạt số lượng tối đa có thể mua cho sản phẩm này</p>
+                </div>
               </div>
 
               <!-- CTA Buttons -->
@@ -714,8 +724,16 @@ onMounted(() => {
 .size-btn.out-of-stock {
   opacity: 0.5;
   background: #f7f7f7;
+  color: #333;
   cursor: not-allowed;
   border-style: dashed;
+}
+
+.size-btn.active.out-of-stock {
+  background: #f7f7f7;
+  color: #999;
+  border-color: #A88148;
+  opacity: 0.7;
 }
 
 .stock-badge {
@@ -741,6 +759,29 @@ onMounted(() => {
 
 .quantity-section {
   margin-bottom: 32px;
+}
+
+.quantity-input-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.max-qty-stock {
+  font-size: 13px;
+  color: #666;
+}
+
+.max-qty-warning {
+  margin-top: 8px;
+}
+
+.max-qty-warning p {
+  margin: 2px 0;
+  font-size: 13px;
+  color: #d0021b;
+  line-height: 1.5;
 }
 
 /* Action Rows */
