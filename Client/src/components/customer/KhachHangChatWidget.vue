@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { ref, onMounted, nextTick, computed, watch } from 'vue'
 import { marked } from 'marked'
-import { ChatboxEllipsesOutline, CloseOutline, FlashOutline, PeopleOutline, SendOutline } from '@vicons/ionicons5'
+import { CartOutline, ChatboxEllipsesOutline, CloseOutline, FlashOutline, PeopleOutline, SendOutline } from '@vicons/ionicons5'
 import { useCustomerAuthStore } from '@/store/customerAuth'
 import { useAppStore } from '@/store'
 import {
@@ -17,11 +17,257 @@ import {
   danhGiaPhienChat,
   type TinNhanResponse
 } from '@/api/nhantin.api'
+import { useCartStore } from '@/store/customer/useCart'
+import { useRouter } from 'vue-router'
+import { getChiTietSanPham } from '@/service/api/customer/sanpham'
 
 const isOpen = ref(false)
 const customerStore = useCustomerAuthStore()
 const appStore = useAppStore()
+const cartStore = useCartStore()
+const router = useRouter()
 const primaryColor = computed(() => appStore.primaryColor || '#A88148')
+
+// ===================== PRODUCT ACTION =====================
+
+interface CachedProduct {
+  id: string
+  name: string
+  image: string
+  price: number
+  salePrice: number | null
+  minPrice: number
+  maxPrice: number
+  variantId: string
+  maSanPhamChiTiet: string
+  mauSac: string
+  kichCo: string
+  stock: number
+  maSanPhamId: string
+  loading: boolean
+}
+
+// Cache sản phẩm theo ID để tránh fetch lại
+const productCache = ref<Record<string, CachedProduct>>({})
+const actionLoadingId = ref<string | null>(null)
+
+/**
+ * Trích xuất danh sách product ID từ nội dung markdown của AI.
+ * Pattern: /customer/products/{id}
+ */
+function extractProductIds(content: string): string[] {
+  const regex = /\/customer\/products\/([a-zA-Z0-9_-]+)/g
+  const ids = new Set<string>()
+  let match
+  while ((match = regex.exec(content)) !== null) {
+    ids.add(match[1])
+  }
+  return Array.from(ids)
+}
+
+/**
+ * Fetch và cache thông tin sản phẩm.
+ */
+async function ensureProductCached(productId: string) {
+  if (productCache.value[productId]) return
+  // Đặt placeholder loading
+  productCache.value[productId] = {
+    id: productId, name: '', image: '', price: 0, salePrice: null, minPrice: 0, maxPrice: 0,
+    variantId: '', maSanPhamChiTiet: '', mauSac: '', kichCo: '', stock: 0,
+    maSanPhamId: productId, loading: true
+  }
+  try {
+    const detail = await getChiTietSanPham(productId)
+    if (!detail) return
+    const variant = detail.bienTheList?.find(v => v.soLuong > 0) || detail.bienTheList?.[0]
+    const img = variant?.listHinhAnh?.[0] || detail.listHinhAnh?.[0] || ''
+
+    let minP = 0
+    let maxP = 0
+    if (detail.bienTheList && detail.bienTheList.length > 0) {
+      const prices = detail.bienTheList.map(v => v.giaBanSauGiam !== null && v.giaBanSauGiam !== undefined ? v.giaBanSauGiam : v.giaBan)
+      minP = Math.min(...prices)
+      maxP = Math.max(...prices)
+    }
+
+    productCache.value[productId] = {
+      id: productId,
+      name: detail.tenSanPham,
+      image: img,
+      price: variant?.giaBan ?? 0,
+      salePrice: variant?.giaBanSauGiam ?? null,
+      minPrice: minP,
+      maxPrice: maxP,
+      variantId: variant?.id ?? '',
+      maSanPhamChiTiet: variant?.maSanPhamChiTiet ?? '',
+      mauSac: variant?.tenMauSac ?? '',
+      kichCo: variant?.tenKichCo ?? '',
+      stock: variant?.soLuong ?? 0,
+      maSanPhamId: detail.id,
+      loading: false
+    }
+  } catch {
+    delete productCache.value[productId]
+  }
+}
+
+/**
+ * Được gọi khi tin nhắn AI được render — fetch product info nếu cần.
+ */
+function loadProductsForMessage(content: string) {
+  const ids = extractProductIds(content)
+  ids.forEach(id => ensureProductCached(id))
+}
+
+async function handleAddToCartFromChat(productId: string) {
+  if (actionLoadingId.value) return
+  actionLoadingId.value = productId
+  try {
+    await ensureProductCached(productId)
+    const p = productCache.value[productId]
+    if (!p || p.loading || !p.variantId) {
+      window.$message?.error('Không thể lấy thông tin sản phẩm')
+      return
+    }
+    if (p.stock <= 0) {
+      window.$message?.warning('Sản phẩm này đã hết hàng')
+      return
+    }
+    cartStore.addToCart({
+      variantId: p.variantId,
+      sanPhamId: p.maSanPhamId,
+      productName: p.name,
+      maSanPhamChiTiet: p.maSanPhamChiTiet,
+      mauSac: p.mauSac,
+      kichCo: p.kichCo,
+      giaBan: p.price,
+      giaSauGiam: p.salePrice,
+      giaBanKhiThem: p.price,
+      giaSauGiamKhiThem: p.salePrice,
+      image: p.image || 'https://placehold.co/120x150',
+      stock: p.stock,
+    }, 1)
+  } finally {
+    actionLoadingId.value = null
+  }
+}
+
+async function handleBuyNowFromChat(productId: string) {
+  if (actionLoadingId.value) return
+  actionLoadingId.value = productId
+  try {
+    await ensureProductCached(productId)
+    const p = productCache.value[productId]
+    if (!p || p.loading || !p.variantId) {
+      window.$message?.error('Không thể lấy thông tin sản phẩm')
+      return
+    }
+    if (p.stock <= 0) {
+      window.$message?.warning('Sản phẩm này đã hết hàng')
+      return
+    }
+    router.push({
+      path: '/customer/checkout',
+      state: {
+        buyNow: {
+          variantId: p.variantId,
+          productName: p.name,
+          maSanPhamChiTiet: p.maSanPhamChiTiet,
+          mauSac: p.mauSac,
+          kichCo: p.kichCo,
+          giaBan: p.price,
+          giaSauGiam: p.salePrice,
+          image: p.image || 'https://placehold.co/120x150',
+          stock: p.stock,
+          soLuong: 1,
+        }
+      }
+    })
+    isOpen.value = false
+  } finally {
+    actionLoadingId.value = null
+  }
+}
+
+function goToProduct(productId: string) {
+  router.push(`/customer/products/${productId}`)
+  isOpen.value = false
+}
+
+function formatPrice(price: number) {
+  return price.toLocaleString('vi-VN') + 'đ'
+}
+
+function displayProductPrice(p?: CachedProduct) {
+  if (!p || p.loading) return ''
+  if (p.minPrice && p.maxPrice && p.minPrice !== p.maxPrice) {
+    return `${formatPrice(p.minPrice)} - ${formatPrice(p.maxPrice)}`
+  }
+  if (p.salePrice && p.salePrice < p.price) {
+    return formatPrice(p.salePrice)
+  }
+  return formatPrice(p.price || p.minPrice || 0)
+}
+
+interface MessageParts {
+  intro: string
+  productIds: string[]
+  outro: string
+}
+
+const messagePartsMap = new Map<string, MessageParts>()
+
+function isProductLine(line: string): boolean {
+  const t = line.trim()
+  if (!t) return false
+  if (/\b\/customer\/products\/[a-zA-Z0-9_-]+/.test(t)) return true
+  if (/!\[[^\]]*\]\([^)]*\)/.test(t)) return true
+  if (/^[*-]?\s*(Tên|Mã SP|Giá|Số lượng|Ưu đãi|Link chi tiết)\s*:/i.test(t)) return true
+  if (/^\s*(Giá gốc|Giá bán|Giá sau giảm|Giá|Số lượng|Ưu đãi|Mã biến thể|Mã SP|Mã sản phẩm|Số lượng còn lại|Đã bán|Link chi tiết)\s*:/i.test(t)) return true
+  if (/^[*-]\s+.*\(Mã SP:\s*[^)]+\)/i.test(t)) return true
+  return false
+}
+
+function getMessageParts(content: string): MessageParts {
+  if (!content) return { intro: '', productIds: [], outro: '' }
+  if (messagePartsMap.has(content)) {
+    return messagePartsMap.get(content)!
+  }
+
+  const productIds = extractProductIds(content)
+  if (productIds.length === 0) {
+    const res = { intro: content, productIds: [], outro: '' }
+    messagePartsMap.set(content, res)
+    return res
+  }
+
+  const lines = content.split('\n')
+  let firstIdx = -1
+  let lastIdx = -1
+
+  lines.forEach((line, idx) => {
+    if (isProductLine(line)) {
+      if (firstIdx === -1) firstIdx = idx
+      lastIdx = idx
+    }
+  })
+
+  if (firstIdx === -1) {
+    const res = { intro: content, productIds, outro: '' }
+    messagePartsMap.set(content, res)
+    return res
+  }
+
+  const introLines = lines.slice(0, firstIdx).filter(l => !isProductLine(l))
+  const outroLines = lines.slice(lastIdx + 1).filter(l => !isProductLine(l))
+
+  const intro = introLines.join('\n').trim()
+  const outro = outroLines.join('\n').trim()
+
+  const res = { intro, productIds, outro }
+  messagePartsMap.set(content, res)
+  return res
+}
 
 // Chat state
 const phienChatId = ref<string | null>(null)
@@ -406,6 +652,15 @@ watch(() => customerStore.isLogin, (newVal, oldVal) => {
     loadSession()
   }
 })
+
+// Tự động load cache sản phẩm khi có tin nhắn AI mới
+watch(visibleMessages, (msgs) => {
+  msgs.forEach(msg => {
+    if (msg.loaiNguoiGui !== 'KHACH_HANG') {
+      loadProductsForMessage(msg.noiDung)
+    }
+  })
+}, { deep: false })
 </script>
 
 <template>
@@ -510,7 +765,69 @@ watch(() => customerStore.isLogin, (newVal, oldVal) => {
             >
               <div class="message-bubble" :class="msg.loaiNguoiGui === 'KHACH_HANG' ? 'mine' : 'theirs'">
                 <template v-if="msg.loaiNguoiGui !== 'KHACH_HANG'">
-                  <div class="markdown-body" v-html="marked.parse(msg.noiDung)"></div>
+                  <!-- Intro Text -->
+                  <div
+                    v-if="getMessageParts(msg.noiDung).intro"
+                    class="markdown-body intro-body"
+                    v-html="marked.parse(getMessageParts(msg.noiDung).intro)"
+                  ></div>
+
+                  <!-- Mini Product Cards (Ảnh + Tên + Giá + Nút Giỏ hàng/Mua ngay) -->
+                  <template v-if="getMessageParts(msg.noiDung).productIds.length > 0">
+                    <div class="chat-product-cards">
+                      <div
+                        v-for="productId in getMessageParts(msg.noiDung).productIds"
+                        :key="productId"
+                        class="chat-product-card"
+                      >
+                        <!-- Ảnh nhỏ bên trái: click → trang sản phẩm -->
+                        <div class="card-thumb" @click="goToProduct(productId)">
+                          <img
+                            v-if="productCache[productId] && !productCache[productId].loading && productCache[productId].image"
+                            :src="productCache[productId].image"
+                            :alt="productCache[productId].name"
+                          />
+                          <div v-else class="card-thumb-placeholder">
+                            <n-icon size="20" :color="primaryColor"><CartOutline /></n-icon>
+                          </div>
+                          <div class="card-thumb-overlay">Xem</div>
+                        </div>
+                        <!-- Thông tin + Giá + Nút ngay bên dưới -->
+                        <div class="card-info">
+                          <div class="card-name">
+                            {{ productCache[productId]?.loading ? 'Đang tải...' : (productCache[productId]?.name || 'Sản phẩm') }}
+                          </div>
+                          <div class="card-price" v-if="productCache[productId] && !productCache[productId].loading">
+                            <span class="price-main">{{ displayProductPrice(productCache[productId]) }}</span>
+                          </div>
+                          <div class="card-btns">
+                            <button
+                              class="card-btn cart-btn"
+                              :disabled="actionLoadingId === productId || productCache[productId]?.loading"
+                              @click="handleAddToCartFromChat(productId)"
+                            >
+                              <n-icon size="13"><CartOutline /></n-icon>
+                              Giỏ hàng
+                            </button>
+                            <button
+                              class="card-btn buy-btn"
+                              :disabled="actionLoadingId === productId || productCache[productId]?.loading"
+                              @click="handleBuyNowFromChat(productId)"
+                            >
+                              Mua ngay
+                            </button>
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+                  </template>
+
+                  <!-- Outro Text -->
+                  <div
+                    v-if="getMessageParts(msg.noiDung).outro"
+                    class="markdown-body outro-body"
+                    v-html="marked.parse(getMessageParts(msg.noiDung).outro)"
+                  ></div>
                 </template>
                 <template v-else>
                   {{ msg.noiDung }}
@@ -910,6 +1227,191 @@ watch(() => customerStore.isLogin, (newVal, oldVal) => {
 
 .markdown-body :deep(strong) {
   font-weight: 600;
+}
+
+/* ===================== Mini Product Cards ===================== */
+.chat-product-cards {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 10px;
+}
+
+.chat-product-card {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  background: #fff;
+  border: 1px solid #f0ede8;
+  border-radius: 10px;
+  padding: 8px;
+  box-shadow: 0 1px 4px rgba(0,0,0,0.06);
+  transition: box-shadow 0.2s;
+}
+
+.chat-product-card:hover {
+  box-shadow: 0 3px 10px rgba(0,0,0,0.10);
+}
+
+/* Ảnh nhỏ bên trái */
+.card-thumb {
+  width: 60px;
+  height: 60px;
+  flex-shrink: 0;
+  border-radius: 8px;
+  overflow: hidden;
+  cursor: pointer;
+  position: relative;
+  background: #f9f5f0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.card-thumb img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+  transition: transform 0.25s ease;
+}
+
+.card-thumb:hover img {
+  transform: scale(1.08);
+}
+
+.card-thumb-placeholder {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: #f9f5f0;
+}
+
+.card-thumb-overlay {
+  position: absolute;
+  inset: 0;
+  background: rgba(0,0,0,0.32);
+  color: white;
+  font-size: 11px;
+  font-weight: 600;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  opacity: 0;
+  transition: opacity 0.2s;
+  border-radius: 8px;
+}
+
+.card-thumb:hover .card-thumb-overlay {
+  opacity: 1;
+}
+
+/* Thông tin bên phải */
+.card-info {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.card-name {
+  font-size: 12px;
+  font-weight: 600;
+  color: #1f2937;
+  line-height: 1.3;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.card-price {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.price-main {
+  font-size: 12px;
+  font-weight: 600;
+  color: v-bind('primaryColor');
+}
+
+.price-sale {
+  font-size: 12px;
+  font-weight: 700;
+  color: v-bind('primaryColor');
+}
+
+.price-original {
+  font-size: 11px;
+  color: #9ca3af;
+  text-decoration: line-through;
+}
+
+.card-btns {
+  display: flex;
+  gap: 5px;
+  margin-top: 2px;
+}
+
+.card-btn {
+  flex: 1;
+  height: 26px;
+  border-radius: 6px;
+  border: none;
+  font-size: 11px;
+  font-weight: 600;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  transition: all 0.18s ease;
+  padding: 0 6px;
+  white-space: nowrap;
+}
+
+.card-btn:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.card-btn.cart-btn {
+  background: white;
+  color: v-bind('primaryColor');
+  border: 1.5px solid v-bind('primaryColor');
+}
+
+.card-btn.cart-btn:not(:disabled):hover {
+  background: v-bind('primaryColor');
+  color: white;
+}
+
+.card-btn.buy-btn {
+  background: v-bind('primaryColor');
+  color: white;
+}
+
+.card-btn.buy-btn:not(:disabled):hover {
+  opacity: 0.85;
+  transform: translateY(-1px);
+}
+
+/* Separator giữa card và text */
+.card-text-divider {
+  height: 1px;
+  background: #f0ede8;
+  margin: 8px 0;
+  border-radius: 1px;
+}
+
+/* markdown-body khi đứng sau card: bỏ margin-top */
+.chat-product-cards + .card-text-divider + .markdown-body,
+.card-text-divider + .markdown-body {
+  margin-top: 0;
 }
 .rating-container {
   padding: 24px;

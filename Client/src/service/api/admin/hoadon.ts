@@ -14,7 +14,7 @@ export interface ParamsGetHoaDon extends PaginationParams {
   ngayKetThuc?: number
   loaiHoaDon?: string
   trangThaiHoaDon?: string
-  daHoanPhi?:string
+  daHoanPhi?: string
 }
 
 export interface ParamsGetHoaDonExcel {
@@ -90,28 +90,28 @@ export interface HoaDonDetailResponse {
   maHoaDon: string;
   maPhieuGiamGia: string ;
   loaiGiamGia: 'TIEM' | 'PHAN_TRAM' ;
-    giaTriGiamm: number; 
+    giaTriGiamm: number;
   hoVaTenKhachHang: string;
   soDienThoaiKhachHang: string;
   diaChiKhachHang: string;
   emailKhachHang: string;
-  loaiHoaDon: 'TAI_QUAY' | 'GIAO_HANG' | 'TRUC_TUYEN' | string; 
-  
+  loaiHoaDon: 'TAI_QUAY' | 'GIAO_HANG' | 'TRUC_TUYEN' | string;
+
   phiVanChuyen: number;
   ghiChu: string;
   tongTienTruocGiam: number;
   tongTienGiamGia: number;
   tongTienSauGiam: number;
-  trangThaiHoaDon: 
-    | 'TAO_MOI' 
-    | 'CHO_XAC_NHAN' 
-    | 'DA_XAC_NHAN' 
-    | 'DANG_GIAO_HANG' 
-    | 'DA_GIAO_HANG' 
-    | 'DA_HOAN_THANH' 
-    | 'DA_HUY' 
+  trangThaiHoaDon:
+    | 'TAO_MOI'
+    | 'CHO_XAC_NHAN'
+    | 'DA_XAC_NHAN'
+    | 'DANG_GIAO_HANG'
+    | 'DA_GIAO_HANG'
+    | 'DA_HOAN_THANH'
+    | 'DA_HUY'
 
-    | string; 
+    | string;
     daHoanPhi:   "CHUA_HOAN_PHI"|"DA_HOAN_PHI"
        daDoiDiaChi:   "CHUA_DOI"|"DA_DOI"
   ngayTao: number;
@@ -136,7 +136,7 @@ export async function getHoaDonById(id: string): Promise<HoaDonDetailResponse> {
 export interface LichSuThanhToanHoaDonResponse {
   maGiaoDich: string;
   soTien: number;
-  thoiGianThanhToan: string | Date; 
+  thoiGianThanhToan: string | Date;
   ghiChu: string;
   tenPhuongThuc: string;
   anhDaiDien: string;
@@ -165,7 +165,7 @@ export interface SanPhamChiTietHoaDonRequest extends PaginationParams {
 }
 
 export interface SanPhamHoaDonChiTietResponse {
-  orderNumber: number; 
+  orderNumber: number;
   maSanPham: string;
   tenSanPham: string;
   tenMauSac: string;
