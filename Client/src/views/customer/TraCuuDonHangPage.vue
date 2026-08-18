@@ -305,22 +305,24 @@ function openDetail(order: DonHangTraCuuItem) {
 
 .order-card {
   background: #fff;
-  border-radius: 14px;
-  box-shadow: 0 2px 12px rgba(0,0,0,0.06);
+  border: 1px solid #eee;
+  border-radius: 12px;
   overflow: hidden;
-  transition: transform 0.2s, box-shadow 0.2s;
+  transition: box-shadow 0.2s, border-color 0.2s;
 }
 
 .order-card:hover {
-  transform: translateY(-2px);
-  box-shadow: 0 6px 20px rgba(168,129,72,0.10);
+  box-shadow: 0 4px 20px rgba(0,0,0,0.07);
+  border-color: #e0c99a;
 }
 
 .card-header {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  padding: 16px 20px 0;
+  padding: 16px 20px;
+  background: #fafaf8;
+  border-bottom: 1px solid #f0f0f0;
 }
 
 .order-code-wrap {
@@ -336,7 +338,7 @@ function openDetail(order: DonHangTraCuuItem) {
 
 .order-label {
   font-size: 13px;
-  color: #999;
+  color: #888;
 }
 
 .order-code {
@@ -348,10 +350,14 @@ function openDetail(order: DonHangTraCuuItem) {
 
 .status-tag {
   font-weight: 600;
+  font-size: 13px;
 }
 
 .card-body {
-  padding: 12px 20px;
+  padding: 16px 20px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
 }
 
 .card-meta,
@@ -359,13 +365,9 @@ function openDetail(order: DonHangTraCuuItem) {
   display: flex;
   align-items: center;
   flex-wrap: wrap;
-  gap: 4px;
+  gap: 6px;
   font-size: 14px;
-  color: #666;
-}
-
-.card-contact {
-  margin-top: 6px;
+  color: #555;
 }
 
 .meta-item {
@@ -376,31 +378,33 @@ function openDetail(order: DonHangTraCuuItem) {
 }
 
 .meta-divider {
-  color: #ddd;
-  margin: 0 6px;
+  color: #ccc;
 }
 
 .price {
   font-weight: 700;
   color: #A88148;
+  font-size: 15px;
 }
 
 .card-footer {
   display: flex;
+  align-items: center;
   justify-content: flex-end;
   gap: 10px;
-  padding: 8px 20px 16px;
+  padding: 12px 20px;
+  border-top: 1px solid #f5f5f5;
 }
 
 .btn-detail {
-  border-radius: 8px;
-  color: #A88148 !important;
-  border-color: #A88148 !important;
+  background: #1a1a1a;
+  color: #fff;
+  border: none;
   font-weight: 600;
 }
 
 .btn-detail:hover {
-  background: #f5ecd9 !important;
+  background: #A88148;
 }
 
 .pagination-wrap {
