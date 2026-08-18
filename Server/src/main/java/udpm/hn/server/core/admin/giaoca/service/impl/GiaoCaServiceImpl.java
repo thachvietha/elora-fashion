@@ -295,13 +295,7 @@ public class GiaoCaServiceImpl implements GiaoCaService {
             .findByNhanVien_IdAndTrangThaiGiaoCa(nhanVienId, EntityTrangThaiGiaoCa.DANG_LAM)
             .orElseThrow(() -> AppException.badRequest("Không tìm thấy ca làm việc đang mở."));
 
-    long pendingBills =
-        hoaDonRepository.countPendingCounterBills(
-            EntityTrangThaiHoaDon.TAO_MOI, EntityStatus.ACTIVE);
-    if (pendingBills > 0) {
-      throw AppException.badRequest(
-          "Không thể kết ca. Còn " + pendingBills + " hóa đơn đang chờ thanh toán.");
-    }
+
 
     GiaoCaResponse tempRes = new GiaoCaResponse();
     calculateTemporaryRevenue(giaoCa, tempRes);

@@ -87,19 +87,32 @@ const userMenuOptions = computed(() => {
   ]
 })
 
-function handleSearch() {
+let searchTimeout: any = null
+
+function handleSearch(e: any) {
+  const isEnter = e?.key === 'Enter'
+  if (searchTimeout) clearTimeout(searchTimeout)
+
+  if (isEnter) {
+    executeSearch()
+  } else {
+    searchTimeout = setTimeout(executeSearch, 500)
+  }
+}
+
+function executeSearch() {
   const keyword = searchKeyword.value.trim()
+  const currentPath = router.currentRoute.value.path
+  
   if (keyword) {
-    if (router.currentRoute.value.path === '/customer/home') {
-      router.push(`/customer/home?search=${encodeURIComponent(keyword)}`)
+    if (currentPath === '/customer/home' || currentPath === '/customer/products') {
+      router.replace(`${currentPath}?search=${encodeURIComponent(keyword)}`)
     } else {
       router.push(`/customer/products?search=${encodeURIComponent(keyword)}`)
     }
   } else {
-    if (router.currentRoute.value.path === '/customer/home') {
-      router.push('/customer/home')
-    } else if (router.currentRoute.value.path === '/customer/products') {
-      router.push('/customer/products')
+    if (currentPath === '/customer/home' || currentPath === '/customer/products') {
+      router.replace(currentPath)
     }
   }
 }
@@ -163,6 +176,20 @@ function navigateTo(path: string) {
 
           <!-- Search & Actions -->
           <div class="header-actions">
+            <!-- Search Box -->
+            <div class="search-box">
+              <NInput
+                v-model:value="searchKeyword"
+                placeholder="Tìm kiếm sản phẩm..."
+                clearable
+                @input="handleSearch"
+                @keyup.enter="handleSearch"
+              >
+                <template #prefix>
+                  <NIcon :component="Search" />
+                </template>
+              </NInput>
+            </div>
 
             <!-- Cart -->
             <div id="cart-icon-btn" class="action-btn" @click="navigateTo('/customer/cart')">

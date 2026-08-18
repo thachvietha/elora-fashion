@@ -73,21 +73,17 @@ class GiaoCaServiceImplTest {
     when(giaoCaRepository.findByNhanVien_IdAndTrangThaiGiaoCa(
             NHAN_VIEN_ID, EntityTrangThaiGiaoCa.DANG_LAM))
         .thenReturn(Optional.of(giaoCa));
-    when(hoaDonRepository.countPendingCounterBills(
-            EntityTrangThaiHoaDon.TAO_MOI, EntityStatus.ACTIVE))
-        .thenReturn(0L);
-    when(hoaDonRepository.sumTienThanhToanByTimeRangeAndNhanVienAndHinhThucThucTe(
+
+    when(hoaDonRepository.sumTienThanhToanByTimeRangeAndHinhThucThucTe(
             any(LocalDateTime.class),
             any(LocalDateTime.class),
-            eq(NHAN_VIEN_ID),
             eq(EntityHinhThucThucTe.TIEN_MAT)))
-        .thenReturn(new BigDecimal("50000"));
-    when(hoaDonRepository.sumTienThanhToanByTimeRangeAndNhanVienAndHinhThucThucTe(
+        .thenReturn(new BigDecimal("50000"), BigDecimal.ZERO);
+    when(hoaDonRepository.sumTienThanhToanByTimeRangeAndHinhThucThucTe(
             any(LocalDateTime.class),
             any(LocalDateTime.class),
-            eq(NHAN_VIEN_ID),
             eq(EntityHinhThucThucTe.CHUYEN_KHOAN)))
-        .thenReturn(new BigDecimal("20000"));
+        .thenReturn(new BigDecimal("20000"), BigDecimal.ZERO);
     when(phanCongChatRepository.findAssignmentsOverlappingShift(
             eq(NHAN_VIEN_ID), any(LocalDateTime.class), any(LocalDateTime.class)))
         .thenReturn(List.of());
@@ -109,29 +105,7 @@ class GiaoCaServiceImplTest {
     verify(giaoCaRepository).save(giaoCa);
   }
 
-  @Test
-  void ketCa_rejectsWhenActiveCounterBillsArePending() {
-    GiaoCa giaoCa = activeShift();
-    when(giaoCaRepository.findByNhanVien_IdAndTrangThaiGiaoCa(
-            NHAN_VIEN_ID, EntityTrangThaiGiaoCa.DANG_LAM))
-        .thenReturn(Optional.of(giaoCa));
-    when(hoaDonRepository.countPendingCounterBills(
-            EntityTrangThaiHoaDon.TAO_MOI, EntityStatus.ACTIVE))
-        .thenReturn(2L);
 
-    KetCaRequest request = new KetCaRequest();
-    request.setTienMatThucTe(BigDecimal.ZERO);
-    request.setTienChuyenKhoanThucTe(BigDecimal.ZERO);
-
-    AppException exception =
-        assertThrows(AppException.class, () -> service.ketCa(NHAN_VIEN_ID, request));
-
-    assertEquals(HttpStatus.BAD_REQUEST, exception.getStatus());
-    assertTrue(exception.getMessage().contains("Còn 2 hóa đơn"));
-    assertEquals(EntityTrangThaiGiaoCa.DANG_LAM, giaoCa.getTrangThaiGiaoCa());
-    verify(giaoCaRepository, never()).save(any(GiaoCa.class));
-    verifyNoInteractions(phanCongChatRepository, messagingTemplate);
-  }
 
   @Test
   void xacNhanDaXem_rejectsShiftOwnedByAnotherEmployee() {
@@ -202,16 +176,14 @@ class GiaoCaServiceImplTest {
     GiaoCa giaoCa = activeShift();
     giaoCa.setTienDauCa(new BigDecimal("100000"));
     when(giaoCaRepository.findById(GIAO_CA_ID)).thenReturn(Optional.of(giaoCa));
-    when(hoaDonRepository.sumTienThanhToanByTimeRangeAndNhanVienAndHinhThucThucTe(
+    when(hoaDonRepository.sumTienThanhToanByTimeRangeAndHinhThucThucTe(
             any(LocalDateTime.class),
             any(LocalDateTime.class),
-            eq(NHAN_VIEN_ID),
             eq(EntityHinhThucThucTe.TIEN_MAT)))
         .thenReturn(new BigDecimal("50000"));
-    when(hoaDonRepository.sumTienThanhToanByTimeRangeAndNhanVienAndHinhThucThucTe(
+    when(hoaDonRepository.sumTienThanhToanByTimeRangeAndHinhThucThucTe(
             any(LocalDateTime.class),
             any(LocalDateTime.class),
-            eq(NHAN_VIEN_ID),
             eq(EntityHinhThucThucTe.CHUYEN_KHOAN)))
         .thenReturn(BigDecimal.ZERO);
     when(phanCongChatRepository.findAssignmentsOverlappingShift(

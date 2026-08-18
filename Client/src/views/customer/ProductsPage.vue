@@ -64,6 +64,7 @@ function toCardData(item: HienThiSanPhamOnlineResponse): ProductCardData {
     maxGiaBanSauGiam: item.maxGiaBanSauGiam,
     giaTriGiamGia: item.giaTriGiamGia,
     soLuong: item.soLuong,
+    tongDaBan: item.tongDaBan ?? 0,
   }
 }
 
@@ -86,9 +87,9 @@ async function fetchProducts() {
       coAoIds: selectedCollars.value.length ? selectedCollars.value : undefined,
       tayAoIds: selectedSleeves.value.length ? selectedSleeves.value : undefined,
       kieuDangIds: selectedStyles.value.length ? selectedStyles.value : undefined,
-      sortBy: sortMode.value === 'ban-chay' ? 'tong_da_ban'
-            : sortMode.value === 'price-asc' || sortMode.value === 'price-desc' ? 'gia_ban'
-            : 'ngay_tao',
+      sortBy: sortMode.value === 'ban-chay' ? 'tongDaBan'
+            : sortMode.value === 'price-asc' || sortMode.value === 'price-desc' ? 'minGiaBanSauGiam'
+            : 'ngayTao',
       orderBy: sortMode.value === 'price-asc' ? 'asc' : 'desc',
     })
     products.value = res.items.map(toCardData)
