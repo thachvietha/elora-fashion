@@ -4,7 +4,10 @@ const getBaseUrl = (port: string) => {
   if (Platform.OS === 'web') {
     return `http://localhost:${port}`; // Web trên máy tính thì dùng luôn localhost cho khỏi bị lỗi CORS
   }
-  // Điện thoại (iOS/Android) thì dùng Ngrok
+  if (Platform.OS === 'android') {
+    return `http://10.0.2.2:${port}`; // Dành riêng cho máy ảo Android kết nối vào localhost (Docker) của máy tính
+  }
+  // Điện thoại thật thì dùng Ngrok
   return `https://survive-conducive-cupid.ngrok-free.dev`;
 };
 
