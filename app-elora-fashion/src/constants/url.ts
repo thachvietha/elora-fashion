@@ -5,7 +5,7 @@ const getBaseUrl = (port: string) => {
     return `http://localhost:${port}`; // Web trên máy tính thì dùng luôn localhost cho khỏi bị lỗi CORS
   }
   // Điện thoại (iOS/Android) thì dùng Ngrok
-  return `https://survive-conducive-cupid.ngrok-free.dev`; 
+  return `https://survive-conducive-cupid.ngrok-free.dev`;
 };
 
 export const VITE_BASE_URL_SERVER = process.env.EXPO_PUBLIC_BASE_URL_SERVER || getBaseUrl('8386');
