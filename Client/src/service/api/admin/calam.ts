@@ -95,3 +95,16 @@ export async function changeStatusCaLam(id: string) {
         throw new Error(error.response?.data?.message || 'Không thể thay đổi trạng thái')
     }
 }
+
+export async function quickCreateDemoCaLam(data?: { nhanVienIds?: string[] }) {
+    try {
+        const res = await request({
+            url: `${API_ADMIN_CA_LAM}/quick-create-demo`,
+            method: 'POST',
+            data,
+        })
+        return res.data
+    } catch (error: any) {
+        throw new Error(error.response?.data?.message || 'Không thể tạo ca làm demo')
+    }
+}

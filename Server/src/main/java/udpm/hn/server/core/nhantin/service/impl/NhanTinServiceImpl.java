@@ -605,6 +605,14 @@ public class NhanTinServiceImpl implements NhanTinService {
   }
 
   @Override
+  public ResponseObject<Void> boQuaDanhGiaPhienChat(String phienChatId) {
+    try {
+      danhGiaPhienChatRepository.deleteSkippedRatings();
+    } catch (Exception ignored) {}
+    return new ResponseObject<Void>().success("Bỏ qua đánh giá thành công");
+  }
+
+  @Override
   public ResponseObject<Map<String, Object>> getAdminTodaySummaryData() {
     return new ResponseObject<>(
         buildAdminTodaySummaryData(),
@@ -1302,9 +1310,9 @@ public class NhanTinServiceImpl implements NhanTinService {
               khachHangId, EntityLoaiPhienChat.AI, ratableStatuses);
 
       if (phienChatOpt.isPresent()) {
-        // Kiểm tra khách hàng đã từng đánh giá bất kỳ phiên nào chưa (1 khách = 1 lần)
+        // Kiểm tra phiên chat này đã được đánh giá chưa (1 phiên = 1 lần đánh giá)
         PhienChat closedPhienChat = phienChatOpt.get();
-        boolean isRated = danhGiaPhienChatRepository.findFirstByKhachHangId(khachHangId).isPresent();
+        boolean isRated = danhGiaPhienChatRepository.findByPhienChatId(closedPhienChat.getId()).isPresent();
         boolean hasCustomerMessage = tinNhanRepository.countByPhienChatIdAndLoaiNguoiGui(
             closedPhienChat.getId(), EntityLoaiNguoiGui.KHACH_HANG) > 0;
         if (isRated || !hasCustomerMessage) {

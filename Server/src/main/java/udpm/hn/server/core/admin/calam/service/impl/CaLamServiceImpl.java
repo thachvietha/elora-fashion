@@ -10,14 +10,31 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.util.StringUtils;
+import java.time.LocalDate;
+import java.time.LocalTime;
+import java.time.ZoneId;
+import java.time.format.DateTimeFormatter;
+import java.util.List;
+import java.util.Optional;
+import java.util.Set;
+import java.util.stream.Collectors;
+import org.springframework.messaging.simp.SimpMessagingTemplate;
+import org.springframework.transaction.annotation.Transactional;
 import udpm.hn.server.core.admin.calam.dto.request.AddAndUpdateCaLamRequest;
+import udpm.hn.server.core.admin.calam.dto.request.QuickCreateDemoRequest;
 import udpm.hn.server.core.admin.calam.dto.request.SearchCaLamRequest;
 import udpm.hn.server.core.admin.calam.repository.ADCaLamRepository;
 import udpm.hn.server.core.admin.calam.service.CaLamService;
+import udpm.hn.server.core.admin.lichlam.repository.ADLichLamViecNhanVienRepository;
+import udpm.hn.server.core.admin.lichlam.repository.ADLichLamViecRepository;
 import udpm.hn.server.core.common.base.PageableObject;
 import udpm.hn.server.core.common.base.ResponseObject;
 import udpm.hn.server.entity.CaLam;
+import udpm.hn.server.entity.LichLamViec;
+import udpm.hn.server.entity.LichLamViecNhanVien;
+import udpm.hn.server.entity.NhanVien;
 import udpm.hn.server.infrastructure.constant.EntityStatus;
+import udpm.hn.server.repository.NhanVienRepository;
 import udpm.hn.server.utils.Helper;
 
 @RequiredArgsConstructor
@@ -44,6 +61,10 @@ public class CaLamServiceImpl implements CaLamService {
   static long THOI_LUONG_MAX_PHUT = 720L;
 
   ADCaLamRepository adCaLamRepository;
+  ADLichLamViecRepository adLichLamViecRepository;
+  ADLichLamViecNhanVienRepository adLichLamViecNhanVienRepository;
+  NhanVienRepository nhanVienRepository;
+  SimpMessagingTemplate messagingTemplate;
 
   // =========================================================================
   // PUBLIC API
@@ -226,5 +247,58 @@ public class CaLamServiceImpl implements CaLamService {
     }
 
     return null; // hợp lệ
+  }
+
+  @Override
+  @Transactional
+  public ResponseObject<?> quickCreateDemoCaLam(QuickCreateDemoRequest request) {
+    ZoneId zoneId = ZoneId.of("Asia/Ho_Chi_Minh");
+    LocalDate today = LocalDate.now(zoneId);
+    LocalTime now = LocalTime.now(zoneId);
+
+    // Thời gian bắt đầu = Giờ hiện tại trừ 5 phút (đảm bảo ca ĐÃ BẮT ĐẦU và có thể NHẬN CA ngay)
+    LocalTime batDau = now.minusMinutes(5);
+    LocalTime ketThuc = LocalTime.of(23, 59, 59);
+
+    String timeStr = now.format(DateTimeFormatter.ofPattern("HH:mm"));
+    String tenCaDemo = "Ca Demo (" + timeStr + ")";
+
+    CaLam caLam = new CaLam();
+    caLam.setTenCaLam(tenCaDemo);
+    caLam.setThoiGianBatDau(batDau);
+    caLam.setThoiGianKetThuc(ketThuc);
+    caLam.setMaMau("#A88148");
+    caLam.setTrangThai(EntityStatus.ACTIVE);
+    caLam = adCaLamRepository.save(caLam);
+
+    LichLamViec schedule = new LichLamViec();
+    schedule.setNgayLamViec(today);
+    schedule.setCaLam(caLam);
+    schedule.setMoTa("Ca làm demo bắt đầu lúc " + timeStr);
+    schedule = adLichLamViecRepository.save(schedule);
+
+    List<String> targetNhanVienIds = (request != null && request.getNhanVienIds() != null && !request.getNhanVienIds().isEmpty())
+        ? request.getNhanVienIds()
+        : null;
+
+    List<NhanVien> nhanViens;
+    if (targetNhanVienIds != null && !targetNhanVienIds.isEmpty()) {
+      nhanViens = nhanVienRepository.findAllById(targetNhanVienIds);
+    } else {
+      nhanViens = nhanVienRepository.findAll();
+    }
+
+    for (NhanVien nv : nhanViens) {
+      LichLamViecNhanVien assignment = new LichLamViecNhanVien();
+      assignment.setLichLamViec(schedule);
+      assignment.setNhanVien(nv);
+      adLichLamViecNhanVienRepository.save(assignment);
+    }
+
+    try {
+      messagingTemplate.convertAndSend("/topic/giao-ca", "DEMO_SHIFT_CREATED");
+    } catch (Exception ignored) {}
+
+    return new ResponseObject<>(null, HttpStatus.OK, "Tự động tạo ca làm bắt đầu lúc " + timeStr + " và phân ca thành công!");
   }
 }

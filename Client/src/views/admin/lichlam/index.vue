@@ -10,11 +10,13 @@ import {
   NDataTable,
   NUpload,
   NInput,
+  NModal,
   NPagination,
   NSelect,
 } from 'naive-ui'
-import { getAllCaLam } from '@/service/api/admin/calam'
+import { getAllCaLam, quickCreateDemoCaLam } from '@/service/api/admin/calam'
 import type { CaLamResponse } from '@/service/api/admin/calam'
+import { getAllNhanVien } from '@/service/api/admin/nhanvien'
 import {
   getLichLam,
   copyPreviousWeek,
@@ -36,9 +38,12 @@ import {
 import dayjs from 'dayjs'
 import 'dayjs/locale/vi'
 import AssignmentModal from './components/AssignmentModal.vue'
-import { useAuthStore } from '@/store'
+import { useAuthStore, useGiaoCaStore } from '@/store'
 
 dayjs.locale('vi')
+
+const giaoCaStore = useGiaoCaStore()
+const isQuickCreating = ref(false)
 
 function getMonday(d: dayjs.Dayjs) {
   const day = d.day()
@@ -423,6 +428,44 @@ const listColumns = computed<any>(() => [
     },
   },
 ])
+
+const showDemoModal = ref(false)
+const selectedNhanVienIds = ref<string[]>([])
+const nhanVienOptions = ref<{ label: string; value: string }[]>([])
+
+async function loadNhanVienOptions() {
+  try {
+    const res = await getAllNhanVien({ page: 1, size: 200 })
+    nhanVienOptions.value = (res.items || []).map(nv => ({
+      label: `${nv.hoVaTen} (${nv.maNhanVien})`,
+      value: nv.id,
+    }))
+  } catch (e) {
+    console.error('Không tải được danh sách nhân viên', e)
+  }
+}
+
+function handleQuickCreateDemo() {
+  selectedNhanVienIds.value = []
+  loadNhanVienOptions()
+  showDemoModal.value = true
+}
+
+async function confirmQuickCreateDemo() {
+  isQuickCreating.value = true
+  try {
+    const payload = selectedNhanVienIds.value.length > 0 ? { nhanVienIds: selectedNhanVienIds.value } : undefined
+    const res = await quickCreateDemoCaLam(payload)
+    window.$message?.success(res?.message || 'Đã tự động tạo ca làm phù hợp và phân ca cho nhân viên!')
+    showDemoModal.value = false
+    await fetchData()
+    await giaoCaStore.fetchShift()
+  } catch (error: any) {
+    window.$message?.error(error.message || 'Tạo ca làm demo thất bại')
+  } finally {
+    isQuickCreating.value = false
+  }
+}
 </script>
 
 <template>
@@ -435,6 +478,40 @@ const listColumns = computed<any>(() => [
       :description="selectedCellDescription"
       @refresh="fetchData"
     />
+
+    <NModal
+      v-model:show="showDemoModal"
+      preset="card"
+      title="Tạo Ca Làm & Phân Ca Demo"
+      style="width: 520px; border-radius: 12px;"
+    >
+      <div class="space-y-4">
+        <div class="p-3 bg-amber-50 rounded-lg border border-amber-200">
+          <div class="text-xs text-amber-700 font-semibold mb-1">THỜI GIAN BẮT ĐẦU CA</div>
+          <div class="text-sm font-bold text-amber-900">Giờ hiện tại (Bắt đầu ngay lập tức để có thể Nhận Ca)</div>
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-gray-600 mb-1.5">CHỌN NHÂN VIÊN VÀO CA</label>
+          <NSelect
+            v-model:value="selectedNhanVienIds"
+            multiple
+            clearable
+            filterable
+            :options="nhanVienOptions"
+            placeholder="Chọn nhân viên (Để trống sẽ gán toàn bộ nhân viên)"
+          />
+          <p class="text-xs text-gray-400 mt-1">Để trống nếu muốn gán toàn bộ nhân viên vào ca này.</p>
+        </div>
+      </div>
+      <template #footer>
+        <div class="flex justify-end gap-2">
+          <NButton @click="showDemoModal = false">Hủy</NButton>
+          <NButton type="primary" color="#A88148" :loading="isQuickCreating" @click="confirmQuickCreateDemo">
+            Tạo ca & Phân ca ngay
+          </NButton>
+        </div>
+      </template>
+    </NModal>
 
     <!-- Header -->
     <NCard class="shadow-sm border-none rounded-xl mb-4" :content-style="{ padding: '20px 24px' }">
@@ -494,6 +571,22 @@ const listColumns = computed<any>(() => [
                   Import excel
                 </n-tooltip>
               </n-upload>
+
+              <n-tooltip trigger="hover">
+                <template #trigger>
+                  <n-button
+                    type="primary"
+                    secondary
+                    style="border-radius: 8px; font-weight: 600; padding: 6px 14px;"
+                    :loading="isQuickCreating"
+                    @click="handleQuickCreateDemo"
+                  >
+                    <template #icon><Plus theme="outline" size="18" /></template>
+                    Tạo ca & Phân ca demo
+                  </n-button>
+                </template>
+                Tự động tạo ca làm phù hợp với giờ hiện tại và gán nhân viên để nhận ca ngay
+              </n-tooltip>
             </template>
 
             <div class="view-tabs ml-2">

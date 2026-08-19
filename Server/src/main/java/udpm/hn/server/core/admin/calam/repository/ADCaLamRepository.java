@@ -1,6 +1,7 @@
 package udpm.hn.server.core.admin.calam.repository;
 
 import java.time.LocalTime;
+import java.util.Optional;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.Query;
@@ -8,6 +9,7 @@ import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 import udpm.hn.server.core.admin.calam.dto.request.SearchCaLamRequest;
 import udpm.hn.server.core.admin.calam.dto.response.CaLamResponse;
+import udpm.hn.server.entity.CaLam;
 import udpm.hn.server.repository.CaLamRepository;
 
 @Repository
@@ -79,6 +81,8 @@ public interface ADCaLamRepository extends CaLamRepository {
   // CHECK TRÙNG TÊN
   // -------------------------------------------------------------------------
   boolean existsByTenCaLamIgnoreCase(String tenCaLam);
+
+  Optional<CaLam> findByTenCaLamIgnoreCase(String tenCaLam);
 
   boolean existsByTenCaLamIgnoreCaseAndIdNot(String tenCaLam, String id);
 

@@ -106,6 +106,11 @@ public class NhanTinController {
     return Helper.createResponseEntity(nhanTinService.danhGiaPhienChat(request));
   }
 
+  @PostMapping("/bo-qua-danh-gia/{phienChatId}")
+  public ResponseEntity<?> boQuaDanhGiaPhienChat(@PathVariable String phienChatId) {
+    return Helper.createResponseEntity(nhanTinService.boQuaDanhGiaPhienChat(phienChatId));
+  }
+
   @GetMapping("/ai/phien-chat/khach-hang/{khachHangId}")
   public ResponseEntity<?> getPhienChatAiByKhachHangId(@PathVariable String khachHangId) {
     return Helper.createResponseEntity(nhanTinService.getPhienChatAiByKhachHangId(khachHangId));

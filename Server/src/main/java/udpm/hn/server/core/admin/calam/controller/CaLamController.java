@@ -13,6 +13,7 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 import udpm.hn.server.core.admin.calam.dto.request.AddAndUpdateCaLamRequest;
+import udpm.hn.server.core.admin.calam.dto.request.QuickCreateDemoRequest;
 import udpm.hn.server.core.admin.calam.dto.request.SearchCaLamRequest;
 import udpm.hn.server.core.admin.calam.service.CaLamService;
 import udpm.hn.server.infrastructure.constant.MappingConstants;
@@ -44,5 +45,11 @@ public class CaLamController {
   @PatchMapping("/{id}")
   public ResponseEntity<?> changeStatusCaLam(@PathVariable String id) {
     return Helper.createResponseEntity(caLamService.changeStatusCaLam(id));
+  }
+
+  @PostMapping("/quick-create-demo")
+  public ResponseEntity<?> quickCreateDemoCaLam(
+      @RequestBody(required = false) QuickCreateDemoRequest request) {
+    return Helper.createResponseEntity(caLamService.quickCreateDemoCaLam(request));
   }
 }

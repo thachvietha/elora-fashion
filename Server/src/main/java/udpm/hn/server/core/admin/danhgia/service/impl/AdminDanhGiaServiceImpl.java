@@ -74,9 +74,12 @@ public class AdminDanhGiaServiceImpl implements AdminDanhGiaService {
   }
 
   @Override
-  @Transactional(readOnly = true)
+  @Transactional
   public ResponseObject<?> getDanhGiaAi(
       String keyword, Integer soSao, int page, int size) {
+    try {
+      danhGiaPhienChatRepository.deleteSkippedRatings();
+    } catch (Exception ignored) {}
     int safePage = Math.max(page, 0);
     int safeSize = Math.min(Math.max(size, 1), 100);
     Page<AdminDanhGiaAiResponse> responsePage =
@@ -90,12 +93,26 @@ public class AdminDanhGiaServiceImpl implements AdminDanhGiaService {
   private AdminDanhGiaAiResponse mapToAdminDanhGiaAiResponse(DanhGiaPhienChat danhGia) {
     var phienChat = danhGia.getPhienChat();
     var khachHang = danhGia.getKhachHang();
+    String tenKh = null;
+    if (khachHang != null && khachHang.getHoVaTen() != null && !khachHang.getHoVaTen().isBlank()) {
+      tenKh = khachHang.getHoVaTen();
+    } else if (phienChat != null && phienChat.getTenKhachHang() != null) {
+      tenKh = phienChat.getTenKhachHang();
+    } else {
+      tenKh = "Khách hàng";
+    }
+
+    String emailKh = null;
+    if (khachHang != null && khachHang.getEmail() != null) {
+      emailKh = khachHang.getEmail();
+    }
+
     return AdminDanhGiaAiResponse.builder()
         .id(danhGia.getId())
-        .phienChatId(phienChat.getId())
-        .khachHangId(khachHang.getId())
-        .tenKhachHang(khachHang.getHoVaTen())
-        .emailKhachHang(khachHang.getEmail())
+        .phienChatId(phienChat != null ? phienChat.getId() : null)
+        .khachHangId(khachHang != null ? khachHang.getId() : null)
+        .tenKhachHang(tenKh)
+        .emailKhachHang(emailKh)
         .soSao(danhGia.getDiemDanhGia())
         .nhanXet(danhGia.getNhanXet())
         .ngayDanhGia(danhGia.getNgayDanhGia())

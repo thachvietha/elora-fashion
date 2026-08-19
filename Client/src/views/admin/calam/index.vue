@@ -10,6 +10,7 @@ import {
   NFormItemGi,
   NGrid,
   NInput,
+  NModal,
   NPagination,
   NPopconfirm,
   NSelect,
@@ -19,10 +20,15 @@ import {
   NTimePicker,
   NTooltip,
 } from 'naive-ui'
-import { changeStatusCaLam, getAllCaLam } from '@/service/api/admin/calam'
+import { changeStatusCaLam, getAllCaLam, quickCreateDemoCaLam } from '@/service/api/admin/calam'
 import type { CaLamResponse } from '@/service/api/admin/calam'
+import { getAllNhanVien } from '@/service/api/admin/nhanvien'
+import { useGiaoCaStore } from '@/store'
 import { EditTwo } from '@icon-park/vue-next'
 import ModalCauHinh from './components/TableModal.vue'
+
+const giaoCaStore = useGiaoCaStore()
+const isQuickCreating = ref(false)
 
 const { bool: loading, setTrue: startLoading, setFalse: endLoading } = useBoolean(false)
 
@@ -116,6 +122,44 @@ function handleResetSearch() {
   fetchCaLam(1)
 }
 
+const showDemoModal = ref(false)
+const selectedNhanVienIds = ref<string[]>([])
+const nhanVienOptions = ref<{ label: string; value: string }[]>([])
+
+async function loadNhanVienOptions() {
+  try {
+    const res = await getAllNhanVien({ page: 1, size: 200 })
+    nhanVienOptions.value = (res.items || []).map(nv => ({
+      label: `${nv.hoVaTen} (${nv.maNhanVien})`,
+      value: nv.id,
+    }))
+  } catch (e) {
+    console.error('Không tải được danh sách nhân viên', e)
+  }
+}
+
+function handleQuickCreateDemo() {
+  selectedNhanVienIds.value = []
+  loadNhanVienOptions()
+  showDemoModal.value = true
+}
+
+async function confirmQuickCreateDemo() {
+  isQuickCreating.value = true
+  try {
+    const payload = selectedNhanVienIds.value.length > 0 ? { nhanVienIds: selectedNhanVienIds.value } : undefined
+    const res = await quickCreateDemoCaLam(payload)
+    window.$message?.success(res?.message || 'Đã tự động tạo ca làm phù hợp và phân ca cho nhân viên!')
+    showDemoModal.value = false
+    await fetchCaLam(1)
+    await giaoCaStore.fetchShift()
+  } catch (error: any) {
+    window.$message?.error(error.message || 'Tạo ca làm demo thất bại')
+  } finally {
+    isQuickCreating.value = false
+  }
+}
+
 function changePage(page: number) {
   fetchCaLam(page)
 }
@@ -201,6 +245,40 @@ onMounted(() => { fetchCaLam() })
       @refresh="fetchCaLam(currentPage)"
     />
 
+    <NModal
+      v-model:show="showDemoModal"
+      preset="card"
+      title="Tạo Ca Làm & Phân Ca Demo"
+      style="width: 520px; border-radius: 12px;"
+    >
+      <div class="space-y-4">
+        <div class="p-3 bg-amber-50 rounded-lg border border-amber-200">
+          <div class="text-xs text-amber-700 font-semibold mb-1">THỜI GIAN BẮT ĐẦU CA</div>
+          <div class="text-sm font-bold text-amber-900">Giờ hiện tại (Bắt đầu ngay lập tức để có thể Nhận Ca)</div>
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-gray-600 mb-1.5">CHỌN NHÂN VIÊN VÀO CA</label>
+          <NSelect
+            v-model:value="selectedNhanVienIds"
+            multiple
+            clearable
+            filterable
+            :options="nhanVienOptions"
+            placeholder="Chọn nhân viên (Để trống sẽ gán toàn bộ nhân viên)"
+          />
+          <p class="text-xs text-gray-400 mt-1">Để trống nếu muốn gán toàn bộ nhân viên vào ca này.</p>
+        </div>
+      </div>
+      <template #footer>
+        <div class="flex justify-end gap-2">
+          <NButton @click="showDemoModal = false">Hủy</NButton>
+          <NButton type="primary" color="#A88148" :loading="isQuickCreating" @click="confirmQuickCreateDemo">
+            Tạo ca & Phân ca ngay
+          </NButton>
+        </div>
+      </template>
+    </NModal>
+
     <NSpace vertical size="large">
       <div class="mb-2">
         <h1 class="text-2xl font-bold text-gray-800 tracking-tight m-0">
@@ -261,6 +339,24 @@ onMounted(() => { fetchCaLam() })
             </div>
 
             <div class="ml-auto flex items-center gap-2">
+              <NTooltip trigger="hover">
+                <template #trigger>
+                  <NButton
+                    type="primary"
+                    secondary
+                    style="border-radius: 6px; font-weight: 600; padding: 0 16px; font-size: 14px; height: 34px;"
+                    :loading="isQuickCreating"
+                    @click="handleQuickCreateDemo"
+                  >
+                    <template #icon>
+                      <icon-park-outline-plus style="font-size: 16px;" />
+                    </template>
+                    Tạo ca & Phân ca demo
+                  </NButton>
+                </template>
+                <span>Tự động tạo ca phù hợp với giờ hiện tại và gán nhân viên vào ca ngay</span>
+              </NTooltip>
+
               <NTooltip trigger="hover" style="--n-color: #A88148; background-color: #A88148; color: white;">
                 <template #trigger>
                   <NButton

@@ -42,6 +42,8 @@ public interface NhanTinService {
 
   ResponseObject<Void> danhGiaPhienChat(DanhGiaPhienChatRequest request);
 
+  ResponseObject<Void> boQuaDanhGiaPhienChat(String phienChatId);
+
   // AI
   ResponseObject<PhienChatResponse> getPhienChatAiByKhachHangId(String khachHangId);
 

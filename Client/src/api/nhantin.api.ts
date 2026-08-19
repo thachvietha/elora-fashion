@@ -119,6 +119,13 @@ export function danhGiaPhienChat(data: { phienChatId: string; diemDanhGia: numbe
   })
 }
 
+export function boQuaDanhGiaPhienChat(phienChatId: string) {
+  return request({
+    url: `${PREFIX_NHAN_TIN}/bo-qua-danh-gia/${phienChatId}`,
+    method: 'post'
+  })
+}
+
 /** Lấy phiên chat AI theo khách hàng ID */
 export const getPhienChatAiByKhachHang = (khachHangId: string) =>
   request.get(`${PREFIX_NHAN_TIN}/ai/phien-chat/khach-hang/${khachHangId}`)

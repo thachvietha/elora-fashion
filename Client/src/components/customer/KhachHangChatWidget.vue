@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { ref, onMounted, nextTick, computed, watch } from 'vue'
 import { marked } from 'marked'
-import { CartOutline, ChatboxEllipsesOutline, CloseOutline, FlashOutline, PeopleOutline, SendOutline } from '@vicons/ionicons5'
+import { CartOutline, ChatboxEllipsesOutline, CheckmarkDoneOutline, CloseOutline, FlashOutline, PeopleOutline, SendOutline, StarOutline } from '@vicons/ionicons5'
 import { useCustomerAuthStore } from '@/store/customerAuth'
 import { useAppStore } from '@/store'
 import {
@@ -15,6 +15,7 @@ import {
   chuyenSangNhanVien,
   ketThucPhienChat,
   danhGiaPhienChat,
+  boQuaDanhGiaPhienChat,
   type TinNhanResponse
 } from '@/api/nhantin.api'
 import { useCartStore } from '@/store/customer/useCart'
@@ -80,7 +81,11 @@ async function ensureProductCached(productId: string) {
     const detail = await getChiTietSanPham(productId)
     if (!detail) return
     const variant = detail.bienTheList?.find(v => v.soLuong > 0) || detail.bienTheList?.[0]
-    const img = variant?.listHinhAnh?.[0] || detail.listHinhAnh?.[0] || ''
+    let img = variant?.listHinhAnh?.[0] || detail.listHinhAnh?.[0] || ''
+    if (img && !img.startsWith('http://') && !img.startsWith('https://')) {
+      const baseUrl = import.meta.env.VITE_BASE_URL_SERVER || 'http://localhost:8386'
+      img = `${baseUrl.replace(/\/+$/, '')}/${img.replace(/^\/+/, '')}`
+    }
 
     let minP = 0
     let maxP = 0
@@ -198,6 +203,12 @@ function formatPrice(price: number) {
   return price.toLocaleString('vi-VN') + 'đ'
 }
 
+function handleImageError(productId: string) {
+  if (productCache.value[productId]) {
+    productCache.value[productId].image = ''
+  }
+}
+
 function displayProductPrice(p?: CachedProduct) {
   if (!p || p.loading) return ''
   if (p.minPrice && p.maxPrice && p.minPrice !== p.maxPrice) {
@@ -286,6 +297,31 @@ const showSuggestions = ref(true)
 const ratingData = ref({ diemDanhGia: 5, nhanXet: '' })
 const socketPhienChatId = ref<string | null>(null)
 const messagesEndRef = ref<HTMLElement | null>(null)
+
+const SKIPPED_SESSIONS_KEY = 'elora_skipped_rating_sessions'
+
+function getSkippedSessions(): string[] {
+  try {
+    const data = localStorage.getItem(SKIPPED_SESSIONS_KEY)
+    return data ? JSON.parse(data) : []
+  } catch (e) {
+    return []
+  }
+}
+
+function saveSkippedSession(sessionId: string) {
+  if (!sessionId) return
+  const list = getSkippedSessions()
+  if (!list.includes(sessionId)) {
+    list.push(sessionId)
+    localStorage.setItem(SKIPPED_SESSIONS_KEY, JSON.stringify(list))
+  }
+}
+
+function isSessionSkipped(sessionId: string): boolean {
+  if (!sessionId) return false
+  return getSkippedSessions().includes(sessionId)
+}
 const STAFF_HANDOFF_HINTS = [
   'ket noi voi nhan vien',
   'chuyen cuoc tro chuyen',
@@ -406,7 +442,7 @@ const loadSession = async () => {
 
   await loadMessages()
   if (loadedClosedSession) {
-    if (hasCustomerMessage.value) {
+    if (hasCustomerMessage.value && phienChatId.value && !isSessionSkipped(phienChatId.value)) {
       isRating.value = true
     } else {
       clearCurrentSession()
@@ -639,6 +675,22 @@ const submitRating = async () => {
   }
 }
 
+const skipRating = async () => {
+  if (phienChatId.value) {
+    saveSkippedSession(phienChatId.value)
+    try {
+      await boQuaDanhGiaPhienChat(phienChatId.value)
+    } catch (e) {
+      console.error('Lỗi khi ghi nhận bỏ qua đánh giá:', e)
+    }
+  }
+  clearCurrentSession()
+  isRating.value = false
+  isRatingSubmitted.value = false
+  ratingData.value = { diemDanhGia: 5, nhanXet: '' }
+  startChat()
+}
+
 onMounted(() => {
   loadSession()
 })
@@ -710,34 +762,47 @@ watch(visibleMessages, (msgs) => {
         </div>
         
         <div v-else-if="isRating" class="rating-container">
-          <template v-if="!isRatingSubmitted">
-            <div class="rating-header">
-              <h3 class="rating-title">Đánh giá phiên chat</h3>
-              <p class="rating-desc">Bạn cảm thấy phiên trò chuyện này như thế nào?</p>
-            </div>
-            <div class="rating-stars">
-              <n-rate v-model:value="ratingData.diemDanhGia" size="large" />
-            </div>
-            <div class="rating-input">
-              <n-input
-                v-model:value="ratingData.nhanXet"
-                type="textarea"
-                placeholder="Nhập nhận xét của bạn (không bắt buộc)..."
-                :rows="3"
-              />
-            </div>
-            <n-button type="primary" block @click="submitRating">
-              Gửi đánh giá
-            </n-button>
-          </template>
-          <template v-else>
-            <div class="rating-success">
-              <n-icon size="48" color="#4ade80"><FlashOutline /></n-icon>
-              <h3 class="rating-title mt-4">Cảm ơn bạn!</h3>
-              <p class="rating-desc">Đánh giá của bạn giúp chúng tôi cải thiện chất lượng phục vụ tốt hơn.</p>
-              <p class="rating-desc" style="color: #9ca3af; font-size: 12px; margin-top: 8px;">Đang tạo phiên chat mới...</p>
-            </div>
-          </template>
+          <div class="rating-card">
+            <template v-if="!isRatingSubmitted">
+              <div class="rating-icon-wrapper">
+                <n-icon size="28" color="#A88148"><StarOutline /></n-icon>
+              </div>
+              <div class="rating-header">
+                <h3 class="rating-title">Đánh giá phiên chat</h3>
+                <p class="rating-desc">Bạn cảm thấy trải nghiệm trò chuyện vừa rồi như thế nào?</p>
+              </div>
+              <div class="rating-stars">
+                <n-rate v-model:value="ratingData.diemDanhGia" size="large" />
+              </div>
+              <div class="rating-input">
+                <n-input
+                  v-model:value="ratingData.nhanXet"
+                  type="textarea"
+                  placeholder="Nhập nhận xét của bạn (không bắt buộc)..."
+                  :rows="3"
+                  class="custom-rating-textarea"
+                />
+              </div>
+              <div class="rating-actions">
+                <n-button class="btn-skip" @click="skipRating">
+                  Bỏ qua
+                </n-button>
+                <n-button class="btn-submit" @click="submitRating">
+                  Gửi đánh giá
+                </n-button>
+              </div>
+            </template>
+            <template v-else>
+              <div class="rating-success">
+                <div class="success-icon-badge">
+                  <n-icon size="36" color="#16a34a"><CheckmarkDoneOutline /></n-icon>
+                </div>
+                <h3 class="rating-title mt-3">Cảm ơn bạn!</h3>
+                <p class="rating-desc">Đánh giá của bạn giúp chúng tôi nâng cao chất lượng dịch vụ.</p>
+                <div class="loading-subtext">Đang tạo phiên chat mới...</div>
+              </div>
+            </template>
+          </div>
         </div>
 
         <template v-else>
@@ -786,6 +851,7 @@ watch(visibleMessages, (msgs) => {
                             v-if="productCache[productId] && !productCache[productId].loading && productCache[productId].image"
                             :src="productCache[productId].image"
                             :alt="productCache[productId].name"
+                            @error="handleImageError(productId)"
                           />
                           <div v-else class="card-thumb-placeholder">
                             <n-icon size="20" :color="primaryColor"><CartOutline /></n-icon>
@@ -1414,46 +1480,141 @@ watch(visibleMessages, (msgs) => {
   margin-top: 0;
 }
 .rating-container {
-  padding: 24px;
+  padding: 16px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 100%;
+  background-color: #f9fafb;
+}
+
+.rating-card {
+  width: 100%;
+  max-width: 360px;
+  background: #ffffff;
+  border-radius: 16px;
+  padding: 24px 20px;
+  box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.05), 0 8px 10px -6px rgba(0, 0, 0, 0.01);
+  border: 1px solid #f3f4f6;
   display: flex;
   flex-direction: column;
-  height: 100%;
+  align-items: center;
+  text-align: center;
+}
+
+.rating-icon-wrapper {
+  width: 52px;
+  height: 52px;
+  border-radius: 50%;
+  background: #fdf8f0;
+  display: flex;
+  align-items: center;
   justify-content: center;
+  margin-bottom: 12px;
 }
 
 .rating-header {
-  text-align: center;
-  margin-bottom: 20px;
+  margin-bottom: 16px;
 }
 
 .rating-title {
-  font-size: 18px;
-  font-weight: 600;
-  color: #1f2937;
-  margin-bottom: 8px;
+  font-size: 17px;
+  font-weight: 700;
+  color: #111827;
+  margin: 0 0 6px 0;
 }
 
 .rating-desc {
-  font-size: 14px;
+  font-size: 13px;
   color: #6b7280;
+  line-height: 1.4;
+  margin: 0;
 }
 
 .rating-stars {
   display: flex;
   justify-content: center;
-  margin-bottom: 20px;
+  margin-bottom: 18px;
+}
+
+.rating-stars :deep(.n-rate) {
+  gap: 8px;
+}
+
+.rating-stars :deep(.n-rate-item) {
+  font-size: 30px !important;
 }
 
 .rating-input {
+  width: 100%;
   margin-bottom: 20px;
 }
 
+.custom-rating-textarea :deep(.n-input__border),
+.custom-rating-textarea :deep(.n-input__state-border) {
+  border-radius: 10px !important;
+}
+
+.rating-actions {
+  display: flex;
+  gap: 10px;
+  width: 100%;
+}
+
+.btn-skip {
+  flex: 1;
+  height: 40px !important;
+  border-radius: 10px !important;
+  background-color: #f3f4f6 !important;
+  color: #4b5563 !important;
+  font-weight: 600 !important;
+  border: none !important;
+  transition: all 0.2s ease !important;
+}
+
+.btn-skip:hover {
+  background-color: #e5e7eb !important;
+  color: #1f2937 !important;
+}
+
+.btn-submit {
+  flex: 1.4;
+  height: 40px !important;
+  border-radius: 10px !important;
+  background-color: #A88148 !important;
+  color: #ffffff !important;
+  font-weight: 600 !important;
+  border: none !important;
+  box-shadow: 0 2px 6px rgba(168, 129, 72, 0.3) !important;
+  transition: all 0.2s ease !important;
+}
+
+.btn-submit:hover {
+  background-color: #8c6834 !important;
+  box-shadow: 0 4px 10px rgba(168, 129, 72, 0.4) !important;
+}
+
 .rating-success {
-  text-align: center;
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  height: 100%;
+  padding: 12px 0;
+}
+
+.success-icon-badge {
+  width: 56px;
+  height: 56px;
+  border-radius: 50%;
+  background-color: #f0fdf4;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.loading-subtext {
+  font-size: 12px;
+  color: #9ca3af;
+  margin-top: 12px;
 }
 </style>
