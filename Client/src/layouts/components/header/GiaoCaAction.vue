@@ -37,7 +37,6 @@ function handleSuccess() {
   showKetCaModal.value = false
   userDismissedNhanCa.value = false
   giaoCaStore.fetchShift()
-  window.location.reload()
 }
 
 watch(
