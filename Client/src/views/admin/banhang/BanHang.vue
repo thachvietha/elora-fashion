@@ -139,7 +139,7 @@ const columns = computed(() => [
     render: (row: DanhSachSanPhamGioHangResponse) => {
       return h('div', { class: 'text-left' }, [
         h('div', { class: 'font-bold text-gray-700' }, row.tenSanPham),
-        h('div', { class: 'text-xs text-400' },  `${row.maSanPhamChiTiet} - ${row.tenMauSac} - ${row.tenKichCo}`)
+        h('div', { class: 'text-xs text-400' }, `${row.maSanPhamChiTiet} - ${row.tenMauSac} - ${row.tenKichCo}`)
       ])
     }
   },
@@ -365,7 +365,7 @@ watch(activeHoaDonId, async (newId) => {
   selectedPtttId.value = null
   tienKhachDuaRaw.value = ''
   phiVanChuyen.value = null
-  
+
   if (newId) {
     const hd = hoaDonChoList.value.find(h => h.id === newId)
     isDelivery.value = hd?.loaiHoaDon === 'GIAO_HANG'
@@ -383,7 +383,7 @@ watch(activeHoaDonId, async (newId) => {
         diaChiKhachHang: hd.diaChiKhachHang,
         emailKhachHang: hd.emailKhachHang
       } as any
-      
+
       if (hd.loaiHoaDon === 'GIAO_HANG' && hd.diaChiKhachHang) {
         calculateShippingFee(hd.diaChiKhachHang)
       }
@@ -621,7 +621,7 @@ function formatAddress(addressString: string | undefined | null): string {
     if (obj && obj.diaChiChiTiet) {
       return `${obj.diaChiChiTiet}, ${obj.phuongXa}, ${obj.tinhThanh}`;
     }
-  } catch(e) {
+  } catch (e) {
     // Not JSON
   }
   return addressString;
@@ -694,7 +694,7 @@ async function handleGuestCustomer() {
 watch(isDelivery, async (val) => {
   const hd = hoaDonChoList.value.find(h => h.id === activeHoaDonId.value)
   const isCurrentlyDelivery = hd?.loaiHoaDon === 'GIAO_HANG'
-  
+
   if (val === isCurrentlyDelivery) return; // Ngăn gọi API khi chỉ đổi tab hoặc load dữ liệu ban đầu
 
   if (!val) {
@@ -708,23 +708,23 @@ watch(isDelivery, async (val) => {
   }
 
   if (activeHoaDonId.value) {
-     try {
-       if (customerId.value) {
-         const res = await chonKhachHang(activeHoaDonId.value, { khachHangId: customerId.value, loaiHoaDon: val ? 'GIAO_HANG' : 'TAI_QUAY' })
-         if (res.data) {
-           recipientInfo.value = res.data
-           if (val && res.data.diaChiKhachHang) {
-             calculateShippingFee(res.data.diaChiKhachHang);
-           }
-         }
-       } else {
-         await updateLoaiHoaDon(activeHoaDonId.value, val ? 'GIAO_HANG' : 'TAI_QUAY')
-       }
-       
-       if (hd) hd.loaiHoaDon = val ? 'GIAO_HANG' : 'TAI_QUAY'
-     } catch (e: any) {
-       message.error(e.message || 'Lỗi cập nhật loại hóa đơn')
-     }
+    try {
+      if (customerId.value) {
+        const res = await chonKhachHang(activeHoaDonId.value, { khachHangId: customerId.value, loaiHoaDon: val ? 'GIAO_HANG' : 'TAI_QUAY' })
+        if (res.data) {
+          recipientInfo.value = res.data
+          if (val && res.data.diaChiKhachHang) {
+            calculateShippingFee(res.data.diaChiKhachHang);
+          }
+        }
+      } else {
+        await updateLoaiHoaDon(activeHoaDonId.value, val ? 'GIAO_HANG' : 'TAI_QUAY')
+      }
+
+      if (hd) hd.loaiHoaDon = val ? 'GIAO_HANG' : 'TAI_QUAY'
+    } catch (e: any) {
+      message.error(e.message || 'Lỗi cập nhật loại hóa đơn')
+    }
   }
 })
 
@@ -862,7 +862,11 @@ const handleTienKhachDuaUpdate = (val: string) => {
 }
 
 watch(selectedPtttId, () => {
-  tienKhachDuaRaw.value = ''
+  if (isTienMatOnly.value) {
+    tienKhachDuaRaw.value = new Intl.NumberFormat('vi-VN').format(tongThanhToan.value)
+  } else {
+    tienKhachDuaRaw.value = ''
+  }
 })
 
 const isTienMatOnly = computed(() => {
@@ -998,7 +1002,7 @@ const isXacNhanDisabled = computed(() => {
   if (isCaHai.value) {
     if (tienKhachDua.value == null || tienKhachDua.value <= 0 || tienKhachDua.value >= tongThanhToan.value) return true
   } else if (isTienMatOnly.value) {
-    if (tienKhachDua.value == null || tienKhachDua.value < tongThanhToan.value || tienKhachDua.value > tongThanhToan.value) return true
+    if (tienKhachDua.value == null || tienKhachDua.value < tongThanhToan.value) return true
   }
   return false
 })
@@ -1081,10 +1085,10 @@ function handleXacNhanThanhToan() {
             await checkDgg(requestData)
           } catch (err: any) {
             if (err.data && err.data.maDotGiamGia) {
-               dggErrorData = err.data;
-               voucherError = err.message || 'Đợt giảm giá không hợp lệ';
+              dggErrorData = err.data;
+              voucherError = err.message || 'Đợt giảm giá không hợp lệ';
             } else {
-               voucherError = err.message || err.toString()
+              voucherError = err.message || err.toString()
             }
           }
         }
@@ -1305,7 +1309,7 @@ onMounted(() => {
               }
             }
           }
-        } catch(e) {}
+        } catch (e) { }
       })
       stompClient?.subscribe('/topic/sepay-sync', (messageStr) => {
         const orderCode = messageStr.body;
@@ -1334,499 +1338,473 @@ const showInvalidDggModal = ref(false)
     <AddCustomerModal v-model:show="showAddCustomer" @created="handleCustomerCreated" />
     <SelectCustomerModal v-model:show="showSelectCustomer" @selected="handleCustomerSelected" />
     <SelectProductModal v-model:show="showSelectProduct" @selected="handleProductSelected" />
-    <VNPayModal
-      v-model:show="showVNPayModal"
-      :amount="isCaHai ? (tongThanhToan - (tienKhachDua || 0)) : tongThanhToan"
-      :order-code="activeHoaDon?.maHoaDon || ''"
-      :customer-name="activeHoaDon?.hoVaTenKhachHang || 'Khách vãng lai'"
+    <VNPayModal v-model:show="showVNPayModal" :amount="isCaHai ? (tongThanhToan - (tienKhachDua || 0)) : tongThanhToan"
+      :order-code="activeHoaDon?.maHoaDon || ''" :customer-name="activeHoaDon?.hoVaTenKhachHang || 'Khách vãng lai'"
       :customer-phone="activeHoaDon?.soDienThoaiKhachHang || ''"
       :customer-address="formatAddress(recipientInfo?.diaChiKhachHang) || formatAddress(activeHoaDon?.diaChiKhachHang) || ''"
-      :customer-email="activeHoaDon?.emailKhachHang || ''"
-      :delivery-type="isDelivery ? 'Giao hàng' : 'Tại quầy'"
+      :customer-email="activeHoaDon?.emailKhachHang || ''" :delivery-type="isDelivery ? 'Giao hàng' : 'Tại quầy'"
       :shipping-fee="isDelivery ? (phiVanChuyen || 0) : 0"
-      :discount-voucher="phieuGiamGiaData?.phieuGiamGiaThichHopResponse?.maPhieuGiamGia || ''"
-      :discount-description="phieuGiamGiaData?.phieuGiamGiaThichHopResponse ?
+      :discount-voucher="phieuGiamGiaData?.phieuGiamGiaThichHopResponse?.maPhieuGiamGia || ''" :discount-description="phieuGiamGiaData?.phieuGiamGiaThichHopResponse ?
         `${phieuGiamGiaData.phieuGiamGiaThichHopResponse.loaiGiamGia === 'PHAN_TRAM' ? phieuGiamGiaData.phieuGiamGiaThichHopResponse.giaTriGiam + '%' : (phieuGiamGiaData.phieuGiamGiaThichHopResponse.giaTriGiam.toLocaleString('vi-VN') + ' đ')} - ${phieuGiamGiaData.phieuGiamGiaThichHopResponse.doiTuongApDung === 'CA_NHAN' ? 'Cá nhân' : 'Công khai'}`
-        : ''"
-      :discount-amount="tienGiam"
-      :total-before-discount="tongTienHang"
-      :total-after-discount="tongThanhToan"
-      @confirm-payment="handleVNPayConfirm"
-    />
-    <InvalidDggModal
-      v-model:show="showInvalidDggModal"
-      :dgg-error-data="dggErrorDataRef"
-      :error-message="voucherErrorMessage"
-      @continue="onDggContinue"
-    />
-    <BetterVoucherModal
-      v-model:show="showBetterVoucherModal"
-      :current-voucher="currentVoucherBeforeCheck"
-      :new-voucher="newBetterVoucher"
-      :tong-tien-hang="tongTienHang"
-      :error-message="voucherErrorMessage"
-      @keep-old="onKeepOldVoucher"
-      @use-new="onUseNewVoucher"
-      @remove-and-continue="onRemoveAndContinue"
-    />
+        : ''" :discount-amount="tienGiam" :total-before-discount="tongTienHang" :total-after-discount="tongThanhToan"
+      @confirm-payment="handleVNPayConfirm" />
+    <InvalidDggModal v-model:show="showInvalidDggModal" :dgg-error-data="dggErrorDataRef"
+      :error-message="voucherErrorMessage" @continue="onDggContinue" />
+    <BetterVoucherModal v-model:show="showBetterVoucherModal" :current-voucher="currentVoucherBeforeCheck"
+      :new-voucher="newBetterVoucher" :tong-tien-hang="tongTienHang" :error-message="voucherErrorMessage"
+      @keep-old="onKeepOldVoucher" @use-new="onUseNewVoucher" @remove-and-continue="onRemoveAndContinue" />
     <div class="p-4 bg-gray-50/50 min-h-screen">
       <div class="mb-4">
         <h1 class="text-2xl font-bold text-black">Bán hàng tại quầy</h1>
       </div>
-    <div class="flex flex-col lg:flex-row gap-4">
-      <!-- Cột Trái (70%) -->
-      <div class="w-full lg:w-[70%]">
-        <n-space vertical size="large">
-          <!-- Hóa đơn chờ -->
-          <n-card size="small" style="height: 196px;" :segmented="{ content: true, footer: 'soft' }">
-            <template #header>
-              <n-text class="font-bold text-lg text-black">Hóa đơn chờ</n-text>
-            </template>
-            <template #header-extra>
-              <n-tooltip trigger="hover" style="--n-color: #A88148; background-color: #A88148; color: white;">
-                <template #trigger>
-                  <n-button
-                    class="shift-guard-mutate"
-                    @click="handleTaoHoaDonMoi"
-                    :loading="loading"
-                    style="background-color: #A88148; border: none; color: white; border-radius: 6px; padding: 0 12px; height: 36px;"
-                  >
-                    <template #icon>
-                      <icon-park-outline-plus style="color: white; font-size: 16px;" />
-                    </template>
-                  </n-button>
-                </template>
-                Tạo hóa đơn mới
-              </n-tooltip>
-            </template>
-            <!-- Danh sách hóa đơn chờ -->
-            <div class="flex gap-4 overflow-x-auto pb-2 min-h-[90px]">
-              <template v-if="hoaDonChoList.length > 0">
-                <div
-                  v-for="hd in hoaDonChoList"
-                  :key="hd.id"
-                  @click="selectHoaDon(hd.id)"
-                  class="w-[200px] p-3 border rounded-md relative cursor-pointer transition-colors flex-shrink-0"
-                  :style="activeHoaDonId === hd.id ? 'border-color: #A88148; background-color: #FDF9F1;' : 'border-color: #e5e7eb; background-color: #ffffff;'"
-                >
-                  <div class="flex justify-between items-center mb-2">
-                    <span class="font-bold text-sm" :style="activeHoaDonId === hd.id ? 'color: #A88148;' : 'color: #374151;'">
-                      {{ hd.maHoaDon }}
-                    </span>
-                    <n-button class="shift-guard-mutate" text type="error" size="tiny" @click.stop="handleXoaHoaDon(hd)">
-                      <icon-park-outline-delete />
+      <div class="flex flex-col lg:flex-row gap-4">
+        <!-- Cột Trái (70%) -->
+        <div class="w-full lg:w-[70%]">
+          <n-space vertical size="large">
+            <!-- Hóa đơn chờ -->
+            <n-card size="small" style="height: 196px;" :segmented="{ content: true, footer: 'soft' }">
+              <template #header>
+                <n-text class="font-bold text-lg text-black">Hóa đơn chờ</n-text>
+              </template>
+              <template #header-extra>
+                <n-tooltip trigger="hover" style="--n-color: #A88148; background-color: #A88148; color: white;">
+                  <template #trigger>
+                    <n-button class="shift-guard-mutate" @click="handleTaoHoaDonMoi" :loading="loading"
+                      style="background-color: #A88148; border: none; color: white; border-radius: 6px; padding: 0 12px; height: 36px;">
+                      <template #icon>
+                        <icon-park-outline-plus style="color: white; font-size: 16px;" />
+                      </template>
                     </n-button>
+                  </template>
+                  Tạo hóa đơn mới
+                </n-tooltip>
+              </template>
+              <!-- Danh sách hóa đơn chờ -->
+              <div class="flex gap-4 overflow-x-auto pb-2 min-h-[90px]">
+                <template v-if="hoaDonChoList.length > 0">
+                  <div v-for="hd in hoaDonChoList" :key="hd.id" @click="selectHoaDon(hd.id)"
+                    class="w-[200px] p-3 border rounded-md relative cursor-pointer transition-colors flex-shrink-0"
+                    :style="activeHoaDonId === hd.id ? 'border-color: #A88148; background-color: #FDF9F1;' : 'border-color: #e5e7eb; background-color: #ffffff;'">
+                    <div class="flex justify-between items-center mb-2">
+                      <span class="font-bold text-sm"
+                        :style="activeHoaDonId === hd.id ? 'color: #A88148;' : 'color: #374151;'">
+                        {{ hd.maHoaDon }}
+                      </span>
+                      <n-button class="shift-guard-mutate" text type="error" size="tiny"
+                        @click.stop="handleXoaHoaDon(hd)">
+                        <icon-park-outline-delete />
+                      </n-button>
+                    </div>
+                    <n-tag type="warning" size="small" :bordered="false" class="mb-2">
+                      Chờ xử lý
+                    </n-tag>
+                    <div class="text-xs text-gray-500">{{ hd.soLuongSanPham || 0 }} sản phẩm</div>
                   </div>
-                  <n-tag type="warning" size="small" :bordered="false" class="mb-2">
-                    Chờ xử lý
-                  </n-tag>
-                  <div class="text-xs text-gray-500">{{ hd.soLuongSanPham || 0 }} sản phẩm</div>
-                </div>
+                </template>
+                <template v-else>
+                  <div class="flex items-center justify-center w-full h-full min-h-[90px]">
+                    <n-empty description="Chưa có hóa đơn chờ nào" />
+                  </div>
+                </template>
+              </div>
+            </n-card>
+
+            <!-- Giỏ hàng -->
+            <n-card size="small" :segmented="{ content: true, footer: 'soft' }" class="min-h-[500px]">
+              <template #header>
+                <n-text class="font-bold text-lg text-black">Giỏ hàng</n-text>
               </template>
-              <template v-else>
-                <div class="flex items-center justify-center w-full h-full min-h-[90px]">
-                  <n-empty description="Chưa có hóa đơn chờ nào" />
-                </div>
+              <template #header-extra>
+                <n-space class="shift-guard-mutate">
+                  <!-- Nút xóa nhiều — chỉ hiện khi có item được chọn -->
+                  <n-tooltip v-if="selectedIds.length > 0" trigger="hover"
+                    style="--n-color: #A88148; background-color: #A88148; color: white;">
+                    <template #trigger>
+                      <n-button @click="handleXoaNhieu"
+                        style="background-color: #fff; border: 1.5px solid #A88148; color: #A88148; border-radius: 6px; padding: 0 12px; height: 36px;">
+                        <template #icon>
+                          <NIcon>
+                            <DeleteOutlined />
+                          </NIcon>
+                        </template>
+                      </n-button>
+                    </template>
+                    Xóa {{ selectedIds.length }} sản phẩm đã chọn
+                  </n-tooltip>
+                  <n-tooltip trigger="hover" style="--n-color: #A88148; background-color: #A88148; color: white;">
+                    <template #trigger>
+                      <n-button @click="showSelectProduct = true"
+                        style="background-color: #A88148; border: none; color: white; border-radius: 6px; padding: 0 12px; height: 36px;">
+                        <template #icon><icon-park-outline-shopping-cart /></template>
+                      </n-button>
+                    </template>
+                    Chọn sản phẩm
+                  </n-tooltip>
+                  <n-tooltip trigger="hover" style="--n-color: #A88148; background-color: #A88148; color: white;">
+                    <template #trigger>
+                      <n-button @click="qrScannerRef?.openModal()"
+                        style="background-color: #fff; border: 1.5px solid #A88148; color: #A88148; border-radius: 6px; padding: 0 12px; height: 36px;">
+                        <template #icon><icon-park-outline-scan-code /></template>
+                      </n-button>
+                    </template>
+                    Quét QR
+                  </n-tooltip>
+                </n-space>
               </template>
-            </div>
-          </n-card>
 
-          <!-- Giỏ hàng -->
-          <n-card size="small" :segmented="{ content: true, footer: 'soft' }" class="min-h-[500px]">
-            <template #header>
-              <n-text class="font-bold text-lg text-black">Giỏ hàng</n-text>
-            </template>
-            <template #header-extra>
-              <n-space class="shift-guard-mutate">
-                <!-- Nút xóa nhiều — chỉ hiện khi có item được chọn -->
-                <n-tooltip v-if="selectedIds.length > 0" trigger="hover" style="--n-color: #A88148; background-color: #A88148; color: white;">
-                  <template #trigger>
-                    <n-button
-                      @click="handleXoaNhieu"
-                      style="background-color: #fff; border: 1.5px solid #A88148; color: #A88148; border-radius: 6px; padding: 0 12px; height: 36px;"
-                    >
-                      <template #icon><NIcon><DeleteOutlined /></NIcon></template>
-                    </n-button>
-                  </template>
-                  Xóa {{ selectedIds.length }} sản phẩm đã chọn
-                </n-tooltip>
-                <n-tooltip trigger="hover" style="--n-color: #A88148; background-color: #A88148; color: white;">
-                  <template #trigger>
-                    <n-button
-                      @click="showSelectProduct = true"
-                      style="background-color: #A88148; border: none; color: white; border-radius: 6px; padding: 0 12px; height: 36px;"
-                    >
-                      <template #icon><icon-park-outline-shopping-cart /></template>
-                    </n-button>
-                  </template>
-                  Chọn sản phẩm
-                </n-tooltip>
-                <n-tooltip trigger="hover" style="--n-color: #A88148; background-color: #A88148; color: white;">
-                  <template #trigger>
-                    <n-button
-                      @click="qrScannerRef?.openModal()"
-                      style="background-color: #fff; border: 1.5px solid #A88148; color: #A88148; border-radius: 6px; padding: 0 12px; height: 36px;"
-                    >
-                      <template #icon><icon-park-outline-scan-code /></template>
-                    </n-button>
-                  </template>
-                  Quét QR
-                </n-tooltip>
-              </n-space>
-            </template>
+              <div v-if="gioHangList.length === 0" class="flex-center h-[350px]">
+                <n-empty description="Không có sản phẩm nào trong giỏ hàng" />
+              </div>
+              <div v-else>
+                <n-data-table :columns="columns" :data="gioHangList" :row-key="row => row.id"
+                  v-model:checked-row-keys="selectedIds" :bordered="true" :single-line="false" striped size="small" />
 
-            <div v-if="gioHangList.length === 0" class="flex-center h-[350px]">
-              <n-empty description="Không có sản phẩm nào trong giỏ hàng" />
-            </div>
-            <div v-else>
-              <n-data-table
-                :columns="columns"
-                :data="gioHangList"
-                :row-key="row => row.id"
-                v-model:checked-row-keys="selectedIds"
-                :bordered="true"
-                :single-line="false"
-                striped
-                size="small"
-              />
-
-              <!-- Phân trang 3 cột -->
-              <div class="flex items-center justify-between w-full mt-3 px-1">
-                <span class="text-sm text-gray-500">Tổng {{ gioHangTotal }} sản phẩm</span>
-                <n-pagination
-                  v-model:page="gioHangPage"
-                  :page-count="Math.ceil(gioHangTotal / gioHangSize)"
-                  :page-size="gioHangSize"
-                  :page-slot="5"
-                  :show-size-picker="false"
-                  @update:page="fetchGioHang(activeHoaDonId!)"
-                />
-                <n-select
-                  v-model:value="gioHangSize"
-                  :options="[
+                <!-- Phân trang 3 cột -->
+                <div class="flex items-center justify-between w-full mt-3 px-1">
+                  <span class="text-sm text-gray-500">Tổng {{ gioHangTotal }} sản phẩm</span>
+                  <n-pagination v-model:page="gioHangPage" :page-count="Math.ceil(gioHangTotal / gioHangSize)"
+                    :page-size="gioHangSize" :page-slot="5" :show-size-picker="false"
+                    @update:page="fetchGioHang(activeHoaDonId!)" />
+                  <n-select v-model:value="gioHangSize" :options="[
                     { label: '5 / trang', value: 5 },
                     { label: '10 / trang', value: 10 },
                     { label: '20 / trang', value: 20 },
-                  ]"
-                  size="small"
-                  style="width: 120px;"
-                  @update:value="(s: number) => { gioHangSize = s; gioHangPage = 1; fetchGioHang(activeHoaDonId!) }"
-                />
+                  ]" size="small" style="width: 120px;"
+                    @update:value="(s: number) => { gioHangSize = s; gioHangPage = 1; fetchGioHang(activeHoaDonId!) }" />
+                </div>
               </div>
-            </div>
-          </n-card>
+            </n-card>
 
-          <!-- Thông tin người nhận (hiển thị khi Giao hàng) -->
-          <n-card v-if="isDelivery" size="small" :segmented="{ content: true, footer: 'soft' }">
-            <template #header>
-              <div class="flex justify-between items-center w-full">
-                <n-text class="font-bold text-lg text-black">Thông tin người nhận</n-text>
-                <n-button class="shift-guard-mutate" color="#A88148" ghost style="border-radius: 6px; height: 32px; padding: 0 12px; font-weight: 500;" @click="showEditRecipientModal = true">Chỉnh sửa</n-button>
-              </div>
-            </template>
-            <div class="grid grid-cols-1 lg:grid-cols-3 gap-4 bg-gray-50/50 p-4 rounded-md border border-gray-100">
-              <div class="flex items-start gap-2">
-                <icon-park-outline-user class="text-black mt-1" />
-                <div>
-                  <span class="text-black text-sm">Họ tên:</span>
-                  <span class="font-medium ml-1 text-sm ">
-                    {{ recipientInfo?.hoVaTenKhachHang || 'Chưa cập nhật' }}
-                  </span>
+            <!-- Thông tin người nhận (hiển thị khi Giao hàng) -->
+            <n-card v-if="isDelivery" size="small" :segmented="{ content: true, footer: 'soft' }">
+              <template #header>
+                <div class="flex justify-between items-center w-full">
+                  <n-text class="font-bold text-lg text-black">Thông tin người nhận</n-text>
+                  <n-button class="shift-guard-mutate" color="#A88148" ghost
+                    style="border-radius: 6px; height: 32px; padding: 0 12px; font-weight: 500;"
+                    @click="showEditRecipientModal = true">Chỉnh sửa</n-button>
                 </div>
-              </div>
-              <div class="flex items-start gap-2">
-                <icon-park-outline-phone-telephone class="text-black mt-1" />
-                <div>
-                  <span class="text-black text-sm">Điện thoại:</span>
-                  <span class="font-medium ml-1 text-sm ">
-                    {{ recipientInfo?.soDienThoaiKhachHang || 'Chưa cập nhật' }}
-                  </span>
-                </div>
-              </div>
-              <div class="flex items-start gap-2">
-                <icon-park-outline-mail class="text-black mt-1" />
-                <div>
-                  <span class="text-black text-sm">Email:</span>
-                  <span class="font-medium ml-1 text-sm ">
-                    {{ recipientInfo?.emailKhachHang || 'Chưa cập nhật' }}
-                  </span>
-                </div>
-              </div>
-              <div class="flex items-start gap-2 col-span-1 lg:col-span-3">
-                <icon-park-outline-local-two class="text-black mt-1" />
-                <div class="flex flex-wrap items-baseline gap-1">
-                  <span class="text-black text-sm">Địa chỉ:</span>
-                  <span class="font-medium text-sm ">
-                    {{ formatAddress(recipientInfo?.diaChiKhachHang) }}
-                  </span>
-                </div>
-              </div>
-            </div>
-          </n-card>
-
-        </n-space>
-      </div>
-
-      <!-- Cột Phải (30%) -->
-      <div class="w-full lg:w-[30%]">
-        <n-space vertical size="large">
-          <!-- Khách hàng -->
-          <n-card size="small" style="height: 196px;" :segmented="{ content: true, footer: 'soft' }">
-            <template #header>
-              <div class="flex justify-between items-center w-full">
-                <n-text class="font-bold text-lg text-black">Khách hàng</n-text>
-                <div class="flex gap-2 shift-guard-mutate">
-                  <n-tooltip trigger="hover" style="--n-color: #A88148; background-color: #A88148; color: white;">
-                    <template #trigger>
-                      <n-button
-                        @click="handleGuestCustomer"
-                        style="background-color: #fff; border: 1.5px solid #A88148; color: #A88148; border-radius: 6px; padding: 0 8px; height: 32px;"
-                      >
-                        <template #icon>
-                          <icon-park-outline-user />
-                        </template>
-                      </n-button>
-                    </template>
-                    Khách vãng lai
-                  </n-tooltip>
-                  <n-tooltip trigger="hover" style="--n-color: #A88148; background-color: #A88148; color: white;">
-                    <template #trigger>
-                      <n-button
-                        @click="showSelectCustomer = true"
-                        style="background-color: #fff; border: 1.5px solid #A88148; color: #A88148; border-radius: 6px; padding: 0 8px; height: 32px;"
-                      >
-                        <template #icon>
-                          <icon-park-outline-search />
-                        </template>
-                      </n-button>
-                    </template>
-                    Chọn khách hàng
-                  </n-tooltip>
-                  <n-tooltip trigger="hover" style="--n-color: #A88148; background-color: #A88148; color: white;">
-                    <template #trigger>
-                      <n-button
-                        @click="showAddCustomer = true"
-                        style="background-color: #A88148; border: none; color: white; border-radius: 6px; padding: 0 8px; height: 32px;"
-                      >
-                        <template #icon>
-                          <icon-park-outline-plus />
-                        </template>
-                      </n-button>
-                    </template>
-                    Thêm khách hàng
-                  </n-tooltip>
-                </div>
-              </div>
-            </template>
-            <n-space vertical :style="!customerId ? 'margin-top: 24px;' : ''">
-              <div>
-                <div :class="!customerId ? 'text-sm text-gray-600 mb-1' : 'text-xs text-gray-500 mb-1'">Tên khách hàng</div>
-                <n-input v-model:value="customerName" readonly placeholder="Nhập tên khách hàng" />
-              </div>
-              <div v-if="customerId">
-                <div class="text-xs text-gray-500 mb-1">Số điện thoại</div>
-                <n-input v-model:value="customerPhone" readonly placeholder="Nhập số điện thoại" />
-              </div>
-            </n-space>
-          </n-card>
-
-          <!-- Gợi ý Phiếu giảm giá -->
-          <div v-if="phieuGiamGiaData && (phieuGiamGiaData.phieuGiamGiaThichHopResponse || (phieuGiamGiaData.phieuGiamGiaGoiYResponseList && phieuGiamGiaData.phieuGiamGiaGoiYResponseList.length > 0))" class="flex flex-col gap-3">
-
-            <!-- Phiếu giảm giá tốt nhất đang áp dụng -->
-            <div v-if="phieuGiamGiaData.phieuGiamGiaThichHopResponse" class="border border-orange-300 bg-orange-50 rounded-md p-3 relative overflow-hidden shadow-sm">
-              <div class="absolute right-0 top-0 bg-orange-500 text-white text-[10px] px-2 py-1 rounded-bl-md font-bold">
-                TỐT NHẤT
-              </div>
-              <div class="flex items-start gap-3">
-                <div class="mt-1">
-                  <icon-park-outline-ticket class="text-orange-600 text-2xl" />
-                </div>
-                <div class="flex-1">
-                  <div class="font-bold text-orange-700 mb-1 flex items-center gap-1 flex-wrap">
-                    <span>[{{ phieuGiamGiaData.phieuGiamGiaThichHopResponse.maPhieuGiamGia }}] {{ phieuGiamGiaData.phieuGiamGiaThichHopResponse.tenPhieuGiamGia }}</span>
-                    <span class="bg-orange-100 border border-orange-200 text-orange-700 px-2 py-0.5 rounded text-xs">{{ phieuGiamGiaData.phieuGiamGiaThichHopResponse.doiTuongApDung === 'CA_NHAN' ? 'Cá nhân' : 'Công khai' }}</span>
+              </template>
+              <div class="grid grid-cols-1 lg:grid-cols-3 gap-4 bg-gray-50/50 p-4 rounded-md border border-gray-100">
+                <div class="flex items-start gap-2">
+                  <icon-park-outline-user class="text-black mt-1" />
+                  <div>
+                    <span class="text-black text-sm">Họ tên:</span>
+                    <span class="font-medium ml-1 text-sm ">
+                      {{ recipientInfo?.hoVaTenKhachHang || 'Chưa cập nhật' }}
+                    </span>
                   </div>
-                  <div class="grid grid-cols-2 gap-x-2 gap-y-1 text-xs text-gray-700">
-                    <div><span class="text-gray-500">Loại:</span> {{ phieuGiamGiaData.phieuGiamGiaThichHopResponse.loaiGiamGia === 'PHAN_TRAM' ? 'Phần trăm' : 'Tiền mặt' }}</div>
-                    <div><span class="text-gray-500">Giảm:</span> <span class="font-bold text-red-600">{{ phieuGiamGiaData.phieuGiamGiaThichHopResponse.loaiGiamGia === 'PHAN_TRAM' ? phieuGiamGiaData.phieuGiamGiaThichHopResponse.giaTriGiam + '%' : fmt(phieuGiamGiaData.phieuGiamGiaThichHopResponse.giaTriGiam) }}</span></div>
-                    <div><span class="text-gray-500">Tối thiểu:</span> {{ fmt(phieuGiamGiaData.phieuGiamGiaThichHopResponse.giaTriGiamToiThieu) }}</div>
-                    <div v-if="phieuGiamGiaData.phieuGiamGiaThichHopResponse.loaiGiamGia === 'PHAN_TRAM'"><span class="text-gray-500">Tối đa:</span> {{ phieuGiamGiaData.phieuGiamGiaThichHopResponse.giamToiDa ? fmt(phieuGiamGiaData.phieuGiamGiaThichHopResponse.giamToiDa) : 'Không giới hạn' }}</div>
-                    <div :class="phieuGiamGiaData.phieuGiamGiaThichHopResponse.loaiGiamGia === 'PHAN_TRAM' ? 'col-span-2' : ''"><span class="text-gray-500">HSD:</span> {{ phieuGiamGiaData.phieuGiamGiaThichHopResponse.thoiGianKetThuc ? new Date(phieuGiamGiaData.phieuGiamGiaThichHopResponse.thoiGianKetThuc).toLocaleString('vi-VN') : 'Không' }}</div>
+                </div>
+                <div class="flex items-start gap-2">
+                  <icon-park-outline-phone-telephone class="text-black mt-1" />
+                  <div>
+                    <span class="text-black text-sm">Điện thoại:</span>
+                    <span class="font-medium ml-1 text-sm ">
+                      {{ recipientInfo?.soDienThoaiKhachHang || 'Chưa cập nhật' }}
+                    </span>
+                  </div>
+                </div>
+                <div class="flex items-start gap-2">
+                  <icon-park-outline-mail class="text-black mt-1" />
+                  <div>
+                    <span class="text-black text-sm">Email:</span>
+                    <span class="font-medium ml-1 text-sm ">
+                      {{ recipientInfo?.emailKhachHang || 'Chưa cập nhật' }}
+                    </span>
+                  </div>
+                </div>
+                <div class="flex items-start gap-2 col-span-1 lg:col-span-3">
+                  <icon-park-outline-local-two class="text-black mt-1" />
+                  <div class="flex flex-wrap items-baseline gap-1">
+                    <span class="text-black text-sm">Địa chỉ:</span>
+                    <span class="font-medium text-sm ">
+                      {{ formatAddress(recipientInfo?.diaChiKhachHang) }}
+                    </span>
                   </div>
                 </div>
               </div>
-            </div>
+            </n-card>
 
-            <!-- Danh sách gợi ý mua thêm -->
-            <div v-if="phieuGiamGiaData.phieuGiamGiaGoiYResponseList && phieuGiamGiaData.phieuGiamGiaGoiYResponseList.length > 0" class="border border-orange-200 bg-orange-50 rounded-md p-3 shadow-sm">
-              <div class="font-semibold text-orange-700 text-sm mb-2 flex items-center gap-1">
-                <icon-park-outline-shopping-bag />
-                Gợi ý mua thêm để nhận ưu đãi
-              </div>
-              <n-scrollbar style="max-height: 250px;" class="pr-2">
-                <div class="flex flex-col gap-2">
-                  <div v-for="pgg in phieuGiamGiaData.phieuGiamGiaGoiYResponseList" :key="pgg.id" class="bg-white border border-orange-100 rounded p-2 text-xs relative overflow-hidden transition-all hover:border-orange-300">
-                    <div class="font-bold text-orange-600 mb-1 flex items-center gap-1 flex-wrap">
-                      <span>[{{ pgg.maPhieuGiamGia }}] {{ pgg.tenPhieuGiamGia }}</span>
-                      <span class="bg-orange-50 border border-orange-200 text-orange-600 px-2 py-0.5 rounded text-xs">{{ pgg.doiTuongApDung === 'CA_NHAN' ? 'Cá nhân' : 'Công khai' }}</span>
+          </n-space>
+        </div>
+
+        <!-- Cột Phải (30%) -->
+        <div class="w-full lg:w-[30%]">
+          <n-space vertical size="large">
+            <!-- Khách hàng -->
+            <n-card size="small" style="height: 196px;" :segmented="{ content: true, footer: 'soft' }">
+              <template #header>
+                <div class="flex justify-between items-center w-full">
+                  <n-text class="font-bold text-lg text-black">Khách hàng</n-text>
+                  <div class="flex gap-2 shift-guard-mutate">
+                    <n-tooltip trigger="hover" style="--n-color: #A88148; background-color: #A88148; color: white;">
+                      <template #trigger>
+                        <n-button @click="handleGuestCustomer"
+                          style="background-color: #fff; border: 1.5px solid #A88148; color: #A88148; border-radius: 6px; padding: 0 8px; height: 32px;">
+                          <template #icon>
+                            <icon-park-outline-user />
+                          </template>
+                        </n-button>
+                      </template>
+                      Khách vãng lai
+                    </n-tooltip>
+                    <n-tooltip trigger="hover" style="--n-color: #A88148; background-color: #A88148; color: white;">
+                      <template #trigger>
+                        <n-button @click="showSelectCustomer = true"
+                          style="background-color: #fff; border: 1.5px solid #A88148; color: #A88148; border-radius: 6px; padding: 0 8px; height: 32px;">
+                          <template #icon>
+                            <icon-park-outline-search />
+                          </template>
+                        </n-button>
+                      </template>
+                      Chọn khách hàng
+                    </n-tooltip>
+                    <n-tooltip trigger="hover" style="--n-color: #A88148; background-color: #A88148; color: white;">
+                      <template #trigger>
+                        <n-button @click="showAddCustomer = true"
+                          style="background-color: #A88148; border: none; color: white; border-radius: 6px; padding: 0 8px; height: 32px;">
+                          <template #icon>
+                            <icon-park-outline-plus />
+                          </template>
+                        </n-button>
+                      </template>
+                      Thêm khách hàng
+                    </n-tooltip>
+                  </div>
+                </div>
+              </template>
+              <n-space vertical :style="!customerId ? 'margin-top: 24px;' : ''">
+                <div>
+                  <div :class="!customerId ? 'text-sm text-gray-600 mb-1' : 'text-xs text-gray-500 mb-1'">Tên khách hàng
+                  </div>
+                  <n-input v-model:value="customerName" readonly placeholder="Nhập tên khách hàng" />
+                </div>
+                <div v-if="customerId">
+                  <div class="text-xs text-gray-500 mb-1">Số điện thoại</div>
+                  <n-input v-model:value="customerPhone" readonly placeholder="Nhập số điện thoại" />
+                </div>
+              </n-space>
+            </n-card>
+
+            <!-- Gợi ý Phiếu giảm giá -->
+            <div
+              v-if="phieuGiamGiaData && (phieuGiamGiaData.phieuGiamGiaThichHopResponse || (phieuGiamGiaData.phieuGiamGiaGoiYResponseList && phieuGiamGiaData.phieuGiamGiaGoiYResponseList.length > 0))"
+              class="flex flex-col gap-3">
+
+              <!-- Phiếu giảm giá tốt nhất đang áp dụng -->
+              <div v-if="phieuGiamGiaData.phieuGiamGiaThichHopResponse"
+                class="border border-orange-300 bg-orange-50 rounded-md p-3 relative overflow-hidden shadow-sm">
+                <div
+                  class="absolute right-0 top-0 bg-orange-500 text-white text-[10px] px-2 py-1 rounded-bl-md font-bold">
+                  TỐT NHẤT
+                </div>
+                <div class="flex items-start gap-3">
+                  <div class="mt-1">
+                    <icon-park-outline-ticket class="text-orange-600 text-2xl" />
+                  </div>
+                  <div class="flex-1">
+                    <div class="font-bold text-orange-700 mb-1 flex items-center gap-1 flex-wrap">
+                      <span>[{{ phieuGiamGiaData.phieuGiamGiaThichHopResponse.maPhieuGiamGia }}] {{
+                        phieuGiamGiaData.phieuGiamGiaThichHopResponse.tenPhieuGiamGia }}</span>
+                      <span
+                        class="bg-orange-100 border border-orange-200 text-orange-700 px-2 py-0.5 rounded text-xs">{{
+                          phieuGiamGiaData.phieuGiamGiaThichHopResponse.doiTuongApDung === 'CA_NHAN' ? 'Cá nhân' : 'Công khai'
+                        }}</span>
                     </div>
-                    <div class="grid grid-cols-2 gap-x-2 gap-y-1 text-gray-600 mb-2">
-                      <div><span class="text-gray-400">Loại:</span> {{ pgg.loaiGiamGia === 'PHAN_TRAM' ? 'Phần trăm' : 'Tiền mặt' }}</div>
-                      <div><span class="text-gray-400">Giảm:</span> <span class="text-red-500 font-semibold">{{ pgg.loaiGiamGia === 'PHAN_TRAM' ? pgg.giaTriGiam + '%' : fmt(pgg.giaTriGiam) }}</span></div>
-                      <div><span class="text-gray-400">Tối thiểu:</span> {{ fmt(pgg.giaTriGiamToiThieu) }}</div>
-                      <div v-if="pgg.loaiGiamGia === 'PHAN_TRAM'"><span class="text-gray-400">Tối đa:</span> {{ pgg.giamToiDa ? fmt(pgg.giamToiDa) : 'Không có' }}</div>
-                      <div :class="pgg.loaiGiamGia === 'PHAN_TRAM' ? 'col-span-2' : ''"><span class="text-gray-400">HSD:</span> {{ pgg.thoiGianKetThuc ? new Date(pgg.thoiGianKetThuc).toLocaleDateString('vi-VN') : 'Không' }}</div>
-                    </div>
-                    <div class="bg-orange-100 text-orange-800 p-1.5 rounded text-center border border-orange-200 font-medium">
-                      Mua thêm: <span class="font-bold text-red-600">{{ fmt(pgg.goiYMuaThem) }}</span>
+                    <div class="grid grid-cols-2 gap-x-2 gap-y-1 text-xs text-gray-700">
+                      <div><span class="text-gray-500">Loại:</span> {{
+                        phieuGiamGiaData.phieuGiamGiaThichHopResponse.loaiGiamGia ===
+                        'PHAN_TRAM' ? 'Phần trăm' : 'Tiền mặt' }}</div>
+                      <div><span class="text-gray-500">Giảm:</span> <span class="font-bold text-red-600">{{
+                        phieuGiamGiaData.phieuGiamGiaThichHopResponse.loaiGiamGia === 'PHAN_TRAM' ?
+                          phieuGiamGiaData.phieuGiamGiaThichHopResponse.giaTriGiam + '%' :
+                          fmt(phieuGiamGiaData.phieuGiamGiaThichHopResponse.giaTriGiam) }}</span></div>
+                      <div><span class="text-gray-500">Tối thiểu:</span> {{
+                        fmt(phieuGiamGiaData.phieuGiamGiaThichHopResponse.giaTriGiamToiThieu) }}</div>
+                      <div v-if="phieuGiamGiaData.phieuGiamGiaThichHopResponse.loaiGiamGia === 'PHAN_TRAM'"><span
+                          class="text-gray-500">Tối đa:</span> {{
+                            phieuGiamGiaData.phieuGiamGiaThichHopResponse.giamToiDa ?
+                              fmt(phieuGiamGiaData.phieuGiamGiaThichHopResponse.giamToiDa) : 'Không giới hạn' }}</div>
+                      <div
+                        :class="phieuGiamGiaData.phieuGiamGiaThichHopResponse.loaiGiamGia === 'PHAN_TRAM' ? 'col-span-2' : ''">
+                        <span class="text-gray-500">HSD:</span> {{
+                          phieuGiamGiaData.phieuGiamGiaThichHopResponse.thoiGianKetThuc ?
+                            new Date(phieuGiamGiaData.phieuGiamGiaThichHopResponse.thoiGianKetThuc).toLocaleString('vi-VN')
+                        : 'Không' }}
+                      </div>
                     </div>
                   </div>
                 </div>
-              </n-scrollbar>
-            </div>
-          </div>
+              </div>
 
-          <!-- Thông tin đơn hàng -->
-          <n-card size="small" :segmented="{ content: true, footer: 'soft' }">
-            <template #header>
-              <div class="flex justify-between items-center w-full">
-                <n-text class="font-bold text-lg text-black">Thông tin đơn hàng</n-text>
-                <div class="flex items-center gap-2 text-sm font-normal text-gray-600">
-                  <span>{{ isDelivery ? 'Giao hàng' : 'Tại quầy' }}</span>
-                  <n-switch class="shift-guard-mutate" v-model:value="isDelivery" size="small" style="--n-rail-color-active: #A88148;" />
+              <!-- Danh sách gợi ý mua thêm -->
+              <div
+                v-if="phieuGiamGiaData.phieuGiamGiaGoiYResponseList && phieuGiamGiaData.phieuGiamGiaGoiYResponseList.length > 0"
+                class="border border-orange-200 bg-orange-50 rounded-md p-3 shadow-sm">
+                <div class="font-semibold text-orange-700 text-sm mb-2 flex items-center gap-1">
+                  <icon-park-outline-shopping-bag />
+                  Gợi ý mua thêm để nhận ưu đãi
                 </div>
+                <n-scrollbar style="max-height: 250px;" class="pr-2">
+                  <div class="flex flex-col gap-2">
+                    <div v-for="pgg in phieuGiamGiaData.phieuGiamGiaGoiYResponseList" :key="pgg.id"
+                      class="bg-white border border-orange-100 rounded p-2 text-xs relative overflow-hidden transition-all hover:border-orange-300">
+                      <div class="font-bold text-orange-600 mb-1 flex items-center gap-1 flex-wrap">
+                        <span>[{{ pgg.maPhieuGiamGia }}] {{ pgg.tenPhieuGiamGia }}</span>
+                        <span
+                          class="bg-orange-50 border border-orange-200 text-orange-600 px-2 py-0.5 rounded text-xs">{{
+                            pgg.doiTuongApDung === 'CA_NHAN' ? 'Cá nhân' : 'Công khai' }}</span>
+                      </div>
+                      <div class="grid grid-cols-2 gap-x-2 gap-y-1 text-gray-600 mb-2">
+                        <div><span class="text-gray-400">Loại:</span> {{ pgg.loaiGiamGia === 'PHAN_TRAM' ? 'Phần trăm' :
+                          'Tiền mặt'
+                          }}</div>
+                        <div><span class="text-gray-400">Giảm:</span> <span class="text-red-500 font-semibold">{{
+                          pgg.loaiGiamGia
+                            === 'PHAN_TRAM' ? pgg.giaTriGiam + '%' : fmt(pgg.giaTriGiam) }}</span></div>
+                        <div><span class="text-gray-400">Tối thiểu:</span> {{ fmt(pgg.giaTriGiamToiThieu) }}</div>
+                        <div v-if="pgg.loaiGiamGia === 'PHAN_TRAM'"><span class="text-gray-400">Tối đa:</span> {{
+                          pgg.giamToiDa ?
+                          fmt(pgg.giamToiDa) : 'Không có' }}</div>
+                        <div :class="pgg.loaiGiamGia === 'PHAN_TRAM' ? 'col-span-2' : ''"><span
+                            class="text-gray-400">HSD:</span> {{
+                              pgg.thoiGianKetThuc ? new Date(pgg.thoiGianKetThuc).toLocaleDateString('vi-VN') : 'Không' }}
+                        </div>
+                      </div>
+                      <div
+                        class="bg-orange-100 text-orange-800 p-1.5 rounded text-center border border-orange-200 font-medium">
+                        Mua thêm: <span class="font-bold text-red-600">{{ fmt(pgg.goiYMuaThem) }}</span>
+                      </div>
+                    </div>
+                  </div>
+                </n-scrollbar>
               </div>
-            </template>
+            </div>
 
-            <n-space vertical size="large">
-              <div class="flex justify-between items-center mt-2">
-                <span class="text-gray-500">Tổng tiền hàng:</span>
-                <span class="font-bold">{{ fmt(tongTienHang) }}</span>
-              </div>
-              <div v-if="tienGiam > 0" class="flex justify-between items-center mt-2">
-                <span class="text-gray-500 flex items-center gap-2">
-                  Giảm giá <span v-if="phieuGiamGiaData?.phieuGiamGiaThichHopResponse">{{ phieuGiamGiaData.phieuGiamGiaThichHopResponse.loaiGiamGia === 'PHAN_TRAM' ? phieuGiamGiaData.phieuGiamGiaThichHopResponse.giaTriGiam + '%' : fmt(phieuGiamGiaData.phieuGiamGiaThichHopResponse.giaTriGiam) }}</span>
-                  <span v-if="phieuGiamGiaData?.phieuGiamGiaThichHopResponse"
-                    class="text-xs font-semibold px-2 py-0.5 rounded-full border"
-                    style="background:#fff7ed; color:#A88148; border-color:#A88148;"
-                  >
-                    {{ phieuGiamGiaData.phieuGiamGiaThichHopResponse.maPhieuGiamGia }}
+            <!-- Thông tin đơn hàng -->
+            <n-card size="small" :segmented="{ content: true, footer: 'soft' }">
+              <template #header>
+                <div class="flex justify-between items-center w-full">
+                  <n-text class="font-bold text-lg text-black">Thông tin đơn hàng</n-text>
+                  <div class="flex items-center gap-2 text-sm font-normal text-gray-600">
+                    <span>{{ isDelivery ? 'Giao hàng' : 'Tại quầy' }}</span>
+                    <n-switch class="shift-guard-mutate" v-model:value="isDelivery" size="small"
+                      style="--n-rail-color-active: #A88148;" />
+                  </div>
+                </div>
+              </template>
+
+              <n-space vertical size="large">
+                <div class="flex justify-between items-center mt-2">
+                  <span class="text-gray-500">Tổng tiền hàng:</span>
+                  <span class="font-bold">{{ fmt(tongTienHang) }}</span>
+                </div>
+                <div v-if="tienGiam > 0" class="flex justify-between items-center mt-2">
+                  <span class="text-gray-500 flex items-center gap-2">
+                    Giảm giá <span v-if="phieuGiamGiaData?.phieuGiamGiaThichHopResponse">{{
+                      phieuGiamGiaData.phieuGiamGiaThichHopResponse.loaiGiamGia === 'PHAN_TRAM' ?
+                        phieuGiamGiaData.phieuGiamGiaThichHopResponse.giaTriGiam + '%' :
+                      fmt(phieuGiamGiaData.phieuGiamGiaThichHopResponse.giaTriGiam) }}</span>
+                    <span v-if="phieuGiamGiaData?.phieuGiamGiaThichHopResponse"
+                      class="text-xs font-semibold px-2 py-0.5 rounded-full border"
+                      style="background:#fff7ed; color:#A88148; border-color:#A88148;">
+                      {{ phieuGiamGiaData.phieuGiamGiaThichHopResponse.maPhieuGiamGia }}
+                    </span>
                   </span>
-                </span>
-                <span class="font-bold text-green-600">- {{ fmt(tienGiam) }}</span>
-              </div>
-              <div v-if="isDelivery" class="flex justify-between items-center mt-2">
-                <span class="text-gray-500 flex items-center gap-2">
-                  Phí vận chuyển:
-                  <img
-                    src="https://res.cloudinary.com/dkeb5f3nm/image/upload/v1780324701/pezqyuc7yttwgd7p2noj.png"
-                    alt="GHN"
-                    class="h-8 object-contain"
-                    style="max-width: 80px;"
-                  />
-                </span>
-                <span v-if="tongTienHang >= 5000000" class="font-bold text-green-600 text-lg">Miễn phí</span>
-                <n-input
-                  v-else
-                  :value="phiVanChuyenRaw"
-                  @update:value="handlePhiVanChuyenUpdate"
-                  placeholder="Phí ship"
-                  style="width: 120px"
-                >
-                  <template #suffix>đ</template>
-                </n-input>
-              </div>
-              <div v-if="isDelivery && tongTienHang < 5000000" class="text-sm text-orange-600 italic text-center mt-1 bg-orange-50 p-1.5 rounded border border-orange-100">
-                Mua thêm <span class="font-bold">{{ fmt(5000000 - tongTienHang) }}</span> để được miễn phí vận chuyển!
-              </div>
-              <div v-if="isDelivery && tongTienHang >= 5000000" class="text-sm text-green-600 italic text-center mt-1 font-medium bg-green-50 p-1.5 rounded border border-green-100">
-                Đơn hàng của bạn đã được miễn phí vận chuyển!
-              </div>
+                  <span class="font-bold text-green-600">- {{ fmt(tienGiam) }}</span>
+                </div>
+                <div v-if="isDelivery" class="flex justify-between items-center mt-2">
+                  <span class="text-gray-500 flex items-center gap-2">
+                    Phí vận chuyển:
+                    <img src="https://res.cloudinary.com/dkeb5f3nm/image/upload/v1780324701/pezqyuc7yttwgd7p2noj.png"
+                      alt="GHN" class="h-8 object-contain" style="max-width: 80px;" />
+                  </span>
+                  <span v-if="tongTienHang >= 5000000" class="font-bold text-green-600 text-lg">Miễn phí</span>
+                  <n-input v-else :value="phiVanChuyenRaw" @update:value="handlePhiVanChuyenUpdate"
+                    placeholder="Phí ship" style="width: 120px">
+                    <template #suffix>đ</template>
+                  </n-input>
+                </div>
+                <div v-if="isDelivery && tongTienHang < 5000000"
+                  class="text-sm text-orange-600 italic text-center mt-1 bg-orange-50 p-1.5 rounded border border-orange-100">
+                  Mua thêm <span class="font-bold">{{ fmt(5000000 - tongTienHang) }}</span> để được miễn phí vận chuyển!
+                </div>
+                <div v-if="isDelivery && tongTienHang >= 5000000"
+                  class="text-sm text-green-600 italic text-center mt-1 font-medium bg-green-50 p-1.5 rounded border border-green-100">
+                  Đơn hàng của bạn đã được miễn phí vận chuyển!
+                </div>
 
-              <div class="border-t border-gray-200 mt-2 pt-2 flex justify-between items-center mb-4">
-                <span class="text-gray-600 font-bold">Tổng thanh toán:</span>
-                <n-text :style="`color:${PRIMARY}`" class="font-bold text-xl">{{ fmt(tongThanhToan) }}</n-text>
-              </div>
+                <div class="border-t border-gray-200 mt-2 pt-2 flex justify-between items-center mb-4">
+                  <span class="text-gray-600 font-bold">Tổng thanh toán:</span>
+                  <n-text :style="`color:${PRIMARY}`" class="font-bold text-xl">{{ fmt(tongThanhToan) }}</n-text>
+                </div>
 
-              <div class="shift-guard-mutate">
-                <div class="text-xs text-gray-500 mb-2">Phương thức thanh toán:</div>
-                <div class="flex items-center gap-2 pb-2 w-full" style="flex-wrap: wrap;">
-                  <n-button
-                    v-for="pt in filteredPtttList"
-                    :key="pt.id"
-                    :style="[
+                <div class="shift-guard-mutate">
+                  <div class="text-xs text-gray-500 mb-2">Phương thức thanh toán:</div>
+                  <div class="flex items-center gap-2 pb-2 w-full" style="flex-wrap: wrap;">
+                    <n-button v-for="pt in filteredPtttList" :key="pt.id" :style="[
                       'border-radius: 6px; padding: 0 8px; height: 36px; white-space: nowrap; transition: all 0.3s ease; flex-shrink: 0;',
                       selectedPtttId === pt.id ? `border: 2px solid ${PRIMARY}; background-color: #FDF9F1; color: ${PRIMARY}; box-shadow: 0 0 5px rgba(168, 129, 72, 0.3);` : 'border: 1px solid #d1d5db; background-color: white;'
-                    ]"
-                    @click="selectedPtttId = pt.id"
-                  >
-                    <template #icon>
-                      <n-image v-if="pt.anhDaiDien" :src="pt.anhDaiDien" width="20" height="20" object-fit="contain" preview-disabled />
-                      <icon-park-outline-bank-card v-else-if="pt.tenPhuongThuc?.toLowerCase().includes('tiền mặt & ck') || pt.tenPhuongThuc?.toLowerCase().includes('tiền mặt và chuyển khoản') || pt.tenPhuongThuc?.toLowerCase().includes('chuyển khoản')" style="font-size: 18px;" />
-                      <icon-park-outline-wallet v-else style="font-size: 18px;" />
-                    </template>
-                    <span :style="selectedPtttId === pt.id ? 'font-weight: 600;' : ''">{{ pt.tenPhuongThuc }}</span>
+                    ]" @click="selectedPtttId = pt.id">
+                      <template #icon>
+                        <n-image v-if="pt.anhDaiDien" :src="pt.anhDaiDien" width="20" height="20" object-fit="contain"
+                          preview-disabled />
+                        <icon-park-outline-bank-card
+                          v-else-if="pt.tenPhuongThuc?.toLowerCase().includes('tiền mặt & ck') || pt.tenPhuongThuc?.toLowerCase().includes('tiền mặt và chuyển khoản') || pt.tenPhuongThuc?.toLowerCase().includes('chuyển khoản')"
+                          style="font-size: 18px;" />
+                        <icon-park-outline-wallet v-else style="font-size: 18px;" />
+                      </template>
+                      <span :style="selectedPtttId === pt.id ? 'font-weight: 600;' : ''">{{ pt.tenPhuongThuc }}</span>
+                    </n-button>
+                  </div>
+
+                  <div v-if="isTienMatSelected"
+                    class="mt-4 flex flex-col gap-3 p-3 bg-gray-50 rounded-lg border border-gray-200">
+                    <div class="flex items-center justify-between">
+                      <span class="text-sm text-gray-600">{{ isCaHai ? 'Tiền mặt khách đưa:' : 'Tiền khách đưa:'
+                        }}</span>
+                      <n-input :value="tienKhachDuaRaw" @update:value="handleTienKhachDuaUpdate"
+                        placeholder="Nhập số tiền" style="width: 150px">
+                        <template #suffix>đ</template>
+                      </n-input>
+                    </div>
+                    <div class="flex items-center justify-between">
+                      <span class="text-sm text-gray-600">
+                        {{ isCaHai ? 'Cần chuyển khoản:' : (tienThua >= 0 ? 'Tiền thừa:' : 'Tiền thiếu:') }}
+                      </span>
+                      <span
+                        :class="isCaHai ? 'font-bold text-blue-600' : (tienThua >= 0 ? 'font-bold text-green-600' : 'font-bold text-red-500')">
+                        {{ isCaHai ? fmt(Math.abs(tienThua)) : (tienThua >= 0 ? fmt(tienThua) : fmt(Math.abs(tienThua)))
+                        }}
+                      </span>
+                    </div>
+                  </div>
+                </div>
+
+                <div class="mt-6">
+                  <n-button class="shift-guard-mutate" block size="large" :disabled="isXacNhanDisabled || loading"
+                    :style="isXacNhanDisabled || loading
+                      ? 'background-color: #e5e7eb; border: none; color: #9ca3af; border-radius: 6px; font-weight: bold; height: 50px; font-size: 16px; cursor: not-allowed;'
+                      : 'background-color: #A88148; border: none; color: white; border-radius: 6px; font-weight: bold; height: 50px; font-size: 16px; cursor: pointer;'"
+                    @click="handleXacNhanThanhToan">
+                    {{ isCalculatingFee ? 'Đang tính phí vận chuyển...' : (isCOD ? 'Xác nhận đặt hàng' : 'Xác nhận thanh toán') }}
                   </n-button>
                 </div>
-
-                <div v-if="isTienMatSelected" class="mt-4 flex flex-col gap-3 p-3 bg-gray-50 rounded-lg border border-gray-200">
-                  <div class="flex items-center justify-between">
-                    <span class="text-sm text-gray-600">{{ isCaHai ? 'Tiền mặt khách đưa:' : 'Tiền khách đưa:' }}</span>
-                    <n-input
-                      :value="tienKhachDuaRaw"
-                      @update:value="handleTienKhachDuaUpdate"
-                      placeholder="Nhập số tiền"
-                      style="width: 150px"
-                    >
-                      <template #suffix>đ</template>
-                    </n-input>
-                  </div>
-                  <div class="flex items-center justify-between">
-                    <span class="text-sm text-gray-600">
-                      {{ isCaHai ? 'Cần chuyển khoản:' : (tienThua >= 0 ? 'Tiền thừa:' : 'Tiền thiếu:') }}
-                    </span>
-                    <span :class="isCaHai ? 'font-bold text-blue-600' : (tienThua >= 0 ? 'font-bold text-green-600' : 'font-bold text-red-500')">
-                      {{ isCaHai ? fmt(Math.abs(tienThua)) : (tienThua >= 0 ? fmt(tienThua) : fmt(Math.abs(tienThua))) }}
-                    </span>
-                  </div>
-                </div>
-              </div>
-
-              <div class="mt-6">
-                <n-button
-                  class="shift-guard-mutate"
-                  block
-                  size="large"
-                  :disabled="isXacNhanDisabled || loading"
-                  :style="isXacNhanDisabled || loading
-                    ? 'background-color: #e5e7eb; border: none; color: #9ca3af; border-radius: 6px; font-weight: bold; height: 50px; font-size: 16px; cursor: not-allowed;'
-                    : 'background-color: #A88148; border: none; color: white; border-radius: 6px; font-weight: bold; height: 50px; font-size: 16px; cursor: pointer;'"
-                  @click="handleXacNhanThanhToan"
-                >
-                  {{ isCalculatingFee ? 'Đang tính phí vận chuyển...' : (isCOD ? 'Xác nhận đặt hàng' : 'Xác nhận thanh toán') }}
-                </n-button>
-              </div>
-            </n-space>
-          </n-card>
-        </n-space>
+              </n-space>
+            </n-card>
+          </n-space>
+        </div>
       </div>
     </div>
-  </div>
-  <EditRecipientModal v-model:show="showEditRecipientModal" :hoa-don-id="activeHoaDonId" @saved="handleSaveRecipient" />
-  <QrScannerModal ref="qrScannerRef" @scan="handleScanProduct" />
-  <SePayModal 
-    v-model:show="showSePayModal" 
-    :amount="tongThanhToan" 
-    :order-code="activeHoaDon?.maHoaDon || ''" 
-    :is-paid="isSePayPaid" 
-    @confirm-payment="handleVNPayConfirm"
-  />
+    <EditRecipientModal v-model:show="showEditRecipientModal" :hoa-don-id="activeHoaDonId"
+      @saved="handleSaveRecipient" />
+    <QrScannerModal ref="qrScannerRef" @scan="handleScanProduct" />
+    <SePayModal v-model:show="showSePayModal" :amount="tongThanhToan" :order-code="activeHoaDon?.maHoaDon || ''"
+      :is-paid="isSePayPaid" @confirm-payment="handleVNPayConfirm" />
   </div>
 </template>
 
-<style scoped>
-</style>
+<style scoped></style>
 
 <style>
 body.hide-back-top .n-back-top {

@@ -56,7 +56,7 @@ public interface ADHoaDonRepository extends HoaDonRepository {
                 AND (:#{#request.loaiHoaDon} IS NULL OR hd.loai_hoa_don = :#{#request.loaiHoaDon})
                 AND (:#{#request.trangThaiHoaDon} IS NULL OR hd.trang_thai_hoa_don = :#{#request.trangThaiHoaDon})
              AND (:#{#request.daHoanPhi} IS NULL OR hd.da_hoan_phi = :#{#request.daHoanPhi})
-            ORDER BY hd.ngay_tao ASC
+            ORDER BY hd.ngay_tao DESC
             """,
       countQuery =
           """
@@ -74,7 +74,7 @@ public interface ADHoaDonRepository extends HoaDonRepository {
 
                 AND (:#{#request.trangThaiHoaDon} IS NULL OR hd.trang_thai_hoa_don = :#{#request.trangThaiHoaDon})
                      AND (:#{#request.daHoanPhi} IS NULL OR hd.da_hoan_phi = :#{#request.daHoanPhi})
-                    ORDER BY hd.ngay_tao ASC
+                    ORDER BY hd.ngay_tao DESC
             """,
       nativeQuery = true)
   Page<HoaDonResponse> getAllHoaDon(Pageable pageable, SearchHoaDonRequest request);
@@ -101,7 +101,7 @@ public interface ADHoaDonRepository extends HoaDonRepository {
                             AND (:#{#request.loaiHoaDon} IS NULL OR hd.loai_hoa_don = :#{#request.loaiHoaDon})
                             AND (:#{#request.trangThaiHoaDon} IS NULL OR hd.trang_thai_hoa_don = :#{#request.trangThaiHoaDon})
                              AND (:#{#request.daHoanPhi} IS NULL OR hd.da_hoan_phi = :#{#request.daHoanPhi})
-                        ORDER BY hd.ngay_tao ASC
+                        ORDER BY hd.ngay_tao DESC
             """,
       nativeQuery = true)
   List<XuatExcelHoaDonResponse> xuatExcelHoaDon(SearchHoaDonXuatExcelRequest request);

@@ -16,10 +16,11 @@ CUSTOMER_PRODUCTS_LIST_URL = os.environ.get(
     "CUSTOMER_PRODUCTS_LIST_URL",
     "http://localhost:9980/san-pham/danh-sach",
 )
-PRODUCTS_API = "http://localhost:8386/api/v1/customer/san-pham"
-DISCOUNTED_PRODUCTS_API = "http://localhost:8386/api/v1/customer/san-pham/giam-gia"
-PRODUCT_VARIANTS_API = "http://localhost:8386/api/v1/customer/san-pham/chi-tiet"
-BEST_SELLING_PRODUCTS_API = "http://localhost:8386/api/v1/customer/san-pham/ban-chay"
+BACKEND_URL = os.environ.get("BACKEND_URL", "http://localhost:8386")
+PRODUCTS_API = f"{BACKEND_URL}/api/v1/customer/san-pham"
+DISCOUNTED_PRODUCTS_API = f"{BACKEND_URL}/api/v1/customer/san-pham/giam-gia"
+PRODUCT_VARIANTS_API = f"{BACKEND_URL}/api/v1/customer/san-pham/chi-tiet"
+BEST_SELLING_PRODUCTS_API = f"{BACKEND_URL}/api/v1/customer/san-pham/ban-chay"
 ONE_MILLION = 1_000_000
 DEFAULT_PROMPT_PRODUCT_LIMIT = int(os.environ.get("DEFAULT_PROMPT_PRODUCT_LIMIT", "10"))
 

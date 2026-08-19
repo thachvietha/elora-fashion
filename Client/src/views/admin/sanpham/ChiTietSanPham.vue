@@ -472,10 +472,7 @@ async function handleSubmitAdd() {
     window.$message.error('Giá bán phải từ 1 đến 1.000.000.000 VNĐ')
     return
   }
-  if (!addFileList.value.length) {
-    window.$message.error('Vui lòng chọn ảnh sản phẩm')
-    return
-  }
+
   const confirmed = await confirmAction(
     'Xác nhận thêm biến thể',
     'Biến thể sẽ được thêm vào sản phẩm hiện tại theo màu sắc và kích cỡ đã chọn.',
@@ -564,10 +561,7 @@ async function handleSubmitUpdate() {
   }
 
   try {
-    if (detailFileList.value.length === 0) {
-      window.$message.error('Sản phẩm chi tiết phải có ít nhất 1 ảnh')
-      return
-    }
+
     updateForm.moTa = updateForm.moTa?.trim().replace(/[ \t]+/g, ' ')
     const confirmed = await confirmAction(
       'Xác nhận cập nhật biến thể',

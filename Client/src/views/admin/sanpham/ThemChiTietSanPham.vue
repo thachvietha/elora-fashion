@@ -857,10 +857,6 @@ async function handleSubmit() {
       window.$message.error(`${variantLabel}: giá bán phải từ 1 đến 1.000.000.000 VNĐ`)
       return
     }
-    if (!variant.danhSachAnh.length) {
-      window.$message.error(`Vui lòng chọn ít nhất một ảnh cho màu ${variant.mauSacTen}`)
-      return
-    }
   }
   const confirmed = await confirmAction(
     'Xác nhận tạo sản phẩm',
