@@ -2,7 +2,7 @@
 import { ref, computed, onMounted, onBeforeUnmount, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import CustomerLayout from '@/components/customer/CustomerLayout.vue'
-import { NButton, NIcon, NSpin, NDivider, NTag, NInputNumber, NSelect, NFormItem, NInput } from 'naive-ui'
+import { NButton, NIcon, NSpin, NDivider, NTag, NSelect } from 'naive-ui'
 import { useCartStore } from '@/store/customer/useCart'
 import { fetchTinhThanhPho, fetchPhuongXaQuanHuyen } from '@/service/api/admin/khachhang'
 import { getShippingFee } from '@/service/api/customer/checkout'
@@ -34,11 +34,10 @@ import {
   getChiTietDonHang,
   huyDonHang,
   suaThongTinGiaoHang,
-  suaSanPhamDonHang,
   taoLaiUrlThanhToan,
   type ChiTietDonHangResponse,
 } from '@/service/api/customer/donhang'
-import { getPublicOrderDetail, huyDonHangPublic, taoLaiUrlThanhToanPublic, suaThongTinGiaoHangPublic, suaSanPhamDonHangPublic } from '@/service/api/customer/traCuuDonHang'
+import { getPublicOrderDetail, huyDonHangPublic, taoLaiUrlThanhToanPublic, suaThongTinGiaoHangPublic } from '@/service/api/customer/traCuuDonHang'
 
 const route = useRoute()
 const router = useRouter()
@@ -53,7 +52,7 @@ const cancelLoading = ref(false)
 
 // ─── Edit delivery ────────────────────────────────────────────────────────────
 const editingDelivery = ref(false)
-const deliveryForm = ref({ hoVaTen: '', soDienThoai: '', diaChi: '', ghiChu: '', phiVanChuyen: 0, diaChiChiTiet: '', tinhThanh: '', maTinhThanh: null as string | null, phuongXa: '', maPhuongXa: null as string | null })
+const deliveryForm = ref({ hoVaTen: '', soDienThoai: '', email: '', diaChi: '', ghiChu: '', phiVanChuyen: 0, diaChiChiTiet: '', tinhThanh: '', maTinhThanh: null as string | null, phuongXa: '', maPhuongXa: null as string | null })
 const deliverySaving = ref(false)
 const tinhThanhPhoOptions = ref<any[]>([])
 const phuongOptions = ref<any[]>([])
@@ -95,11 +94,6 @@ watch(() => deliveryForm.value.maPhuongXa, async (newVal) => {
   finally { loadingShipFee.value = false }
 })
 
-// ─── Edit products ────────────────────────────────────────────────────────────
-const editingProducts = ref(false)
-const productEditQty = ref<Record<string, number>>({}) // hoaDonChiTietId → soLuongMoi
-const productSaving = ref(false)
-
 const ORDER_STEPS = ['CHO_XAC_NHAN', 'DA_XAC_NHAN', 'CHO_GIAO_HANG', 'DANG_GIAO_HANG', 'DA_GIAO_HANG', 'DA_HOAN_THANH']
 
 const stepHanhDongMap: Record<string, string> = {
@@ -130,10 +124,6 @@ const canEditOrder = computed(() =>
   (detail.value?.loaiThanhToan === 'TIEN_MAT' || detail.value?.loaiThanhToan === 'CHUYEN_KHOAN')
 )
 
-const canEditProducts = computed(() =>
-  detail.value?.trangThaiHoaDon === 'CHO_XAC_NHAN' &&
-  detail.value?.loaiThanhToan === 'TIEN_MAT'
-)
 
 const canRetryPayment = computed(() =>
   detail.value?.loaiThanhToan === 'CHUYEN_KHOAN' &&
@@ -344,6 +334,7 @@ function startEditDelivery() {
   deliveryForm.value = {
     hoVaTen: detail.value.hoVaTenKhachHang,
     soDienThoai: detail.value.soDienThoaiKhachHang,
+    email: detail.value.emailKhachHang ?? '',
     diaChi: detail.value.diaChiKhachHang,
     ghiChu: detail.value.ghiChu ?? '',
     phiVanChuyen: detail.value.phiVanChuyen ?? 0,
@@ -370,17 +361,29 @@ function confirmSaveDelivery() {
   })
 }
 
+const EMAIL_REGEX = /^[\w.+-]+@[\w-]+(\.[\w-]+)+$/
+
 async function saveDelivery() {
   if (!detail.value) return
+  const emailMoi = deliveryForm.value.email.trim()
+  if (emailMoi && !EMAIL_REGEX.test(emailMoi)) {
+    window.$message?.error('Email không đúng định dạng')
+    return
+  }
   deliverySaving.value = true
   try {
     const fn = isPublic.value ? suaThongTinGiaoHangPublic : suaThongTinGiaoHang
     if (isVnpayOrder.value) {
-      await fn(detail.value.id, { hoVaTen: deliveryForm.value.hoVaTen, soDienThoai: deliveryForm.value.soDienThoai })
+      await fn(detail.value.id, {
+        hoVaTen: deliveryForm.value.hoVaTen,
+        soDienThoai: deliveryForm.value.soDienThoai,
+        email: emailMoi,
+      })
     } else {
       const form: any = {
         hoVaTen: deliveryForm.value.hoVaTen,
         soDienThoai: deliveryForm.value.soDienThoai,
+        email: emailMoi,
         ghiChu: deliveryForm.value.ghiChu,
         phiVanChuyen: deliveryForm.value.phiVanChuyen,
       }
@@ -404,54 +407,6 @@ async function saveDelivery() {
   }
 }
 
-// ─── Product edit handlers ────────────────────────────────────────────────────
-function startEditProducts() {
-  if (!detail.value) return
-  const map: Record<string, number> = {}
-  detail.value.sanPhamList.forEach(sp => {
-    map[sp.hoaDonChiTietId] = sp.soLuong
-  })
-  productEditQty.value = map
-  editingProducts.value = true
-}
-
-function confirmSaveProducts() {
-  window.$dialog?.warning({
-    title: 'Xác nhận thay đổi số lượng',
-    content: 'Việc thay đổi số lượng sản phẩm có thể ảnh hưởng đến tổng tiền thanh toán.',
-    positiveText: 'Xác nhận',
-    negativeText: 'Hủy',
-    positiveButtonProps: { color: '#A98248' },
-    onPositiveClick: async () => {
-      await saveProducts()
-    },
-  })
-}
-
-async function saveProducts() {
-  if (!detail.value) return
-  const items = Object.entries(productEditQty.value).map(([id, qty]) => ({
-    hoaDonChiTietId: id,
-    soLuongMoi: qty,
-  }))
-  const validCount = items.filter(i => i.soLuongMoi >= 1).length
-  if (validCount < 1) {
-    window.$message?.error('Đơn hàng phải còn ít nhất 1 sản phẩm')
-    return
-  }
-  productSaving.value = true
-  try {
-    const fn = isPublic.value ? suaSanPhamDonHangPublic : suaSanPhamDonHang
-    await fn(detail.value.id, { items })
-    window.$message?.success('Cập nhật sản phẩm thành công')
-    editingProducts.value = false
-    await reload()
-  } catch (e: any) {
-    window.$message?.error(e.message || 'Không thể cập nhật')
-  } finally {
-    productSaving.value = false
-  }
-}
 
 // ─── Formatters ───────────────────────────────────────────────────────────────
 function formatPrice(val: number) {
@@ -482,9 +437,6 @@ function getStatusInfo(status: string): StatusInfo {
 
 function canCancel(status: string) { return status === 'CHO_XAC_NHAN' || status === 'DA_XAC_NHAN' || status === 'CHO_GIAO_HANG' || status === 'DANG_GIAO_HANG' }
 
-function editProductTotal(sp: { hoaDonChiTietId: string; donGia: number }) {
-  return formatPrice((productEditQty.value[sp.hoaDonChiTietId] ?? 0) * sp.donGia)
-}
 </script>
 
 <template>
@@ -584,6 +536,10 @@ function editProductTotal(sp: { hoaDonChiTietId: string; donGia: number }) {
                     <label class="form-label">Số điện thoại</label>
                     <input v-model="deliveryForm.soDienThoai" class="form-input" placeholder="0xxxxxxxxx" />
                   </div>
+                  <div class="form-field">
+                    <label class="form-label">Email</label>
+                    <input v-model="deliveryForm.email" type="email" class="form-input" placeholder="email@example.com" />
+                  </div>
                   <template v-if="!isVnpayOrder">
                     <div class="form-field">
                       <label class="form-label">Tỉnh/Thành phố</label>
@@ -644,26 +600,9 @@ function editProductTotal(sp: { hoaDonChiTietId: string; donGia: number }) {
               <div class="card">
                 <div class="card-title-row">
                   <h3 class="card-title">Sản phẩm đã đặt</h3>
-                  <div v-if="canEditProducts">
-                    <NButton v-if="!editingProducts" size="tiny" text class="btn-edit-link" @click="startEditProducts">
-                      <template #icon><NIcon><CreateOutline /></NIcon></template>
-                      Chỉnh sửa
-                    </NButton>
-                    <div v-else class="edit-actions">
-                      <NButton size="small" @click="editingProducts = false">
-                        <template #icon><NIcon><CloseOutline /></NIcon></template>
-                        Huỷ
-                      </NButton>
-                      <NButton size="small" class="btn-save" :loading="productSaving" @click="confirmSaveProducts">
-                        <template #icon><NIcon><SaveOutline /></NIcon></template>
-                        Lưu
-                      </NButton>
-                    </div>
-                  </div>
                 </div>
 
-                <!-- View mode -->
-                <div v-if="!editingProducts" class="product-list">
+                <div class="product-list">
                   <div v-for="(sp, idx) in detail.sanPhamList" :key="idx" class="product-row">
                     <div class="product-img">
                       <img v-if="sp.anhSanPham" :src="sp.anhSanPham" :alt="sp.tenSanPham" />
@@ -688,36 +627,6 @@ function editProductTotal(sp: { hoaDonChiTietId: string; donGia: number }) {
                   </div>
                   <div v-if="!detail.sanPhamList || detail.sanPhamList.length === 0" class="no-products">
                     Không có thông tin sản phẩm
-                  </div>
-                </div>
-
-                <!-- Edit mode -->
-                <div v-else class="product-list">
-                  <div v-for="sp in detail.sanPhamList" :key="sp.hoaDonChiTietId" class="product-row"
-                       :class="{ 'row-deleted': productEditQty[sp.hoaDonChiTietId] === 0 }">
-                    <div class="product-img" :style="productEditQty[sp.hoaDonChiTietId] === 0 ? 'opacity:0.35' : ''">
-                      <img v-if="sp.anhSanPham" :src="sp.anhSanPham" :alt="sp.tenSanPham" />
-                      <NIcon v-else :component="BagCheckOutline" :size="26" style="color:#ccc" />
-                    </div>
-                    <div class="product-meta" :style="productEditQty[sp.hoaDonChiTietId] === 0 ? 'opacity:0.35;text-decoration:line-through' : ''">
-                      <div class="product-name">{{ sp.tenSanPham }}</div>
-                      <div class="product-specs">{{ sp.tenMauSac }} · Size {{ sp.tenKichCo }}</div>
-                      <div class="product-unit-price">{{ formatPrice(sp.donGia) }} / cái</div>
-                    </div>
-                    <div class="edit-qty-col">
-                      <NInputNumber
-                        v-model:value="productEditQty[sp.hoaDonChiTietId]"
-                        :min="0"
-                        :max="sp.soLuong + sp.soLuongTonKho"
-                        size="small"
-                        style="width:90px"
-                      />
-                      <div class="product-total" style="margin-top:4px">{{ editProductTotal(sp) }}</div>
-                    </div>
-                  </div>
-                  <div class="edit-hint">
-                    <NIcon :component="AlertCircleOutline" :size="13" style="color:#aaa" />
-                    <span>Đặt số lượng = 0 để xóa sản phẩm khỏi đơn. Phải còn ít nhất 1 sản phẩm.</span>
                   </div>
                 </div>
               </div>
@@ -1042,8 +951,6 @@ function editProductTotal(sp: { hoaDonChiTietId: string; donGia: number }) {
   transition: opacity 0.2s;
 }
 .product-row:last-child { border-bottom: none; padding-bottom: 0; }
-.row-deleted { opacity: 0.5; }
-
 .product-img {
   width: 64px;
   height: 80px;
@@ -1067,17 +974,6 @@ function editProductTotal(sp: { hoaDonChiTietId: string; donGia: number }) {
 
 .btn-review-product { color: #A88148; flex-shrink: 0; }
 
-.edit-qty-col { display: flex; flex-direction: column; align-items: flex-end; gap: 4px; flex-shrink: 0; }
-
-.edit-hint {
-  display: flex;
-  align-items: flex-start;
-  gap: 6px;
-  font-size: 12px;
-  color: #aaa;
-  padding: 10px 0 0;
-  line-height: 1.5;
-}
 
 .no-products { text-align: center; color: #aaa; font-size: 14px; padding: 16px 0; }
 

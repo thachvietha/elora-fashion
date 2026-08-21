@@ -45,9 +45,14 @@ const hasDiscount = computed(() =>
   props.product.minGiaBanSauGiam !== props.product.minGiaBan
 )
 
+// Suy % giảm từ chính giá đang hiển thị, thay vì lấy % của đợt giảm giá.
+// Sản phẩm nằm trong nhiều đợt cùng lúc thì giá hiển thị là trung bình cộng của các đợt,
+// nên % của riêng một đợt sẽ không khớp với giá đó.
 const discountPercent = computed(() => {
-  if (props.product.giaTriGiamGia) return Math.round(Number(props.product.giaTriGiamGia))
-  return null
+  const giaGoc = Number(props.product.minGiaBan)
+  const giaSauGiam = Number(props.product.minGiaBanSauGiam)
+  if (!giaGoc || !Number.isFinite(giaSauGiam) || giaSauGiam >= giaGoc) return null
+  return Math.round((1 - giaSauGiam / giaGoc) * 100)
 })
 </script>
 

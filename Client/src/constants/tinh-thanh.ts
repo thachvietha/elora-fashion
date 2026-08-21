@@ -1,0 +1,41 @@
+export interface TinhThanhOption {
+  label: string
+  value: string
+}
+
+export const TINH_THANH_MAC_DINH: TinhThanhOption[] = [
+  { value: '1', label: 'Thành phố Hà Nội' },
+  { value: '4', label: 'Tỉnh Cao Bằng' },
+  { value: '8', label: 'Tỉnh Tuyên Quang' },
+  { value: '11', label: 'Tỉnh Điện Biên' },
+  { value: '12', label: 'Tỉnh Lai Châu' },
+  { value: '14', label: 'Tỉnh Sơn La' },
+  { value: '15', label: 'Tỉnh Lào Cai' },
+  { value: '19', label: 'Tỉnh Thái Nguyên' },
+  { value: '20', label: 'Tỉnh Lạng Sơn' },
+  { value: '22', label: 'Tỉnh Quảng Ninh' },
+  { value: '24', label: 'Tỉnh Bắc Ninh' },
+  { value: '25', label: 'Tỉnh Phú Thọ' },
+  { value: '31', label: 'Thành phố Hải Phòng' },
+  { value: '33', label: 'Tỉnh Hưng Yên' },
+  { value: '37', label: 'Tỉnh Ninh Bình' },
+  { value: '38', label: 'Tỉnh Thanh Hóa' },
+  { value: '40', label: 'Tỉnh Nghệ An' },
+  { value: '42', label: 'Tỉnh Hà Tĩnh' },
+  { value: '44', label: 'Tỉnh Quảng Trị' },
+  { value: '46', label: 'Thành phố Huế' },
+  { value: '48', label: 'Thành phố Đà Nẵng' },
+  { value: '51', label: 'Tỉnh Quảng Ngãi' },
+  { value: '52', label: 'Tỉnh Gia Lai' },
+  { value: '56', label: 'Tỉnh Khánh Hòa' },
+  { value: '66', label: 'Tỉnh Đắk Lắk' },
+  { value: '68', label: 'Tỉnh Lâm Đồng' },
+  { value: '75', label: 'Tỉnh Đồng Nai' },
+  { value: '79', label: 'Thành phố Hồ Chí Minh' },
+  { value: '80', label: 'Tỉnh Tây Ninh' },
+  { value: '82', label: 'Tỉnh Đồng Tháp' },
+  { value: '86', label: 'Tỉnh Vĩnh Long' },
+  { value: '91', label: 'Tỉnh An Giang' },
+  { value: '92', label: 'Thành phố Cần Thơ' },
+  { value: '96', label: 'Tỉnh Cà Mau' },
+]

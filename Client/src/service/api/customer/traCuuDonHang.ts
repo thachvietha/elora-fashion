@@ -1,7 +1,7 @@
 import request from '@/service/request'
 import type { AxiosResponse } from 'axios'
 import type { DefaultResponse } from '@/typings/api/api.common'
-import type { ChiTietDonHangResponse, SuaThongTinGiaoHangRequest, SuaSanPhamDonHangRequest } from '@/service/api/customer/donhang'
+import type { ChiTietDonHangResponse, SuaThongTinGiaoHangRequest } from '@/service/api/customer/donhang'
 
 export interface DonHangTraCuuItem {
   id: string
@@ -62,15 +62,6 @@ export async function taoLaiUrlThanhToanPublic(id: string): Promise<{ paymentUrl
 export async function suaThongTinGiaoHangPublic(id: string, req: SuaThongTinGiaoHangRequest) {
   const res = (await request({
     url: `/api/v1/public/hoa-don/${id}/thong-tin-giao-hang`,
-    method: 'PUT',
-    data: req,
-  })) as AxiosResponse<DefaultResponse<any>>
-  return res.data.data
-}
-
-export async function suaSanPhamDonHangPublic(id: string, req: SuaSanPhamDonHangRequest) {
-  const res = (await request({
-    url: `/api/v1/public/hoa-don/${id}/san-pham`,
     method: 'PUT',
     data: req,
   })) as AxiosResponse<DefaultResponse<any>>
