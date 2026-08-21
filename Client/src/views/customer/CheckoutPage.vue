@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref, onMounted, onBeforeUnmount, computed, watch } from 'vue'
+import { ref, h, reactive, onMounted, onBeforeUnmount, computed, watch } from 'vue'
 import { useRouter, useRoute } from 'vue-router'
 import { useCartStore } from '@/store/customer/useCart'
 import { useCustomerAuthStore } from '@/store/customerAuth'
@@ -27,12 +27,14 @@ import {
   fetchTinhThanhPho,
   fetchPhuongXaQuanHuyen
 } from '@/service/api/admin/khachhang'
+import { TINH_THANH_MAC_DINH } from '@/constants/tinh-thanh'
 import {
   submitCheckout,
+  previewCheckout,
   getCheckoutVouchers,
   getShippingFee
 } from '@/service/api/customer/checkout'
-import type { VoucherResponse } from '@/service/api/customer/checkout'
+import type { VoucherResponse, CheckoutPreviewResponse } from '@/service/api/customer/checkout'
 import { getChiTietSanPham } from '@/service/api/customer/sanpham'
 import { getCheckoutData, getCheckoutDataPublic, taoLaiUrlThanhToan, taoLaiUrlThanhToanPublic } from '@/service/api/customer/donhang'
 import {
@@ -55,7 +57,10 @@ const cartStore = useCartStore()
 const authStore = useCustomerAuthStore()
 
 // Buy Now mode — item passed via route state, không lưu vào giỏ hàng
-const buyNowItem = window.history.state?.buyNow ?? null
+// Bọc reactive để khi kiểm tra lại đơn trước khi đặt, giá/tồn kho mới cập nhật được lên màn hình
+const buyNowItem = window.history.state?.buyNow
+  ? reactive(window.history.state.buyNow)
+  : null
 
 // Retry payment mode — order ID from query
 const retryOrderId = route.query.retryOrderId as string | undefined
@@ -183,6 +188,13 @@ const loadingShipFee = ref(false)
 
 const tinhThanhPhoOptions = ref<any[]>([])
 const phuongOptions = ref<any[]>([])
+// Bật khi không tải được danh sách phường/xã và cũng không có cache: cho khách gõ tay
+const phuongNhapTay = ref(false)
+/** Phí ship cố định dùng khi không gọi được API GHTK (mất mạng, API lỗi). */
+const PHI_SHIP_MAC_DINH = 35000
+// true khi phí đang hiển thị là mức cố định chứ không phải do GHTK trả về,
+// dùng để ẩn nhãn "(GHTK)" ở phần tóm tắt đơn cho khỏi gây hiểu nhầm
+const phiShipCoDinh = ref(false)
 const ADDRESS_CACHE_PREFIX = 'elora_address_options'
 
 function getAddressCacheKey(key: string) {
@@ -237,7 +249,28 @@ const formRules: FormRules = {
     { type: 'email' as const, message: 'Email không hợp lệ', trigger: 'blur' }
   ],
   maTinhThanh: [{ required: true, message: 'Vui lòng chọn Tỉnh/Thành phố', trigger: 'change' }],
-  maPhuongXa: [{ required: true, message: 'Vui lòng chọn Quận/Huyện/Xã', trigger: 'change' }],
+  // Ở chế độ nhập tay (mất mạng) thì không có mã phường/xã, chỉ cần tên là đủ
+  maPhuongXa: [
+    {
+      required: true,
+      trigger: 'change',
+      validator: (_rule: any, value: string | null) => {
+        if (phuongNhapTay.value) return true
+        if (!value) return new Error('Vui lòng chọn Quận/Huyện/Xã')
+        return true
+      },
+    },
+  ],
+  phuongXa: [
+    {
+      trigger: 'blur',
+      validator: (_rule: any, value: string) => {
+        if (!phuongNhapTay.value) return true
+        if (!value || !value.trim()) return new Error('Vui lòng nhập Phường/Xã')
+        return true
+      },
+    },
+  ],
   diaChiChiTiet: [{ required: true, message: 'Vui lòng nhập địa chỉ chi tiết', trigger: 'blur' }]
 }
 
@@ -523,11 +556,13 @@ async function loadTinhThanhPho() {
     writeCachedOptions('tinh-thanh-pho', options)
   } catch (error: any) {
     const cachedOptions = readCachedOptions('tinh-thanh-pho')
-    tinhThanhPhoOptions.value = cachedOptions
-    if (!cachedOptions.length) {
-      window.$message?.error(error.message || 'Không thể tải tỉnh thành')
-    } else {
+    if (cachedOptions.length) {
+      tinhThanhPhoOptions.value = cachedOptions
       window.$message?.warning('Đang dùng dữ liệu tỉnh thành đã lưu do mất kết nối')
+    } else {
+      // Chưa có cache (lần đầu vào mà đã mất mạng) → dùng danh sách cố định trong code
+      tinhThanhPhoOptions.value = [...TINH_THANH_MAC_DINH]
+      window.$message?.warning('Mất kết nối, đang dùng danh sách tỉnh thành mặc định')
     }
   }
 }
@@ -552,7 +587,13 @@ async function loadPhuong(maTinh: string, fallbackOption?: any) {
     }
     phuongOptions.value = cachedOptions
     if (!cachedOptions.length) {
-      window.$message?.error(error.message || 'Không thể tải phường xã')
+      // Không tải được mà cũng không có cache → cho khách tự gõ tên phường/xã
+      // để vẫn đặt được hàng thay vì kẹt ở dropdown rỗng.
+      // Mất mạng thì cũng không gọi được GHTK nên dùng luôn phí ship cố định.
+      phuongNhapTay.value = true
+      shippingFee.value = PHI_SHIP_MAC_DINH
+      phiShipCoDinh.value = true
+      window.$message?.warning('Mất kết nối, vui lòng nhập tay Phường/Xã')
     } else {
       window.$message?.warning('Đang dùng dữ liệu quận/huyện/xã đã lưu do mất kết nối')
     }
@@ -600,6 +641,8 @@ watch(
       formModel.value.phuongXa = ''
       shippingFee.value = 0
     }
+    // Đổi tỉnh thì thử gọi API lại từ đầu, chỉ bật nhập tay nếu lần này cũng thất bại
+    phuongNhapTay.value = false
     const selectedTinh = tinhThanhPhoOptions.value.find(t => t.value === newVal)
     if (selectedTinh) {
       formModel.value.tinhThanh = selectedTinh.label
@@ -631,9 +674,11 @@ async function calculateShippingFee(tinh: string, phuong: string) {
   try {
     const fee = await getShippingFee({ province: tinh, district: phuong })
     shippingFee.value = fee
+    phiShipCoDinh.value = false
   } catch (error: any) {
     console.error('Lỗi tính phí ship', error)
-    shippingFee.value = 35000 // Fallback fee if GHTK fails
+    shippingFee.value = PHI_SHIP_MAC_DINH
+    phiShipCoDinh.value = true
   } finally {
     loadingShipFee.value = false
   }
@@ -701,8 +746,150 @@ function filterVN(pattern: string, option: any) {
   return removeVietnamese(option.label).includes(removeVietnamese(pattern))
 }
 
+// ============================================================
+// KIỂM TRA LẠI ĐƠN HÀNG NGAY TRƯỚC KHI ĐẶT
+// Admin có thể đổi giá / đợt giảm giá / tồn kho / phiếu giảm giá trong lúc khách
+// đang đứng ở màn thanh toán. Trước khi đặt, hỏi lại server bằng đúng logic mà
+// checkout() dùng để tính tiền, rồi đối chiếu với những gì khách đang nhìn thấy.
+// ============================================================
+
+/**
+ * Phần thông tin đơn hàng dùng chung cho cả kiểm tra trước khi đặt lẫn lúc đặt thật,
+ * để hai lần gọi server luôn mô tả cùng một đơn hàng.
+ */
+function buildCheckoutRequest() {
+  return {
+    hoVaTen: formModel.value.hoVaTen,
+    soDienThoai: formModel.value.soDienThoai,
+    email: formModel.value.email,
+    ghiChu: formModel.value.ghiChu,
+    tinhThanh: formModel.value.tinhThanh,
+    tinhThanhCode: formModel.value.maTinhThanh || '',
+    quanHuyen: formModel.value.phuongXa, // tên quận/huyện
+    quanHuyenCode: formModel.value.maPhuongXa || '',
+    phuongXa: '',
+    phuongXaCode: formModel.value.maPhuongXa || '',
+    diaChiChiTiet: formModel.value.diaChiChiTiet,
+    paymentMethod: formModel.value.paymentMethod,
+    phieuGiamGiaId: selectedVoucherId.value,
+    phiVanChuyen: shippingFee.value,
+  }
+}
+
+/** Chênh lệch giữa dữ liệu khách đang thấy và dữ liệu thật trên server. */
+interface ThayDoi {
+  nhan: string
+  cu: string
+  moi: string
+}
+
+function donGiaDangHienThi(item: any) {
+  return item.giaSauGiam !== null && item.giaSauGiam !== undefined ? item.giaSauGiam : item.giaBan
+}
+
+/** Gọi API preview và liệt kê những gì đã thay đổi so với màn hình hiện tại. */
+async function kiemTraThayDoi(): Promise<{
+  preview: CheckoutPreviewResponse
+  thayDoiList: ThayDoi[]
+  voucherBiBo: string | null
+} | null> {
+  const preview = await previewCheckout({
+    ...buildCheckoutRequest(),
+    items: checkoutItems.value.map((item: any) => ({
+      productDetailId: item.variantId,
+      quantity: item.soLuong
+    }))
+  })
+
+  const thayDoiList: ThayDoi[] = []
+
+  // 1. Giá từng sản phẩm
+  for (const item of checkoutItems.value as any[]) {
+    const line = preview.items.find(i => i.productDetailId === item.variantId)
+    if (!line) continue
+    const giaCu = donGiaDangHienThi(item)
+    if (Number(line.donGia) !== Number(giaCu)) {
+      thayDoiList.push({
+        nhan: `Giá "${item.productName}"`,
+        cu: formatPrice(giaCu),
+        moi: formatPrice(line.donGia)
+      })
+    }
+  }
+
+  // 2. Phiếu giảm giá
+  let voucherBiBo: string | null = null
+  if (selectedVoucherId.value) {
+    if (!preview.voucherHopLe) {
+      voucherBiBo = preview.voucherLyDo || 'Phiếu giảm giá không còn hiệu lực'
+      thayDoiList.push({
+        nhan: `Phiếu giảm giá "${selectedVoucher.value?.maPhieuGiamGia ?? ''}"`,
+        cu: formatPrice(discountAmount.value),
+        moi: `không áp dụng được (${voucherBiBo})`
+      })
+    } else if (Number(preview.tienGiamVoucher) !== Number(discountAmount.value)) {
+      thayDoiList.push({
+        nhan: 'Tiền giảm từ phiếu giảm giá',
+        cu: formatPrice(discountAmount.value),
+        moi: formatPrice(preview.tienGiamVoucher)
+      })
+    }
+  }
+
+  // 3. Tổng thanh toán (chỉ nhắc khi có thay đổi khác kéo theo)
+  const tongMoi = Number(preview.tongTienSauGiam) + shippingFee.value
+  if (thayDoiList.length > 0 && tongMoi !== finalAmount.value) {
+    thayDoiList.push({
+      nhan: 'Tổng thanh toán',
+      cu: formatPrice(finalAmount.value),
+      moi: formatPrice(tongMoi)
+    })
+  }
+
+  return { preview, thayDoiList, voucherBiBo }
+}
+
+/** Cập nhật màn hình theo số liệu thật của server sau khi khách đồng ý tiếp tục. */
+function apDungDuLieuMoi(preview: CheckoutPreviewResponse, voucherBiBo: string | null) {
+  for (const item of checkoutItems.value as any[]) {
+    const line = preview.items.find(i => i.productDetailId === item.variantId)
+    if (!line) continue
+    item.giaBan = line.giaBanGoc
+    item.giaSauGiam = Number(line.donGia) < Number(line.giaBanGoc) ? line.donGia : null
+    item.stock = line.soLuongTonKho
+  }
+  if (voucherBiBo) {
+    selectedVoucherId.value = null
+    selectedVoucher.value = null
+  }
+}
+
+function renderDanhSachThayDoi(thayDoiList: ThayDoi[]) {
+  return () =>
+    h('div', { style: 'display:flex;flex-direction:column;gap:10px;' }, [
+      h(
+        'div',
+        { style: 'color:#555;' },
+        'Một số thông tin đã được cập nhật kể từ lúc bạn mở trang thanh toán:'
+      ),
+      h(
+        'ul',
+        { style: 'margin:0;padding-left:18px;display:flex;flex-direction:column;gap:6px;' },
+        thayDoiList.map(td =>
+          h('li', {}, [
+            h('span', { style: 'color:#555;' }, `${td.nhan}: `),
+            h('s', { style: 'color:#999;' }, td.cu),
+            h('span', { style: 'color:#555;' }, ' → '),
+            h('strong', { style: 'color:#A98248;' }, td.moi)
+          ])
+        )
+      ),
+      h('div', { style: 'color:#555;' }, 'Bạn có muốn tiếp tục đặt hàng với thông tin mới không?')
+    ])
+}
+
 // Checkout Submit
-function confirmCheckout() {
+async function confirmCheckout() {
   if (isRetryMode.value) {
     window.$dialog?.info({
       title: 'Thanh toán lại đơn hàng',
@@ -717,6 +904,56 @@ function confirmCheckout() {
     })
     return
   }
+
+  // Đối chiếu với dữ liệu mới nhất trên server trước khi cho đặt
+  let ketQua: Awaited<ReturnType<typeof kiemTraThayDoi>> = null
+  submitLoading.value = true
+  try {
+    ketQua = await kiemTraThayDoi()
+  } catch (e: any) {
+    window.$message?.error(e.message || 'Không thể kiểm tra lại đơn hàng, vui lòng thử lại')
+    return
+  } finally {
+    submitLoading.value = false
+  }
+
+  // Có vấn đề chặn đơn (hết hàng / ngừng kinh doanh) → không thể đặt, chỉ báo lỗi
+  if (ketQua?.preview.loiChanDon) {
+    apDungDuLieuMoi(ketQua.preview, null)
+    window.$dialog?.error({
+      title: 'Không thể đặt hàng',
+      content: ketQua.preview.loiChanDon,
+      positiveText: 'Đã hiểu',
+    })
+    return
+  }
+
+  const thucHienDat = async () => {
+    openVNPayPopup()
+    await handleCheckout()
+  }
+
+  // Có thay đổi → cảnh báo rõ cái gì đổi thành gì, để khách tự quyết định
+  if (ketQua && ketQua.thayDoiList.length > 0) {
+    const { preview, thayDoiList, voucherBiBo } = ketQua
+    window.$dialog?.warning({
+      title: 'Thông tin đơn hàng vừa thay đổi',
+      content: renderDanhSachThayDoi(thayDoiList),
+      positiveText: 'Tiếp tục đặt hàng',
+      negativeText: 'Xem lại đơn',
+      positiveButtonProps: { color: '#A98248' },
+      onPositiveClick: async () => {
+        apDungDuLieuMoi(preview, voucherBiBo)
+        await thucHienDat()
+      },
+      onNegativeClick: () => {
+        // Cập nhật màn hình theo giá mới để khách xem lại trước khi quyết định
+        apDungDuLieuMoi(preview, voucherBiBo)
+      },
+    })
+    return
+  }
+
   const method = formModel.value.paymentMethod === 'VNPAY' ? 'VNPay (chuyển khoản)' : 'COD (tiền mặt)'
   window.$dialog?.info({
     title: 'Xác nhận đặt hàng',
@@ -724,10 +961,7 @@ function confirmCheckout() {
     positiveText: 'Đặt hàng',
     negativeText: 'Hủy',
     positiveButtonProps: { color: '#A98248' },
-    onPositiveClick: async () => {
-      openVNPayPopup()
-      await handleCheckout()
-    },
+    onPositiveClick: thucHienDat,
   })
 }
 
@@ -790,20 +1024,7 @@ async function handleCheckout() {
     }
 
     const reqData = {
-      hoVaTen: formModel.value.hoVaTen,
-      soDienThoai: formModel.value.soDienThoai,
-      email: formModel.value.email,
-      ghiChu: formModel.value.ghiChu,
-      tinhThanh: formModel.value.tinhThanh,
-      tinhThanhCode: formModel.value.maTinhThanh || '',
-      quanHuyen: formModel.value.phuongXa, // tên quận/huyện
-      quanHuyenCode: formModel.value.maPhuongXa || '',
-      phuongXa: '',
-      phuongXaCode: formModel.value.maPhuongXa || '',
-      diaChiChiTiet: formModel.value.diaChiChiTiet,
-      paymentMethod: formModel.value.paymentMethod,
-      phieuGiamGiaId: selectedVoucherId.value,
-      phiVanChuyen: shippingFee.value,
+      ...buildCheckoutRequest(),
       items: checkoutItems.value.map((item: any) => ({
         productDetailId: item.variantId,
         quantity: item.soLuong
@@ -932,7 +1153,18 @@ function handleVNPayCancel() {
                   </NGi>
 
                   <NGi>
-                    <NFormItem label="Quận/Huyện/Xã" path="maPhuongXa">
+                    <NFormItem
+                      v-if="phuongNhapTay"
+                      label="Quận/Huyện/Xã"
+                      path="phuongXa"
+                    >
+                      <NInput
+                        v-model:value="formModel.phuongXa"
+                        :disabled="!formModel.maTinhThanh"
+                        placeholder="Nhập tên Phường/Xã"
+                      />
+                    </NFormItem>
+                    <NFormItem v-else label="Quận/Huyện/Xã" path="maPhuongXa">
                       <NSelect
                         v-model:value="formModel.maPhuongXa"
                         :options="phuongOptions"
@@ -942,6 +1174,13 @@ function handleVNPayCancel() {
                         placeholder="Chọn địa bàn chi tiết"
                       />
                     </NFormItem>
+                  </NGi>
+
+                  <NGi v-if="phuongNhapTay" :span="2">
+                    <div class="offline-address-notice">
+                      <NIcon :component="AlertCircleOutline" :size="14" style="flex-shrink:0" />
+                      <span>Không tải được danh sách Phường/Xã do mất kết nối. Bạn hãy nhập tay — đơn hàng vẫn đặt được, phí vận chuyển áp dụng mức cố định {{ formatPrice(PHI_SHIP_MAC_DINH) }}.</span>
+                    </div>
                   </NGi>
 
                   <NGi :span="2">
@@ -1090,7 +1329,7 @@ function handleVNPayCancel() {
                 </div>
 
                 <div class="calc-row">
-                  <span>Phí vận chuyển (GHTK):</span>
+                  <span>Phí vận chuyển{{ phiShipCoDinh ? '' : ' (GHTK)' }}:</span>
                   <span v-if="loadingShipFee" class="loading-ship-txt">Đang tính phí...</span>
                   <span v-else>{{ formatPrice(shippingFee) }}</span>
                 </div>
@@ -1527,6 +1766,19 @@ function handleVNPayCancel() {
   border-radius: 6px;
   font-size: 13px;
   color: #92400e;
+}
+
+.offline-address-notice {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 10px 12px;
+  background: #fff8e1;
+  border-left: 3px solid #f59e0b;
+  border-radius: 6px;
+  font-size: 13px;
+  color: #92400e;
+  line-height: 1.5;
 }
 
 .price-changed-inline {

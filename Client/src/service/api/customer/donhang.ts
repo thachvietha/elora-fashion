@@ -76,6 +76,7 @@ export interface ChiTietDonHangResponse {
 export interface SuaThongTinGiaoHangRequest {
   hoVaTen?: string
   soDienThoai?: string
+  email?: string
   diaChi?: string
   ghiChu?: string
   phiVanChuyen?: number
@@ -86,15 +87,6 @@ export interface SuaThongTinGiaoHangRequest {
   phuongXa?: string
   phuongXaCode?: string
   diaChiChiTiet?: string
-}
-
-export interface SuaSanPhamItemRequest {
-  hoaDonChiTietId: string
-  soLuongMoi: number // 0 = xóa
-}
-
-export interface SuaSanPhamDonHangRequest {
-  items: SuaSanPhamItemRequest[]
 }
 
 // ─── API functions ────────────────────────────────────────────────────────────
@@ -146,15 +138,6 @@ export async function huyDonHang(id: string, ghiChu: string) {
 export async function suaThongTinGiaoHang(id: string, req: SuaThongTinGiaoHangRequest) {
   const res = (await request({
     url: `/api/v1/customer/hoa-don/${id}/thong-tin-giao-hang`,
-    method: 'PUT',
-    data: req,
-  })) as AxiosResponse<DefaultResponse<any>>
-  return res.data.data
-}
-
-export async function suaSanPhamDonHang(id: string, req: SuaSanPhamDonHangRequest) {
-  const res = (await request({
-    url: `/api/v1/customer/hoa-don/${id}/san-pham`,
     method: 'PUT',
     data: req,
   })) as AxiosResponse<DefaultResponse<any>>

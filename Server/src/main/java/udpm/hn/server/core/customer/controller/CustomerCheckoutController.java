@@ -24,6 +24,15 @@ public class CustomerCheckoutController {
     return Helper.createResponseEntity(customerCheckoutService.checkout(request, servletRequest));
   }
 
+  /**
+   * Tính lại đơn hàng theo dữ liệu mới nhất (giá, đợt giảm giá, tồn kho, phiếu giảm giá) mà không
+   * tạo hoá đơn, để màn thanh toán cảnh báo cho khách nếu có gì thay đổi trước khi đặt.
+   */
+  @PostMapping("/preview")
+  public ResponseEntity<?> previewCheckout(@RequestBody CustomerCheckoutRequest request) {
+    return Helper.createResponseEntity(customerCheckoutService.previewCheckout(request));
+  }
+
   @GetMapping("/vouchers")
   public ResponseEntity<?> getActiveVouchers() {
     return Helper.createResponseEntity(customerCheckoutService.getActiveVouchers());

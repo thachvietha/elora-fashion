@@ -18,6 +18,7 @@ import org.springframework.transaction.support.TransactionSynchronizationManager
 import udpm.hn.server.core.admin.thongbao.repository.ThongBaoRepository;
 import udpm.hn.server.core.common.base.ResponseObject;
 import udpm.hn.server.core.customer.dto.request.CustomerCheckoutRequest;
+import udpm.hn.server.core.customer.dto.response.CustomerCheckoutPreviewResponse;
 import udpm.hn.server.core.customer.dto.response.CustomerCheckoutResponse;
 import udpm.hn.server.core.customer.repository.CustomerVoucherRepository;
 import udpm.hn.server.core.customer.service.CustomerCheckoutService;
@@ -100,107 +101,31 @@ public class CustomerCheckoutServiceImpl implements CustomerCheckoutService {
             + request.getTinhThanh();
     hoaDon.setDiaChiKhachHang(fullAddress);
 
-    // 2. Tính tiền các sản phẩm chi tiết
-    BigDecimal totalAmountBeforeDiscount = BigDecimal.ZERO;
+    // 2. Tính tiền hàng + phiếu giảm giá.
+    // Dùng chung logic với previewCheckout() để số tiền khách nhìn thấy lúc xác nhận
+    // và số tiền thực sự bị tính không bao giờ lệch nhau.
+    KetQuaTinhToan ketQua = tinhToanDonHang(request.getItems(), request.getPhieuGiamGiaId());
+    ketQua.nemLoiNeuCo();
+
+    BigDecimal totalAmountBeforeDiscount = ketQua.tongTienTruocGiam;
     List<HoaDonChiTiet> hoaDonChiTiets = new ArrayList<>();
-
-    for (CustomerCheckoutRequest.Item itemReq : request.getItems()) {
-      SanPhamChiTiet spct =
-          sanPhamChiTietRepository
-              .findById(itemReq.getProductDetailId())
-              .orElseThrow(
-                  () ->
-                      new AppException(
-                          HttpStatus.NOT_FOUND,
-                          "Không tìm thấy sản phẩm chi tiết: " + itemReq.getProductDetailId()));
-
-      if (spct.getTrangThai() == EntityStatus.INACTIVE
-          || spct.getSanPham().getTrangThai() == EntityStatus.INACTIVE) {
-        throw new AppException(
-            HttpStatus.BAD_REQUEST,
-            "Sản phẩm " + spct.getSanPham().getTenSanPham() + " đã ngừng kinh doanh");
-      }
-
-      if (spct.getSoLuong() < itemReq.getQuantity()) {
-        throw new AppException(
-            HttpStatus.BAD_REQUEST,
-            "Sản phẩm " + spct.getSanPham().getTenSanPham() + " không đủ số lượng trong kho!");
-      }
-
-      // Tính đơn giá sau giảm (nếu có đợt giảm giá đang áp dụng)
-      List<ChiTietDotGiamGia> dsGiamGia =
-          chiTietDotGiamGiaRepository.findAllByDotGiamGia_TrangThaiDotGiamGiaAndSanPhamChiTiet(
-              EntityTrangThaiDotGiamGia.ONGOING, spct);
-
-      BigDecimal donGia =
-          (dsGiamGia.isEmpty()
-                  ? spct.getGiaBan()
-                  : dsGiamGia.stream()
-                      .map(ChiTietDotGiamGia::getGiaSauGiam)
-                      .filter(Objects::nonNull)
-                      .reduce(BigDecimal.ZERO, BigDecimal::add)
-                      .divide(BigDecimal.valueOf(dsGiamGia.size()), 0, RoundingMode.HALF_UP))
-              .setScale(2, RoundingMode.HALF_UP);
-
-      BigDecimal thanhTien = donGia.multiply(BigDecimal.valueOf(itemReq.getQuantity()));
-      totalAmountBeforeDiscount = totalAmountBeforeDiscount.add(thanhTien);
-
+    for (DongTinhToan dong : ketQua.dongList) {
       HoaDonChiTiet hdct = new HoaDonChiTiet();
       hdct.setHoaDon(hoaDon);
-      hdct.setSanPhamChiTiet(spct);
-      hdct.setSoLuong(itemReq.getQuantity());
-      hdct.setDonGia(donGia);
-      hdct.setGiaBanTruocGiam(spct.getGiaBan());
-      hdct.setThanhTien(thanhTien);
-
+      hdct.setSanPhamChiTiet(dong.spct);
+      hdct.setSoLuong(dong.soLuong);
+      hdct.setDonGia(dong.donGia);
+      hdct.setGiaBanTruocGiam(dong.spct.getGiaBan());
+      hdct.setThanhTien(dong.thanhTien);
       hoaDonChiTiets.add(hdct);
     }
 
     hoaDon.setTongTienTruocGiam(totalAmountBeforeDiscount);
 
     // 3. Xử lý Voucher giảm giá
-    BigDecimal voucherDiscountAmount = BigDecimal.ZERO;
-    if (request.getPhieuGiamGiaId() != null && !request.getPhieuGiamGiaId().isEmpty()) {
-      PhieuGiamGia pgg =
-          customerVoucherRepository
-              .findById(request.getPhieuGiamGiaId())
-              .orElseThrow(
-                  () -> new AppException(HttpStatus.NOT_FOUND, "Không tìm thấy phiếu giảm giá!"));
-
-      if (EntityStatus.INACTIVE.equals(pgg.getTrangThai())
-          || pgg.getTrangThaiPhieuGiamGia() != EntityTrangThaiPhieuGiamGia.DANG_AP_DUNG) {
-        throw new AppException(
-            HttpStatus.BAD_GATEWAY, "Phiếu giảm giá đã kết thúc hoặc không còn hiệu lực!");
-      }
-      if (pgg.getSoLuong() != null && pgg.getSoLuong() <= 0) {
-        throw new AppException(HttpStatus.BAD_REQUEST, "Phiếu giảm giá đã hết số lượng sử dụng!");
-      }
-      if (totalAmountBeforeDiscount.compareTo(pgg.getGiaTriGiamToiThieu()) < 0) {
-        throw new AppException(
-            HttpStatus.BAD_REQUEST,
-            "Đơn hàng chưa đạt giá trị tối thiểu để áp dụng phiếu giảm giá!");
-      }
-
-      // Tính số tiền được giảm
-      if (EntityLoaiGiamGia.PHAN_TRAM.equals(pgg.getLoaiGiamGia())) {
-        BigDecimal discount =
-            totalAmountBeforeDiscount
-                .multiply(pgg.getGiaTriGiam())
-                .divide(BigDecimal.valueOf(100), 0, RoundingMode.HALF_UP);
-        if (pgg.getGiamToiDa() != null && discount.compareTo(pgg.getGiamToiDa()) > 0) {
-          voucherDiscountAmount = pgg.getGiamToiDa();
-        } else {
-          voucherDiscountAmount = discount;
-        }
-      } else {
-        voucherDiscountAmount = pgg.getGiaTriGiam();
-      }
-
-      // Giới hạn giảm giá không vượt quá tổng tiền trước giảm
-      if (voucherDiscountAmount.compareTo(totalAmountBeforeDiscount) > 0) {
-        voucherDiscountAmount = totalAmountBeforeDiscount;
-      }
-
+    BigDecimal voucherDiscountAmount = ketQua.tienGiamVoucher;
+    if (ketQua.phieuGiamGia != null) {
+      PhieuGiamGia pgg = ketQua.phieuGiamGia;
       hoaDon.setPhieuGiamGia(pgg);
       hoaDon.setTongTienGiamGia(voucherDiscountAmount);
 
@@ -362,6 +287,217 @@ ThanhToan httt = new ThanhToan();
             totalAmountAfterDiscount.add(hoaDon.getPhiVanChuyen()));
 
     return new ResponseObject<>(response, HttpStatus.OK, "Đặt hàng thành công!");
+  }
+
+  // ============================================================
+  // KIỂM TRA LẠI ĐƠN HÀNG TRƯỚC KHI ĐẶT
+  // ============================================================
+
+  /**
+   * Tính lại toàn bộ đơn hàng theo dữ liệu mới nhất trong DB nhưng KHÔNG tạo hoá đơn, để màn thanh
+   * toán đối chiếu với những gì khách đang nhìn thấy. Khác với {@link #checkout}, phương thức này
+   * không ném lỗi khi có vấn đề mà trả về mô tả vấn đề để giao diện hiển thị cảnh báo cho khách tự
+   * quyết định.
+   */
+  @Override
+  public ResponseObject<CustomerCheckoutPreviewResponse> previewCheckout(
+      CustomerCheckoutRequest request) {
+    if (request.getItems() == null || request.getItems().isEmpty()) {
+      throw new AppException(HttpStatus.BAD_REQUEST, "Giỏ hàng trống!");
+    }
+
+    KetQuaTinhToan ketQua = tinhToanDonHang(request.getItems(), request.getPhieuGiamGiaId());
+
+    List<CustomerCheckoutPreviewResponse.Item> items = new ArrayList<>();
+    for (DongTinhToan dong : ketQua.dongList) {
+      items.add(
+          CustomerCheckoutPreviewResponse.Item.builder()
+              .productDetailId(dong.spct.getId())
+              .tenSanPham(dong.spct.getSanPham().getTenSanPham())
+              .mauSac(dong.spct.getMauSac() != null ? dong.spct.getMauSac().getTenMauSac() : null)
+              .kichCo(dong.spct.getKichCo() != null ? dong.spct.getKichCo().getTenKichCo() : null)
+              .soLuong(dong.soLuong)
+              .soLuongTonKho(dong.spct.getSoLuong())
+              .donGia(dong.donGia)
+              .giaBanGoc(dong.spct.getGiaBan())
+              .thanhTien(dong.thanhTien)
+              .conKinhDoanh(dong.conKinhDoanh)
+              .duTonKho(dong.duTonKho)
+              .build());
+    }
+
+    boolean coChonVoucher =
+        request.getPhieuGiamGiaId() != null && !request.getPhieuGiamGiaId().isEmpty();
+
+    CustomerCheckoutPreviewResponse data =
+        CustomerCheckoutPreviewResponse.builder()
+            .items(items)
+            .tongTienTruocGiam(ketQua.tongTienTruocGiam)
+            .tienGiamVoucher(ketQua.tienGiamVoucher)
+            .tongTienSauGiam(ketQua.tongTienTruocGiam.subtract(ketQua.tienGiamVoucher))
+            .voucherHopLe(coChonVoucher && ketQua.phieuGiamGia != null)
+            .voucherLyDo(ketQua.loiVoucher)
+            .loiChanDon(ketQua.loiChanDon)
+            .build();
+
+    return new ResponseObject<>(data, HttpStatus.OK, "Kiểm tra đơn hàng thành công");
+  }
+
+  /** Một dòng hàng đã được tính giá theo dữ liệu mới nhất trong DB. */
+  private static class DongTinhToan {
+    SanPhamChiTiet spct;
+    Long soLuong;
+    BigDecimal donGia;
+    BigDecimal thanhTien;
+    boolean conKinhDoanh = true;
+    boolean duTonKho = true;
+  }
+
+  /** Kết quả tính toán cả đơn, kèm vấn đề phát hiện được (nếu có). */
+  private static class KetQuaTinhToan {
+    List<DongTinhToan> dongList = new ArrayList<>();
+    BigDecimal tongTienTruocGiam = BigDecimal.ZERO;
+    BigDecimal tienGiamVoucher = BigDecimal.ZERO;
+    PhieuGiamGia phieuGiamGia;
+    String loiChanDon;
+    HttpStatus loiChanDonStatus;
+    String loiVoucher;
+    HttpStatus loiVoucherStatus;
+
+    /** Chỉ giữ lỗi đầu tiên, đúng như hành vi ném lỗi tuần tự trước đây của checkout(). */
+    void ghiLoiChanDon(HttpStatus status, String message) {
+      if (loiChanDon == null) {
+        loiChanDon = message;
+        loiChanDonStatus = status;
+      }
+    }
+
+    void ghiLoiVoucher(HttpStatus status, String message) {
+      if (loiVoucher == null) {
+        loiVoucher = message;
+        loiVoucherStatus = status;
+      }
+    }
+
+    void nemLoiNeuCo() {
+      if (loiChanDon != null) {
+        throw new AppException(loiChanDonStatus, loiChanDon);
+      }
+      if (loiVoucher != null) {
+        throw new AppException(loiVoucherStatus, loiVoucher);
+      }
+    }
+  }
+
+  /**
+   * Tính tiền hàng và tiền giảm của phiếu giảm giá theo dữ liệu mới nhất trong DB. Mọi vấn đề (hết
+   * hàng, ngừng kinh doanh, voucher hết hiệu lực...) được ghi lại thay vì ném ngay, để cùng một
+   * đoạn tính toán phục vụ được cả luồng đặt hàng lẫn luồng kiểm tra trước khi đặt.
+   */
+  private KetQuaTinhToan tinhToanDonHang(
+      List<CustomerCheckoutRequest.Item> items, String phieuGiamGiaId) {
+    KetQuaTinhToan kq = new KetQuaTinhToan();
+    LocalDateTime now = LocalDateTime.now();
+
+    for (CustomerCheckoutRequest.Item itemReq : items) {
+      SanPhamChiTiet spct =
+          sanPhamChiTietRepository.findById(itemReq.getProductDetailId()).orElse(null);
+      if (spct == null) {
+        kq.ghiLoiChanDon(
+            HttpStatus.NOT_FOUND,
+            "Không tìm thấy sản phẩm chi tiết: " + itemReq.getProductDetailId());
+        continue;
+      }
+
+      DongTinhToan dong = new DongTinhToan();
+      dong.spct = spct;
+      dong.soLuong = itemReq.getQuantity();
+
+      if (spct.getTrangThai() == EntityStatus.INACTIVE
+          || spct.getSanPham().getTrangThai() == EntityStatus.INACTIVE) {
+        dong.conKinhDoanh = false;
+        kq.ghiLoiChanDon(
+            HttpStatus.BAD_REQUEST,
+            "Sản phẩm " + spct.getSanPham().getTenSanPham() + " đã ngừng kinh doanh");
+      }
+
+      if (spct.getSoLuong() < itemReq.getQuantity()) {
+        dong.duTonKho = false;
+        kq.ghiLoiChanDon(
+            HttpStatus.BAD_REQUEST,
+            "Sản phẩm " + spct.getSanPham().getTenSanPham() + " không đủ số lượng trong kho!");
+      }
+
+      // Tính đơn giá sau giảm. Nếu sản phẩm nằm trong nhiều đợt giảm giá cùng lúc thì lấy
+      // trung bình cộng giá sau giảm của các đợt — đúng bằng công thức mà query hiển thị
+      // giá cho khách (CustomerSanPhamRepository.getChiTietVariantsBySanPhamId) đang dùng,
+      // để giá khách nhìn thấy và giá bị tính luôn bằng nhau.
+      List<BigDecimal> dsGiaSauGiam =
+          chiTietDotGiamGiaRepository.findActiveBySpct(spct.getId(), now).stream()
+              .map(ChiTietDotGiamGia::getGiaSauGiam)
+              .filter(Objects::nonNull)
+              .toList();
+
+      dong.donGia =
+          (dsGiaSauGiam.isEmpty()
+                  ? spct.getGiaBan()
+                  : dsGiaSauGiam.stream()
+                      .reduce(BigDecimal.ZERO, BigDecimal::add)
+                      .divide(BigDecimal.valueOf(dsGiaSauGiam.size()), 0, RoundingMode.HALF_UP))
+              .setScale(2, RoundingMode.HALF_UP);
+
+      dong.thanhTien = dong.donGia.multiply(BigDecimal.valueOf(itemReq.getQuantity()));
+      kq.tongTienTruocGiam = kq.tongTienTruocGiam.add(dong.thanhTien);
+      kq.dongList.add(dong);
+    }
+
+    // Phiếu giảm giá
+    if (phieuGiamGiaId == null || phieuGiamGiaId.isEmpty()) {
+      return kq;
+    }
+
+    PhieuGiamGia pgg = customerVoucherRepository.findById(phieuGiamGiaId).orElse(null);
+    BigDecimal toiThieu = BigDecimal.ZERO;
+    if (pgg != null && pgg.getGiaTriGiamToiThieu() != null) {
+      toiThieu = pgg.getGiaTriGiamToiThieu();
+    }
+
+    if (pgg == null) {
+      kq.ghiLoiVoucher(HttpStatus.NOT_FOUND, "Không tìm thấy phiếu giảm giá!");
+    } else if (EntityStatus.INACTIVE.equals(pgg.getTrangThai())
+        || pgg.getTrangThaiPhieuGiamGia() != EntityTrangThaiPhieuGiamGia.DANG_AP_DUNG) {
+      kq.ghiLoiVoucher(
+          HttpStatus.BAD_GATEWAY, "Phiếu giảm giá đã kết thúc hoặc không còn hiệu lực!");
+    } else if (pgg.getSoLuong() != null && pgg.getSoLuong() <= 0) {
+      kq.ghiLoiVoucher(HttpStatus.BAD_REQUEST, "Phiếu giảm giá đã hết số lượng sử dụng!");
+    } else if (kq.tongTienTruocGiam.compareTo(toiThieu) < 0) {
+      kq.ghiLoiVoucher(
+          HttpStatus.BAD_REQUEST, "Đơn hàng chưa đạt giá trị tối thiểu để áp dụng phiếu giảm giá!");
+    } else {
+      BigDecimal giam;
+      if (EntityLoaiGiamGia.PHAN_TRAM.equals(pgg.getLoaiGiamGia())) {
+        BigDecimal discount =
+            kq.tongTienTruocGiam
+                .multiply(pgg.getGiaTriGiam())
+                .divide(BigDecimal.valueOf(100), 0, RoundingMode.HALF_UP);
+        giam =
+            (pgg.getGiamToiDa() != null && discount.compareTo(pgg.getGiamToiDa()) > 0)
+                ? pgg.getGiamToiDa()
+                : discount;
+      } else {
+        giam = pgg.getGiaTriGiam();
+      }
+
+      // Giới hạn giảm giá không vượt quá tổng tiền trước giảm
+      if (giam.compareTo(kq.tongTienTruocGiam) > 0) {
+        giam = kq.tongTienTruocGiam;
+      }
+
+      kq.tienGiamVoucher = giam;
+      kq.phieuGiamGia = pgg;
+    }
+
+    return kq;
   }
 
   @Override

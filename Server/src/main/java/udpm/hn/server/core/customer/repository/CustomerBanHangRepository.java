@@ -24,25 +24,33 @@ public interface CustomerBanHangRepository extends HoaDonRepository {
                LIMIT 1
            ) AS duongDanAnh,
            sp.ten_san_pham AS tenSanPham,
-           SUM(spct.so_luong) AS soLuong,
+           (
+               SELECT COALESCE(SUM(s.so_luong), 0)
+               FROM san_pham_chi_tiet s
+               WHERE s.san_pham_id = sp.id AND s.trang_thai = 0
+           ) AS soLuong,
            sp.trang_thai AS trangThai,
            MIN(spct.gia_ban) AS minGiaBan,
            MAX(spct.gia_ban) AS maxGiaBan,
            MAX(dgg.gia_tri_giam_gia) AS giaTriGiamGia,
-           MIN(
-               CASE
-                   WHEN dgg.gia_tri_giam_gia IS NOT NULL
-                   THEN ROUND(spct.gia_ban * (1 - dgg.gia_tri_giam_gia / 100), 0)
-                   ELSE spct.gia_ban
-               END
-           ) AS minGiaBanSauGiam,
-           MAX(
-               CASE
-                   WHEN dgg.gia_tri_giam_gia IS NOT NULL
-                   THEN ROUND(spct.gia_ban * (1 - dgg.gia_tri_giam_gia / 100), 0)
-                   ELSE spct.gia_ban
-               END
-           ) AS maxGiaBanSauGiam
+           MIN(COALESCE(
+               (SELECT ROUND(AVG(c.gia_ban_sau_giam), 0)
+                FROM chi_tiet_dot_giam_gia c
+                JOIN dot_giam_gia d ON d.id = c.dot_giam_gia_id
+                WHERE c.san_pham_chi_tiet_id = spct.id
+                  AND c.trang_thai = 0 AND d.trang_thai = 0
+                  AND d.trang_thai_dot_giam_gia = 'ONGOING'
+                  AND CURRENT_TIMESTAMP BETWEEN d.ngay_bat_dau AND d.ngay_ket_thuc),
+               spct.gia_ban)) AS minGiaBanSauGiam,
+           MAX(COALESCE(
+               (SELECT ROUND(AVG(c.gia_ban_sau_giam), 0)
+                FROM chi_tiet_dot_giam_gia c
+                JOIN dot_giam_gia d ON d.id = c.dot_giam_gia_id
+                WHERE c.san_pham_chi_tiet_id = spct.id
+                  AND c.trang_thai = 0 AND d.trang_thai = 0
+                  AND d.trang_thai_dot_giam_gia = 'ONGOING'
+                  AND CURRENT_TIMESTAMP BETWEEN d.ngay_bat_dau AND d.ngay_ket_thuc),
+               spct.gia_ban)) AS maxGiaBanSauGiam
         FROM san_pham sp
         LEFT JOIN san_pham_chi_tiet spct ON sp.id = spct.san_pham_id AND spct.trang_thai = 0
         LEFT JOIN chi_tiet_dot_giam_gia ctdgg ON ctdgg.san_pham_chi_tiet_id = spct.id AND ctdgg.trang_thai = 0

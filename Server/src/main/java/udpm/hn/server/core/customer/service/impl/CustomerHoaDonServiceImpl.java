@@ -18,7 +18,6 @@ import org.springframework.stereotype.Service;
 import udpm.hn.server.core.common.base.PageableObject;
 import udpm.hn.server.core.common.base.ResponseObject;
 import udpm.hn.server.core.customer.dto.request.CustomerSearchDonHangRequest;
-import udpm.hn.server.core.customer.dto.request.CustomerSuaSanPhamDonHangRequest;
 import udpm.hn.server.core.customer.dto.request.CustomerSuaThongTinGiaoHangRequest;
 import udpm.hn.server.core.customer.dto.request.TraCuuDonHangRequest;
 import udpm.hn.server.core.customer.dto.response.CustomerCheckoutDataResponse;
@@ -85,6 +84,28 @@ public class CustomerHoaDonServiceImpl implements CustomerHoaDonService {
   private boolean isCOD(HoaDon hd) {
     return hinhThucThanhToanRepository.findAllByHoaDon(hd).orElse(List.of()).stream()
         .anyMatch(h -> h.getHinhThucThucTe() == EntityHinhThucThucTe.TIEN_MAT);
+  }
+
+  private static final java.util.regex.Pattern EMAIL_PATTERN =
+      java.util.regex.Pattern.compile("^[\\w.+-]+@[\\w-]+(\\.[\\w-]+)+$");
+
+  /** Chuẩn hoá và kiểm tra định dạng email khách nhập khi sửa thông tin giao hàng. */
+  private String chuanHoaEmail(String email) {
+    String giaTri = email.trim();
+    if (!EMAIL_PATTERN.matcher(giaTri).matches()) {
+      throw new AppException(HttpStatus.BAD_REQUEST, "Email không đúng định dạng");
+    }
+    return giaTri;
+  }
+
+  /** Mô tả thông tin giao hàng, dùng để ghi lịch sử và gửi mail đối chiếu trước – sau. */
+  private String moTaThongTinGiaoHang(HoaDon hd) {
+    return String.format(
+        "Tên: %s | SĐT: %s | Email: %s | Địa chỉ: %s",
+        hd.getHoVaTenKhachHang(),
+        hd.getSoDienThoaiKhachHang(),
+        hd.getEmailKhachHang(),
+        hd.getDiaChiKhachHang());
   }
 
   private boolean isVNPay(HoaDon hd) {
@@ -319,15 +340,15 @@ public class CustomerHoaDonServiceImpl implements CustomerHoaDonService {
     if (hd.getDaDoiDiaChi() == EntityDaDoiDiaChi.DA_DOI)
       throw new AppException(HttpStatus.BAD_REQUEST, "Bạn chỉ được chỉnh sửa địa chỉ 1 lần");
 
-    String thongTinCu =
-        String.format(
-            "Tên: %s | SĐT: %s | Địa chỉ: %s",
-            hd.getHoVaTenKhachHang(), hd.getSoDienThoaiKhachHang(), hd.getDiaChiKhachHang());
+    String emailCu = hd.getEmailKhachHang();
+    String thongTinCu = moTaThongTinGiaoHang(hd);
 
     if (req.getHoVaTen() != null && !req.getHoVaTen().isBlank())
       hd.setHoVaTenKhachHang(req.getHoVaTen().trim());
     if (req.getSoDienThoai() != null && !req.getSoDienThoai().isBlank())
       hd.setSoDienThoaiKhachHang(req.getSoDienThoai().trim());
+    if (req.getEmail() != null && !req.getEmail().isBlank())
+      hd.setEmailKhachHang(chuanHoaEmail(req.getEmail()));
     if (req.getGhiChu() != null && isCOD(hd)) hd.setGhiChu(req.getGhiChu().trim());
     if (req.getPhiVanChuyen() != null && isCOD(hd)) hd.setPhiVanChuyen(req.getPhiVanChuyen());
 
@@ -351,10 +372,7 @@ public class CustomerHoaDonServiceImpl implements CustomerHoaDonService {
     hd.setDaDoiDiaChi(EntityDaDoiDiaChi.DA_DOI);
     customerHoaDonRepository.save(hd);
 
-    String thongTinMoi =
-        String.format(
-            "Tên: %s | SĐT: %s | Địa chỉ: %s",
-            hd.getHoVaTenKhachHang(), hd.getSoDienThoaiKhachHang(), hd.getDiaChiKhachHang());
+    String thongTinMoi = moTaThongTinGiaoHang(hd);
 
     String tenKH = resolveKhachHangName(khachHangId, email);
     lichSuHoaDonRepository.save(
@@ -365,9 +383,8 @@ public class CustomerHoaDonServiceImpl implements CustomerHoaDonService {
             "Cập nhật thông tin giao hàng",
             "Trước: " + thongTinCu + "\nSau: " + thongTinMoi));
 
-    emailService.sendEmail(
-        hd.getEmailKhachHang(),
-        "Thông báo thay đổi thông tin giao hàng – " + hd.getMaHoaDon(),
+    String tieuDeMail = "Thông báo thay đổi thông tin giao hàng – " + hd.getMaHoaDon();
+    String noiDungMail =
         "<div style='font-family:sans-serif;max-width:600px;margin:0 auto;padding:32px;background:#fafaf8;'>"
             + "<h2 style='color:#A88148;'>Xác nhận thay đổi thông tin giao hàng</h2>"
             + "<p>Đơn hàng <strong>"
@@ -383,77 +400,15 @@ public class CustomerHoaDonServiceImpl implements CustomerHoaDonService {
             + "</p>"
             + "</div>"
             + "<p style='color:#888;font-size:13px;'>Mọi thắc mắc xin liên hệ hotline của Elora Fashion.</p>"
-            + "</div>");
+            + "</div>";
 
-    return new ResponseObject<>(null, HttpStatus.OK, "Cập nhật thông tin giao hàng thành công");
-  }
-
-  @Override
-  public ResponseObject<?> suaSanPhamDonHang(
-      String id, CustomerSuaSanPhamDonHangRequest req, String email, String khachHangId) {
-    HoaDon hd = loadAndVerifyOwner(id, email, khachHangId);
-    kiemTraQuyenSua(hd);
-
-    if (req.getItems() == null || req.getItems().isEmpty())
-      throw new AppException(HttpStatus.BAD_REQUEST, "Danh sách sản phẩm không được rỗng");
-
-    long soItemHopLe =
-        req.getItems().stream()
-            .filter(i -> i.getSoLuongMoi() != null && i.getSoLuongMoi() >= 1)
-            .count();
-    if (soItemHopLe < 1)
-      throw new AppException(
-          HttpStatus.BAD_REQUEST,
-          "Đơn hàng phải còn ít nhất 1 sản phẩm với số lượng tối thiểu là 1");
-
-    List<HoaDonChiTiet> chiTietList = hoaDonChiTietRepository.findByHoaDon(hd);
-    List<String> logLines = new ArrayList<>();
-
-    for (CustomerSuaSanPhamDonHangRequest.Item item : req.getItems()) {
-      HoaDonChiTiet ct =
-          chiTietList.stream()
-              .filter(c -> c.getId().equals(item.getHoaDonChiTietId()))
-              .findFirst()
-              .orElseThrow(
-                  () ->
-                      new AppException(
-                          HttpStatus.NOT_FOUND,
-                          "Không tìm thấy dòng sản phẩm trong đơn: " + item.getHoaDonChiTietId()));
-
-      long slCu = ct.getSoLuong();
-      long slMoi = item.getSoLuongMoi();
-
-      if (slMoi <= 0) {
-        SanPhamChiTiet spct = ct.getSanPhamChiTiet();
-        hoaDonChiTietRepository.delete(ct);
-        logLines.add("Xóa: " + spct.getMaSanPhamChiTiet() + " (SL: " + slCu + ")");
-      } else if (slMoi != slCu) {
-        SanPhamChiTiet spct = ct.getSanPhamChiTiet();
-        long diff = slMoi - slCu;
-        if (diff > 0 && spct.getSoLuong() < diff)
-          throw new AppException(
-              HttpStatus.BAD_REQUEST,
-              "Sản phẩm " + spct.getMaSanPhamChiTiet() + " không đủ tồn kho");
-
-        ct.setSoLuong(slMoi);
-        ct.setThanhTien(ct.getDonGia().multiply(BigDecimal.valueOf(slMoi)));
-        hoaDonChiTietRepository.save(ct);
-        logLines.add(spct.getMaSanPhamChiTiet() + ": " + slCu + " → " + slMoi);
-      }
+    emailService.sendEmail(hd.getEmailKhachHang(), tieuDeMail, noiDungMail);
+    // Nếu khách đổi email thì báo về cả hòm thư cũ để chủ hòm thư cũ biết đơn đã bị đổi liên hệ
+    if (emailCu != null && !emailCu.isBlank() && !emailCu.equalsIgnoreCase(hd.getEmailKhachHang())) {
+      emailService.sendEmail(emailCu, tieuDeMail, noiDungMail);
     }
 
-    recalculateTongTien(hd);
-
-    String tenKH = resolveKhachHangName(khachHangId, email);
-    lichSuHoaDonRepository.save(
-        buildLichSu(
-            hd,
-            tenKH,
-            EntityLoaiNguoiThucHien.KHACH_HANG,
-            "Chỉnh sửa sản phẩm trong đơn",
-            String.join("; ", logLines)));
-
-    return new ResponseObject<>(null, HttpStatus.OK, "Cập nhật sản phẩm thành công");
+    return new ResponseObject<>(null, HttpStatus.OK, "Cập nhật thông tin giao hàng thành công");
   }
 
   @Override
@@ -729,15 +684,14 @@ public class CustomerHoaDonServiceImpl implements CustomerHoaDonService {
     if (hd.getDaDoiDiaChi() == EntityDaDoiDiaChi.DA_DOI)
       throw new AppException(HttpStatus.BAD_REQUEST, "Bạn chỉ được chỉnh sửa địa chỉ 1 lần");
 
-    String thongTinCu =
-        String.format(
-            "Tên: %s | SĐT: %s | Địa chỉ: %s",
-            hd.getHoVaTenKhachHang(), hd.getSoDienThoaiKhachHang(), hd.getDiaChiKhachHang());
+    String thongTinCu = moTaThongTinGiaoHang(hd);
 
     if (req.getHoVaTen() != null && !req.getHoVaTen().isBlank())
       hd.setHoVaTenKhachHang(req.getHoVaTen().trim());
     if (req.getSoDienThoai() != null && !req.getSoDienThoai().isBlank())
       hd.setSoDienThoaiKhachHang(req.getSoDienThoai().trim());
+    if (req.getEmail() != null && !req.getEmail().isBlank())
+      hd.setEmailKhachHang(chuanHoaEmail(req.getEmail()));
     if (req.getGhiChu() != null && isCOD(hd)) hd.setGhiChu(req.getGhiChu().trim());
     if (req.getPhiVanChuyen() != null && isCOD(hd)) hd.setPhiVanChuyen(req.getPhiVanChuyen());
 
@@ -761,10 +715,7 @@ public class CustomerHoaDonServiceImpl implements CustomerHoaDonService {
     hd.setDaDoiDiaChi(EntityDaDoiDiaChi.DA_DOI);
     customerHoaDonRepository.save(hd);
 
-    String thongTinMoi =
-        String.format(
-            "Tên: %s | SĐT: %s | Địa chỉ: %s",
-            hd.getHoVaTenKhachHang(), hd.getSoDienThoaiKhachHang(), hd.getDiaChiKhachHang());
+    String thongTinMoi = moTaThongTinGiaoHang(hd);
 
     lichSuHoaDonRepository.save(
         buildLichSu(
@@ -775,78 +726,6 @@ public class CustomerHoaDonServiceImpl implements CustomerHoaDonService {
             "Trước: " + thongTinCu + "\nSau: " + thongTinMoi));
 
     return new ResponseObject<>(null, HttpStatus.OK, "Cập nhật thông tin giao hàng thành công");
-  }
-
-  @Override
-  @Transactional
-  public ResponseObject<?> suaSanPhamDonHangPublic(
-      String id, CustomerSuaSanPhamDonHangRequest req) {
-    HoaDon hd =
-        customerHoaDonRepository
-            .findById(id)
-            .orElseThrow(() -> new AppException(HttpStatus.NOT_FOUND, "Không tìm thấy đơn hàng"));
-
-    kiemTraQuyenSua(hd);
-
-    if (req.getItems() == null || req.getItems().isEmpty())
-      throw new AppException(HttpStatus.BAD_REQUEST, "Danh sách sản phẩm không được rỗng");
-
-    long soItemHopLe =
-        req.getItems().stream()
-            .filter(i -> i.getSoLuongMoi() != null && i.getSoLuongMoi() >= 1)
-            .count();
-    if (soItemHopLe < 1)
-      throw new AppException(
-          HttpStatus.BAD_REQUEST,
-          "Đơn hàng phải còn ít nhất 1 sản phẩm với số lượng tối thiểu là 1");
-
-    List<HoaDonChiTiet> chiTietList = hoaDonChiTietRepository.findByHoaDon(hd);
-    List<String> logLines = new ArrayList<>();
-
-    for (CustomerSuaSanPhamDonHangRequest.Item item : req.getItems()) {
-      HoaDonChiTiet ct =
-          chiTietList.stream()
-              .filter(c -> c.getId().equals(item.getHoaDonChiTietId()))
-              .findFirst()
-              .orElseThrow(
-                  () ->
-                      new AppException(
-                          HttpStatus.NOT_FOUND,
-                          "Không tìm thấy dòng sản phẩm trong đơn: " + item.getHoaDonChiTietId()));
-
-      long slCu = ct.getSoLuong();
-      long slMoi = item.getSoLuongMoi();
-
-      if (slMoi <= 0) {
-        SanPhamChiTiet spct = ct.getSanPhamChiTiet();
-        hoaDonChiTietRepository.delete(ct);
-        logLines.add("Xóa: " + spct.getMaSanPhamChiTiet() + " (SL: " + slCu + ")");
-      } else if (slMoi != slCu) {
-        SanPhamChiTiet spct = ct.getSanPhamChiTiet();
-        long diff = slMoi - slCu;
-        if (diff > 0 && spct.getSoLuong() < diff)
-          throw new AppException(
-              HttpStatus.BAD_REQUEST,
-              "Sản phẩm " + spct.getMaSanPhamChiTiet() + " không đủ tồn kho");
-
-        ct.setSoLuong(slMoi);
-        ct.setThanhTien(ct.getDonGia().multiply(BigDecimal.valueOf(slMoi)));
-        hoaDonChiTietRepository.save(ct);
-        logLines.add(spct.getMaSanPhamChiTiet() + ": " + slCu + " → " + slMoi);
-      }
-    }
-
-    recalculateTongTien(hd);
-
-    lichSuHoaDonRepository.save(
-        buildLichSu(
-            hd,
-            "Khách hàng",
-            EntityLoaiNguoiThucHien.KHACH_HANG,
-            "Chỉnh sửa sản phẩm trong đơn",
-            String.join("; ", logLines)));
-
-    return new ResponseObject<>(null, HttpStatus.OK, "Cập nhật sản phẩm thành công");
   }
 
   @Override
