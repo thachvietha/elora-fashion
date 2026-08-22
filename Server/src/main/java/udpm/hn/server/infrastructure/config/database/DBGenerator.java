@@ -93,6 +93,42 @@ public class DBGenerator {
       nhanVien.setCheckLogin(false);
       nhanVien.setMaNhanVien("Thudtt6");
       nhanVienRepository.save(nhanVien);
+
+
+        NhanVien    nhanVien1 = new NhanVien();
+      //            nhanVien.setTaiKhoan(userName);
+      nhanVien1.setEmail("leduchoa@gmail.com");
+      nhanVien1.setMatKhau(passwordEncoder.encode("123"));
+      nhanVien1.setVaiTro(vaiTroAdmin);
+      nhanVien1.setTrangThai(EntityStatus.ACTIVE);
+      nhanVien1.setSoDienThoai("0282128909");
+      nhanVien1.setHoVaTen("Lê Đức Hòa");
+      nhanVien1.setDiaChi(
+          "{\"detail\":\"Số 10 TDH\",\"province\":{\"code\":\"24\",\"name\":\"Tỉnh Bắc Ninh\"},\"ward\":{\"code\":\"07462\",\"name\":\"Xã Bảo Đài\"}}");
+      nhanVien1.setAnhNhanVien(Helper.DEFAULT_AVATAR_URL);
+      nhanVien1.setGioiTinh(EntityGioiTinh.NAM);
+      nhanVien1.setNgaySinh(LocalDate.of(2000, 1, 15));
+      nhanVien1.setCheckLogin(false);
+      nhanVien1.setMaNhanVien("Hoald");
+      nhanVienRepository.save(nhanVien1);
+
+        NhanVien    nhanVien2 = new NhanVien();
+      //            nhanVien.setTaiKhoan(userName);
+      nhanVien2.setEmail("ngoviethoang@gmail.com");
+      nhanVien2.setMatKhau(passwordEncoder.encode("123"));
+      nhanVien2.setVaiTro(vaiTroStaff);
+      nhanVien2.setTrangThai(EntityStatus.ACTIVE);
+      nhanVien2.setSoDienThoai("0282453009");
+      nhanVien2.setHoVaTen("Ngô Việt Hoàng");
+      nhanVien2.setDiaChi(
+          "{\"detail\":\"Số 10 TDH\",\"province\":{\"code\":\"24\",\"name\":\"Tỉnh Bắc Ninh\"},\"ward\":{\"code\":\"07462\",\"name\":\"Xã Bảo Đài\"}}");
+      nhanVien2.setAnhNhanVien(Helper.DEFAULT_AVATAR_URL);
+      nhanVien2.setGioiTinh(EntityGioiTinh.NAM);
+      nhanVien2.setNgaySinh(LocalDate.of(2000, 1, 15));
+      nhanVien2.setCheckLogin(false);
+      nhanVien2.setMaNhanVien("Hoangvh");
+      nhanVienRepository.save(nhanVien2);
+      
     } else {
       nhanVien = taiKhoanOptional.get();
     }

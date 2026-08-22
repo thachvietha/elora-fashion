@@ -320,6 +320,19 @@ export async function chuyenTTChoXacNhanSangDaXacNhan(id: string, data?: Chuyent
   }
 }
 
+export async function chuyenTTChoXacNhanSangChoNhapHang(id: string, data?: ChuyentrangThaiHoaDonRequest) {
+  try {
+    const res = (await request({
+      url: `${API_ADMIN_HOA_DON}/${id}/cho-nhap-hang`,
+      method: 'PATCH',
+      data,
+    })) as AxiosResponse<DefaultResponse<any>>
+    return res.data.data
+  } catch (error: any) {
+    throw new Error(error.response?.data?.message || 'Không thể chuyển trạng thái sang chờ nhập hàng')
+  }
+}
+
 export async function chuyenTTDaXacNhanSangChoGiaoHang(id: string, data?: ChuyentrangThaiHoaDonRequest) {
   try {
     const res = (await request({
@@ -408,6 +421,7 @@ export interface ParamsGetHoaDonSoLuong  {
 
 export interface HienThiSoLuongDonResponse {
     soLuongChoXacNhan: number;
+    soLuongChoNhapHang: number;
     soLuongDaXacNhan: number;
     soLuongChoGiaoHang: number;
     soLuongDangGiaoHang: number;

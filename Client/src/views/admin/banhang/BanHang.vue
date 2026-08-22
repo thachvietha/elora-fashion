@@ -151,52 +151,55 @@ const columns = computed(() => [
       const isPriceChanged = row.giaTriGiamGia != null ? row.giaBan !== row.giaBanTruocGiam : row.donGia !== row.giaBan;
       const content = h('div', {
         class: 'flex items-center justify-center gap-1 shift-guard-mutate',
-        style: isPriceChanged ? 'pointer-events: none;' : ''
       }, [
         h(NButton, {
           size: 'tiny',
           circle: true,
           color: PRIMARY,
-          disabled: row.soLuong <= 1 || isPriceChanged,
+          disabled: row.soLuong <= 1,
           onClick: () => handleTangGiam(row, false)
         }, { icon: () => h(NIcon, null, { default: () => h(MinusOutlined) }) }),
-        h(NInputNumber, {
-          value: getEditVal(row),
-          min: 1,
-          disabled: isPriceChanged,
-          showButton: false,
-          size: 'small',
-          style: { width: '56px', textAlign: 'center' },
-          themeOverrides: {
-            peers: {
-              Input: {
-                borderRadius: '14px',
-                borderRadiusSmall: '14px',
-                border: `1px solid ${PRIMARY}`,
-                borderHover: `1px solid ${PRIMARY}`,
-                borderFocus: `1px solid ${PRIMARY}`,
-                boxShadowFocus: `0 0 0 2px ${PRIMARY}33`
-              }
-            }
-          },
-          'onUpdate:value': (v: number | null) => onInputSoLuong(row, v),
-          onBlur: () => handleEditSoLuong(row, getEditVal(row))
+        h(NTooltip, { trigger: 'hover', style: `--n-color: ${PRIMARY}; background-color: ${PRIMARY}; color: white;`, disabled: !isPriceChanged }, {
+          trigger: () => h('div', { style: isPriceChanged ? 'cursor: not-allowed; display: inline-flex;' : 'display: inline-flex;' }, [
+            h(NInputNumber, {
+              value: getEditVal(row),
+              min: 1,
+              disabled: isPriceChanged,
+              showButton: false,
+              size: 'small',
+              style: { width: '56px', textAlign: 'center' },
+              themeOverrides: {
+                peers: {
+                  Input: {
+                    borderRadius: '14px',
+                    borderRadiusSmall: '14px',
+                    border: `1px solid ${PRIMARY}`,
+                    borderHover: `1px solid ${PRIMARY}`,
+                    borderFocus: `1px solid ${PRIMARY}`,
+                    boxShadowFocus: `0 0 0 2px ${PRIMARY}33`
+                  }
+                }
+              },
+              'onUpdate:value': (v: number | null) => onInputSoLuong(row, v),
+              onBlur: () => handleEditSoLuong(row, getEditVal(row))
+            })
+          ]),
+          default: () => 'Giá đã thay đổi không thể sửa số lượng'
         }),
-        h(NButton, {
-          size: 'tiny',
-          circle: true,
-          color: PRIMARY,
-          disabled: isPriceChanged,
-          onClick: () => handleTangGiam(row, true)
-        }, { icon: () => h(NIcon, null, { default: () => h(PlusOutlined) }) })
+        h(NTooltip, { trigger: 'hover', style: `--n-color: ${PRIMARY}; background-color: ${PRIMARY}; color: white;`, disabled: !isPriceChanged }, {
+          trigger: () => h('div', { style: isPriceChanged ? 'cursor: not-allowed; display: inline-flex;' : 'display: inline-flex;' }, [
+            h(NButton, {
+              size: 'tiny',
+              circle: true,
+              color: PRIMARY,
+              disabled: isPriceChanged,
+              onClick: () => handleTangGiam(row, true)
+            }, { icon: () => h(NIcon, null, { default: () => h(PlusOutlined) }) })
+          ]),
+          default: () => 'Giá đã thay đổi không thể tăng số lượng'
+        })
       ])
 
-      if (isPriceChanged) {
-        return h(NTooltip, { trigger: 'hover', style: `--n-color: ${PRIMARY}; background-color: ${PRIMARY}; color: white;` }, {
-          trigger: () => h('div', { style: 'display: inline-flex; align-items: center; justify-content: center; cursor: not-allowed; width: 100%;' }, [content]),
-          default: () => 'Giá đã thay đổi không thể sửa số lượng'
-        })
-      }
       return content
     }
   },
@@ -684,8 +687,26 @@ async function handleGuestCustomer() {
   try {
     await defaultKhachHangLai(activeHoaDonId.value)
     message.success('Đã chọn khách vãng lai')
-    await fetchHoaDonCho()
+    await fetchHoaDonCho(false) // Reload nhưng giữ nguyên activeHoaDonId
+    
+    // Ép cập nhật local data để UI render lại ngay lập tức
+    const hd = hoaDonChoList.value.find(h => h.id === activeHoaDonId.value)
+    if (hd) {
+      hd.hoVaTenKhachHang = null
+      hd.soDienThoaiKhachHang = null
+      hd.diaChiKhachHang = null
+      hd.emailKhachHang = null
+      hd.idKhachHang = null
+    }
+
+    if (isDelivery.value) {
+      recipientInfo.value = null
+      phiVanChuyen.value = 0
+    }
+    
     await fetchGoiYPgg(activeHoaDonId.value)
+    recipientInfo.value = null
+    phiVanChuyen.value = null
   } catch (error: any) {
     message.error(error.message || 'Lỗi khi chọn khách vãng lai')
   }
@@ -1008,6 +1029,11 @@ const isXacNhanDisabled = computed(() => {
 })
 
 function handleXacNhanThanhToan() {
+  if (gioHangList.value.length === 0) {
+    message.warning('Vui lòng thêm ít nhất một sản phẩm vào giỏ hàng')
+    return
+  }
+
   if (!selectedPtttId.value) {
     message.warning('Vui lòng chọn phương thức thanh toán')
     return
@@ -1062,11 +1088,11 @@ function handleXacNhanThanhToan() {
         if (currentPggId) {
           try {
             const checkRes: any = await checkPgg(currentPggId)
-            if (checkRes && checkRes.data) {
-              const pggLatest = checkRes.data
+            if (checkRes) {
+              const pggLatest = checkRes
               if (pggLatest.giaTriGiamToiThieu != null && tongTienHang.value < pggLatest.giaTriGiamToiThieu) {
                 if (currentPgg && currentPgg.giaTriGiamToiThieu !== pggLatest.giaTriGiamToiThieu) {
-                  voucherError = `Điều kiện đơn tối thiểu của phiếu giảm giá đã bị thay đổi (từ ${fmt(currentPgg.giaTriGiamToiThieu)} lên ${fmt(pggLatest.giaTriGiamToiThieu)}), đơn hàng không còn đủ điều kiện!`
+                  voucherError = `${pggLatest.maPhieuGiamGia} đã thay đổi giá trị hóa đơn tối thiểu (từ ${fmt(currentPgg.giaTriGiamToiThieu)} lên ${fmt(pggLatest.giaTriGiamToiThieu)}), đơn hàng không còn đủ điều kiện!`
                   pggErrorVoucher = pggLatest
                 } else {
                   message.warning(`Đơn hàng không đủ điều kiện (chưa đạt mức tối thiểu ${fmt(pggLatest.giaTriGiamToiThieu)}) để áp dụng mã ${pggLatest.maPhieuGiamGia}. Vui lòng gỡ mã!`)
@@ -1120,7 +1146,7 @@ function handleXacNhanThanhToan() {
 
         if (voucherError || (latestBestPgg && (!currentPgg || latestBestPgg.id !== currentPgg.id || isSamePggButChanged))) {
           // Có voucher lỗi hoặc có voucher tốt hơn, hoặc voucher hiện tại bị thay đổi giá trị -> Hiển thị modal
-          newBetterVoucher.value = pggErrorVoucher || latestBestPgg || null
+          newBetterVoucher.value = latestBestPgg || null
           currentVoucherBeforeCheck.value = currentPgg
           voucherErrorMessage.value = voucherError
           showBetterVoucherModal.value = true

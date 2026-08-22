@@ -271,6 +271,14 @@ ORDER BY hdct.ngay_tao DESC
         ) AS soLuongChoXacNhan,
 
         (SELECT COUNT(*) FROM hoa_don hd
+         WHERE hd.trang_thai_hoa_don = 'CHO_NHAP_HANG' AND hd.trang_thai = 0
+           AND (:#{#request.maHoaDon} IS NULL OR hd.ma_hoa_don LIKE CONCAT('%', :#{#request.maHoaDon}, '%'))
+           AND (:#{#request.ngayBatDau}  IS NULL OR hd.ngay_tao >= :#{#request.ngayBatDau})
+           AND (:#{#request.ngayKetThuc} IS NULL OR hd.ngay_tao <= :#{#request.ngayKetThuc})
+           AND (:#{#request.loaiHoaDon}  IS NULL OR hd.loai_hoa_don = :#{#request.loaiHoaDon})
+        ) AS soLuongChoNhapHang,
+
+        (SELECT COUNT(*) FROM hoa_don hd
          WHERE hd.trang_thai_hoa_don = 'DA_XAC_NHAN' AND hd.trang_thai = 0
            AND (:#{#request.maHoaDon} IS NULL OR hd.ma_hoa_don LIKE CONCAT('%', :#{#request.maHoaDon}, '%'))
            AND (:#{#request.ngayBatDau}  IS NULL OR hd.ngay_tao >= :#{#request.ngayBatDau})
