@@ -116,6 +116,7 @@ async function muaLai(orderId: string) {
 const tabs = [
   { key: '', label: 'Tất cả' },
   { key: 'CHO_XAC_NHAN', label: 'Chờ xác nhận' },
+  { key: 'CHO_NHAP_HANG', label: 'Chờ nhập hàng' },
   { key: 'DA_XAC_NHAN', label: 'Đã xác nhận' },
   { key: 'DANG_GIAO_HANG', label: 'Đang vận chuyển' },
   { key: 'DA_HOAN_THANH', label: 'Hoàn thành' },
@@ -212,6 +213,7 @@ function getStatusInfo(status: string): StatusInfo {
   const map: Record<string, StatusInfo> = {
     TAO_MOI:        { label: 'Chờ thanh toán',   color: 'warning', icon: HourglassOutline },
     CHO_XAC_NHAN:   { label: 'Chờ xác nhận',     color: 'warning', icon: HourglassOutline },
+    CHO_NHAP_HANG:  { label: 'Chờ nhập hàng',    color: 'warning', icon: HourglassOutline },
     DA_XAC_NHAN:    { label: 'Đã xác nhận',      color: 'info',    icon: CheckmarkCircleOutline },
     DANG_GIAO_HANG: { label: 'Đang vận chuyển',  color: 'primary', icon: CarOutline },
     DA_GIAO_HANG:   { label: 'Đã giao hàng',     color: 'success', icon: BagCheckOutline },
@@ -222,7 +224,7 @@ function getStatusInfo(status: string): StatusInfo {
 }
 
 function canCancel(status: string) {
-  return status === 'CHO_XAC_NHAN' || status === 'DA_XAC_NHAN' || status === 'DANG_GIAO_HANG'
+  return status === 'CHO_XAC_NHAN' || status === 'CHO_NHAP_HANG' || status === 'DA_XAC_NHAN' || status === 'DANG_GIAO_HANG'
 }
 </script>
 
@@ -410,7 +412,7 @@ function canCancel(status: string) {
 
 <style scoped>
 .orders-page {
-  max-width: 900px;
+  max-width: 1100px;
   margin: 0 auto;
   padding: 48px 20px 80px;
   font-family: 'Outfit', 'Inter', sans-serif;
@@ -464,13 +466,13 @@ function canCancel(status: string) {
 .tabs-wrap {
   border-bottom: 1px solid #ebebeb;
   margin-bottom: 24px;
-  overflow-x: auto;
 }
 
 .tabs {
   display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
   gap: 0;
-  min-width: max-content;
 }
 
 .tab-btn {

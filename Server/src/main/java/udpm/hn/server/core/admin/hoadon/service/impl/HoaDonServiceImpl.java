@@ -167,6 +167,9 @@ public class HoaDonServiceImpl implements HoaDonService {
       CellStyle styleChoXacNhan =
           createColorStyle(
               workbook, new java.awt.Color(254, 243, 199), new java.awt.Color(217, 119, 6));
+      CellStyle styleChoNhapHang =
+          createColorStyle(
+              workbook, new java.awt.Color(254, 243, 199), new java.awt.Color(217, 119, 6));
       CellStyle styleDaXacNhan =
           createColorStyle(
               workbook, new java.awt.Color(224, 231, 255), new java.awt.Color(79, 70, 229));
@@ -318,6 +321,10 @@ public class HoaDonServiceImpl implements HoaDonService {
             case "CHO_XAC_NHAN":
               cellTrangThai.setCellValue("Chờ xác nhận");
               cellTrangThai.setCellStyle(styleChoXacNhan);
+              break;
+            case "CHO_NHAP_HANG":
+              cellTrangThai.setCellValue("Chờ nhập hàng");
+              cellTrangThai.setCellStyle(styleChoNhapHang);
               break;
             case "DA_XAC_NHAN":
               cellTrangThai.setCellValue("Đã xác nhận");
@@ -500,7 +507,7 @@ public class HoaDonServiceImpl implements HoaDonService {
 
   @Override
   @Transactional
-  public ResponseObject<?> chuyenTTTuChoXacNhanSangDaXacNhan(
+  public ResponseObject<?> chuyenTTChoXacNhanSangChoNhapHang(
       String id, ChuyenTrangThaiHoaDonRequest request) {
     Optional<HoaDon> hoaDonOptional = aDHoaDonRepository.findById(id);
     if (!hoaDonOptional.isPresent()) {
@@ -508,6 +515,27 @@ public class HoaDonServiceImpl implements HoaDonService {
     }
     HoaDon hoaDon = hoaDonOptional.get();
     if (hoaDon.getTrangThaiHoaDon().equals(EntityTrangThaiHoaDon.CHO_XAC_NHAN)) {
+      String mes = "Chờ nhập hàng";
+      hoaDon.setTrangThaiHoaDon(EntityTrangThaiHoaDon.CHO_NHAP_HANG);
+      lichSuHoaDonService.luuLichSuHoaDon(hoaDon, mes, Helper.normalizeSpace(request.getGhiChu()));
+      return new ResponseObject<>(null, HttpStatus.OK, mes);
+    } else {
+      return new ResponseObject<>(
+          null, HttpStatus.OK, "Không đúng trạng thái hóa đơn để chuyển trạng thái");
+    }
+  }
+
+  @Override
+  @Transactional
+  public ResponseObject<?> chuyenTTTuChoXacNhanSangDaXacNhan(
+      String id, ChuyenTrangThaiHoaDonRequest request) {
+    Optional<HoaDon> hoaDonOptional = aDHoaDonRepository.findById(id);
+    if (!hoaDonOptional.isPresent()) {
+      return new ResponseObject<>(null, HttpStatus.NOT_FOUND, "Không tìm thấy hóa đơn ");
+    }
+    HoaDon hoaDon = hoaDonOptional.get();
+    if (hoaDon.getTrangThaiHoaDon().equals(EntityTrangThaiHoaDon.CHO_XAC_NHAN) || 
+        hoaDon.getTrangThaiHoaDon().equals(EntityTrangThaiHoaDon.CHO_NHAP_HANG)) {
       String mes = "Đã xác nhận";
       hoaDon.setTrangThaiHoaDon(EntityTrangThaiHoaDon.DA_XAC_NHAN);
       List<HoaDonChiTiet> chiTietList = hoaDonChiTietRepository.findByHoaDon(hoaDon);
@@ -633,7 +661,8 @@ public class HoaDonServiceImpl implements HoaDonService {
       return new ResponseObject<>(null, HttpStatus.NOT_FOUND, "Không tìm thấy hóa đơn ");
     }
     HoaDon hoaDon = hoaDonOptional.get();
-    if (hoaDon.getTrangThaiHoaDon().equals(EntityTrangThaiHoaDon.CHO_XAC_NHAN)) {
+    if (hoaDon.getTrangThaiHoaDon().equals(EntityTrangThaiHoaDon.CHO_XAC_NHAN) ||
+        hoaDon.getTrangThaiHoaDon().equals(EntityTrangThaiHoaDon.CHO_NHAP_HANG)) {
       String mes = "Đã hủy";
       hoaDon.setTrangThaiHoaDon(EntityTrangThaiHoaDon.DA_HUY);
       lichSuHoaDonService.luuLichSuHoaDon(hoaDon, mes, Helper.normalizeSpace(request.getGhiChu()));
