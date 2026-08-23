@@ -167,13 +167,36 @@ export interface QuanHuyenPhuongXaReponse {
 }
 const PROVINCE_API = 'https://provinces.open-api.vn/api/v2'
 
+let localProvincesData: TinhReponse[] | null = null;
+
+async function fetchLocalProvinces() {
+  if (!localProvincesData) {
+    const res = await fetch('/data/provinces_fallback.json');
+    if (!res.ok) throw new Error('Không tìm thấy file địa chỉ dự phòng');
+    localProvincesData = await res.json();
+  }
+  return localProvincesData;
+}
+
 export async function fetchTinhThanhPho(): Promise<TinhReponse[]> {
   try {
     const res = await fetch(`${PROVINCE_API}/`)
     if (!res.ok) throw new Error('HTTP ' + res.status)
     return await res.json()
   } catch (error: any) {
-    throw new Error('Không thể tải danh sách tỉnh thành: ' + error.message)
+    console.warn('API Tỉnh thành lỗi, dùng dữ liệu dự phòng (sáp nhập mới):', error.message)
+    try {
+      const data = await fetchLocalProvinces();
+      return (data as any).map((p: any) => ({
+        code: p.code,
+        name: p.name,
+        division_type: p.division_type,
+        codename: p.codename,
+        phone_code: p.phone_code
+      }));
+    } catch (fallbackErr) {
+      throw new Error('Không thể tải danh sách tỉnh thành: ' + error.message)
+    }
   }
 }
 
@@ -186,7 +209,14 @@ export async function fetchPhuongXaQuanHuyen(
     const data: TinhReponse & { wards: QuanHuyenPhuongXaReponse[] } = await res.json()
     return data.wards || []
   } catch (error: any) {
-    throw new Error('Không thể tải danh sách phường xã: ' + error.message)
+    console.warn('API Phường/Xã lỗi, dùng dữ liệu dự phòng:', error.message)
+    try {
+      const data = await fetchLocalProvinces();
+      const province = (data as any).find((p: any) => p.code == provinceCode);
+      return province?.wards || [];
+    } catch (fallbackErr) {
+      throw new Error('Không thể tải danh sách phường xã: ' + error.message)
+    }
   }
 }
 

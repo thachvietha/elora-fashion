@@ -518,10 +518,11 @@ public class HoaDonServiceImpl implements HoaDonService {
       String mes = "Chờ nhập hàng";
       hoaDon.setTrangThaiHoaDon(EntityTrangThaiHoaDon.CHO_NHAP_HANG);
       lichSuHoaDonService.luuLichSuHoaDon(hoaDon, mes, Helper.normalizeSpace(request.getGhiChu()));
+      sendEmailStatusChange(hoaDon, mes, request.getGhiChu());
       return new ResponseObject<>(null, HttpStatus.OK, mes);
     } else {
       return new ResponseObject<>(
-          null, HttpStatus.OK, "Không đúng trạng thái hóa đơn để chuyển trạng thái");
+          null, HttpStatus.BAD_REQUEST, "Không đúng trạng thái hóa đơn để chuyển trạng thái");
     }
   }
 
@@ -551,10 +552,11 @@ public class HoaDonServiceImpl implements HoaDonService {
         sanPhamChiTietRepository.save(spct);
       }
       lichSuHoaDonService.luuLichSuHoaDon(hoaDon, mes, Helper.normalizeSpace(request.getGhiChu()));
+      sendEmailStatusChange(hoaDon, mes, request.getGhiChu());
       return new ResponseObject<>(null, HttpStatus.OK, mes);
     } else {
       return new ResponseObject<>(
-          null, HttpStatus.OK, "Không đúng trạng thái hóa đơn để chuyển trạng thái");
+          null, HttpStatus.BAD_REQUEST, "Không đúng trạng thái hóa đơn để chuyển trạng thái");
     }
   }
 
@@ -570,10 +572,11 @@ public class HoaDonServiceImpl implements HoaDonService {
       String mes = "Chờ giao hàng";
       hoaDon.setTrangThaiHoaDon(EntityTrangThaiHoaDon.CHO_GIAO_HANG);
       lichSuHoaDonService.luuLichSuHoaDon(hoaDon, mes, Helper.normalizeSpace(request.getGhiChu()));
+      sendEmailStatusChange(hoaDon, mes, request.getGhiChu());
       return new ResponseObject<>(null, HttpStatus.OK, mes);
     } else {
       return new ResponseObject<>(
-          null, HttpStatus.OK, "Không đúng trạng thái hóa đơn để chuyển trạng thái");
+          null, HttpStatus.BAD_REQUEST, "Không đúng trạng thái hóa đơn để chuyển trạng thái");
     }
   }
 
@@ -589,10 +592,11 @@ public class HoaDonServiceImpl implements HoaDonService {
       String mes = "Đang giao hàng";
       hoaDon.setTrangThaiHoaDon(EntityTrangThaiHoaDon.DANG_GIAO_HANG);
       lichSuHoaDonService.luuLichSuHoaDon(hoaDon, mes, Helper.normalizeSpace(request.getGhiChu()));
+      sendEmailStatusChange(hoaDon, mes, request.getGhiChu());
       return new ResponseObject<>(null, HttpStatus.OK, mes);
     } else {
       return new ResponseObject<>(
-          null, HttpStatus.OK, "Không đúng trạng thái hóa đơn để chuyển trạng thái");
+          null, HttpStatus.BAD_REQUEST, "Không đúng trạng thái hóa đơn để chuyển trạng thái");
     }
   }
 
@@ -626,10 +630,11 @@ public class HoaDonServiceImpl implements HoaDonService {
           aDHoaDonRepository.save(hoaDon);
         }
       }
+      sendEmailStatusChange(hoaDon, mes, request.getGhiChu());
       return new ResponseObject<>(null, HttpStatus.OK, mes);
     } else {
       return new ResponseObject<>(
-          null, HttpStatus.OK, "Không đúng trạng thái hóa đơn để chuyển trạng thái");
+          null, HttpStatus.BAD_REQUEST, "Không đúng trạng thái hóa đơn để chuyển trạng thái");
     }
   }
 
@@ -646,10 +651,11 @@ public class HoaDonServiceImpl implements HoaDonService {
       hoaDon.setTrangThaiHoaDon(EntityTrangThaiHoaDon.DA_HOAN_THANH);
       hoaDon.setThoiGianHoanThanh(LocalDateTime.now());
       lichSuHoaDonService.luuLichSuHoaDon(hoaDon, mes, Helper.normalizeSpace(request.getGhiChu()));
+      sendEmailStatusChange(hoaDon, mes, request.getGhiChu());
       return new ResponseObject<>(null, HttpStatus.OK, mes);
     } else {
       return new ResponseObject<>(
-          null, HttpStatus.OK, "Không đúng trạng thái hóa đơn để chuyển trạng thái");
+          null, HttpStatus.BAD_REQUEST, "Không đúng trạng thái hóa đơn để chuyển trạng thái");
     }
   }
 
@@ -701,7 +707,7 @@ public class HoaDonServiceImpl implements HoaDonService {
         return new ResponseObject<>(null, HttpStatus.OK, mes);
       }
       return new ResponseObject<>(
-          null, HttpStatus.OK, "Không đúng trạng thái hóa đơn để chuyển trạng thái");
+          null, HttpStatus.BAD_REQUEST, "Không đúng trạng thái hóa đơn để chuyển trạng thái");
     }
   }
 
@@ -1016,5 +1022,17 @@ public class HoaDonServiceImpl implements HoaDonService {
     aDHoaDonRepository.save(newHd);
 
     return new ResponseObject<>(newHd.getId(), HttpStatus.CREATED, "Mua lại thành công");
+  }
+
+  private void sendEmailStatusChange(HoaDon hoaDon, String newStatus, String ghiChu) {
+    String email = hoaDon.getEmailKhachHang();
+    if (email == null || email.trim().isEmpty()) {
+      if (hoaDon.getKhachHang() != null) {
+        email = hoaDon.getKhachHang().getEmail();
+      }
+    }
+    if (email != null && !email.trim().isEmpty()) {
+      emailService.sendOrderStatusChangeEmail(email, hoaDon.getMaHoaDon(), newStatus, ghiChu);
+    }
   }
 }

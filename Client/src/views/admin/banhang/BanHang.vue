@@ -911,6 +911,16 @@ const showVNPayModal = ref(false)
 const showSePayModal = ref(false)
 const isSePayPaid = ref(false)
 
+watch(tongThanhToan, (newVal, oldVal) => {
+  if (oldVal !== undefined && newVal !== oldVal) {
+    if (showVNPayModal.value || showSePayModal.value) {
+      showVNPayModal.value = false
+      showSePayModal.value = false
+      message.warning('Tổng tiền hóa đơn đã thay đổi (có thể do hết lượt dùng Phiếu giảm giá, hoặc Đợt giảm giá hoặc thay đổi giỏ hàng). Vui lòng xác nhận thanh toán lại để tạo mã QR mới!', { duration: 7000 })
+    }
+  }
+})
+
 const handleVNPayConfirm = async () => {
   if (!activeHoaDonId.value || !selectedPtttId.value) return
 
@@ -1312,9 +1322,7 @@ onMounted(() => {
         try {
           const data = JSON.parse(messageStr.body);
           if (activeHoaDon.value && data.orderCode === activeHoaDon.value.maHoaDon) {
-            if (data.action === 'SHOW') {
-              showVNPayModal.value = true;
-            } else if (data.action === 'CLOSE' || data.action === 'SUCCESS') {
+            if (data.action === 'CLOSE' || data.action === 'SUCCESS') {
               if (showVNPayModal.value) {
                 showVNPayModal.value = false;
                 if (data.action === 'SUCCESS') {
