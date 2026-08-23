@@ -894,6 +894,7 @@ onMounted(async () => {
               </NFormItem>
               <NFormItem label="Số lượng tồn" required>
                 <NInputNumber v-model:value="updateForm.soLuong" :min="0" :max="1000000" :precision="0"
+                  :format="formatMoneyInput" :parse="parseMoneyInput"
                   style="width: 100%" placeholder="0" />
               </NFormItem>
               <NFormItem label="Hoạ tiết">
@@ -964,7 +965,8 @@ onMounted(async () => {
           <!-- Mô tả - full width ở dưới -->
           <div style="margin-top: 16px">
             <NFormItem label="Mô tả sản phẩm">
-              <NInput v-model:value="updateForm.moTa" type="textarea" :rows="3" placeholder="Nhập mô tả sản phẩm..." />
+              <NInput v-model:value="updateForm.moTa" type="textarea" :rows="3" placeholder="Nhập mô tả sản phẩm..."
+                maxlength="255" show-count />
             </NFormItem>
           </div>
         </NForm>

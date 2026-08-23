@@ -33,7 +33,7 @@ public class SanPham extends PrimaryEntity implements Serializable {
   @Column(name = "ten_san_pham")
   String tenSanPham;
 
-  @Column(name = "mo_ta")
+  @Column(name = "mo_ta", length = 255)
   String moTa;
 
   @Column(name = "diem_trung_binh", precision = 3, scale = 2)
