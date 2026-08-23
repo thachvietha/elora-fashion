@@ -848,8 +848,10 @@ public class SanPhamServiceImpl implements SanPhamService {
       return Optional.of(
           "Tên sản phẩm đã tồn tại. Hãy mở sản phẩm hiện có để bổ sung hoặc cập nhật biến thể");
     }
-    if (request.getMoTa() != null && request.getMoTa().trim().length() > 5000) {
-      return Optional.of("Mô tả sản phẩm không được vượt quá 5.000 ký tự");
+    // Giới hạn 255 ký tự cho khớp với cột mo_ta trong DB (varchar(255)).
+    // Nếu để lớn hơn thì mô tả dài sẽ qua được validate rồi mới nổ lỗi ở tầng DB.
+    if (request.getMoTa() != null && request.getMoTa().trim().length() > 255) {
+      return Optional.of("Mô tả sản phẩm không được vượt quá 255 ký tự");
     }
 
     List<Optional<String>> attributeErrors =

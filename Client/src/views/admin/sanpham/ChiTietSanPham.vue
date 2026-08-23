@@ -1102,7 +1102,7 @@ onMounted(async () => {
             />
           </NFormItem>
           <NFormItem label="Số lượng" required>
-            <NInputNumber v-model:value="addForm.soLuong" :min="0" :max="1000000" :precision="0" style="width: 100%" placeholder="0" />
+            <NInputNumber v-model:value="addForm.soLuong" :min="0" :max="1000000" :precision="0" :format="formatMoneyInput" :parse="parseMoneyInput" style="width: 100%" placeholder="0" />
           </NFormItem>
         </div>
         <NCard size="small" class="modal-section-card" title="Ảnh biến thể">
@@ -1202,7 +1202,7 @@ onMounted(async () => {
                 <NInputNumber v-model:value="updateForm.giaBan" :min="0" :max="1000000000" style="width: 100%" placeholder="0" :format="formatMoneyInput" :parse="parseMoneyInput" />
               </NFormItem>
               <NFormItem label="Số lượng tồn" required>
-                <NInputNumber v-model:value="updateForm.soLuong" :min="0" :max="1000000" :precision="0" style="width: 100%" placeholder="0" />
+                <NInputNumber v-model:value="updateForm.soLuong" :min="0" :max="1000000" :precision="0" :format="formatMoneyInput" :parse="parseMoneyInput" style="width: 100%" placeholder="0" />
               </NFormItem>
             </div>
 
@@ -1272,7 +1272,8 @@ onMounted(async () => {
           <!-- Mô tả - full width ở dưới -->
           <div style="margin-top: 16px">
             <NFormItem label="Mô tả sản phẩm">
-              <NInput v-model:value="updateForm.moTa" type="textarea" :rows="3" placeholder="Nhập mô tả sản phẩm..." />
+              <NInput v-model:value="updateForm.moTa" type="textarea" :rows="3" placeholder="Nhập mô tả sản phẩm..."
+                maxlength="255" show-count />
             </NFormItem>
           </div>
         </NForm>

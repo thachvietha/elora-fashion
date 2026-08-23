@@ -281,9 +281,10 @@ const rules: FormRules = {
   tayAoId: [{ required: true, message: 'Vui lòng chọn tay áo', trigger: ['blur', 'change'] }],
   khoaId: [{ required: true, message: 'Vui lòng chọn khóa áo', trigger: ['blur', 'change'] }],
   hoaTietId: [{ required: true, message: 'Vui lòng chọn họa tiết', trigger: ['blur', 'change'] }],
+  // Giới hạn 255 ký tự cho khớp với cột mo_ta trong DB (varchar(255))
   moTa: [{
-    validator: (_rule, value: string) => !value || value.trim().length <= 5000,
-    message: 'Mô tả không được vượt quá 5.000 ký tự',
+    validator: (_rule, value: string) => !value || value.trim().length <= 255,
+    message: 'Mô tả không được vượt quá 255 ký tự',
     trigger: ['blur', 'input'],
   }],
 }
@@ -926,7 +927,7 @@ onMounted(() => {
           </NIcon>
         </template>
       </NButton>
-      <h1 class="text-2xl font-bold text-gray-800 tracking-tight m-0">Thêm chi tiết sản phẩm</h1>
+      <h1 class="text-2xl font-bold text-gray-800 tracking-tight m-0">Thêm sản phẩm</h1>
     </div>
 
     <NCard class="form-card" :bordered="false" title="THÔNG TIN CHUNG">
@@ -985,6 +986,7 @@ onMounted(() => {
         </div>
         <NFormItem label="Mô tả sản phẩm" path="moTa">
           <NInput v-model:value="form.moTa" type="textarea" :rows="4" placeholder="Nhập mô tả chi tiết..."
+            maxlength="255" show-count
             @blur="form.moTa = form.moTa.trim().replace(/[ \t]+/g, ' ')" />
         </NFormItem>
       </NForm>
@@ -1077,7 +1079,8 @@ onMounted(() => {
                 </div>
                 <div class="col-size">{{ item.kichCoTen }}</div>
                 <div class="col-qty">
-                  <NInputNumber v-model:value="item.soLuong" :min="0" :max="1000000" :precision="0" size="small"
+                  <NInputNumber v-model:value="item.soLuong" :min="0" :max="1000000" :precision="0"
+                    :format="formatMoneyInput" :parse="parseMoneyInput" size="small"
                     style="width: 100%" />
                 </div>
                 <div class="col-price">
@@ -1232,6 +1235,7 @@ onMounted(() => {
           loại.</div>
         <NFormItem label="Số lượng">
           <NInputNumber v-model:value="bulkEditData.soLuong" :min="0" :max="1000000" :precision="0"
+            :format="formatMoneyInput" :parse="parseMoneyInput"
             style="width: 100%" />
         </NFormItem>
         <NFormItem label="Giá bán">

@@ -16,7 +16,7 @@ import {
   NTag,
   NTooltip,
 } from 'naive-ui'
-import { Add, Reset, View, DocumentExport, DocumentImport } from '@vicons/carbon'
+import { Add, Reset, View, DocumentExport } from '@vicons/carbon'
 import {
   changeStatusSanPham,
   exportSanPham,
@@ -435,19 +435,6 @@ onMounted(() => {
             <template #trigger>
               <NButton
                 color="#A88148"
-                ghost
-                style="border-radius: 6px; font-weight: 600; padding: 0 18px; font-size: 15px; height: 34px;">
-                <template #icon>
-                  <NIcon><DocumentImport /></NIcon>
-                </template>
-              </NButton>
-            </template>
-            <span>Nhập Excel</span>
-          </NTooltip>
-              <NTooltip trigger="hover" style="--n-color: #A88148; background-color: #A88148; color: white;">
-            <template #trigger>
-              <NButton
-                color="#A88148"
                 style="border-radius: 6px; font-weight: 600; padding: 0 20px; font-size: 15px; height: 34px;"
                 @click="handleAddDetail">
                 <template #icon>
@@ -455,7 +442,7 @@ onMounted(() => {
                 </template>
               </NButton>
             </template>
-            <span>Thêm chi tiết sản phẩm</span>
+            <span>Thêm sản phẩm</span>
           </NTooltip>
               <NTooltip trigger="hover" style="--n-color: #A88148; background-color: #A88148; color: white;">
             <template #trigger>
