@@ -59,7 +59,7 @@ public class PdfExportService {
       PdfWriter writer = new PdfWriter(baos);
       PdfDocument pdf = new PdfDocument(writer);
 
-      float estimatedHeight = 300f; // Tăng base height để an toàn
+      float estimatedHeight = 340f; // Tăng base height để an toàn, tránh việc bị cắt trang do mã hóa đơn bị xuống dòng
       for (ThongTinSanPhamInHoaDonResponse sp : data.getListSp()) {
         // Ước lượng số dòng của tên sản phẩm (chiếm khoảng 50% độ rộng)
         int nameLines = (sp.getTenSanPham() != null) ? (sp.getTenSanPham().length() / 20) + 1 : 1;
@@ -112,6 +112,10 @@ public class PdfExportService {
               .setFontColor(COLOR_LABEL)
               .setTextAlignment(TextAlignment.CENTER)
               .setMarginBottom(6));
+
+      byte[] qrBytes = taoQrCode(data.getId(), 90);
+      Image qrImage = new Image(ImageDataFactory.create(qrBytes)).setWidth(60).setHeight(60);
+      doc.add(new Paragraph().add(qrImage).setTextAlignment(TextAlignment.CENTER).setMarginBottom(4));
 
       addDivider(doc, pageWidth);
 
@@ -279,34 +283,14 @@ public class PdfExportService {
 
       addDivider(doc, pageWidth);
 
-      // ── FOOTER: QR bên trái, cảm ơn bên phải ──
-      byte[] qrBytes = taoQrCode(data.getId(), 90);
-
-      Table footer =
-          new Table(UnitValue.createPercentArray(new float[] {35, 65}))
-              .setWidth(UnitValue.createPercentValue(100))
-              .setBorder(Border.NO_BORDER)
-              .setMarginTop(4);
-
-      Image qrImage = new Image(ImageDataFactory.create(qrBytes)).setWidth(60).setHeight(60);
-      footer.addCell(
-          new Cell()
-              .add(qrImage)
-              .setBorder(Border.NO_BORDER)
-              .setVerticalAlignment(VerticalAlignment.MIDDLE));
-
-      footer.addCell(
-          new Cell()
-              .add(
-                  new Paragraph("****** CẢM ƠN\nQUÝ KHÁCH ******")
-                      .setFont(fontBold)
-                      .setFontSize(8f)
-                      .setFontColor(COLOR_SECTION)
-                      .setTextAlignment(TextAlignment.CENTER))
-              .setBorder(Border.NO_BORDER)
-              .setVerticalAlignment(VerticalAlignment.MIDDLE));
-
-      doc.add(footer);
+      // ── FOOTER: Cảm ơn ──
+      doc.add(
+          new Paragraph("****** CẢM ƠN QUÝ KHÁCH ******")
+              .setFont(fontBold)
+              .setFontSize(8f)
+              .setFontColor(COLOR_SECTION)
+              .setTextAlignment(TextAlignment.CENTER)
+              .setMarginTop(4));
 
       doc.close();
       return baos.toByteArray();

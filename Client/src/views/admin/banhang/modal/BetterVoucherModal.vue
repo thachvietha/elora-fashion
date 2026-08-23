@@ -218,7 +218,7 @@ const modalMessage = computed(() => {
           Bỏ phiếu giảm giá
         </n-button>
         <n-button 
-          v-if="newVoucher && !errorMessage"
+          v-if="newVoucher && (!errorMessage || !isSameVoucher)"
           @click="handleUseNew" 
           style="background-color: #A88148; border: none; color: white; border-radius: 6px; font-weight: 500;"
         >

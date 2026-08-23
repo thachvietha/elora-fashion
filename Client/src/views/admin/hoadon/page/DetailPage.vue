@@ -44,6 +44,7 @@ import {
   getAllKichCoCombobox,
   inHoaDonAPI,
   chuyenTTChoXacNhanSangDaXacNhan,
+  chuyenTTChoXacNhanSangChoNhapHang,
   chuyenTTDaXacNhanSangChoGiaoHang,
   chuyenTTChoGiaoHangSangDangGiaoHang,
   chuyenTTDangGiaoHangSangDaGiaoHang,
@@ -290,6 +291,7 @@ const productColumns = [
 const getTrangThaiText = (status: string) => {
   const map: Record<string, string> = {
     'TAO_MOI': 'Tạo mới',
+    'CHO_NHAP_HANG': 'Chờ nhập hàng',
     'CHO_XAC_NHAN': 'Chờ xác nhận',
     'DA_XAC_NHAN': 'Đã xác nhận',
     'CHO_GIAO_HANG': 'Chờ giao hàng',
@@ -304,6 +306,8 @@ const getTrangThaiText = (status: string) => {
 
 const getTrangThaiStyle = (status: string) => {
   switch (status) {
+    case 'CHO_NHAP_HANG':
+      return { backgroundColor: '#fef3c7', color: '#d97706', border: 'none' }
     case 'CHO_XAC_NHAN':
       return { backgroundColor: '#fef3c7', color: '#d97706', border: 'none' }
     case 'DA_XAC_NHAN':
@@ -346,6 +350,7 @@ const formatStepTime = (val: any) => {
 
 const DELIVERY_FLOW = [
   { key: 'CHO_XAC_NHAN', label: 'Chờ xác nhận', icon: HourglassOutline },
+  { key: 'CHO_NHAP_HANG', label: 'Chờ nhập hàng', icon: HourglassOutline },
   { key: 'DA_XAC_NHAN', label: 'Đã xác nhận', icon: CheckmarkCircleOutline },
   { key: 'CHO_GIAO_HANG', label: 'Chờ giao hàng', icon: CubeOutline },
   { key: 'DANG_GIAO_HANG', label: 'Đang giao hàng', icon: NavigateOutline },
@@ -412,7 +417,7 @@ const isUpdatingStatus = ref(false)
 const nextStatusInfo = computed(() => {
   if (!hoaDonDetail.value) return null
   const current = hoaDonDetail.value.trangThaiHoaDon
-  if (current === 'CHO_XAC_NHAN') {
+  if (current === 'CHO_XAC_NHAN' || current === 'CHO_NHAP_HANG') {
     return {
       label: 'Xác nhận đơn hàng',
       action: (data: any) => chuyenTTChoXacNhanSangDaXacNhan(hoaDonId, data),
@@ -459,6 +464,17 @@ const handleChuyenTrangThai = () => {
   const info = nextStatusInfo.value
   if (!info) return
   nextStatusInfoToApply.value = info
+  isCanceling.value = false
+  statusNote.value = ''
+  showStatusModal.value = true
+}
+
+const handleChoNhapHang = () => {
+  nextStatusInfoToApply.value = {
+    label: 'Chờ nhập hàng',
+    action: (data: any) => chuyenTTChoXacNhanSangChoNhapHang(hoaDonId, data),
+    nextState: 'CHO_NHAP_HANG'
+  }
   isCanceling.value = false
   statusNote.value = ''
   showStatusModal.value = true
@@ -671,7 +687,7 @@ const handleSavedInfo = () => {
 
               <!-- Nút hủy đơn hàng -->
               <NButton
-                v-if="['CHO_XAC_NHAN', 'DA_XAC_NHAN', 'CHO_GIAO_HANG', 'DANG_GIAO_HANG'].includes(hoaDonDetail?.trangThaiHoaDon || '') && canEdit"
+                v-if="['CHO_XAC_NHAN', 'CHO_NHAP_HANG', 'DA_XAC_NHAN', 'CHO_GIAO_HANG', 'DANG_GIAO_HANG'].includes(hoaDonDetail?.trangThaiHoaDon || '') && canEdit"
                 class="shift-guard-mutate" color="#A88148" ghost
                 style="border-radius: 6px; font-weight: 600; padding: 0 14px; font-size: 14px; height: 34px;"
                 @click="handleHuyDonHang">
@@ -681,6 +697,18 @@ const handleSavedInfo = () => {
                   </NIcon>
                 </template>
                 Hủy đơn hàng
+              </NButton>
+
+              <!-- Nút chờ nhập hàng -->
+              <NButton v-if="hoaDonDetail?.trangThaiHoaDon === 'CHO_XAC_NHAN' && canEdit" class="shift-guard-mutate" color="#A88148" ghost
+                style="border-radius: 6px; font-weight: 600; padding: 0 14px; font-size: 14px; height: 34px;"
+                @click="handleChoNhapHang">
+                <template #icon>
+                  <NIcon>
+                    <HourglassOutline />
+                  </NIcon>
+                </template>
+                Chờ nhập hàng
               </NButton>
 
               <!-- Nút chuyển trạng thái tiếp theo -->

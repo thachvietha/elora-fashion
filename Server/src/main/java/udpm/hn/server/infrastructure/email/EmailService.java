@@ -239,4 +239,165 @@ public class EmailService {
 
     sendEmail(to, subject, content);
   }
+
+  @Async
+  public void sendOrderStatusChangeEmail(String to, String maHoaDon, String newStatus, String ghiChu) {
+    if (to == null || to.trim().isEmpty()) {
+      return;
+    }
+
+    String subject = "Cập nhật trạng thái đơn hàng " + maHoaDon;
+    String ghiChuHtml = "";
+    if (ghiChu != null && !ghiChu.trim().isEmpty()) {
+      ghiChuHtml = """
+                      <tr>
+                        <td colspan="2" style="padding:0 20px;">
+                          <div style="height:1px;background:#ede0c4;"></div>
+                        </td>
+                      </tr>
+                      <tr>
+                        <td style="padding:8px 20px 16px;font-size:13px;color:#6b7280;font-weight:700;">
+                          Ghi chú
+                        </td>
+                        <td style="padding:8px 20px 16px;">
+                          <span style="font-size:14px;color:#374151;">
+                            %s
+                          </span>
+                        </td>
+                      </tr>
+      """.formatted(ghiChu);
+    }
+
+    String content =
+        """
+        <!DOCTYPE html>
+        <html lang="vi">
+        <head>
+          <meta charset="UTF-8"/>
+          <meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+          <title>Cập nhật trạng thái đơn hàng</title>
+        </head>
+        <body style="margin:0;padding:0;background:#f4f1ec;font-family:'Segoe UI',Arial,sans-serif;">
+          <table width="100%%" cellpadding="0" cellspacing="0" border="0"
+                 style="background:#f4f1ec;padding:36px 16px;">
+            <tr><td align="center">
+              <table width="600" cellpadding="0" cellspacing="0" border="0"
+                     style="max-width:600px;width:100%%;background:#ffffff;
+                            border-radius:20px;overflow:hidden;
+                            box-shadow:0 4px 32px rgba(169,130,72,.13);">
+                <!-- HEADER -->
+                <tr>
+                  <td style="background:linear-gradient(135deg,#1a0f00 0%%,#3a2410 50%%,#A98248 100%%);
+                              padding:40px 40px 36px;">
+                    <table width="100%%" cellpadding="0" cellspacing="0">
+                      <tr>
+                        <td>
+                          <table cellpadding="0" cellspacing="0">
+                            <tr>
+                              <td>
+                                <div style="display:inline-block;background:rgba(169,130,72,.25);
+                                            border-radius:20px;padding:4px 12px;font-size:11px;
+                                            font-weight:600;letter-spacing:.08em;color:#e8c97a;
+                                            text-transform:uppercase;margin-bottom:10px;">
+                                  Thông báo đơn hàng
+                                </div>
+                              </td>
+                            </tr>
+                            <tr>
+                              <td>
+                                <h1 style="margin:0;font-size:26px;font-weight:700;color:#ffffff;
+                                           line-height:1.3;letter-spacing:-.01em;">
+                                  Trạng thái đơn hàng<br/>
+                                  <span style="color:#e8c97a;">đã được cập nhật</span>
+                                </h1>
+                              </td>
+                            </tr>
+                          </table>
+                        </td>
+                      </tr>
+                    </table>
+                  </td>
+                </tr>
+
+                <!-- BODY -->
+                <tr>
+                  <td style="padding:36px 40px 0;">
+                    <p style="margin:0 0 28px;font-size:14.5px;color:#4b5563;line-height:1.7;">
+                      Trạng thái đơn hàng của quý khách đã được cập nhật thành công. Dưới đây là thông tin mới nhất.
+                    </p>
+
+                    <!-- Info Card -->
+                    <table width="100%%" cellpadding="0" cellspacing="0"
+                           style="background:#fdf8f1;border:1.5px solid #e8d9bc;
+                                  border-radius:14px;overflow:hidden;margin-bottom:24px;">
+                      <tr>
+                        <td colspan="2"
+                            style="background:linear-gradient(90deg,#A98248 0%%,#c9a86c 100%%);
+                                   padding:12px 20px;">
+                          <span style="font-size:12px;font-weight:600;
+                                       letter-spacing:.07em;color:#fff;text-transform:uppercase;">
+                            &#128230;&nbsp; Trạng thái đơn hàng
+                          </span>
+                        </td>
+                      </tr>
+                      <tr>
+                        <td style="padding:16px 20px 8px;width:140px;
+                                   font-size:13px;color:#6b7280;font-weight:500;">
+                          Mã đơn hàng
+                        </td>
+                        <td style="padding:16px 20px 8px;">
+                          <span style="font-size:14px;color:#374151;font-weight:700;">
+                            %s
+                          </span>
+                        </td>
+                      </tr>
+                      <tr>
+                        <td colspan="2" style="padding:0 20px;">
+                          <div style="height:1px;background:#ede0c4;"></div>
+                        </td>
+                      </tr>
+                      <tr>
+                        <td style="padding:8px 20px 8px;font-size:13px;color:#6b7280;font-weight:500;">
+                          Trạng thái mới
+                        </td>
+                        <td style="padding:8px 20px 8px;">
+                          <span style="display:inline-block;background:#1e293b;
+                                       border-radius:8px;padding:4px 10px;
+                                       font-size:13px;font-weight:700;
+                                       color:#e8c97a;letter-spacing:.05em;">
+                            %s
+                          </span>
+                        </td>
+                      </tr>
+                      %s
+                    </table>
+
+                    <p style="margin:0 0 32px;font-size:14px;color:#374151;line-height:1.7;">
+                      Trân trọng,<br/>
+                      <strong style="color:#A98248;">Elora Fashion Team</strong>
+                    </p>
+                  </td>
+                </tr>
+
+                <!-- FOOTER -->
+                <tr>
+                  <td style="padding:20px 40px 28px;
+                             border-top:1px solid #f1f5f9;
+                             text-align:center;">
+                    <p style="margin:0;font-size:12px;color:#9ca3af;line-height:1.6;">
+                      Đây là email được gửi tự động từ hệ thống Elora Fashion.<br/>
+                      Vui lòng không trả lời email này.
+                    </p>
+                  </td>
+                </tr>
+              </table>
+            </td></tr>
+          </table>
+        </body>
+        </html>
+        """
+            .formatted(maHoaDon, newStatus, ghiChuHtml);
+
+    sendEmail(to, subject, content);
+  }
 }

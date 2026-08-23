@@ -112,6 +112,13 @@ public class HoaDonController {
         hoaDonService.chuyenTTTuChoXacNhanSangDaXacNhan(id, request));
   }
 
+  @PatchMapping("/{id}/cho-nhap-hang")
+  public ResponseEntity<?> chuyenTTChoXacNhanSangChoNhapHang(
+      @PathVariable String id, @RequestBody ChuyenTrangThaiHoaDonRequest request) {
+    return Helper.createResponseEntity(
+        hoaDonService.chuyenTTChoXacNhanSangChoNhapHang(id, request));
+  }
+
   @PatchMapping("/{id}/cho-giao-hang")
   public ResponseEntity<?> chuyenTTDaXacNhanSangChoGiaoHang(
       @PathVariable String id, @RequestBody ChuyenTrangThaiHoaDonRequest request) {
