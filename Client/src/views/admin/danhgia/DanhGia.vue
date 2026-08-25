@@ -366,7 +366,7 @@ async function handleViewDetail(id: string) {
 
 async function handleChangeTrangThai(trangThai: string) {
   if (!selectedReview.value) return
-  
+
   try {
     await suaTrangThaiDanhGia(selectedReview.value.id, { trangThai })
     window.$message?.success('Cập nhật trạng thái thành công')
@@ -388,14 +388,14 @@ async function handleSubmitReply() {
     window.$message?.warning('Vui lòng nhập nội dung phản hồi')
     return
   }
-  
+
   try {
     await phanHoiDanhGia(selectedReview.value.id, {
       phanHoiAdmin: replyContent.value.trim(),
     })
     window.$message?.success('Phản hồi thành công')
     showReplyModal.value = false
-    
+
     // Reload detail
     const updated = await getAdminDanhGiaDetail(selectedReview.value.id)
     selectedReview.value = updated
@@ -446,6 +446,7 @@ watch(
 
 watch(activeManagementTab, (tab) => {
   if (tab === 'ai') fetchAiData(1)
+  else fetchData(1)
 })
 
 onMounted(() => {
@@ -462,156 +463,110 @@ onMounted(() => {
           Quản lý đánh giá
         </h1>
         <div class="flex gap-3 mt-4">
-          <NButton
-            :color="activeManagementTab === 'product' ? '#A88148' : undefined"
-            :secondary="activeManagementTab !== 'product'"
-            round
-            @click="activeManagementTab = 'product'"
-          >
+          <NButton :color="activeManagementTab === 'product' ? '#A88148' : undefined"
+            :secondary="activeManagementTab !== 'product'" round @click="activeManagementTab = 'product'">
             Quản lý đánh giá sản phẩm
           </NButton>
-          <NButton
-            :color="activeManagementTab === 'ai' ? '#A88148' : undefined"
-            :secondary="activeManagementTab !== 'ai'"
-            round
-            @click="activeManagementTab = 'ai'"
-          >
+          <NButton :color="activeManagementTab === 'ai' ? '#A88148' : undefined"
+            :secondary="activeManagementTab !== 'ai'" round @click="activeManagementTab = 'ai'">
             Quản lý đánh giá phiên chat
           </NButton>
         </div>
       </div>
 
       <template v-if="activeManagementTab === 'product'">
-      <!-- Filter Card -->
-      <NCard title="Bộ lọc tìm kiếm" class="shadow-sm border-none rounded-xl mb-4">
-        <NForm :model="filters" label-placement="top" :show-feedback="false">
-          <NGrid :cols="24" :x-gap="12" :y-gap="12">
-            <NFormItemGi :span="8" label="Từ khóa">
-              <NInput
-                v-model:value="filters.keyword"
-                clearable
-                placeholder="Tìm theo sản phẩm, khách hàng..."
-              />
-            </NFormItemGi>
+        <!-- Filter Card -->
+        <NCard title="Bộ lọc tìm kiếm" class="shadow-sm border-none rounded-xl mb-4">
+          <NForm :model="filters" label-placement="top" :show-feedback="false">
+            <NGrid :cols="24" :x-gap="12" :y-gap="12">
+              <NFormItemGi :span="8" label="Từ khóa">
+                <NInput v-model:value="filters.keyword" clearable placeholder="Tìm theo sản phẩm, khách hàng..." />
+              </NFormItemGi>
 
-            <NFormItemGi :span="8" label="AI kết quả">
-              <NSelect
-                v-model:value="filters.aiKetQua"
-                :options="aiKetQuaOptions"
-                clearable
-                placeholder="Tất cả"
-              />
-            </NFormItemGi>
+              <NFormItemGi :span="8" label="AI kết quả">
+                <NSelect v-model:value="filters.aiKetQua" :options="aiKetQuaOptions" clearable placeholder="Tất cả" />
+              </NFormItemGi>
 
-            <NFormItemGi :span="7" label="Số sao">
-              <NSelect
-                v-model:value="filters.soSao"
-                :options="soSaoOptions"
-                clearable
-                placeholder="Tất cả"
-              />
-            </NFormItemGi>
+              <NFormItemGi :span="7" label="Số sao">
+                <NSelect v-model:value="filters.soSao" :options="soSaoOptions" clearable placeholder="Tất cả" />
+              </NFormItemGi>
 
-            <NFormItemGi :span="1" label=" ">
-              <div style="display: flex; justify-content: flex-end; width: 100%;">
-                <NTooltip trigger="hover" style="--n-color: #A88148; background-color: #A88148; color: white;">
-                  <template #trigger>
-                    <NButton
-                      color="#A88148"
-                      style="padding: 0 14px; border-radius: 4px; width: 100%; height: 34px;"
-                      @click="handleReset"
-                    >
-                      <template #icon>
-                        <NIcon><Reset /></NIcon>
-                      </template>
-                    </NButton>
-                  </template>
-                  <span>Làm mới bộ lọc</span>
-                </NTooltip>
+              <NFormItemGi :span="1" label=" ">
+                <div style="display: flex; justify-content: flex-end; width: 100%;">
+                  <NTooltip trigger="hover" style="--n-color: #A88148; background-color: #A88148; color: white;">
+                    <template #trigger>
+                      <NButton color="#A88148" style="padding: 0 14px; border-radius: 4px; width: 100%; height: 34px;"
+                        @click="handleReset">
+                        <template #icon>
+                          <NIcon>
+                            <Reset />
+                          </NIcon>
+                        </template>
+                      </NButton>
+                    </template>
+                    <span>Làm mới bộ lọc</span>
+                  </NTooltip>
+                </div>
+              </NFormItemGi>
+            </NGrid>
+          </NForm>
+        </NCard>
+
+        <!-- Table Card -->
+        <NCard class="shadow-sm border-none rounded-xl">
+          <div class="mb-6 flex items-start gap-3 flex-col">
+            <div class="flex items-center gap-2 w-full">
+              <div class="w-8 h-8 rounded-lg bg-orange-50 flex items-center justify-center text-[#A88148]">
+                <icon-park-outline-star />
               </div>
-            </NFormItemGi>
-          </NGrid>
-        </NForm>
-      </NCard>
-
-      <!-- Table Card -->
-      <NCard class="shadow-sm border-none rounded-xl">
-        <div class="mb-6 flex items-start gap-3 flex-col">
-          <div class="flex items-center gap-2 w-full">
-            <div class="w-8 h-8 rounded-lg bg-orange-50 flex items-center justify-center text-[#A88148]">
-              <icon-park-outline-star />
+              <div>
+                <h2 class="text-base font-bold text-gray-800 m-0">
+                  Danh sách đánh giá
+                </h2>
+                <p class="text-xs text-gray-500 m-0">
+                  Lọc nhanh theo trạng thái
+                </p>
+              </div>
             </div>
-            <div>
-              <h2 class="text-base font-bold text-gray-800 m-0">
-                Danh sách đánh giá
-              </h2>
-              <p class="text-xs text-gray-500 m-0">
-                Lọc nhanh theo trạng thái
-              </p>
+
+            <div class="flex flex-wrap items-center w-full gap-3 mt-2">
+              <!-- Tabs -->
+              <button v-for="tab in tabs" :key="tab.value || 'all'"
+                class="px-5 py-1.5 rounded-full text-[13px] font-medium transition-all duration-200 border cursor-pointer relative"
+                :class="activeTab === tab.value ? 'bg-[#A88148] text-white border-[#A88148] shadow-md' : 'bg-white text-gray-500 border-gray-200 hover:border-gray-300'"
+                @click="activeTab = tab.value">
+                {{ tab.label }}
+                <span v-if="getStatusCount(tab.value) > 0"
+                  class="absolute -top-1.5 -right-1.5 flex items-center justify-center min-w-[18px] h-[18px] px-1 text-[10px] font-bold text-white bg-[#A88148] rounded-full shadow-sm z-10">
+                  {{ getStatusCount(tab.value) }}
+                </span>
+              </button>
             </div>
           </div>
 
-          <div class="flex flex-wrap items-center w-full gap-3 mt-2">
-            <!-- Tabs -->
-            <button
-              v-for="tab in tabs"
-              :key="tab.value || 'all'"
-              class="px-5 py-1.5 rounded-full text-[13px] font-medium transition-all duration-200 border cursor-pointer relative"
-              :class="activeTab === tab.value ? 'bg-[#A88148] text-white border-[#A88148] shadow-md' : 'bg-white text-gray-500 border-gray-200 hover:border-gray-300'"
-              @click="activeTab = tab.value"
-            >
-              {{ tab.label }}
-              <span
-                v-if="getStatusCount(tab.value) > 0"
-                class="absolute -top-1.5 -right-1.5 flex items-center justify-center min-w-[18px] h-[18px] px-1 text-[10px] font-bold text-white bg-[#A88148] rounded-full shadow-sm z-10"
-              >
-                {{ getStatusCount(tab.value) }}
-              </span>
-            </button>
-          </div>
-        </div>
+          <NSpace vertical size="large">
+            <NDataTable key="product-table" :columns="columns" :data="tableData" :loading="loading" bordered striped size="small" />
 
-        <NSpace vertical size="large">
-          <NDataTable
-            :columns="columns"
-            :data="tableData"
-            :loading="loading"
-            bordered
-            striped
-            size="small"
-          />
+            <div class="flex items-center justify-between w-full">
+              <!-- Trái: tổng số -->
+              <span class="text-sm text-gray-500">Tổng {{ totalItems }} đánh giá</span>
 
-          <div class="flex items-center justify-between w-full">
-            <!-- Trái: tổng số -->
-            <span class="text-sm text-gray-500">Tổng {{ totalItems }} đánh giá</span>
+              <!-- Giữa: số trang -->
+              <NPagination v-model:page="currentPage" :page-count="Math.ceil(totalItems / pageSize)"
+                :page-size="pageSize" :page-slot="7" :show-size-picker="false" @update:page="fetchData" />
 
-            <!-- Giữa: số trang -->
-            <NPagination
-              v-model:page="currentPage"
-              :page-count="Math.ceil(totalItems / pageSize)"
-              :page-size="pageSize"
-              :page-slot="7"
-              :show-size-picker="false"
-              @update:page="fetchData"
-            />
-
-            <!-- Phải: chọn số phần tử / trang -->
-            <NSelect
-              v-model:value="pageSize"
-              :options="[
+              <!-- Phải: chọn số phần tử / trang -->
+              <NSelect v-model:value="pageSize" :options="[
                 { label: '5 / trang', value: 5 },
                 { label: '10 / trang', value: 10 },
                 { label: '20 / trang', value: 20 },
                 { label: '30 / trang', value: 30 },
                 { label: '50 / trang', value: 50 },
-              ]"
-              size="small"
-              style="width: 120px;"
-              @update:value="(size: number) => { pageSize = size; fetchData(1) }"
-            />
-          </div>
-        </NSpace>
-      </NCard>
+              ]" size="small" style="width: 120px;"
+                @update:value="(size: number) => { pageSize = size; fetchData(1) }" />
+            </div>
+          </NSpace>
+        </NCard>
       </template>
 
       <template v-else>
@@ -619,31 +574,22 @@ onMounted(() => {
           <NForm :model="aiFilters" label-placement="top" :show-feedback="false">
             <NGrid :cols="24" :x-gap="12" :y-gap="12">
               <NFormItemGi :span="15" label="Từ khóa">
-                <NInput
-                  v-model:value="aiFilters.keyword"
-                  clearable
-                  placeholder="Tìm theo khách hàng, email hoặc nhận xét..."
-                />
+                <NInput v-model:value="aiFilters.keyword" clearable
+                  placeholder="Tìm theo khách hàng, email hoặc nhận xét..." />
               </NFormItemGi>
               <NFormItemGi :span="8" label="Số sao">
-                <NSelect
-                  v-model:value="aiFilters.soSao"
-                  :options="soSaoOptions"
-                  clearable
-                  placeholder="Tất cả"
-                />
+                <NSelect v-model:value="aiFilters.soSao" :options="soSaoOptions" clearable placeholder="Tất cả" />
               </NFormItemGi>
               <NFormItemGi :span="1" label=" ">
                 <div style="display: flex; justify-content: flex-end; width: 100%;">
                   <NTooltip trigger="hover" style="--n-color: #A88148; background-color: #A88148; color: white;">
                     <template #trigger>
-                      <NButton
-                        color="#A88148"
-                        style="padding: 0 14px; border-radius: 4px; width: 100%; height: 34px;"
-                        @click="handleAiReset"
-                      >
+                      <NButton color="#A88148" style="padding: 0 14px; border-radius: 4px; width: 100%; height: 34px;"
+                        @click="handleAiReset">
                         <template #icon>
-                          <NIcon><Reset /></NIcon>
+                          <NIcon>
+                            <Reset />
+                          </NIcon>
                         </template>
                       </NButton>
                     </template>
@@ -666,34 +612,17 @@ onMounted(() => {
             </div>
           </div>
           <NSpace vertical size="large">
-            <NDataTable
-              :columns="aiColumns"
-              :data="aiTableData"
-              :loading="aiLoading"
-              bordered
-              striped
-              size="small"
-            />
+            <NDataTable key="ai-table" :columns="aiColumns" :data="aiTableData" :loading="aiLoading" bordered striped size="small" />
             <div class="flex items-center justify-between w-full">
               <span class="text-sm text-gray-500">Tổng {{ aiTotalItems }} đánh giá</span>
-              <NPagination
-                v-model:page="aiCurrentPage"
-                :page-count="Math.max(1, Math.ceil(aiTotalItems / aiPageSize))"
-                :page-size="aiPageSize"
-                @update:page="fetchAiData"
-              />
-              <NSelect
-                v-model:value="aiPageSize"
-                :options="[
-                  { label: '5 / trang', value: 5 },
-                  { label: '10 / trang', value: 10 },
-                  { label: '20 / trang', value: 20 },
-                  { label: '50 / trang', value: 50 },
-                ]"
-                size="small"
-                style="width:120px"
-                @update:value="() => fetchAiData(1)"
-              />
+              <NPagination v-model:page="aiCurrentPage" :page-count="Math.max(1, Math.ceil(aiTotalItems / aiPageSize))"
+                :page-size="aiPageSize" @update:page="fetchAiData" />
+              <NSelect v-model:value="aiPageSize" :options="[
+                { label: '5 / trang', value: 5 },
+                { label: '10 / trang', value: 10 },
+                { label: '20 / trang', value: 20 },
+                { label: '50 / trang', value: 50 },
+              ]" size="small" style="width:120px" @update:value="() => fetchAiData(1)" />
             </div>
           </NSpace>
         </NCard>
@@ -701,13 +630,8 @@ onMounted(() => {
     </NSpace>
 
     <!-- Detail Modal -->
-    <NModal
-      v-model:show="showDetailModal"
-      preset="card"
-      title="Chi tiết đánh giá"
-      style="width: 800px; max-height: 90vh; overflow: auto"
-      :closable="true"
-    >
+    <NModal v-model:show="showDetailModal" preset="card" title="Chi tiết đánh giá"
+      style="width: 800px; max-height: 90vh; overflow: auto" :closable="true">
       <div v-if="selectedReview" class="detail-content">
         <!-- Product & Customer Info -->
         <div class="info-grid">
@@ -741,15 +665,8 @@ onMounted(() => {
         <div v-if="selectedReview.anhUrls && selectedReview.anhUrls.length > 0" class="images-section">
           <strong>Ảnh đính kèm:</strong>
           <div class="images-grid">
-            <NImage
-              v-for="(url, idx) in selectedReview.anhUrls"
-              :key="idx"
-              :src="url"
-              width="120"
-              height="120"
-              object-fit="cover"
-              style="border-radius: 8px"
-            />
+            <NImage v-for="(url, idx) in selectedReview.anhUrls" :key="idx" :src="url" width="120" height="120"
+              object-fit="cover" style="border-radius: 8px" />
           </div>
         </div>
 
@@ -775,20 +692,12 @@ onMounted(() => {
             <NTag :type="getTrangThaiTag(selectedReview.trangThaiDanhGia).type">
               {{ getTrangThaiTag(selectedReview.trangThaiDanhGia).label }}
             </NTag>
-            <NButton
-              v-if="selectedReview.trangThaiDanhGia !== 'HIEN_THI'"
-              size="small"
-              type="success"
-              @click="handleChangeTrangThai('HIEN_THI')"
-            >
+            <NButton v-if="selectedReview.trangThaiDanhGia !== 'HIEN_THI'" size="small" type="success"
+              @click="handleChangeTrangThai('HIEN_THI')">
               Duyệt hiển thị
             </NButton>
-            <NButton
-              v-if="selectedReview.trangThaiDanhGia !== 'AN'"
-              size="small"
-              type="error"
-              @click="handleChangeTrangThai('AN')"
-            >
+            <NButton v-if="selectedReview.trangThaiDanhGia !== 'AN'" size="small" type="error"
+              @click="handleChangeTrangThai('AN')">
               Ẩn đi
             </NButton>
           </NSpace>
@@ -818,23 +727,11 @@ onMounted(() => {
     </NModal>
 
     <!-- Reply Modal -->
-    <NModal
-      v-model:show="showReplyModal"
-      preset="card"
-      title="Phản hồi đánh giá"
-      style="width: 600px"
-      :closable="true"
-    >
+    <NModal v-model:show="showReplyModal" preset="card" title="Phản hồi đánh giá" style="width: 600px" :closable="true">
       <NForm>
         <NFormItem label="Nội dung phản hồi">
-          <NInput
-            v-model:value="replyContent"
-            type="textarea"
-            placeholder="Nhập nội dung phản hồi..."
-            :rows="5"
-            maxlength="500"
-            show-count
-          />
+          <NInput v-model:value="replyContent" type="textarea" placeholder="Nhập nội dung phản hồi..." :rows="5"
+            maxlength="500" show-count />
         </NFormItem>
       </NForm>
       <template #footer>

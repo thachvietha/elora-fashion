@@ -12,7 +12,6 @@ import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
-import udpm.hn.server.core.customer.dto.request.CustomerSuaSanPhamDonHangRequest;
 import udpm.hn.server.core.customer.dto.request.CustomerSuaThongTinGiaoHangRequest;
 import udpm.hn.server.core.customer.dto.request.TraCuuDonHangRequest;
 import udpm.hn.server.core.customer.service.CustomerHoaDonService;
@@ -52,12 +51,6 @@ public class CustomerHoaDonPublicController {
   public ResponseEntity<?> suaThongTinGiaoHang(
       @PathVariable String id, @RequestBody CustomerSuaThongTinGiaoHangRequest req) {
     return Helper.createResponseEntity(customerHoaDonService.suaThongTinGiaoHangPublic(id, req));
-  }
-
-  @PutMapping("/{id}/san-pham")
-  public ResponseEntity<?> suaSanPhamDonHang(
-      @PathVariable String id, @RequestBody CustomerSuaSanPhamDonHangRequest req) {
-    return Helper.createResponseEntity(customerHoaDonService.suaSanPhamDonHangPublic(id, req));
   }
 
   @GetMapping("/{id}/checkout-data")

@@ -9,6 +9,7 @@ import lombok.Setter;
 public class CustomerSuaThongTinGiaoHangRequest {
   private String hoVaTen;
   private String soDienThoai;
+  private String email;
   private String diaChi;
   private String ghiChu;
   private BigDecimal phiVanChuyen;

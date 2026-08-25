@@ -45,6 +45,48 @@ export interface VoucherResponse {
   moTa: string
 }
 
+export interface CheckoutPreviewItem {
+  productDetailId: string
+  tenSanPham: string
+  mauSac: string | null
+  kichCo: string | null
+  soLuong: number
+  soLuongTonKho: number
+  /** Đơn giá server sẽ thực sự tính (đã áp dụng đợt giảm giá đang diễn ra nếu có) */
+  donGia: number
+  giaBanGoc: number
+  thanhTien: number
+  conKinhDoanh: boolean
+  duTonKho: boolean
+}
+
+export interface CheckoutPreviewResponse {
+  items: CheckoutPreviewItem[]
+  tongTienTruocGiam: number
+  tienGiamVoucher: number
+  tongTienSauGiam: number
+  voucherHopLe: boolean
+  voucherLyDo: string | null
+  loiChanDon: string | null
+}
+
+/**
+ * Tính lại đơn hàng theo dữ liệu mới nhất trên server (giá, đợt giảm giá, tồn kho, phiếu giảm giá)
+ * mà không tạo hoá đơn — dùng để đối chiếu ngay trước khi khách bấm đặt hàng.
+ */
+export async function previewCheckout(data: CustomerCheckoutRequest) {
+  try {
+    const res = (await request({
+      url: '/api/v1/customer/checkout/preview',
+      method: 'POST',
+      data,
+    })) as AxiosResponse<DefaultResponse<CheckoutPreviewResponse>>
+    return res.data.data
+  } catch (error: any) {
+    throw new Error(error.response?.data?.message || 'Không thể kiểm tra lại đơn hàng')
+  }
+}
+
 export async function submitCheckout(data: CustomerCheckoutRequest) {
   try {
     const res = (await request({

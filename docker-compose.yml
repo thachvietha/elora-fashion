@@ -9,6 +9,8 @@ services:
     environment:
       - SPRING_PROFILES_ACTIVE=dev
       - AI_SERVICE_URL=http://ai-service:5005/api/chat
+      - TZ=Asia/Ho_Chi_Minh
+      - JAVA_TOOL_OPTIONS=-Duser.timezone=Asia/Ho_Chi_Minh
     env_file:
       - ./Server/.env
     networks:

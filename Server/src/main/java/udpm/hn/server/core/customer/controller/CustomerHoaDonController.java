@@ -10,7 +10,6 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
 import udpm.hn.server.core.customer.dto.request.CustomerSearchDonHangRequest;
-import udpm.hn.server.core.customer.dto.request.CustomerSuaSanPhamDonHangRequest;
 import udpm.hn.server.core.customer.dto.request.CustomerSuaThongTinGiaoHangRequest;
 import udpm.hn.server.core.customer.service.CustomerHoaDonService;
 import udpm.hn.server.infrastructure.security.user.UserPrincipal;
@@ -74,16 +73,6 @@ public class CustomerHoaDonController {
     UserPrincipal up = getUserPrincipal(principal);
     return Helper.createResponseEntity(
         customerHoaDonService.suaThongTinGiaoHang(id, req, up.getEmail(), up.getId()));
-  }
-
-  @PutMapping("/{id}/san-pham")
-  public ResponseEntity<?> suaSanPhamDonHang(
-      @PathVariable String id,
-      @RequestBody CustomerSuaSanPhamDonHangRequest req,
-      Principal principal) {
-    UserPrincipal up = getUserPrincipal(principal);
-    return Helper.createResponseEntity(
-        customerHoaDonService.suaSanPhamDonHang(id, req, up.getEmail(), up.getId()));
   }
 
   @GetMapping("/{id}/checkout-data")

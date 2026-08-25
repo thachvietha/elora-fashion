@@ -1,10 +1,16 @@
 import { Platform } from 'react-native';
 
 const getBaseUrl = (port: string) => {
+  //  return `http://192.168.0.102:${port}`;
   if (Platform.OS === 'web') {
     return `http://localhost:${port}`; // Web trên máy tính thì dùng luôn localhost cho khỏi bị lỗi CORS
   }
-  // Điện thoại (iOS/Android) thì dùng Ngrok
+  if (Platform.OS === 'android') {
+    return `http://10.0.2.2:${port}`; // Dành riêng cho máy ảo Android kết nối vào localhost (Docker) của máy tính
+  }
+  // Nếu bạn cắm cáp hoặc dùng điện thoại thật kết nối cùng wifi, hãy dùng IP máy tính:
+  // return `http://172.20.10.4:${port}`;
+  // Điện thoại thật thì dùng Ngrok
   return `https://survive-conducive-cupid.ngrok-free.dev`;
 };
 

@@ -3,7 +3,6 @@ package udpm.hn.server.core.customer.service;
 import jakarta.servlet.http.HttpServletRequest;
 import udpm.hn.server.core.common.base.ResponseObject;
 import udpm.hn.server.core.customer.dto.request.CustomerSearchDonHangRequest;
-import udpm.hn.server.core.customer.dto.request.CustomerSuaSanPhamDonHangRequest;
 import udpm.hn.server.core.customer.dto.request.CustomerSuaThongTinGiaoHangRequest;
 import udpm.hn.server.core.customer.dto.request.TraCuuDonHangRequest;
 
@@ -19,9 +18,6 @@ public interface CustomerHoaDonService {
 
   ResponseObject<?> suaThongTinGiaoHang(
       String id, CustomerSuaThongTinGiaoHangRequest req, String email, String khachHangId);
-
-  ResponseObject<?> suaSanPhamDonHang(
-      String id, CustomerSuaSanPhamDonHangRequest req, String email, String khachHangId);
 
   ResponseObject<?> taoLaiUrlThanhToan(
       String id, String email, String khachHangId, HttpServletRequest request);
@@ -39,8 +35,6 @@ public interface CustomerHoaDonService {
   ResponseObject<?> taoLaiUrlThanhToanPublic(String id, HttpServletRequest request);
 
   ResponseObject<?> suaThongTinGiaoHangPublic(String id, CustomerSuaThongTinGiaoHangRequest req);
-
-  ResponseObject<?> suaSanPhamDonHangPublic(String id, CustomerSuaSanPhamDonHangRequest req);
 
   ResponseObject<?> getPendingCheckoutPublic(String id);
 

@@ -224,7 +224,7 @@ export const staticRoutes: AppRoute.RowRoute[] = [
   {
     name: 'themChiTietSanPham',
     path: '/san-pham/them-chi-tiet',
-    title: 'Thêm chi tiết sản phẩm',
+    title: 'Thêm sản phẩm',
     requiresAuth: true,
     componentPath: '/admin/sanpham/ThemChiTietSanPham.vue',
     hide: true,

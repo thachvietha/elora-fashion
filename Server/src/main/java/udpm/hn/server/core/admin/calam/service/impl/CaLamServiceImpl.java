@@ -253,52 +253,47 @@ public class CaLamServiceImpl implements CaLamService {
   @Transactional
   public ResponseObject<?> quickCreateDemoCaLam(QuickCreateDemoRequest request) {
     ZoneId zoneId = ZoneId.of("Asia/Ho_Chi_Minh");
-    LocalDate today = LocalDate.now(zoneId);
     LocalTime now = LocalTime.now(zoneId);
 
-    // Thời gian bắt đầu = Giờ hiện tại trừ 5 phút (đảm bảo ca ĐÃ BẮT ĐẦU và có thể NHẬN CA ngay)
-    LocalTime batDau = now.minusMinutes(5);
-    LocalTime ketThuc = LocalTime.of(23, 59, 59);
+    // Ca 1: hiện tại - 2h đến hiện tại + 1p
+    LocalTime batDau1 = now.minusHours(2);
+    LocalTime ketThuc1 = now.plusMinutes(1);
+    
+    if (adCaLamRepository.existsOverlappingCaLam(batDau1, ketThuc1) > 0) {
+      return new ResponseObject<>(null, HttpStatus.BAD_REQUEST, "Không thể tạo: Ca 1 bị trùng thời gian với ca làm đang hoạt động.");
+    }
+
+    // Ca 2: bắt đầu = kết thúc ca 1, kết thúc = hiện tại + 2h
+    LocalTime batDau2 = ketThuc1;
+    LocalTime ketThuc2 = now.plusHours(2);
+
+    if (adCaLamRepository.existsOverlappingCaLam(batDau2, ketThuc2) > 0) {
+      return new ResponseObject<>(null, HttpStatus.BAD_REQUEST, "Không thể tạo: Ca 2 bị trùng thời gian với ca làm đang hoạt động.");
+    }
 
     String timeStr = now.format(DateTimeFormatter.ofPattern("HH:mm"));
-    String tenCaDemo = "Ca Demo (" + timeStr + ")";
+    String tenCaDemo1 = "Ca Demo 1 (" + timeStr + ")";
+    CaLam caLam1 = new CaLam();
+    caLam1.setTenCaLam(tenCaDemo1);
+    caLam1.setThoiGianBatDau(batDau1);
+    caLam1.setThoiGianKetThuc(ketThuc1);
+    caLam1.setMaMau("#A88148");
+    caLam1.setTrangThai(EntityStatus.ACTIVE);
+    adCaLamRepository.save(caLam1);
 
-    CaLam caLam = new CaLam();
-    caLam.setTenCaLam(tenCaDemo);
-    caLam.setThoiGianBatDau(batDau);
-    caLam.setThoiGianKetThuc(ketThuc);
-    caLam.setMaMau("#A88148");
-    caLam.setTrangThai(EntityStatus.ACTIVE);
-    caLam = adCaLamRepository.save(caLam);
-
-    LichLamViec schedule = new LichLamViec();
-    schedule.setNgayLamViec(today);
-    schedule.setCaLam(caLam);
-    schedule.setMoTa("Ca làm demo bắt đầu lúc " + timeStr);
-    schedule = adLichLamViecRepository.save(schedule);
-
-    List<String> targetNhanVienIds = (request != null && request.getNhanVienIds() != null && !request.getNhanVienIds().isEmpty())
-        ? request.getNhanVienIds()
-        : null;
-
-    List<NhanVien> nhanViens;
-    if (targetNhanVienIds != null && !targetNhanVienIds.isEmpty()) {
-      nhanViens = nhanVienRepository.findAllById(targetNhanVienIds);
-    } else {
-      nhanViens = nhanVienRepository.findAll();
-    }
-
-    for (NhanVien nv : nhanViens) {
-      LichLamViecNhanVien assignment = new LichLamViecNhanVien();
-      assignment.setLichLamViec(schedule);
-      assignment.setNhanVien(nv);
-      adLichLamViecNhanVienRepository.save(assignment);
-    }
+    String tenCaDemo2 = "Ca Demo 2 (" + timeStr + ")";
+    CaLam caLam2 = new CaLam();
+    caLam2.setTenCaLam(tenCaDemo2);
+    caLam2.setThoiGianBatDau(batDau2);
+    caLam2.setThoiGianKetThuc(ketThuc2);
+    caLam2.setMaMau("#3b82f6");
+    caLam2.setTrangThai(EntityStatus.ACTIVE);
+    adCaLamRepository.save(caLam2);
 
     try {
       messagingTemplate.convertAndSend("/topic/giao-ca", "DEMO_SHIFT_CREATED");
     } catch (Exception ignored) {}
 
-    return new ResponseObject<>(null, HttpStatus.OK, "Tự động tạo ca làm bắt đầu lúc " + timeStr + " và phân ca thành công!");
+    return new ResponseObject<>(null, HttpStatus.OK, "Tự động tạo 2 ca làm demo thành công!");
   }
 }

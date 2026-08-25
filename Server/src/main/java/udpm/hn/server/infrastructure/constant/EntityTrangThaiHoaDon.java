@@ -2,6 +2,7 @@ package udpm.hn.server.infrastructure.constant;
 
 public enum EntityTrangThaiHoaDon {
   TAO_MOI,
+  CHO_NHAP_HANG,
   CHO_XAC_NHAN,
   DA_XAC_NHAN,
   CHO_GIAO_HANG,

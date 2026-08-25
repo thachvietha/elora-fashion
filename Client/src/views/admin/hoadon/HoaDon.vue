@@ -130,6 +130,7 @@ async function handleExport() {
 
   const statusCounts = ref({
     soLuongChoXacNhan: 0,
+    soLuongChoNhapHang: 0,
     soLuongDaXacNhan: 0,
     soLuongChoGiaoHang: 0,
     soLuongDangGiaoHang: 0,
@@ -160,6 +161,7 @@ async function handleExport() {
     if (!statusCounts.value) return null
     switch (value) {
       case 'CHO_XAC_NHAN': return statusCounts.value.soLuongChoXacNhan || 0
+      case 'CHO_NHAP_HANG': return statusCounts.value.soLuongChoNhapHang || 0
       case 'DA_XAC_NHAN': return statusCounts.value.soLuongDaXacNhan || 0
       case 'CHO_GIAO_HANG': return statusCounts.value.soLuongChoGiaoHang || 0
       case 'DANG_GIAO_HANG': return statusCounts.value.soLuongDangGiaoHang || 0
@@ -180,6 +182,7 @@ async function handleExport() {
   const tabs = [
     { label: 'Tất cả', value: '' },
     { label: 'Chờ xác nhận', value: 'CHO_XAC_NHAN' },
+    { label: 'Chờ nhập hàng', value: 'CHO_NHAP_HANG' },
     { label: 'Đã xác nhận', value: 'DA_XAC_NHAN' },
     { label: 'Chờ giao hàng', value: 'CHO_GIAO_HANG' },
     { label: 'Đang giao hàng', value: 'DANG_GIAO_HANG' },
@@ -360,6 +363,10 @@ async function handleExport() {
         let text = ''
         switch (row.trangThaiHoaDon) {
 
+          case 'CHO_NHAP_HANG':
+            styles = { backgroundColor: '#fef3c7', color: '#d97706', border: 'none' }
+            text = 'Chờ nhập hàng'
+            break
           case 'CHO_XAC_NHAN':
             styles = { backgroundColor: '#fef3c7', color: '#d97706', border: 'none' }
             text = 'Chờ xác nhận'
