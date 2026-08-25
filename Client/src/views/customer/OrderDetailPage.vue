@@ -34,7 +34,6 @@ import {
   getChiTietDonHang,
   huyDonHang,
   suaThongTinGiaoHang,
-  suaSanPhamDonHang,
   taoLaiUrlThanhToan,
   type ChiTietDonHangResponse,
 } from '@/service/api/customer/donhang'
@@ -95,12 +94,6 @@ watch(() => deliveryForm.value.maPhuongXa, async (newVal) => {
   finally { loadingShipFee.value = false }
 })
 
-const ORDER_STEPS = ['CHO_XAC_NHAN', 'DA_XAC_NHAN', 'CHO_GIAO_HANG', 'DANG_GIAO_HANG', 'DA_GIAO_HANG', 'DA_HOAN_THANH']
-// ─── Edit products ────────────────────────────────────────────────────────────
-const editingProducts = ref(false)
-const productEditQty = ref<Record<string, number>>({}) // hoaDonChiTietId → soLuongMoi
-const productSaving = ref(false)
-
 const activeOrderSteps = computed(() => {
   const baseSteps = ['CHO_XAC_NHAN', 'DA_XAC_NHAN', 'CHO_GIAO_HANG', 'DANG_GIAO_HANG', 'DA_GIAO_HANG', 'DA_HOAN_THANH']
   const hasChoNhapHang = detail.value?.trangThaiHoaDon === 'CHO_NHAP_HANG' || detail.value?.lichSuList?.some((ls: any) => ls.hanhDong === 'Chờ nhập hàng' || ls.hanhDong === 'CHO_NHAP_HANG')
@@ -138,11 +131,6 @@ function isStepDone(currentStatus: string, step: string): boolean {
 const canEditOrder = computed(() =>
   (detail.value?.trangThaiHoaDon === 'CHO_XAC_NHAN' || detail.value?.trangThaiHoaDon === 'CHO_NHAP_HANG') &&
   (detail.value?.loaiThanhToan === 'TIEN_MAT' || detail.value?.loaiThanhToan === 'CHUYEN_KHOAN')
-)
-
-const canEditProducts = computed(() =>
-  (detail.value?.trangThaiHoaDon === 'CHO_XAC_NHAN' || detail.value?.trangThaiHoaDon === 'CHO_NHAP_HANG') &&
-  detail.value?.loaiThanhToan === 'TIEN_MAT'
 )
 
 const canRetryPayment = computed(() =>
@@ -354,6 +342,7 @@ function startEditDelivery() {
   deliveryForm.value = {
     hoVaTen: detail.value.hoVaTenKhachHang,
     soDienThoai: detail.value.soDienThoaiKhachHang,
+    email: detail.value.emailKhachHang ?? '',
     diaChi: detail.value.diaChiKhachHang,
     ghiChu: detail.value.ghiChu ?? '',
     phiVanChuyen: detail.value.phiVanChuyen ?? 0,

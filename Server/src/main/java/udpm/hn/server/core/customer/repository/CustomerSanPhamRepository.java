@@ -105,7 +105,7 @@ public interface CustomerSanPhamRepository extends SanPhamRepository {
                   AND hd.trang_thai_hoa_don IN ('DA_HOAN_THANH', 'DA_GIAO_HANG')), 0
            ) AS tongDaBan
         FROM san_pham sp
-        LEFT JOIN san_pham_chi_tiet spct ON sp.id = spct.san_pham_id
+        LEFT JOIN san_pham_chi_tiet spct ON sp.id = spct.san_pham_id AND spct.trang_thai = 0
         WHERE sp.trang_thai = 0
           AND (
               :#{#request.tenOrMa} IS NULL
@@ -135,7 +135,7 @@ public interface CustomerSanPhamRepository extends SanPhamRepository {
         SELECT COUNT(*) FROM (
             SELECT sp.id
             FROM san_pham sp
-            LEFT JOIN san_pham_chi_tiet spct ON sp.id = spct.san_pham_id
+            LEFT JOIN san_pham_chi_tiet spct ON sp.id = spct.san_pham_id AND spct.trang_thai = 0
             WHERE sp.trang_thai = 0
               AND (
                   :#{#request.tenOrMa} IS NULL
@@ -234,6 +234,7 @@ public interface CustomerSanPhamRepository extends SanPhamRepository {
         LEFT JOIN mau_sac ms ON ms.id = spct.mau_sac_id
         LEFT JOIN kich_co kc ON kc.id = spct.kich_co_id
         WHERE spct.san_pham_id = :sanPhamId
+          AND spct.trang_thai = 0
     """,
       nativeQuery = true)
   List<CustomerSanPhamChiTietResponse> getChiTietVariantsBySanPhamId(
@@ -371,7 +372,7 @@ public interface CustomerSanPhamRepository extends SanPhamRepository {
                        AND hd2.trang_thai_hoa_don IN ('DA_HOAN_THANH', 'DA_GIAO_HANG')), 0
                 ) DESC) AS rn
             FROM san_pham sp
-            LEFT JOIN san_pham_chi_tiet spct ON sp.id = spct.san_pham_id
+            LEFT JOIN san_pham_chi_tiet spct ON sp.id = spct.san_pham_id AND spct.trang_thai = 0
             WHERE sp.trang_thai = 0
             GROUP BY sp.id, sp.ma_san_pham, sp.ten_san_pham, sp.trang_thai
         ) ranked
