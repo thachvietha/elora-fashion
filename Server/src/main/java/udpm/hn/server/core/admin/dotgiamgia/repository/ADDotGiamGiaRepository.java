@@ -23,6 +23,7 @@ public interface ADDotGiamGiaRepository extends JpaRepository<DotGiamGia, String
           AND (CAST(:ngayBatDau AS timestamp) IS NULL OR dgg.ngayBatDau >= :ngayBatDau)
           AND (CAST(:ngayKetThuc AS timestamp) IS NULL OR dgg.ngayKetThuc <= :ngayKetThuc)
           AND (:trangThai IS NULL OR dgg.trangThaiDotGiamGia = :trangThai)
+        ORDER BY dgg.ngayTao DESC
     """)
   Page<DotGiamGia> search(
       Pageable pageable,

@@ -20,7 +20,7 @@ import {
 } from '@/api/nhantin.api'
 import { useCartStore } from '@/store/customer/useCart'
 import { useRouter } from 'vue-router'
-import { getChiTietSanPham } from '@/service/api/customer/sanpham'
+import { getChiTietSanPham, type CustomerSanPhamDetailResponse } from '@/service/api/customer/sanpham'
 
 const isOpen = ref(false)
 const customerStore = useCustomerAuthStore()
@@ -124,71 +124,195 @@ function loadProductsForMessage(content: string) {
   ids.forEach(id => ensureProductCached(id))
 }
 
+// ===================== VARIANT SELECTOR MODAL & SIZE DETECT =====================
+const showVariantModal = ref(false)
+const modalProductDetail = ref<CustomerSanPhamDetailResponse | null>(null)
+const selectedMauSacId = ref<string>('')
+const selectedKichCoId = ref<string>('')
+const selectQuantity = ref<number>(1)
+
+function detectRequestedSizeFromChat(msgs: TinNhanResponse[]): string | null {
+  const customerMsgs = msgs.filter(m => m.loaiNguoiGui === 'KHACH_HANG')
+  for (let i = customerMsgs.length - 1; i >= 0; i--) {
+    const text = customerMsgs[i].noiDung.toLowerCase()
+    
+    // Pattern 1: size L, cỡ L, sz L, size XL, sz 2XL
+    const matchPrefix = text.match(/(?:size|cỡ|sz)\s*([a-z0-9]+)/i)
+    if (matchPrefix && matchPrefix[1]) {
+      const val = matchPrefix[1].toUpperCase()
+      if (['XS', 'S', 'M', 'L', 'XL', 'XXL', '2XL', '3XL', '4XL'].includes(val)) {
+        return val
+      }
+    }
+
+    // Pattern 2: standalone size words
+    const matchStandalone = text.match(/\b(xs|s|m|l|xl|xxl|2xl|3xl|4xl)\b/i)
+    if (matchStandalone && matchStandalone[1]) {
+      const val = matchStandalone[1].toUpperCase()
+      if (['XS', 'S', 'M', 'L', 'XL', 'XXL', '2XL', '3XL', '4XL'].includes(val)) {
+        return val
+      }
+    }
+  }
+  return null
+}
+
+const availableMauSacList = computed(() => {
+  if (!modalProductDetail.value?.bienTheList) return []
+  const map = new Map<string, { id: string; ten: string; hex: string }>()
+  modalProductDetail.value.bienTheList.forEach(v => {
+    if (!map.has(v.mauSacId)) {
+      map.set(v.mauSacId, { id: v.mauSacId, ten: v.tenMauSac, hex: v.maMauHex })
+    }
+  })
+  return Array.from(map.values())
+})
+
+const availableKichCoListForColor = computed(() => {
+  if (!modalProductDetail.value?.bienTheList || !selectedMauSacId.value) return []
+  return modalProductDetail.value.bienTheList
+    .filter(v => v.mauSacId === selectedMauSacId.value)
+    .map(v => ({
+      id: v.kichCoId,
+      ten: v.tenKichCo,
+      soLuong: v.soLuong,
+      variant: v
+    }))
+})
+
+const selectedVariantObj = computed(() => {
+  if (!modalProductDetail.value?.bienTheList) return null
+  return modalProductDetail.value.bienTheList.find(
+    v => v.mauSacId === selectedMauSacId.value && v.kichCoId === selectedKichCoId.value
+  ) || null
+})
+
+function openVariantModal(detail: CustomerSanPhamDetailResponse, preselectedSize?: string | null) {
+  modalProductDetail.value = detail
+  selectQuantity.value = 1
+
+  const colors = availableMauSacList.value
+  let targetColorId = colors[0]?.id || ''
+  
+  if (preselectedSize) {
+    const matchingVar = detail.bienTheList?.find(v => {
+      const szName = (v.tenKichCo || '').toUpperCase()
+      return (szName === preselectedSize || szName === `SIZE ${preselectedSize}` || szName.includes(preselectedSize))
+    })
+    if (matchingVar) {
+      targetColorId = matchingVar.mauSacId
+    }
+  }
+
+  selectedMauSacId.value = targetColorId
+
+  const sizes = availableKichCoListForColor.value
+  let targetSizeId = sizes.find(s => s.soLuong > 0)?.id || sizes[0]?.id || ''
+
+  if (preselectedSize) {
+    const matchingSizeObj = sizes.find(s => {
+      const szName = (s.ten || '').toUpperCase()
+      return (szName === preselectedSize || szName === `SIZE ${preselectedSize}` || szName.includes(preselectedSize))
+    })
+    if (matchingSizeObj) {
+      targetSizeId = matchingSizeObj.id
+    }
+  }
+
+  selectedKichCoId.value = targetSizeId
+  showVariantModal.value = true
+}
+
+function handleConfirmAddFromModal() {
+  const v = selectedVariantObj.value
+  const detail = modalProductDetail.value
+  if (!v || !detail) return
+  if (v.soLuong <= 0) {
+    window.$message?.warning('Sản phẩm với kích cỡ và màu sắc này đã hết hàng')
+    return
+  }
+  if (selectQuantity.value > v.soLuong) {
+    window.$message?.warning(`Số lượng tồn kho chỉ còn ${v.soLuong}`)
+    return
+  }
+
+  let img = v.listHinhAnh?.[0] || detail.listHinhAnh?.[0] || ''
+  if (img && !img.startsWith('http://') && !img.startsWith('https://')) {
+    const baseUrl = import.meta.env.VITE_BASE_URL_SERVER || 'http://localhost:8386'
+    img = `${baseUrl.replace(/\/+$/, '')}/${img.replace(/^\/+/, '')}`
+  }
+
+  cartStore.addToCart({
+    variantId: v.id,
+    sanPhamId: detail.id,
+    productName: detail.tenSanPham,
+    maSanPhamChiTiet: v.maSanPhamChiTiet,
+    mauSac: v.tenMauSac,
+    kichCo: v.tenKichCo,
+    giaBan: v.giaBan,
+    giaSauGiam: v.giaBanSauGiam,
+    giaBanKhiThem: v.giaBanSauGiam ?? v.giaBan,
+    giaSauGiamKhiThem: v.giaBanSauGiam,
+    image: img || 'https://placehold.co/120x150',
+    stock: v.soLuong,
+  }, selectQuantity.value)
+
+  window.$message?.success(`Đã thêm ${detail.tenSanPham} (${v.tenKichCo} - ${v.tenMauSac}) vào giỏ hàng!`)
+  showVariantModal.value = false
+}
+
 async function handleAddToCartFromChat(productId: string) {
   if (actionLoadingId.value) return
   actionLoadingId.value = productId
   try {
-    await ensureProductCached(productId)
-    const p = productCache.value[productId]
-    if (!p || p.loading || !p.variantId) {
+    const detail = await getChiTietSanPham(productId)
+    if (!detail || !detail.bienTheList || detail.bienTheList.length === 0) {
       window.$message?.error('Không thể lấy thông tin sản phẩm')
       return
     }
-    if (p.stock <= 0) {
-      window.$message?.warning('Sản phẩm này đã hết hàng')
-      return
-    }
-    cartStore.addToCart({
-      variantId: p.variantId,
-      sanPhamId: p.maSanPhamId,
-      productName: p.name,
-      maSanPhamChiTiet: p.maSanPhamChiTiet,
-      mauSac: p.mauSac,
-      kichCo: p.kichCo,
-      giaBan: p.price,
-      giaSauGiam: p.salePrice,
-      giaBanKhiThem: p.price,
-      giaSauGiamKhiThem: p.salePrice,
-      image: p.image || 'https://placehold.co/120x150',
-      stock: p.stock,
-    }, 1)
-  } finally {
-    actionLoadingId.value = null
-  }
-}
 
-async function handleBuyNowFromChat(productId: string) {
-  if (actionLoadingId.value) return
-  actionLoadingId.value = productId
-  try {
-    await ensureProductCached(productId)
-    const p = productCache.value[productId]
-    if (!p || p.loading || !p.variantId) {
-      window.$message?.error('Không thể lấy thông tin sản phẩm')
-      return
-    }
-    if (p.stock <= 0) {
-      window.$message?.warning('Sản phẩm này đã hết hàng')
-      return
-    }
-    router.push({
-      path: '/customer/checkout',
-      state: {
-        buyNow: {
-          variantId: p.variantId,
-          productName: p.name,
-          maSanPhamChiTiet: p.maSanPhamChiTiet,
-          mauSac: p.mauSac,
-          kichCo: p.kichCo,
-          giaBan: p.price,
-          giaSauGiam: p.salePrice,
-          image: p.image || 'https://placehold.co/120x150',
-          stock: p.stock,
-          soLuong: 1,
+    const requestedSize = detectRequestedSizeFromChat(visibleMessages.value)
+
+    if (requestedSize) {
+      const matchingVariants = detail.bienTheList.filter(v => {
+        if (v.soLuong <= 0) return false
+        const szName = (v.tenKichCo || '').toUpperCase()
+        return szName === requestedSize || szName === `SIZE ${requestedSize}` || szName.includes(requestedSize)
+      })
+
+      if (matchingVariants.length > 0) {
+        const targetVariant = matchingVariants[0]
+        
+        let img = targetVariant.listHinhAnh?.[0] || detail.listHinhAnh?.[0] || ''
+        if (img && !img.startsWith('http://') && !img.startsWith('https://')) {
+          const baseUrl = import.meta.env.VITE_BASE_URL_SERVER || 'http://localhost:8386'
+          img = `${baseUrl.replace(/\/+$/, '')}/${img.replace(/^\/+/, '')}`
         }
+
+        cartStore.addToCart({
+          variantId: targetVariant.id,
+          sanPhamId: detail.id,
+          productName: detail.tenSanPham,
+          maSanPhamChiTiet: targetVariant.maSanPhamChiTiet,
+          mauSac: targetVariant.tenMauSac,
+          kichCo: targetVariant.tenKichCo,
+          giaBan: targetVariant.giaBan,
+          giaSauGiam: targetVariant.giaBanSauGiam,
+          giaBanKhiThem: targetVariant.giaBanSauGiam ?? targetVariant.giaBan,
+          giaSauGiamKhiThem: targetVariant.giaBanSauGiam,
+          image: img || 'https://placehold.co/120x150',
+          stock: targetVariant.soLuong,
+        }, 1)
+
+        window.$message?.success(`Đã thêm ${detail.tenSanPham} (${targetVariant.tenKichCo} - ${targetVariant.tenMauSac}) vào giỏ hàng!`)
+        return
       }
-    })
-    isOpen.value = false
+    }
+
+    openVariantModal(detail, requestedSize)
+  } catch (err) {
+    console.error('Lỗi khi thêm vào giỏ hàng:', err)
+    window.$message?.error('Không thể lấy thông tin sản phẩm')
   } finally {
     actionLoadingId.value = null
   }
@@ -873,14 +997,7 @@ watch(visibleMessages, (msgs) => {
                               @click="handleAddToCartFromChat(productId)"
                             >
                               <n-icon size="13"><CartOutline /></n-icon>
-                              Giỏ hàng
-                            </button>
-                            <button
-                              class="card-btn buy-btn"
-                              :disabled="actionLoadingId === productId || productCache[productId]?.loading"
-                              @click="handleBuyNowFromChat(productId)"
-                            >
-                              Mua ngay
+                              Thêm vào giỏ hàng
                             </button>
                           </div>
                         </div>
@@ -968,6 +1085,124 @@ watch(visibleMessages, (msgs) => {
         </div>
       </div>
     </div>
+
+    <!-- Modal chọn Size & Màu sắc -->
+    <n-modal
+      v-model:show="showVariantModal"
+      preset="card"
+      title="Chọn kích cỡ & màu sắc"
+      style="width: 380px; max-width: 92vw; border-radius: 16px;"
+    >
+      <div v-if="modalProductDetail" style="display: flex; flex-direction: column; gap: 14px">
+        <!-- Thông tin sản phẩm -->
+        <div style="display: flex; gap: 12px; padding-bottom: 12px; border-bottom: 1px solid #f3f4f6">
+          <img
+            :src="selectedVariantObj?.listHinhAnh?.[0] || modalProductDetail.listHinhAnh?.[0] || 'https://placehold.co/120x150'"
+            :alt="modalProductDetail.tenSanPham"
+            style="width: 60px; height: 76px; object-fit: cover; border-radius: 8px; border: 1px solid #e5e7eb"
+          />
+          <div style="flex: 1; display: flex; flex-direction: column; justify-content: center">
+            <div style="font-weight: 600; font-size: 14px; color: #1f2937; line-height: 1.3">
+              {{ modalProductDetail.tenSanPham }}
+            </div>
+            <div style="font-weight: 700; font-size: 15px; color: #b45309; margin-top: 4px">
+              {{ (selectedVariantObj?.giaBanSauGiam || selectedVariantObj?.giaBan || 0).toLocaleString('vi-VN') }}đ
+            </div>
+            <div style="font-size: 12px; color: #6b7280; margin-top: 2px">
+              Kho: <span :style="{ color: selectedVariantObj && selectedVariantObj.soLuong > 0 ? '#16a34a' : '#dc2626', fontWeight: 600 }">{{ selectedVariantObj?.soLuong ?? 0 }}</span> sản phẩm
+            </div>
+          </div>
+        </div>
+
+        <!-- Chọn Màu sắc -->
+        <div>
+          <div style="font-size: 12px; font-weight: 600; color: #374151; margin-bottom: 6px">MÀU SẮC:</div>
+          <div style="display: flex; flex-wrap: wrap; gap: 6px">
+            <button
+              v-for="color in availableMauSacList"
+              :key="color.id"
+              type="button"
+              :style="{
+                padding: '5px 12px',
+                fontSize: '12px',
+                fontWeight: 500,
+                borderRadius: '8px',
+                cursor: 'pointer',
+                border: selectedMauSacId === color.id ? '1.5px solid #A88148' : '1px solid #e5e7eb',
+                backgroundColor: selectedMauSacId === color.id ? '#fdf8f0' : '#ffffff',
+                color: selectedMauSacId === color.id ? '#854d0e' : '#374151'
+              }"
+              @click="selectedMauSacId = color.id; selectedKichCoId = availableKichCoListForColor.find(s => s.soLuong > 0)?.id || availableKichCoListForColor[0]?.id || ''"
+            >
+              {{ color.ten }}
+            </button>
+          </div>
+        </div>
+
+        <!-- Chọn Kích cỡ -->
+        <div>
+          <div style="font-size: 12px; font-weight: 600; color: #374151; margin-bottom: 6px">KÍCH CỠ (SIZE):</div>
+          <div style="display: flex; flex-wrap: wrap; gap: 6px">
+            <button
+              v-for="sz in availableKichCoListForColor"
+              :key="sz.id"
+              type="button"
+              :disabled="sz.soLuong <= 0"
+              :style="{
+                padding: '5px 14px',
+                fontSize: '12px',
+                fontWeight: 600,
+                borderRadius: '8px',
+                cursor: sz.soLuong <= 0 ? 'not-allowed' : 'pointer',
+                border: selectedKichCoId === sz.id ? '1.5px solid #A88148' : '1px solid #e5e7eb',
+                backgroundColor: selectedKichCoId === sz.id ? '#A88148' : sz.soLuong <= 0 ? '#f9fafb' : '#ffffff',
+                color: selectedKichCoId === sz.id ? '#ffffff' : sz.soLuong <= 0 ? '#9ca3af' : '#374151',
+                textDecoration: sz.soLuong <= 0 ? 'line-through' : 'none',
+                opacity: sz.soLuong <= 0 ? 0.5 : 1
+              }"
+              @click="selectedKichCoId = sz.id"
+            >
+              {{ sz.ten }}
+            </button>
+          </div>
+        </div>
+
+        <!-- Chọn Số lượng -->
+        <div style="display: flex; align-items: center; justify-content: space-between; margin-top: 4px">
+          <div style="font-size: 12px; font-weight: 600; color: #374151">SỐ LƯỢNG:</div>
+          <div style="display: flex; align-items: center; border: 1px solid #e5e7eb; border-radius: 8px; overflow: hidden">
+            <button
+              type="button"
+              style="width: 32px; height: 32px; border: none; background: #f9fafb; font-weight: 700; cursor: pointer"
+              :disabled="selectQuantity <= 1"
+              @click="selectQuantity > 1 && selectQuantity--"
+            >-</button>
+            <span style="width: 36px; text-align: center; font-size: 13px; font-weight: 600">{{ selectQuantity }}</span>
+            <button
+              type="button"
+              style="width: 32px; height: 32px; border: none; background: #f9fafb; font-weight: 700; cursor: pointer"
+              :disabled="!selectedVariantObj || selectQuantity >= selectedVariantObj.soLuong"
+              @click="selectedVariantObj && selectQuantity < selectedVariantObj.soLuong && selectQuantity++"
+            >+</button>
+          </div>
+        </div>
+
+        <!-- Footer Buttons -->
+        <div style="display: flex; justify-content: flex-end; gap: 8px; margin-top: 8px; padding-top: 10px; border-top: 1px solid #f3f4f6">
+          <n-button size="small" @click="showVariantModal = false">
+            Hủy
+          </n-button>
+          <n-button
+            size="small"
+            type="primary"
+            :disabled="!selectedVariantObj || selectedVariantObj.soLuong <= 0"
+            @click="handleConfirmAddFromModal"
+          >
+            Thêm vào giỏ hàng
+          </n-button>
+        </div>
+      </div>
+    </n-modal>
   </div>
 </template>
 

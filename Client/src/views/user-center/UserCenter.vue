@@ -33,7 +33,14 @@ const phuongOptions = ref<any[]>([])
 
 const rules: FormRules = {
   hoVaTen: [{ required: true, message: 'Vui lòng nhập họ và tên', trigger: 'blur' }],
-  soDienThoai: [{ required: true, message: 'Vui lòng nhập số điện thoại', trigger: 'blur' }],
+  soDienThoai: [
+    { required: true, message: 'Vui lòng nhập số điện thoại', trigger: ['input', 'blur'] },
+    {
+      pattern: /^0[35789]\d{8}$/,
+      message: 'Số điện thoại không hợp lệ',
+      trigger: ['input', 'blur'],
+    },
+  ],
 }
 
 const genderOptions = [

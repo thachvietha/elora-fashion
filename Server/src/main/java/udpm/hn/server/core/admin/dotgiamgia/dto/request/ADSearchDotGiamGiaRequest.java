@@ -8,6 +8,7 @@ import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
 import lombok.experimental.FieldDefaults;
+import org.springframework.format.annotation.DateTimeFormat;
 import udpm.hn.server.core.common.base.PageableRequest;
 import udpm.hn.server.infrastructure.constant.EntityTrangThaiDotGiamGia;
 
@@ -20,9 +21,11 @@ public class ADSearchDotGiamGiaRequest extends PageableRequest {
 
   String keyword;
 
+  @DateTimeFormat(pattern = "yyyy-MM-dd HH:mm:ss")
   @JsonFormat(pattern = "yyyy-MM-dd HH:mm:ss")
   LocalDateTime ngayBatDau;
 
+  @DateTimeFormat(pattern = "yyyy-MM-dd HH:mm:ss")
   @JsonFormat(pattern = "yyyy-MM-dd HH:mm:ss")
   LocalDateTime ngayKetThuc;
 

@@ -20,11 +20,12 @@ public interface PhienChatRepository extends JpaRepository<PhienChat, String> {
             SELECT new udpm.hn.server.core.nhantin.response.PhienChatResponse(
                 pc.id,
                 pc.tenKhachHang,
-                COALESCE(NULLIF(pc.khachHang.anhKhachHang, ''), pc.anhKhachHang),
+                COALESCE(NULLIF(kh.anhKhachHang, ''), pc.anhKhachHang),
                 pc.lanCuoiHoatDong,
                 0L
             )
             FROM PhienChat pc
+            LEFT JOIN pc.khachHang kh
             JOIN PhanCongChat pcc ON pc.id = pcc.phienChat.id
             WHERE pcc.nhanVien.id = :nhanVienId
             AND pc.trangThaiPhienChat NOT IN (udpm.hn.server.infrastructure.constant.EntityTrangThaiPhienChat.KET_THUC_DO_QUA_HAN, udpm.hn.server.infrastructure.constant.EntityTrangThaiPhienChat.HE_THONG_KET_THUC)
@@ -37,11 +38,12 @@ public interface PhienChatRepository extends JpaRepository<PhienChat, String> {
             SELECT new udpm.hn.server.core.nhantin.response.PhienChatResponse(
                 pc.id,
                 pc.tenKhachHang,
-                COALESCE(NULLIF(pc.khachHang.anhKhachHang, ''), pc.anhKhachHang),
+                COALESCE(NULLIF(kh.anhKhachHang, ''), pc.anhKhachHang),
                 pc.lanCuoiHoatDong,
                 0L
             )
             FROM PhienChat pc
+            LEFT JOIN pc.khachHang kh
             JOIN PhanCongChat pcc ON pc.id = pcc.phienChat.id
             WHERE pcc.nhanVien.id = :nhanVienId
             AND pc.trangThaiPhienChat IN (udpm.hn.server.infrastructure.constant.EntityTrangThaiPhienChat.KET_THUC_DO_QUA_HAN, udpm.hn.server.infrastructure.constant.EntityTrangThaiPhienChat.HE_THONG_KET_THUC)
@@ -54,11 +56,12 @@ public interface PhienChatRepository extends JpaRepository<PhienChat, String> {
             SELECT new udpm.hn.server.core.nhantin.response.PhienChatResponse(
                 pc.id,
                 pc.tenKhachHang,
-                COALESCE(NULLIF(pc.khachHang.anhKhachHang, ''), pc.anhKhachHang),
+                COALESCE(NULLIF(kh.anhKhachHang, ''), pc.anhKhachHang),
                 pc.lanCuoiHoatDong,
                 0L
             )
             FROM PhienChat pc
+            LEFT JOIN pc.khachHang kh
             WHERE pc.khachHang.id = :khachHangId
             AND pc.trangThaiPhienChat IN (udpm.hn.server.infrastructure.constant.EntityTrangThaiPhienChat.KET_THUC_DO_QUA_HAN, udpm.hn.server.infrastructure.constant.EntityTrangThaiPhienChat.HE_THONG_KET_THUC)
             ORDER BY pc.lanCuoiHoatDong DESC
@@ -98,11 +101,12 @@ public interface PhienChatRepository extends JpaRepository<PhienChat, String> {
             SELECT new udpm.hn.server.core.nhantin.response.PhienChatResponse(
                 pc.id,
                 pc.tenKhachHang,
-                COALESCE(NULLIF(pc.khachHang.anhKhachHang, ''), pc.anhKhachHang),
+                COALESCE(NULLIF(kh.anhKhachHang, ''), pc.anhKhachHang),
                 pc.lanCuoiHoatDong,
                 0L
             )
             FROM PhienChat pc
+            LEFT JOIN pc.khachHang kh
             WHERE NOT EXISTS (SELECT 1 FROM PhanCongChat pcc WHERE pcc.phienChat.id = pc.id)
             AND pc.trangThaiPhienChat = udpm.hn.server.infrastructure.constant.EntityTrangThaiPhienChat.DANG_CHO_NHAN_VIEN
             AND pc.loaiPhienChat = udpm.hn.server.infrastructure.constant.EntityLoaiPhienChat.NHAN_VIEN
@@ -116,11 +120,12 @@ public interface PhienChatRepository extends JpaRepository<PhienChat, String> {
             SELECT new udpm.hn.server.core.nhantin.response.PhienChatResponse(
                 pc.id,
                 pc.tenKhachHang,
-                COALESCE(NULLIF(pc.khachHang.anhKhachHang, ''), pc.anhKhachHang),
+                COALESCE(NULLIF(kh.anhKhachHang, ''), pc.anhKhachHang),
                 pc.lanCuoiHoatDong,
                 0L
             )
             FROM PhienChat pc
+            LEFT JOIN pc.khachHang kh
             WHERE NOT EXISTS (SELECT 1 FROM PhanCongChat pcc WHERE pcc.phienChat.id = pc.id)
             AND pc.trangThaiPhienChat = udpm.hn.server.infrastructure.constant.EntityTrangThaiPhienChat.DANG_CHO_NHAN_VIEN
             AND pc.loaiPhienChat = udpm.hn.server.infrastructure.constant.EntityLoaiPhienChat.NHAN_VIEN

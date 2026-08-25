@@ -134,13 +134,6 @@ const rules: FormRules = {
           return new Error('Giảm tối đa phải là số')
         if (value <= 0)
           return new Error('Giảm tối đa phải lớn hơn 0')
-        if (
-          formValue.giaTriGiamToiThieu !== null
-          && formValue.giaTriGiamToiThieu > 0
-          && value > formValue.giaTriGiamToiThieu
-        ) {
-          return new Error('Giảm tối đa không được lớn hơn hóa đơn tối thiểu')
-        }
         return true
       },
     },
@@ -165,13 +158,6 @@ const rules: FormRules = {
           && formValue.giaTriGiam > value
         ) {
           return new Error('Giá trị giảm không được lớn hơn hóa đơn tối thiểu')
-        }
-        if (
-          formValue.loaiGiamGia === 'PHAN_TRAM'
-          && formValue.giamToiDa !== null
-          && formValue.giamToiDa > value
-        ) {
-          return new Error('Giảm tối đa không được lớn hơn hóa đơn tối thiểu')
         }
         return true
       },

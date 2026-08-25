@@ -468,11 +468,6 @@ const ngayBatDauError = computed(() => {
     }
   }
 
-  const startHour = dayjs(start).hour()
-  if (startHour === 0) {
-    return 'Không được chọn giờ bắt đầu là 00h'
-  }
-
   if (end && start >= end) {
     return 'Ngày bắt đầu phải nhỏ hơn ngày kết thúc'
   }
@@ -488,11 +483,6 @@ const ngayKetThucError = computed(() => {
   const now = dayjs()
   if (dayjs(end).isBefore(now)) {
     return 'Thời gian kết thúc không được nhỏ hơn thời gian hiện tại'
-  }
-
-  const endDate = dayjs(end)
-  if (endDate.hour() === 23 && endDate.minute() === 59) {
-    return 'Không được chọn giờ kết thúc là 23h59'
   }
 
   if (start && start >= end) {
@@ -553,14 +543,6 @@ async function handleSaveCampaign() {
   if (formModel.value.ngayBatDau >= formModel.value.ngayKetThuc) {
     window.$message?.error('Ngày bắt đầu phải nhỏ hơn ngày kết thúc'); return
   }
-  const startHour = dayjs(formModel.value.ngayBatDau).hour()
-  if (startHour === 0) {
-    window.$message?.error('Không được chọn giờ bắt đầu là 00h'); return
-  }
-  const endDate = dayjs(formModel.value.ngayKetThuc)
-  if (endDate.hour() === 23 && endDate.minute() === 59) {
-    window.$message?.error('Không được chọn giờ kết thúc là 23h59'); return
-  }
   if (checkedSelectedSpctIds.value.length === 0) {
     window.$message?.error('Vui lòng chọn ít nhất 1 sản phẩm chi tiết trong danh sách đã áp dụng'); return
   }
@@ -576,22 +558,31 @@ async function handleSaveCampaign() {
     sanPhamChiTietIds: checkedSelectedSpctIds.value,
   }
 
-  try {
-    if (isEdit.value) {
-      await updateDotGiamGia(payload)
-      window.$message?.success('Cập nhật đợt giảm giá thành công')
-    }
-    else {
-      await createDotGiamGia(payload)
-      window.$message?.success('Tạo đợt giảm giá thành công')
-    }
-    showForm.value = false
-    router.push('/dot-giam-gia')
-    fetchList()
-  }
-  catch (error: any) {
-    window.$message?.error(`${error?.response?.data?.message || error.message}`)
-  }
+  const actionText = isEdit.value ? 'cập nhật' : 'tạo mới'
+  window.$dialog?.warning({
+    title: 'Xác nhận',
+    content: `Bạn có chắc chắn muốn ${actionText} và áp dụng đợt giảm giá này không?`,
+    positiveText: 'Xác nhận',
+    negativeText: 'Hủy',
+    onPositiveClick: async () => {
+      try {
+        if (isEdit.value) {
+          await updateDotGiamGia(payload)
+          window.$message?.success('Cập nhật đợt giảm giá thành công')
+        }
+        else {
+          await createDotGiamGia(payload)
+          window.$message?.success('Tạo đợt giảm giá thành công')
+        }
+        showForm.value = false
+        router.push('/dot-giam-gia')
+        fetchList()
+      }
+      catch (error: any) {
+        window.$message?.error(`${error?.response?.data?.message || error.message}`)
+      }
+    },
+  })
 }
 
 async function handleToggleStatus(row: any) {

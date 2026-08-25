@@ -28,11 +28,20 @@ const socketPhienChatId = ref<string | null>(null)
 const messagesEndRef = ref<HTMLElement | null>(null)
 const chatWindowRef = ref<HTMLElement | null>(null)
 
-onClickOutside(chatWindowRef, () => {
+const headerTriggerRef = ref<HTMLElement | null>(null)
+
+onClickOutside(chatWindowRef, (event) => {
+  if (headerTriggerRef.value && headerTriggerRef.value.contains(event.target as Node)) {
+    return
+  }
   if (isOpen.value) {
     isOpen.value = false
   }
 })
+
+const toggleChat = () => {
+  isOpen.value = !isOpen.value
+}
 
 // Socket setup
 const { changePhienChat } = useChatSocket(socketPhienChatId, (msg) => {
@@ -176,129 +185,135 @@ watch(isOpen, (val) => {
 </script>
 
 <template>
-  <div class="chat-widget-container">
-    <n-button 
-      v-if="!isOpen" 
-      circle 
-      type="primary" 
-      size="large" 
-      class="chat-toggle-btn"
-      @click="isOpen = true"
-    >
-      <template #icon>
-        <n-icon><ChatboxEllipsesOutline /></n-icon>
-      </template>
-    </n-button>
-
-    <div v-else class="chat-window" ref="chatWindowRef">
-      <!-- Header -->
-      <div class="chat-header bg-primary">
-        <div class="header-info">
-          <n-avatar round :size="32" style="background-color: rgba(255,255,255,0.2)">
-            <n-icon><FlashOutline /></n-icon>
-          </n-avatar>
-          <div class="header-text">
-            <div class="title">AI Assistant</div>
-            <div class="subtitle">
-              <span class="dot" style="background-color: #a7f3d0"></span>
-              Trợ lý công việc nội bộ
-            </div>
+  <div ref="headerTriggerRef" class="inline-flex">
+    <n-tooltip placement="bottom" trigger="hover">
+      <template #trigger>
+        <CommonWrapper @click="toggleChat">
+          <div class="flex items-center gap-1.5 px-1.5 cursor-pointer select-none">
+            <n-icon size="18">
+              <ChatboxEllipsesOutline />
+            </n-icon>
+            <span class="text-xs font-medium text-gray-700 whitespace-nowrap">Trợ lý AI</span>
           </div>
-        </div>
-        <n-button text style="color: white" @click="isOpen = false">
-          <template #icon><n-icon><CloseOutline /></n-icon></template>
-        </n-button>
-      </div>
+        </CommonWrapper>
+      </template>
+      <span>Trợ lý AI nội bộ</span>
+    </n-tooltip>
+  </div>
 
-      <!-- Chat Body -->
-      <div class="chat-body">
-        <div v-if="isCreatingSession" class="loading-state">
-          Đang kết nối...
-        </div>
-        
-        <template v-else>
-          <div v-if="messages.length === 0" class="welcome-box">
-            <n-avatar round :size="48" :style="{ backgroundColor: primaryColor + '15', color: primaryColor }">
+  <Teleport to="body">
+    <div v-if="isOpen" class="chat-floating-container" ref="chatWindowRef">
+      <div class="chat-window">
+        <!-- Header -->
+        <div class="chat-header bg-primary">
+          <div class="header-info">
+            <n-avatar round :size="32" style="background-color: rgba(255,255,255,0.2)">
               <n-icon><FlashOutline /></n-icon>
             </n-avatar>
-            <div class="welcome-title">
-              Trợ lý AI nội bộ
-            </div>
-            <div class="welcome-subtitle">
-              Xin chào! Tôi có thể tóm tắt công việc trong ngày theo dữ liệu nội bộ hiện có. Với nhân viên, tôi sẽ kèm thêm ngữ cảnh ca làm hiện tại.
-            </div>
-          </div>
-
-          <div v-else class="messages-list">
-            <div 
-              v-for="msg in messages" 
-              :key="msg.id" 
-              class="message-wrapper"
-              :class="{ 'mine': msg.loaiNguoiGui === 'NHAN_VIEN' || msg.loaiNguoiGui === 'KHACH_HANG', 'theirs': msg.loaiNguoiGui === 'AI' || msg.loaiNguoiGui === 'SYSTEM' }"
-            >
-              <div class="message-bubble" :class="(msg.loaiNguoiGui === 'NHAN_VIEN' || msg.loaiNguoiGui === 'KHACH_HANG') ? 'mine' : 'theirs'">
-                <template v-if="(msg.loaiNguoiGui === 'AI' || msg.loaiNguoiGui === 'SYSTEM')">
-                  <div class="markdown-body" v-html="marked.parse(msg.noiDung)"></div>
-                </template>
-                <template v-else>
-                  {{ msg.noiDung }}
-                </template>
+            <div class="header-text">
+              <div class="title">AI Assistant</div>
+              <div class="subtitle">
+                <span class="dot" style="background-color: #a7f3d0"></span>
+                Trợ lý công việc nội bộ
               </div>
             </div>
-            
-            <div ref="messagesEndRef"></div>
           </div>
-        </template>
-      </div>
-
-      <div class="faq-section">
-        <div class="faq-header">
-          <span class="faq-title">GỢI Ý LỆNH</span>
+          <n-button text style="color: white" @click="isOpen = false">
+            <template #icon><n-icon><CloseOutline /></n-icon></template>
+          </n-button>
         </div>
-        <div class="faq-tags">
-          <span class="faq-tag" @click="selectFaq('Hôm nay tôi cần xử lý những việc gì?')">Tóm tắt công việc</span>
-          <span class="faq-tag" @click="selectFaq('Ca làm hiện tại của tôi như thế nào?')">Ca làm hiện tại</span>
-        </div>
-      </div>
 
-      <div class="chat-footer">
-        <n-input
-          v-model:value="inputMessage"
-          placeholder="Yêu cầu AI hỗ trợ..."
-          @keyup.enter="handleSendMessage"
-          :disabled="isCreatingSession"
-        >
-          <template #suffix>
-            <n-button text type="primary" @click="handleSendMessage" :disabled="!inputMessage.trim() || isCreatingSession">
-              <template #icon><n-icon><SendOutline /></n-icon></template>
-            </n-button>
+        <!-- Chat Body -->
+        <div class="chat-body">
+          <div v-if="isCreatingSession" class="loading-state">
+            Đang kết nối...
+          </div>
+          
+          <template v-else>
+            <div v-if="messages.length === 0" class="welcome-box">
+              <n-avatar round :size="48" :style="{ backgroundColor: primaryColor + '15', color: primaryColor }">
+                <n-icon><FlashOutline /></n-icon>
+              </n-avatar>
+              <div class="welcome-title">
+                Trợ lý AI nội bộ
+              </div>
+              <div class="welcome-subtitle">
+                Xin chào! Tôi có thể tóm tắt công việc trong ngày theo dữ liệu nội bộ hiện có. Với nhân viên, tôi sẽ kèm thêm ngữ cảnh ca làm hiện tại.
+              </div>
+            </div>
+
+            <div v-else class="messages-list">
+              <div 
+                v-for="msg in messages" 
+                :key="msg.id" 
+                class="message-wrapper"
+                :class="{ 'mine': msg.loaiNguoiGui === 'NHAN_VIEN' || msg.loaiNguoiGui === 'KHACH_HANG', 'theirs': msg.loaiNguoiGui === 'AI' || msg.loaiNguoiGui === 'SYSTEM' }"
+              >
+                <div class="message-bubble" :class="(msg.loaiNguoiGui === 'NHAN_VIEN' || msg.loaiNguoiGui === 'KHACH_HANG') ? 'mine' : 'theirs'">
+                  <template v-if="(msg.loaiNguoiGui === 'AI' || msg.loaiNguoiGui === 'SYSTEM')">
+                    <div class="markdown-body" v-html="marked.parse(msg.noiDung)"></div>
+                  </template>
+                  <template v-else>
+                    {{ msg.noiDung }}
+                  </template>
+                </div>
+              </div>
+              
+              <div ref="messagesEndRef"></div>
+            </div>
           </template>
-        </n-input>
-        <div class="powered-by">
-          Powered by <span class="brand">Elora Fashion AI</span>
+        </div>
+
+        <div class="faq-section">
+          <div class="faq-header">
+            <span class="faq-title">GỢI Ý LỆNH</span>
+          </div>
+          <div class="faq-tags">
+            <span class="faq-tag" @click="selectFaq('Hôm nay tôi cần xử lý những việc gì?')">Tóm tắt công việc</span>
+            <span class="faq-tag" @click="selectFaq('Ca làm hiện tại của tôi như thế nào?')">Ca làm hiện tại</span>
+          </div>
+        </div>
+
+        <div class="chat-footer">
+          <n-input
+            v-model:value="inputMessage"
+            placeholder="Yêu cầu AI hỗ trợ..."
+            @keyup.enter="handleSendMessage"
+            :disabled="isCreatingSession"
+          >
+            <template #suffix>
+              <n-button text type="primary" @click="handleSendMessage" :disabled="!inputMessage.trim() || isCreatingSession">
+                <template #icon><n-icon><SendOutline /></n-icon></template>
+              </n-button>
+            </template>
+          </n-input>
+          <div class="powered-by">
+            Powered by <span class="brand">Elora Fashion AI</span>
+          </div>
         </div>
       </div>
     </div>
-  </div>
+  </Teleport>
 </template>
 
 <style scoped>
-.chat-widget-container {
+.chat-floating-container {
   position: fixed;
   bottom: 24px;
   right: 24px;
   z-index: 9999;
+  animation: slide-up-fade 0.25s cubic-bezier(0.16, 1, 0.3, 1);
 }
 
-.chat-toggle-btn {
-  width: 56px;
-  height: 56px;
-  box-shadow: 0 4px 12px rgba(0,0,0,0.15);
-  transition: transform 0.3s ease;
-}
-
-.chat-toggle-btn:hover {
-  transform: scale(1.08);
+@keyframes slide-up-fade {
+  from {
+    opacity: 0;
+    transform: translateY(16px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
 }
 
 .chat-window {
