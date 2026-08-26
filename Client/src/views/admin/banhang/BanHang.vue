@@ -314,13 +314,17 @@ const tongTienHang = computed(() => {
 const tienGiam = computed(() => {
   const pgg = phieuGiamGiaData.value?.phieuGiamGiaThichHopResponse
   if (!pgg) return 0
+  let giam = 0
   if (pgg.loaiGiamGia === 'PHAN_TRAM') {
-    let giam = (tongTienHang.value * pgg.giaTriGiam) / 100
+    giam = (tongTienHang.value * pgg.giaTriGiam) / 100
     if (pgg.giamToiDa && giam > pgg.giamToiDa) giam = pgg.giamToiDa
-    return giam
   } else {
-    return pgg.giaTriGiam
+    giam = pgg.giaTriGiam
   }
+  if (giam > tongTienHang.value) {
+    giam = tongTienHang.value
+  }
+  return giam
 })
 
 const phiVanChuyen = ref<number | null>(null)

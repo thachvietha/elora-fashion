@@ -388,9 +388,12 @@ const visibleFlow = computed(() => {
     return flow
   }
 
-  const idx = DELIVERY_FLOW.findIndex(s => s.key === status)
-  if (idx === -1) return DELIVERY_FLOW
-  return DELIVERY_FLOW.slice(0, idx + 1)
+  const hasChoNhapHang = status === 'CHO_NHAP_HANG' || hoaDonDetail.value?.thoiGianHanhDong?.some((t: any) => t.hanhDong === 'Chờ nhập hàng' || t.hanhDong === 'CHO_NHAP_HANG')
+  const baseFlow = DELIVERY_FLOW.filter(s => hasChoNhapHang ? true : s.key !== 'CHO_NHAP_HANG')
+
+  const idx = baseFlow.findIndex(s => s.key === status)
+  if (idx === -1) return baseFlow
+  return baseFlow.slice(0, idx + 1)
 })
 
 const getThoiGianHanhDongItem = (step: any) => {

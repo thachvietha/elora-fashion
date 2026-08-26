@@ -219,7 +219,7 @@ public class ADNhanVienServiceImpl implements ADNhanVienService {
 
       if (isAdmin) {
         boolean isCurrentAdmin =
-            currentAdminId != null && nhanVien.getId().equals(currentAdminId);
+            currentAdminId != null && nhanVien.getEmail().equals(currentAdminId);
         if (!isCurrentAdmin) {
           return new ResponseObject<>(
               null, HttpStatus.FORBIDDEN, "Không thể thay đổi trạng thái của admin khác");

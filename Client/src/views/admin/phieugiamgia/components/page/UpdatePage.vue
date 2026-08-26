@@ -150,15 +150,9 @@ const rules: FormRules = {
           return new Error('Vui lòng nhập hóa đơn tối thiểu')
         if (typeof value !== 'number' || Number.isNaN(value))
           return new Error('Hóa đơn tối thiểu phải là số')
-        if (value <= 0)
-          return new Error('Hóa đơn tối thiểu phải lớn hơn 0')
-        if (
-          formValue.loaiGiamGia === 'TIEM'
-          && formValue.giaTriGiam !== null
-          && formValue.giaTriGiam > value
-        ) {
-          return new Error('Giá trị giảm không được lớn hơn hóa đơn tối thiểu')
-        }
+        if (value < 0)
+          return new Error('Hóa đơn tối thiểu không được âm')
+
         return true
       },
     },
@@ -702,10 +696,10 @@ function handleCancel() {
                       : 'Nhập số lượng'
                 "
                 :disabled="formValue.doiTuongApDung === 'CA_NHAN' || isHetHan"
-                :min="1"
+                :min="0"
                 :clearable="false"
                 style="width: 100%"
-                @update:value="(val: number | null) => { if (val === null && formValue.doiTuongApDung !== 'CA_NHAN') formValue.soLuong = 1 }"
+                @update:value="(val: number | null) => { if (val === null && formValue.doiTuongApDung !== 'CA_NHAN') formValue.soLuong = 0 }"
               />
             </n-form-item>
           </n-gi>

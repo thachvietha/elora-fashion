@@ -295,7 +295,7 @@ async function handleRetryPayment() {
     }))
     navigateVNPay(data.paymentUrl)
   } catch (e: any) {
-    window.$message?.error(e.message || 'Không thể tạo lại URL thanh toán')
+    window.$message?.error(e.response?.data?.message || e.message || 'Không thể tạo lại URL thanh toán')
   } finally {
     retryLoading.value = false
   }
@@ -309,7 +309,7 @@ onMounted(async () => {
   try {
     detail.value = isPublic.value ? await getPublicOrderDetail(id) : await getChiTietDonHang(id)
   } catch (e: any) {
-    window.$message?.error(e.message || 'Không thể tải chi tiết đơn hàng')
+    window.$message?.error(e.response?.data?.message || e.message || 'Không thể tải chi tiết đơn hàng')
     router.back()
   } finally {
     loading.value = false
@@ -342,7 +342,7 @@ async function confirmCancel() {
     showCancelConfirm.value = false
     await reload()
   } catch (e: any) {
-    window.$message?.error(e.message || 'Không thể hủy đơn hàng')
+    window.$message?.error(e.response?.data?.message || e.message || 'Không thể hủy đơn hàng')
   } finally {
     cancelLoading.value = false
   }
@@ -420,7 +420,7 @@ async function saveDelivery() {
     editingDelivery.value = false
     await reload()
   } catch (e: any) {
-    window.$message?.error(e.message || 'Không thể cập nhật')
+    window.$message?.error(e.response?.data?.message || e.message || 'Không thể cập nhật')
   } finally {
     deliverySaving.value = false
   }

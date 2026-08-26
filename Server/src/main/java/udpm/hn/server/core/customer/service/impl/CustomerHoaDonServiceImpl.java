@@ -284,16 +284,31 @@ public class CustomerHoaDonServiceImpl implements CustomerHoaDonService {
     return new ResponseObject<>(data, HttpStatus.OK, "Lấy dữ liệu thanh toán thành công");
   }
 
+  private String getTenTrangThai(EntityTrangThaiHoaDon tt) {
+    if (tt == null) return "";
+    switch (tt) {
+      case TAO_MOI: return "Tạo mới";
+      case CHO_NHAP_HANG: return "Chờ nhập hàng";
+      case CHO_XAC_NHAN: return "Chờ xác nhận";
+      case DA_XAC_NHAN: return "Đã xác nhận";
+      case CHO_GIAO_HANG: return "Chờ giao hàng";
+      case DANG_GIAO_HANG: return "Đang giao hàng";
+      case DA_GIAO_HANG: return "Đã giao hàng";
+      case DA_HOAN_THANH: return "Đã hoàn thành";
+      case DA_HUY: return "Đã hủy";
+      default: return "";
+    }
+  }
+
   @Override
   @Transactional
   public ResponseObject<?> huyDonHang(String id, String ghiChu, String email, String khachHangId) {
     HoaDon hd = loadAndVerifyOwner(id, email, khachHangId);
 
-    if (hd.getTrangThaiHoaDon() == EntityTrangThaiHoaDon.DA_GIAO_HANG
-        || hd.getTrangThaiHoaDon() == EntityTrangThaiHoaDon.DA_HOAN_THANH
-        || hd.getTrangThaiHoaDon() == EntityTrangThaiHoaDon.DA_HUY)
+    if (hd.getTrangThaiHoaDon() != EntityTrangThaiHoaDon.CHO_XAC_NHAN
+        && hd.getTrangThaiHoaDon() != EntityTrangThaiHoaDon.CHO_NHAP_HANG)
       throw new AppException(
-          HttpStatus.BAD_REQUEST, "Không thể hủy đơn hàng ở trạng thái hiện tại");
+          HttpStatus.BAD_REQUEST, "Đơn hàng đang ở trạng thái " + getTenTrangThai(hd.getTrangThaiHoaDon()) + ", không thể hủy");
 
     // Hoàn tồn kho nếu đã trừ (từ DA_XAC_NHAN trở đi)
     EntityTrangThaiHoaDon trangThai = hd.getTrangThaiHoaDon();
@@ -637,11 +652,10 @@ public class CustomerHoaDonServiceImpl implements CustomerHoaDonService {
             .findById(id)
             .orElseThrow(() -> new AppException(HttpStatus.NOT_FOUND, "Không tìm thấy đơn hàng"));
 
-    if (hd.getTrangThaiHoaDon() == EntityTrangThaiHoaDon.DA_GIAO_HANG
-        || hd.getTrangThaiHoaDon() == EntityTrangThaiHoaDon.DA_HOAN_THANH
-        || hd.getTrangThaiHoaDon() == EntityTrangThaiHoaDon.DA_HUY)
+    if (hd.getTrangThaiHoaDon() != EntityTrangThaiHoaDon.CHO_XAC_NHAN
+        && hd.getTrangThaiHoaDon() != EntityTrangThaiHoaDon.CHO_NHAP_HANG)
       throw new AppException(
-          HttpStatus.BAD_REQUEST, "Không thể hủy đơn hàng ở trạng thái hiện tại");
+          HttpStatus.BAD_REQUEST, "Đơn hàng đang ở trạng thái " + getTenTrangThai(hd.getTrangThaiHoaDon()) + ", không thể hủy");
 
     // Hoàn tồn kho nếu đã trừ (từ DA_XAC_NHAN trở đi)
     EntityTrangThaiHoaDon trangThai = hd.getTrangThaiHoaDon();
