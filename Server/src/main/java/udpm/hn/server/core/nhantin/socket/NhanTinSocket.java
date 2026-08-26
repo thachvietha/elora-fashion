@@ -32,4 +32,14 @@ public class NhanTinSocket {
       e.printStackTrace();
     }
   }
+
+  @MessageMapping("/admin.activeInvoice")
+  public void broadcastActiveInvoice(@Payload java.util.Map<String, String> payload) {
+    messagingTemplate.convertAndSend("/topic/active-invoice", payload.get("invoiceId"));
+  }
+
+  @MessageMapping("/app.requestActiveInvoice")
+  public void requestActiveInvoice() {
+    messagingTemplate.convertAndSend("/topic/request-active-invoice", "request");
+  }
 }
