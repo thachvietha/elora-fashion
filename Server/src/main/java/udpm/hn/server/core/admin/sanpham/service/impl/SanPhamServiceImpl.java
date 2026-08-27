@@ -302,6 +302,9 @@ public class SanPhamServiceImpl implements SanPhamService {
                     return newDetail;
                   });
 
+      // id còn null nghĩa là biến thể vừa được tạo mới trong lần cập nhật này
+      boolean laBienTheMoi = sanPhamChiTiet.getId() == null;
+
       MauSac mauSac = new MauSac();
       mauSac.setId(detail.getMauSacId());
       sanPhamChiTiet.setMauSac(mauSac);
@@ -312,6 +315,10 @@ public class SanPhamServiceImpl implements SanPhamService {
       sanPhamChiTiet.setGiaBan(detail.getGiaBan());
 
       SanPhamChiTiet savedDetail = sanPhamChiTietRepository.save(sanPhamChiTiet);
+      if (laBienTheMoi && EntityStatus.INACTIVE.equals(sanPham.getTrangThai())) {
+        savedDetail.setTrangThai(EntityStatus.INACTIVE);
+        savedDetail = sanPhamChiTietRepository.save(savedDetail);
+      }
       hinhAnhRepository.deleteBySanPhamChiTietId(savedDetail.getId());
       saveImages(savedDetail, detail.getDanhSachAnh());
     }
@@ -499,8 +506,13 @@ public class SanPhamServiceImpl implements SanPhamService {
         return new ResponseObject<>(
             null, HttpStatus.BAD_REQUEST, "Giá bán không được vượt quá 1.000.000.000 VNĐ");
       }
-      Optional<String> imageError =
-          validateImages(resolveImages(request.getDanhSachAnh(), request.getAnhSanPham()));
+      List<String> anhBienThe =
+          resolveImages(request.getDanhSachAnh(), request.getAnhSanPham());
+      if (anhBienThe.isEmpty()) {
+        return new ResponseObject<>(
+            null, HttpStatus.BAD_REQUEST, "Vui lòng chọn ít nhất 1 ảnh cho biến thể");
+      }
+      Optional<String> imageError = validateImages(anhBienThe);
       if (imageError.isPresent()) {
         return new ResponseObject<>(null, HttpStatus.BAD_REQUEST, imageError.get());
       }
@@ -545,6 +557,18 @@ public class SanPhamServiceImpl implements SanPhamService {
 
       SanPhamChiTiet savedChiTiet = sanPhamChiTietRepository.save(spct);
       saveImages(savedChiTiet, resolveImages(request.getDanhSachAnh(), request.getAnhSanPham()));
+
+      // Listener @PrePersist luôn gán ACTIVE khi tạo mới nên phải đồng bộ lại theo sản phẩm cha:
+      // sản phẩm đang ngừng kinh doanh thì biến thể mới cũng phải ngừng kinh doanh.
+      if (EntityStatus.INACTIVE.equals(sanPhamOptional.get().getTrangThai())) {
+        savedChiTiet.setTrangThai(EntityStatus.INACTIVE);
+        sanPhamChiTietRepository.save(savedChiTiet);
+        return new ResponseObject<>(
+            null,
+            HttpStatus.CREATED,
+            "Thêm biến thể thành công. Sản phẩm đang ngừng kinh doanh nên biến thể mới cũng ở"
+                + " trạng thái ngừng kinh doanh");
+      }
       return new ResponseObject<>(null, HttpStatus.CREATED, "Thêm biến thể thành công");
     } catch (Exception e) {
       log.error("Lỗi thêm biến thể: ", e);
@@ -636,10 +660,15 @@ public class SanPhamServiceImpl implements SanPhamService {
     }
     List<String> requestedImageUrls =
         resolveImages(request.getDanhSachAnh(), request.getAnhSanPham());
-    Optional<String> imageError = validateImages(requestedImageUrls);
-    if ((request.getDanhSachAnh() != null || request.getAnhSanPham() != null)
-        && imageError.isPresent()) {
-      return new ResponseObject<>(null, HttpStatus.BAD_REQUEST, imageError.get());
+    if (request.getDanhSachAnh() != null || request.getAnhSanPham() != null) {
+      if (requestedImageUrls.isEmpty()) {
+        return new ResponseObject<>(
+            null, HttpStatus.BAD_REQUEST, "Vui lòng chọn ít nhất 1 ảnh cho biến thể");
+      }
+      Optional<String> imageError = validateImages(requestedImageUrls);
+      if (imageError.isPresent()) {
+        return new ResponseObject<>(null, HttpStatus.BAD_REQUEST, imageError.get());
+      }
     }
 
     if (request.getThuongHieuId() != null && !request.getThuongHieuId().isBlank()) {
@@ -735,6 +764,39 @@ public class SanPhamServiceImpl implements SanPhamService {
     spct.setTrangThai(EntityStatus.INACTIVE);
     sanPhamChiTietRepository.save(spct);
     return new ResponseObject<>(null, HttpStatus.OK, "Xóa biến thể thành công");
+  }
+
+  /**
+   * Bật/tắt trạng thái kinh doanh của một biến thể. Trước đây chỉ có thao tác xoá một chiều
+   * (đưa về INACTIVE) nên biến thể đã ẩn không có cách bật lại; phương thức này cho phép đảo
+   * trạng thái hai chiều giống như đổi trạng thái sản phẩm.
+   */
+  @Override
+  public ResponseObject<?> changeStatusSanPhamChiTiet(String id) {
+    Optional<SanPhamChiTiet> spctOptional = sanPhamChiTietRepository.findById(id);
+    if (spctOptional.isEmpty()) {
+      return new ResponseObject<>(null, HttpStatus.NOT_FOUND, "Chi tiết sản phẩm không tồn tại");
+    }
+    SanPhamChiTiet spct = spctOptional.get();
+
+    // Không cho bật lại biến thể khi sản phẩm cha đang ngừng kinh doanh, vì trạng thái
+    // sản phẩm cha sẽ ghi đè xuống toàn bộ biến thể ở lần đổi trạng thái tiếp theo.
+    if (EntityStatus.INACTIVE.equals(spct.getTrangThai())
+        && spct.getSanPham() != null
+        && EntityStatus.INACTIVE.equals(spct.getSanPham().getTrangThai())) {
+      return new ResponseObject<>(
+          null,
+          HttpStatus.BAD_REQUEST,
+          "Sản phẩm đang ngừng kinh doanh, vui lòng bật lại sản phẩm trước khi bật biến thể");
+    }
+
+    EntityStatus newStatus =
+        EntityStatus.ACTIVE.equals(spct.getTrangThai())
+            ? EntityStatus.INACTIVE
+            : EntityStatus.ACTIVE;
+    spct.setTrangThai(newStatus);
+    sanPhamChiTietRepository.save(spct);
+    return new ResponseObject<>(null, HttpStatus.OK, "Đổi trạng thái biến thể thành công");
   }
 
   @Override

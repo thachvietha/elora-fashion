@@ -7,34 +7,28 @@ import {
   NCard,
   NDataTable,
   NForm,
-  NFormItem,
   NFormItemGi,
   NGrid,
   NIcon,
   NImage,
   NInput,
-  NInputNumber,
   NModal,
   NPagination,
   NSelect,
   NSlider,
   NSpace,
+  NSwitch,
   NTag,
   NTooltip,
-  NUpload,
-  type UploadFileInfo,
 } from 'naive-ui'
-import { ArrowLeft, Reset, View, CloudUpload, QrCode, Download, TrashCan } from '@vicons/carbon'
+import { ArrowLeft, Reset, View, QrCode, Download } from '@vicons/carbon'
 import { BrowserQRCodeReader } from '@zxing/library'
 import {
   getToanBoSanPhamChiTiet,
   getSanPhamChiTietDetail,
-  updateSanPhamChiTiet,
-  deleteSanPhamChiTiet,
+  changeStatusSanPhamChiTiet,
   getMaxGiaBan,
   type SanPhamChiTietResponse,
-  type SanPhamChiTietDetailResponse,
-  type UpdateSanPhamChiTietRequest,
   hienThiSoLuongTrangThaiToanBoBienThe,
 } from '@/service/api/admin/sanpham'
 import { getAllMauSac } from '@/service/api/admin/mausac'
@@ -47,7 +41,7 @@ import { getAllTayAo } from '@/service/api/admin/tayao'
 import { getAllXuatXu } from '@/service/api/admin/xuatxu'
 import { getAllKhoa } from '@/service/api/admin/khoa'
 import { getAllHoaTiet } from '@/service/api/admin/hoatiet'
-import request from '@/service/request'
+import ModalChiTietBienThe from './components/ModalChiTietBienThe.vue'
 
 const router = useRouter()
 const loading = ref(false)
@@ -68,15 +62,6 @@ const tayAoOptions = ref<Array<{ label: string; value: string }>>([])
 const xuatXuOptions = ref<Array<{ label: string; value: string }>>([])
 const khoaOptions = ref<Array<{ label: string; value: string }>>([])
 const hoaTietOptions = ref<Array<{ label: string; value: string }>>([])
-
-function formatMoneyInput(value: number | null) {
-  if (value === null) return ''
-  return value.toString().replace(/\B(?=(\d{3})+(?!\d))/g, '.')
-}
-
-function parseMoneyInput(value: string) {
-  return Number(value.replace(/\D/g, ''))
-}
 
 function confirmAction(title: string, content: string): Promise<boolean> {
   return new Promise((resolve) => {
@@ -103,18 +88,22 @@ async function handleDownloadQR(row: SanPhamChiTietResponse) {
   }
 }
 
-async function handleDeleteVariant(row: SanPhamChiTietResponse) {
+async function handleChangeStatusVariant(row: SanPhamChiTietResponse) {
+  const dangKinhDoanh = row.trangThai === 0
+  const trangThaiMoi = dangKinhDoanh ? 'Ngừng kinh doanh' : 'Kinh doanh'
   const confirmed = await confirmAction(
-    'Xóa biến thể',
-    `Bạn có chắc muốn xóa biến thể "${row.maSanPhamChiTiet}"?`,
+    'Xác nhận đổi trạng thái',
+    dangKinhDoanh
+      ? `Chuyển biến thể "${row.maSanPhamChiTiet}" sang "${trangThaiMoi}"? Biến thể sẽ không còn hiển thị với khách hàng.`
+      : `Chuyển biến thể "${row.maSanPhamChiTiet}" sang "${trangThaiMoi}"? Biến thể sẽ hiển thị lại với khách hàng.`,
   )
   if (!confirmed) return
   try {
-    await deleteSanPhamChiTiet(row.id)
-    window.$message.success('Xóa biến thể thành công')
+    await changeStatusSanPhamChiTiet(row.id)
+    window.$message.success('Đổi trạng thái biến thể thành công')
     fetchData(currentPage.value)
   } catch (error: any) {
-    window.$message.error(error.message || 'Không thể xóa biến thể')
+    window.$message.error(error.message || 'Không thể đổi trạng thái biến thể')
   }
 }
 
@@ -180,49 +169,8 @@ const filters = reactive({
   giaRange: [0, 10000000] as [number, number],
 })
 
-// Modal xem chi tiết biến thể
-const showDetailModal = ref(false)
-const detailForm = ref<SanPhamChiTietDetailResponse | null>(null)
-const updateForm = reactive<UpdateSanPhamChiTietRequest>({})
-const detailFileList = ref<UploadFileInfo[]>([])
-
-function buildDetailImageFileList(detail: SanPhamChiTietDetailResponse): UploadFileInfo[] {
-  const imageUrls = detail.danhSachAnh?.length
-    ? detail.danhSachAnh
-    : detail.anhSanPham
-      ? [detail.anhSanPham]
-      : []
-
-  return imageUrls.map((url, index) => ({
-    id: `existing-image-${index}`,
-    name: `Ảnh sản phẩm ${index + 1}`,
-    status: 'finished',
-    url,
-  }))
-}
-
-async function resolveDetailImageUrls(): Promise<string[]> {
-  const imageUrls: string[] = []
-
-  for (const item of detailFileList.value) {
-    if (item.file) {
-      const formData = new FormData()
-      formData.append('file', item.file)
-
-      const uploadRes = await request({
-        url: '/api/v1/cloud/upload',
-        method: 'POST',
-        data: formData,
-        headers: { 'Content-Type': 'multipart/form-data' },
-      })
-      imageUrls.push(uploadRes.data.url)
-    } else if (item.url) {
-      imageUrls.push(item.url)
-    }
-  }
-
-  return [...new Set(imageUrls)]
-}
+// Modal cập nhật chi tiết biến thể
+const detailModalRef = ref<InstanceType<typeof ModalChiTietBienThe> | null>(null)
 
 function statusLabel(status: number) {
   return status === 0 ? 'Kinh doanh' : 'Ngừng kinh doanh'
@@ -416,103 +364,8 @@ onBeforeUnmount(() => {
   stopQRScanner()
 })
 
-function ensureOptionExists(
-  options: { label: string; value: string }[],
-  id: string | undefined | null,
-  name: string | undefined | null
-) {
-  if (!id || !name) return
-  if (!options.find((opt) => opt.value === id)) {
-    options.push({ label: name, value: id })
-  }
-}
-
-async function handleViewVariantDetail(row: SanPhamChiTietResponse) {
-  try {
-    const detail = await getSanPhamChiTietDetail(row.id)
-    detailForm.value = detail
-    updateForm.thuongHieuId = detail.thuongHieuId
-    updateForm.chatLieuId = detail.chatLieuId
-    updateForm.khoaId = detail.khoaId
-    updateForm.coAoId = detail.coAoId
-    updateForm.kieuDangId = detail.kieuDangId
-    updateForm.tayAoId = detail.tayAoId
-    updateForm.xuatXuId = detail.xuatXuId
-    updateForm.mauSacId = detail.mauSacId
-    updateForm.kichCoId = detail.kichCoId
-    updateForm.hoaTietId = detail.hoaTietId
-    updateForm.giaBan = detail.giaBan
-    updateForm.soLuong = detail.soLuong
-    updateForm.moTa = detail.moTa
-    updateForm.danhSachAnh = [...(detail.danhSachAnh || [])]
-    updateForm.anhSanPham = undefined
-
-    // Đảm bảo giá trị hiện tại luôn có trong danh sách options (kể cả khi đã ngừng hoạt động)
-    ensureOptionExists(kieuDangOptions.value, detail.kieuDangId, detail.tenKieuDang)
-    ensureOptionExists(hoaTietOptions.value, detail.hoaTietId, detail.tenHoaTiet)
-    ensureOptionExists(thuongHieuOptions.value, detail.thuongHieuId, detail.tenThuongHieu)
-    ensureOptionExists(chatLieuOptions.value, detail.chatLieuId, detail.tenChatLieu)
-    ensureOptionExists(coAoOptions.value, detail.coAoId, detail.tenCoAo)
-    ensureOptionExists(tayAoOptions.value, detail.tayAoId, detail.tenTayAo)
-    ensureOptionExists(xuatXuOptions.value, detail.xuatXuId, detail.tenXuatXu)
-    ensureOptionExists(khoaOptions.value, detail.khoaId, detail.tenKhoa)
-    ensureOptionExists(mauSacOptions.value, detail.mauSacId, detail.tenMauSac)
-    ensureOptionExists(kichCoOptions.value, detail.kichCoId, detail.tenKichCo)
-
-    detailFileList.value = buildDetailImageFileList(detail)
-
-    showDetailModal.value = true
-  } catch (error: any) {
-    window.$message.error(error.message || 'Không thể tải chi tiết biến thể')
-  }
-}
-
-async function handleSubmitUpdate() {
-  if (!detailForm.value) return
-  if (updateForm.giaBan === null || updateForm.giaBan === undefined || updateForm.giaBan === 0) {
-    window.$message.error('Giá bán không được để trống')
-    return
-  }
-  if (!Number.isInteger(updateForm.giaBan)) {
-    window.$message.error('Giá bán phải là số nguyên VNĐ')
-    return
-  }
-  if (updateForm.giaBan < 0 || updateForm.giaBan > 1_000_000_000) {
-    window.$message.error('Giá bán phải từ 1 đến 1.000.000.000 VNĐ')
-    return
-  }
-  if (updateForm.soLuong === null || updateForm.soLuong === undefined) {
-    window.$message.error('Số lượng không được để trống')
-    return
-  }
-  if (!Number.isInteger(updateForm.soLuong)) {
-    window.$message.error('Số lượng phải là số nguyên')
-    return
-  }
-  if (updateForm.soLuong < 0 || updateForm.soLuong > 1_000_000) {
-    window.$message.error('Số lượng phải từ 0 đến 1.000.000')
-    return
-  }
-
-  try {
-
-    updateForm.moTa = updateForm.moTa?.trim().replace(/[ \t]+/g, ' ')
-    const confirmed = await confirmAction(
-      'Xác nhận cập nhật biến thể',
-      `Lưu thay đổi cho biến thể ${detailForm.value.maSanPhamChiTiet}?`,
-    )
-    if (!confirmed) return
-
-    updateForm.danhSachAnh = await resolveDetailImageUrls()
-    updateForm.anhSanPham = undefined
-
-    const res = await updateSanPhamChiTiet(detailForm.value.id, updateForm)
-    window.$message.success(res.message || 'Cập nhật biến thể thành công')
-    showDetailModal.value = false
-    fetchData(currentPage.value)
-  } catch (error: any) {
-    window.$message.error(error.message || 'Không thể cập nhật biến thể')
-  }
+function handleViewVariantDetail(row: SanPhamChiTietResponse) {
+  detailModalRef.value?.open(row.id)
 }
 
 const columns: DataTableColumns<SanPhamChiTietResponse> = [
@@ -692,20 +545,12 @@ const columns: DataTableColumns<SanPhamChiTietResponse> = [
             default: () => 'Tải QR nhanh',
           }}
         </NTooltip>
-        <NTooltip trigger="hover" style="--n-color: #d03050; background-color: #d03050; color: white;">
-          {{
-            trigger: () => (
-              <NButton
-                size="medium"
-                style="background:#fde8e8;padding:6px 10px;border:none;border-radius:8px;"
-                onClick={() => handleDeleteVariant(row)}
-              >
-                <NIcon component={TrashCan} size="18" color="#d03050" />
-              </NButton>
-            ),
-            default: () => 'Xóa biến thể',
-          }}
-        </NTooltip>
+        <NSwitch
+          size="small"
+          value={row.trangThai === 0}
+          rubberBand={false}
+          onUpdateValue={() => handleChangeStatusVariant(row)}
+        />
       </NSpace>
     ),
   },
@@ -864,122 +709,8 @@ onMounted(async () => {
       </div>
     </NCard>
 
-    <!-- Modal xem chi tiết biến thể -->
-    <NModal v-model:show="showDetailModal" preset="card" title="Cập nhật chi tiết sản phẩm"
-      style="width: 1280px; max-height: 90vh">
-      <div style="max-height: calc(90vh - 180px); overflow-y: auto; padding-right: 8px">
-        <NForm v-if="detailForm" label-placement="top" label-width="auto">
-          <div class="detail-information-grid">
-            <!-- CỘT 1: Thông tin cơ bản -->
-            <div>
-              <div
-                style="font-weight: 600; font-size: 14px; color: #1f2937; margin-bottom: 12px; padding-bottom: 8px; border-bottom: 2px solid #e5e7eb">
-                Thông tin cơ bản
-              </div>
-              <NFormItem label="Mã biến thể">
-                <NInput :value="detailForm.maSanPhamChiTiet" disabled />
-              </NFormItem>
-              <NFormItem label="Tên sản phẩm">
-                <NInput :value="detailForm.tenSanPham" disabled />
-              </NFormItem>
-              <NFormItem label="Màu sắc">
-                <NSelect v-model:value="updateForm.mauSacId" :options="mauSacOptions" placeholder="Chọn màu sắc" />
-              </NFormItem>
-              <NFormItem label="Kích thước">
-                <NSelect v-model:value="updateForm.kichCoId" :options="kichCoOptions" placeholder="Chọn kích thước" />
-              </NFormItem>
-              <NFormItem label="Giá bán" required>
-                <NInputNumber v-model:value="updateForm.giaBan" :min="0" :max="1000000000" style="width: 100%"
-                  placeholder="0" :format="formatMoneyInput" :parse="parseMoneyInput" />
-              </NFormItem>
-              <NFormItem label="Số lượng tồn" required>
-                <NInputNumber v-model:value="updateForm.soLuong" :min="0" :max="1000000" :precision="0"
-                  :format="formatMoneyInput" :parse="parseMoneyInput"
-                  style="width: 100%" placeholder="0" />
-              </NFormItem>
-              <NFormItem label="Hoạ tiết">
-                <NSelect v-model:value="updateForm.hoaTietId" :options="hoaTietOptions" placeholder="Chọn hoạ tiết" />
-              </NFormItem>
-              <NFormItem label="Xuất xứ">
-                <NSelect v-model:value="updateForm.xuatXuId" :options="xuatXuOptions" placeholder="Chọn xuất xứ" />
-              </NFormItem>
-            </div>
-
-            <!-- CỘT 2: Thông tin chi tiết -->
-            <div>
-              <div
-                style="font-weight: 600; font-size: 14px; color: #1f2937; margin-bottom: 12px; padding-bottom: 8px; border-bottom: 2px solid #e5e7eb">
-                Thông tin chi tiết
-              </div>
-              <NFormItem label="Thương hiệu">
-                <NSelect v-model:value="updateForm.thuongHieuId" :options="thuongHieuOptions"
-                  placeholder="Chọn thương hiệu" />
-              </NFormItem>
-              <NFormItem label="Chất liệu">
-                <NSelect v-model:value="updateForm.chatLieuId" :options="chatLieuOptions"
-                  placeholder="Chọn chất liệu" />
-              </NFormItem>
-              <NFormItem label="Khoá">
-                <NSelect v-model:value="updateForm.khoaId" :options="khoaOptions" placeholder="Chọn khoá" />
-              </NFormItem>
-              <NFormItem label="Cổ áo">
-                <NSelect v-model:value="updateForm.coAoId" :options="coAoOptions" placeholder="Chọn cổ áo" />
-              </NFormItem>
-              <NFormItem label="Kiểu dáng">
-                <NSelect v-model:value="updateForm.kieuDangId" :options="kieuDangOptions"
-                  placeholder="Chọn kiểu dáng" />
-              </NFormItem>
-              <NFormItem label="Tay áo">
-                <NSelect v-model:value="updateForm.tayAoId" :options="tayAoOptions" placeholder="Chọn tay áo" />
-              </NFormItem>
-            </div>
-
-            <!-- CỘT 3: QR & Ảnh biến thể -->
-            <div>
-              <div
-                style="font-weight: 600; font-size: 14px; color: #1f2937; margin-bottom: 12px; padding-bottom: 8px; border-bottom: 2px solid #e5e7eb">
-                Ảnh & Mã QR
-              </div>
-              <NFormItem label="Ảnh biến thể">
-                <NUpload v-model:file-list="detailFileList" list-type="image-card" :max="5" multiple
-                  :default-upload="false" accept="image/*" :image-group-props="{ showToolbar: true }"
-                  style="--n-item-size: 80px; width: 100%">
-                  <div
-                    style="display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; font-size: 11px; color: #64748b">
-                    <NIcon size="16">
-                      <CloudUpload />
-                    </NIcon>
-                    <span>Tải ảnh</span>
-                  </div>
-                </NUpload>
-              </NFormItem>
-              <div v-if="detailForm.qrCode"
-                style="display: flex; flex-direction: column; align-items: center; justify-content: center; margin-top: 16px; border: 1px solid #e2e8f0; border-radius: 8px; padding: 16px; background-color: #f8fafc">
-                <div style="font-size: 11px; color: #64748b; margin-bottom: 8px; font-weight: 600">MÃ QR BIẾN THỂ</div>
-                <NImage :src="detailForm.qrCode" width="160" height="160" object-fit="contain"
-                  style="border-radius: 4px;" />
-              </div>
-            </div>
-          </div>
-
-          <!-- Mô tả - full width ở dưới -->
-          <div style="margin-top: 16px">
-            <NFormItem label="Mô tả sản phẩm">
-              <NInput v-model:value="updateForm.moTa" type="textarea" :rows="3" placeholder="Nhập mô tả sản phẩm..."
-                maxlength="255" show-count />
-            </NFormItem>
-          </div>
-        </NForm>
-      </div>
-      <template #footer>
-        <NSpace justify="end">
-          <NButton @click="showDetailModal = false">Đóng</NButton>
-          <NButton style="background-color: #A88148; border-color: #A88148; color: white;" @click="handleSubmitUpdate">
-            Lưu thay đổi
-          </NButton>
-        </NSpace>
-      </template>
-    </NModal>
+    <!-- Modal cập nhật chi tiết biến thể (dùng chung với màn biến thể theo sản phẩm) -->
+    <ModalChiTietBienThe ref="detailModalRef" @updated="fetchData(currentPage)" />
 
     <NModal v-model:show="showQRScanModal" preset="card" title="Quét mã QR sản phẩm"
       :style="{ width: '520px', maxWidth: 'calc(100vw - 32px)' }" content-style="padding: 0">
@@ -1109,12 +840,6 @@ onMounted(async () => {
   margin-left: auto;
 }
 
-.detail-information-grid {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 16px;
-}
-
 .detail-media-grid {
   display: grid;
   grid-template-columns: 1.5fr 1fr;
@@ -1227,7 +952,6 @@ onMounted(async () => {
     width: 100%;
   }
 
-  .detail-information-grid,
   .detail-media-grid {
     grid-template-columns: 1fr;
     width: 100%;

@@ -400,6 +400,20 @@ export async function deleteSanPhamChiTiet(id: string) {
   }
 }
 
+/** Bật/tắt trạng thái kinh doanh của một biến thể (đảo chiều được, khác với xoá một chiều). */
+export async function changeStatusSanPhamChiTiet(id: string) {
+  try {
+    const res = (await request({
+      url: `${API_ADMIN_SAN_PHAM}/chi-tiet/${id}/trang-thai`,
+      method: 'PATCH',
+    })) as AxiosResponse<DefaultResponse<null>>
+
+    return res.data
+  } catch (error: any) {
+    throw new Error(error.response?.data?.message || 'Không thể đổi trạng thái biến thể')
+  }
+}
+
 export async function getToanBoSanPhamChiTiet(params: SanPhamChiTietParams) {
   try {
     const res = (await request({
