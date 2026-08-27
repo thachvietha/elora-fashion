@@ -129,6 +129,7 @@ public interface CustomerSanPhamRepository extends SanPhamRepository {
         HAVING (:minGia IS NULL OR minGiaBanSauGiam >= :minGia)
            AND (:maxGia IS NULL OR maxGiaBanSauGiam <= :maxGia)
         ) sp
+        ORDER BY sp.ngayTao DESC, sp.id
        """,
       countQuery =
           """
@@ -364,6 +365,7 @@ public interface CustomerSanPhamRepository extends SanPhamRepository {
                      WHERE hdct2.san_pham_chi_tiet_id IN (SELECT spct2.id FROM san_pham_chi_tiet spct2 WHERE spct2.san_pham_id = sp.id) 
                        AND hd2.trang_thai_hoa_don IN ('DA_HOAN_THANH', 'DA_GIAO_HANG')), 0
                 ) AS tongDaBan,
+                sp.ngay_tao AS ngayTao,
                 ROW_NUMBER() OVER (ORDER BY COALESCE(
                     (SELECT SUM(hdct2.so_luong) 
                      FROM hoa_don_chi_tiet hdct2 
@@ -376,7 +378,7 @@ public interface CustomerSanPhamRepository extends SanPhamRepository {
             WHERE sp.trang_thai = 0
             GROUP BY sp.id, sp.ma_san_pham, sp.ten_san_pham, sp.trang_thai
         ) ranked
-        ORDER BY ranked.tongDaBan DESC
+        ORDER BY ranked.tongDaBan DESC, ranked.ngayTao DESC
         LIMIT :limit
     """,
       nativeQuery = true)
@@ -408,7 +410,7 @@ public interface CustomerSanPhamRepository extends SanPhamRepository {
           AND dgg.trang_thai_dot_giam_gia = 'ONGOING'
           AND CURRENT_TIMESTAMP BETWEEN dgg.ngay_bat_dau AND dgg.ngay_ket_thuc
         GROUP BY dgg.id
-        ORDER BY dgg.ngay_ket_thuc ASC
+        ORDER BY dgg.ngay_ket_thuc ASC, dgg.ngay_tao DESC
         LIMIT 5
     """,
       nativeQuery = true)
