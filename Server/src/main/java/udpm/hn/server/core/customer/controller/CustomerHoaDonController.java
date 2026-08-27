@@ -84,9 +84,9 @@ public class CustomerHoaDonController {
 
   @PutMapping("/{id}/thanh-toan-lai")
   public ResponseEntity<?> taoLaiUrlThanhToan(
-      @PathVariable String id, Principal principal, HttpServletRequest request) {
+      @PathVariable String id, @RequestBody(required = false) CustomerSuaThongTinGiaoHangRequest requestData, Principal principal, HttpServletRequest request) {
     UserPrincipal up = getUserPrincipal(principal);
     return Helper.createResponseEntity(
-        customerHoaDonService.taoLaiUrlThanhToan(id, up.getEmail(), up.getId(), request));
+        customerHoaDonService.taoLaiUrlThanhToan(id, requestData, up.getEmail(), up.getId(), request));
   }
 }

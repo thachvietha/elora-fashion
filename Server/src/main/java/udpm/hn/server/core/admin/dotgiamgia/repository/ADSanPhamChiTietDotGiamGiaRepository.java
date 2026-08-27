@@ -22,6 +22,7 @@ public interface ADSanPhamChiTietDotGiamGiaRepository
                OR LOWER(spct.sanPham.tenSanPham) LIKE LOWER(CONCAT('%', :keyword, '%')))
           AND (:idMauSac IS NULL OR :idMauSac = '' OR spct.mauSac.id = :idMauSac)
           AND (:idKichCo IS NULL OR :idKichCo = '' OR spct.kichCo.id = :idKichCo)
+        ORDER BY spct.ngayTao DESC
     """)
   Page<SanPhamChiTiet> searchSanPhamChiTiet(
       @Param("idSanPhamList") List<String> idSanPhamList,

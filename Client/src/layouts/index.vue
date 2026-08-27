@@ -123,6 +123,7 @@ const showInternalAiWidget = computed(() => ['STAFF', 'ADMIN'].includes(authStor
     <template #nav-right>
       <div class="h-full flex-y-center gap-1 p-x-xl">
         <template v-if="appStore.isMobile">
+          <AdminAiWidget v-if="showInternalAiWidget" />
           <GiaoCaAction />
           <n-button quaternary @click="showMobileDrawer = true">
             <template #icon>
@@ -135,6 +136,7 @@ const showInternalAiWidget = computed(() => ['STAFF', 'ADMIN'].includes(authStor
 
         <template v-else>
           <!-- <Search /> -->
+          <AdminAiWidget v-if="showInternalAiWidget" />
           <Notices />
           <!-- <FullScreen /> -->
           <!-- <DarkModeSwitch /> -->
@@ -181,7 +183,6 @@ const showInternalAiWidget = computed(() => ['STAFF', 'ADMIN'].includes(authStor
     <GlobalGiaoCaGuard />
     <GlobalThongBaoGuard />
     <GlobalChatGuard />
-    <AdminAiWidget v-if="showInternalAiWidget" />
   </ProLayout>
 </template>
 

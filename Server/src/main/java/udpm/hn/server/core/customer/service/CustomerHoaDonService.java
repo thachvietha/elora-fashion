@@ -19,8 +19,7 @@ public interface CustomerHoaDonService {
   ResponseObject<?> suaThongTinGiaoHang(
       String id, CustomerSuaThongTinGiaoHangRequest req, String email, String khachHangId);
 
-  ResponseObject<?> taoLaiUrlThanhToan(
-      String id, String email, String khachHangId, HttpServletRequest request);
+  ResponseObject<?> taoLaiUrlThanhToan(String id, CustomerSuaThongTinGiaoHangRequest requestData, String email, String khachHangId, HttpServletRequest request);
 
   ResponseObject<?> traCuuDonHang(TraCuuDonHangRequest request);
 
@@ -32,7 +31,7 @@ public interface CustomerHoaDonService {
 
   ResponseObject<?> huyDonHangPublic(String id, String ghiChu);
 
-  ResponseObject<?> taoLaiUrlThanhToanPublic(String id, HttpServletRequest request);
+  ResponseObject<?> taoLaiUrlThanhToanPublic(String id, CustomerSuaThongTinGiaoHangRequest requestData, HttpServletRequest request);
 
   ResponseObject<?> suaThongTinGiaoHangPublic(String id, CustomerSuaThongTinGiaoHangRequest req);
 

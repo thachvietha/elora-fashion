@@ -32,7 +32,7 @@ public interface ADHoaDonRepository extends HoaDonRepository {
       value =
           """
                     SELECT
-                ROW_NUMBER() OVER (ORDER BY hd.ngay_tao ASC) AS orderNumber,
+                ROW_NUMBER() OVER (ORDER BY hd.ngay_tao DESC) AS orderNumber,
                 hd.id,
                 hd.ma_hoa_don,
                 hd.ho_va_ten_khach_hang,

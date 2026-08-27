@@ -439,12 +439,6 @@ public class ADDotGiamGiaServiceImpl implements ADDotGiamGiaService {
     if (ngayKetThuc.isBefore(now)) {
       return "Thời gian kết thúc không được nhỏ hơn thời gian hiện tại";
     }
-    if (ngayBatDau.getHour() == 0) {
-      return "Không được chọn giờ bắt đầu là 00h";
-    }
-    if (ngayKetThuc.getHour() == 23 && ngayKetThuc.getMinute() == 59) {
-      return "Không được chọn giờ kết thúc là 23h59";
-    }
     return null;
   }
 
@@ -486,12 +480,6 @@ public class ADDotGiamGiaServiceImpl implements ADDotGiamGiaService {
       if (ngayBatDau.isBefore(now.minusMinutes(1))) {
         return "Thời gian bắt đầu không được nhỏ hơn thời gian hiện tại";
       }
-      if (ngayBatDau.getHour() == 0) {
-        return "Không được chọn giờ bắt đầu là 00h";
-      }
-    }
-    if (ngayKetThuc.getHour() == 23 && ngayKetThuc.getMinute() == 59) {
-      return "Không được chọn giờ kết thúc là 23h59";
     }
     return null;
   }
@@ -614,7 +602,7 @@ public class ADDotGiamGiaServiceImpl implements ADDotGiamGiaService {
 
   @Override
   public ResponseObject<?> getDanhSachSanPham(ADSearchSanPhamTrongDotGiamGiaRequest request) {
-    Pageable pageable = Helper.createPageable(request);
+    Pageable pageable = Helper.createPageable(request, "ngayTao", "DESC");
     Page<udpm.hn.server.entity.SanPham> page =
         sanPhamRepository.searchSanPham(request.getKeyword(), pageable);
     Page<ADSanPhamTrongDotGiamGiaResponse> responsePage =
@@ -631,7 +619,7 @@ public class ADDotGiamGiaServiceImpl implements ADDotGiamGiaService {
   @Override
   public ResponseObject<?> getDanhSachSanPhamChiTiet(
       ADSearchSanPhamChiTietTrongDotGiamGiaRequest request) {
-    Pageable pageable = Helper.createPageable(request);
+    Pageable pageable = Helper.createPageable(request, "ngayTao", "DESC");
     List<String> idSanPhamList =
         (request.getIdSanPham() != null && !request.getIdSanPham().isEmpty())
             ? request.getIdSanPham()

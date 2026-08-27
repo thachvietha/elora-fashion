@@ -17,6 +17,7 @@ public interface ADSanPhamDotGiamGiaRepository extends JpaRepository<SanPham, St
         WHERE (:keyword IS NULL OR :keyword = ''
                OR LOWER(sp.maSanPham) LIKE LOWER(CONCAT('%', :keyword, '%'))
                OR LOWER(sp.tenSanPham) LIKE LOWER(CONCAT('%', :keyword, '%')))
+        ORDER BY sp.ngayTao DESC
     """)
   Page<SanPham> searchSanPham(@Param("keyword") String keyword, Pageable pageable);
 }

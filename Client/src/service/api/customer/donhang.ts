@@ -87,6 +87,7 @@ export interface SuaThongTinGiaoHangRequest {
   phuongXa?: string
   phuongXaCode?: string
   diaChiChiTiet?: string
+  phieuGiamGiaId?: string
 }
 
 // ─── API functions ────────────────────────────────────────────────────────────
@@ -175,18 +176,20 @@ export async function getCheckoutDataPublic(id: string): Promise<CheckoutDataRes
   return res.data.data as CheckoutDataResponse
 }
 
-export async function taoLaiUrlThanhToan(id: string): Promise<{ paymentUrl: string }> {
+export async function taoLaiUrlThanhToan(id: string, data?: SuaThongTinGiaoHangRequest): Promise<{ paymentUrl: string }> {
   const res = (await request({
     url: `/api/v1/customer/hoa-don/${id}/thanh-toan-lai`,
     method: 'PUT',
+    data
   })) as AxiosResponse<DefaultResponse<{ paymentUrl: string }>>
   return res.data.data
 }
 
-export async function taoLaiUrlThanhToanPublic(id: string): Promise<{ paymentUrl: string }> {
+export async function taoLaiUrlThanhToanPublic(id: string, data?: SuaThongTinGiaoHangRequest): Promise<{ paymentUrl: string }> {
   const res = (await request({
     url: `/api/v1/public/hoa-don/${id}/thanh-toan-lai`,
     method: 'PUT',
+    data
   })) as AxiosResponse<DefaultResponse<{ paymentUrl: string }>>
   return res.data.data
 }

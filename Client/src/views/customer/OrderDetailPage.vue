@@ -69,9 +69,11 @@ async function loadTinhThanhPho() {
 }
 
 watch(() => deliveryForm.value.maTinhThanh, async (newVal) => {
-  phuongOptions.value = []
-  deliveryForm.value.maPhuongXa = null
-  deliveryForm.value.phuongXa = ''
+  if (!(deliveryForm.value as any)._autofilling) {
+    phuongOptions.value = []
+    deliveryForm.value.maPhuongXa = null
+    deliveryForm.value.phuongXa = ''
+  }
   if (!newVal) return
   try {
     const res = await fetchPhuongXaQuanHuyen(newVal)
@@ -79,15 +81,34 @@ watch(() => deliveryForm.value.maTinhThanh, async (newVal) => {
       label: p.label || p.name || p.tenPhuongXa,
       value: p.value || p.code || p.id,
     }))
+    if ((deliveryForm.value as any)._autofilling && deliveryForm.value.phuongXa) {
+      const matchPhuong = phuongOptions.value.find((opt: any) => opt.label.toLowerCase() === deliveryForm.value.phuongXa.toLowerCase())
+      if (matchPhuong) {
+        (deliveryForm.value as any)._autofillingPhuong = true
+        deliveryForm.value.maPhuongXa = matchPhuong.value
+      }
+    }
   } catch { phuongOptions.value = [] }
+  finally {
+    if ((deliveryForm.value as any)._autofilling) {
+       (deliveryForm.value as any)._autofilling = false
+    }
+  }
 })
 
 watch(() => deliveryForm.value.maPhuongXa, async (newVal) => {
   if (!newVal || !deliveryForm.value.tinhThanh) return
+  
+  const selectedPhuong = phuongOptions.value.find(p => p.value === newVal)
+  if (selectedPhuong) deliveryForm.value.phuongXa = selectedPhuong.label
+
+  if ((deliveryForm.value as any)._autofillingPhuong) {
+    (deliveryForm.value as any)._autofillingPhuong = false
+    return
+  }
+
   loadingShipFee.value = true
   try {
-    const selectedPhuong = phuongOptions.value.find(p => p.value === newVal)
-    if (selectedPhuong) deliveryForm.value.phuongXa = selectedPhuong.label
     const fee = await getShippingFee({ province: deliveryForm.value.tinhThanh, district: deliveryForm.value.phuongXa })
     deliveryForm.value.phiVanChuyen = fee
   } catch { loadingShipFee.value = false }
@@ -283,7 +304,7 @@ async function handleRetryPayment() {
     }))
     navigateVNPay(data.paymentUrl)
   } catch (e: any) {
-    window.$message?.error(e.message || 'Không thể tạo lại URL thanh toán')
+    window.$message?.error(e.response?.data?.message || e.message || 'Không thể tạo lại URL thanh toán')
   } finally {
     retryLoading.value = false
   }
@@ -297,7 +318,7 @@ onMounted(async () => {
   try {
     detail.value = isPublic.value ? await getPublicOrderDetail(id) : await getChiTietDonHang(id)
   } catch (e: any) {
-    window.$message?.error(e.message || 'Không thể tải chi tiết đơn hàng')
+    window.$message?.error(e.response?.data?.message || e.message || 'Không thể tải chi tiết đơn hàng')
     router.back()
   } finally {
     loading.value = false
@@ -330,15 +351,43 @@ async function confirmCancel() {
     showCancelConfirm.value = false
     await reload()
   } catch (e: any) {
-    window.$message?.error(e.message || 'Không thể hủy đơn hàng')
+    window.$message?.error(e.response?.data?.message || e.message || 'Không thể hủy đơn hàng')
   } finally {
     cancelLoading.value = false
   }
 }
 
 // ─── Delivery handlers ────────────────────────────────────────────────────────
-function startEditDelivery() {
+async function startEditDelivery() {
   if (!detail.value) return
+  
+  editingDelivery.value = true
+  if (tinhThanhPhoOptions.value.length === 0) {
+    await loadTinhThanhPho()
+  }
+
+  let diaChiChiTiet = ''
+  let tinhThanh = ''
+  let maTinhThanh = null
+  let phuongXa = ''
+  let maPhuongXa = null
+
+  if (detail.value.diaChiKhachHang) {
+    const parts = detail.value.diaChiKhachHang.split(',').map((s: string) => s.trim())
+    if (parts.length >= 3) {
+      tinhThanh = parts[parts.length - 1]
+      const matchTinh = tinhThanhPhoOptions.value.find((opt: any) => opt.label.toLowerCase() === tinhThanh.toLowerCase())
+      if (matchTinh) {
+        maTinhThanh = matchTinh.value
+      }
+      
+      phuongXa = parts.length >= 4 ? parts[parts.length - 3] : parts[parts.length - 2]
+      diaChiChiTiet = parts.slice(0, parts.length - (parts.length >= 4 ? 3 : 2)).join(', ')
+    } else {
+      diaChiChiTiet = detail.value.diaChiKhachHang
+    }
+  }
+
   deliveryForm.value = {
     hoVaTen: detail.value.hoVaTenKhachHang,
     soDienThoai: detail.value.soDienThoaiKhachHang,
@@ -346,14 +395,16 @@ function startEditDelivery() {
     diaChi: detail.value.diaChiKhachHang,
     ghiChu: detail.value.ghiChu ?? '',
     phiVanChuyen: detail.value.phiVanChuyen ?? 0,
-    diaChiChiTiet: '',
-    tinhThanh: '',
-    maTinhThanh: null,
-    phuongXa: '',
-    maPhuongXa: null,
+    diaChiChiTiet,
+    tinhThanh,
+    maTinhThanh,
+    phuongXa,
+    maPhuongXa,
   }
-  editingDelivery.value = true
-  loadTinhThanhPho()
+
+  if (maTinhThanh) {
+    (deliveryForm.value as any)._autofilling = true
+  }
 }
 
 function confirmSaveDelivery() {
@@ -409,7 +460,7 @@ async function saveDelivery() {
     editingDelivery.value = false
     await reload()
   } catch (e: any) {
-    window.$message?.error(e.message || 'Không thể cập nhật')
+    window.$message?.error(e.response?.data?.message || e.message || 'Không thể cập nhật')
   } finally {
     deliverySaving.value = false
   }
@@ -444,7 +495,7 @@ function getStatusInfo(status: string): StatusInfo {
   return map[status] || { label: status, color: 'default', icon: AlertCircleOutline }
 }
 
-function canCancel(status: string) { return status === 'CHO_XAC_NHAN' || status === 'CHO_NHAP_HANG' || status === 'DA_XAC_NHAN' || status === 'CHO_GIAO_HANG' || status === 'DANG_GIAO_HANG' }
+function canCancel(status: string) { return status === 'CHO_XAC_NHAN' || status === 'CHO_NHAP_HANG' }
 
 </script>
 

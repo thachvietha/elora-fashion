@@ -72,7 +72,9 @@ public class AuthLoginController {
   @org.springframework.web.bind.annotation.PutMapping("/profile")
   public ResponseEntity<?> updateProfile(
       java.security.Principal principal,
-      @RequestBody udpm.hn.server.core.auth.dto.UpdateNhanVienProfileRequest request) {
+      @jakarta.validation.Valid
+          @RequestBody
+          udpm.hn.server.core.auth.dto.UpdateNhanVienProfileRequest request) {
     if (principal == null) {
       return ResponseEntity.status(org.springframework.http.HttpStatus.UNAUTHORIZED)
           .body("Chưa đăng nhập");
