@@ -46,6 +46,9 @@ import udpm.hn.server.repository.HoaDonChiTietRepository;
 import udpm.hn.server.repository.KhachHangRepository;
 import udpm.hn.server.repository.LichSuHoaDonRepository;
 import udpm.hn.server.repository.SanPhamChiTietRepository;
+import udpm.hn.server.entity.PhieuGiamGia;
+import udpm.hn.server.infrastructure.constant.EntityLoaiGiamGia;
+import udpm.hn.server.repository.PhieuGiamGiaRepository;
 
 @Service
 @RequiredArgsConstructor
@@ -58,6 +61,7 @@ public class CustomerHoaDonServiceImpl implements CustomerHoaDonService {
   HoaDonChiTietRepository hoaDonChiTietRepository;
   SanPhamChiTietRepository sanPhamChiTietRepository;
   KhachHangRepository khachHangRepository;
+  PhieuGiamGiaRepository phieuGiamGiaRepository;
   VNPayService vnPayService;
   EmailService emailService;
 
@@ -364,9 +368,7 @@ public class CustomerHoaDonServiceImpl implements CustomerHoaDonService {
       hd.setSoDienThoaiKhachHang(req.getSoDienThoai().trim());
     if (req.getEmail() != null && !req.getEmail().isBlank())
       hd.setEmailKhachHang(chuanHoaEmail(req.getEmail()));
-    if (req.getGhiChu() != null && isCOD(hd)) hd.setGhiChu(req.getGhiChu().trim());
-    if (req.getPhiVanChuyen() != null && isCOD(hd)) hd.setPhiVanChuyen(req.getPhiVanChuyen());
-
+    String phuPhiLog = "";
     if (isCOD(hd)) {
       if (req.getDiaChiChiTiet() != null && !req.getDiaChiChiTiet().isBlank()) {
         String phuongXa =
@@ -382,6 +384,7 @@ public class CustomerHoaDonServiceImpl implements CustomerHoaDonService {
       } else if (req.getDiaChi() != null && !req.getDiaChi().isBlank()) {
         hd.setDiaChiKhachHang(req.getDiaChi().trim());
       }
+      phuPhiLog = capNhatPhiVanChuyenTheoAdmin(hd, req);
     }
 
     hd.setDaDoiDiaChi(EntityDaDoiDiaChi.DA_DOI);
@@ -396,7 +399,7 @@ public class CustomerHoaDonServiceImpl implements CustomerHoaDonService {
             tenKH,
             EntityLoaiNguoiThucHien.KHACH_HANG,
             "Cập nhật thông tin giao hàng",
-            "Trước: " + thongTinCu + "\nSau: " + thongTinMoi));
+            "Trước: " + thongTinCu + "\nSau: " + thongTinMoi + (phuPhiLog.isEmpty() ? "" : "\n" + phuPhiLog)));
 
     String tieuDeMail = "Thông báo thay đổi thông tin giao hàng – " + hd.getMaHoaDon();
     String noiDungMail =
@@ -426,11 +429,55 @@ public class CustomerHoaDonServiceImpl implements CustomerHoaDonService {
     return new ResponseObject<>(null, HttpStatus.OK, "Cập nhật thông tin giao hàng thành công");
   }
 
+  private void capNhatThongTinTruocKhiThanhToanLai(HoaDon hd, CustomerSuaThongTinGiaoHangRequest req) {
+    if (req == null) return;
+    if (req.getHoVaTen() != null && !req.getHoVaTen().isBlank()) hd.setHoVaTenKhachHang(req.getHoVaTen().trim());
+    if (req.getSoDienThoai() != null && !req.getSoDienThoai().isBlank()) hd.setSoDienThoaiKhachHang(req.getSoDienThoai().trim());
+    if (req.getEmail() != null && !req.getEmail().isBlank()) hd.setEmailKhachHang(chuanHoaEmail(req.getEmail()));
+    if (req.getGhiChu() != null) hd.setGhiChu(req.getGhiChu().trim());
+    if (req.getPhiVanChuyen() != null) hd.setPhiVanChuyen(req.getPhiVanChuyen());
+
+    if (req.getDiaChiChiTiet() != null && !req.getDiaChiChiTiet().isBlank()) {
+      String phuongXa = req.getPhuongXa() != null && !req.getPhuongXa().isBlank() ? req.getPhuongXa() : "";
+      String fullAddress = req.getDiaChiChiTiet() + (phuongXa.isEmpty() ? "" : ", " + phuongXa) + ", " + req.getQuanHuyen() + ", " + req.getTinhThanh();
+      hd.setDiaChiKhachHang(fullAddress);
+    } else if (req.getDiaChi() != null && !req.getDiaChi().isBlank()) {
+      hd.setDiaChiKhachHang(req.getDiaChi().trim());
+    }
+
+    if (req.getPhieuGiamGiaId() != null) {
+      if (req.getPhieuGiamGiaId().isBlank()) {
+        hd.setPhieuGiamGia(null);
+        hd.setTongTienGiamGia(BigDecimal.ZERO);
+        hd.setTongTienSauGiam(hd.getTongTienTruocGiam());
+      } else {
+        PhieuGiamGia pgg = phieuGiamGiaRepository.findById(req.getPhieuGiamGiaId()).orElse(null);
+        if (pgg != null) {
+          hd.setPhieuGiamGia(pgg);
+          BigDecimal tienGiam = BigDecimal.ZERO;
+          if (pgg.getLoaiGiamGia() == EntityLoaiGiamGia.PHAN_TRAM) {
+            tienGiam = hd.getTongTienTruocGiam().multiply(pgg.getGiaTriGiam()).divide(new BigDecimal(100));
+            if (pgg.getGiamToiDa() != null && pgg.getGiamToiDa().compareTo(BigDecimal.ZERO) > 0 && tienGiam.compareTo(pgg.getGiamToiDa()) > 0) {
+              tienGiam = pgg.getGiamToiDa();
+            }
+          } else {
+            tienGiam = pgg.getGiaTriGiam();
+          }
+          if (tienGiam.compareTo(hd.getTongTienTruocGiam()) > 0) tienGiam = hd.getTongTienTruocGiam();
+          hd.setTongTienGiamGia(tienGiam);
+          hd.setTongTienSauGiam(hd.getTongTienTruocGiam().subtract(tienGiam));
+        }
+      }
+    }
+    customerHoaDonRepository.save(hd);
+  }
+
   @Override
   @Transactional
   public ResponseObject<?> taoLaiUrlThanhToan(
-      String id, String email, String khachHangId, HttpServletRequest request) {
+      String id, CustomerSuaThongTinGiaoHangRequest requestData, String email, String khachHangId, HttpServletRequest request) {
     HoaDon hd = loadAndVerifyOwner(id, email, khachHangId);
+    capNhatThongTinTruocKhiThanhToanLai(hd, requestData);
 
     if (hd.getTrangThaiHoaDon() == EntityTrangThaiHoaDon.DA_HOAN_THANH
         || hd.getTrangThaiHoaDon() == EntityTrangThaiHoaDon.DA_GIAO_HANG
@@ -472,7 +519,7 @@ public class CustomerHoaDonServiceImpl implements CustomerHoaDonService {
             soTienThanhToanLai.longValue(),
             "Thanh toan lai don hang " + hd.getMaHoaDon(),
             gd.getTxnRef(),
-            "",
+            "NCB",
             "vn",
             request);
 
@@ -519,11 +566,12 @@ public class CustomerHoaDonServiceImpl implements CustomerHoaDonService {
 
   @Override
   @Transactional
-  public ResponseObject<?> taoLaiUrlThanhToanPublic(String id, HttpServletRequest request) {
+  public ResponseObject<?> taoLaiUrlThanhToanPublic(String id, CustomerSuaThongTinGiaoHangRequest requestData, HttpServletRequest request) {
     HoaDon hd =
         customerHoaDonRepository
             .findById(id)
             .orElseThrow(() -> new AppException(HttpStatus.NOT_FOUND, "Không tìm thấy đơn hàng"));
+    capNhatThongTinTruocKhiThanhToanLai(hd, requestData);
 
     if (hd.getKhachHang() != null)
       throw new AppException(HttpStatus.FORBIDDEN, "Vui lòng đăng nhập để thanh toán lại");
@@ -568,7 +616,7 @@ public class CustomerHoaDonServiceImpl implements CustomerHoaDonService {
             soTienThanhToanLai.longValue(),
             "Thanh toan lai don hang " + hd.getMaHoaDon(),
             gd.getTxnRef(),
-            "",
+            "NCB",
             "vn",
             request);
 
@@ -706,9 +754,7 @@ public class CustomerHoaDonServiceImpl implements CustomerHoaDonService {
       hd.setSoDienThoaiKhachHang(req.getSoDienThoai().trim());
     if (req.getEmail() != null && !req.getEmail().isBlank())
       hd.setEmailKhachHang(chuanHoaEmail(req.getEmail()));
-    if (req.getGhiChu() != null && isCOD(hd)) hd.setGhiChu(req.getGhiChu().trim());
-    if (req.getPhiVanChuyen() != null && isCOD(hd)) hd.setPhiVanChuyen(req.getPhiVanChuyen());
-
+    String phuPhiLog = "";
     if (isCOD(hd)) {
       if (req.getDiaChiChiTiet() != null && !req.getDiaChiChiTiet().isBlank()) {
         String phuongXa =
@@ -724,6 +770,7 @@ public class CustomerHoaDonServiceImpl implements CustomerHoaDonService {
       } else if (req.getDiaChi() != null && !req.getDiaChi().isBlank()) {
         hd.setDiaChiKhachHang(req.getDiaChi().trim());
       }
+      phuPhiLog = capNhatPhiVanChuyenTheoAdmin(hd, req);
     }
 
     hd.setDaDoiDiaChi(EntityDaDoiDiaChi.DA_DOI);
@@ -737,7 +784,7 @@ public class CustomerHoaDonServiceImpl implements CustomerHoaDonService {
             "Khách hàng",
             EntityLoaiNguoiThucHien.KHACH_HANG,
             "Cập nhật thông tin giao hàng",
-            "Trước: " + thongTinCu + "\nSau: " + thongTinMoi));
+            "Trước: " + thongTinCu + "\nSau: " + thongTinMoi + (phuPhiLog.isEmpty() ? "" : "\n" + phuPhiLog)));
 
     return new ResponseObject<>(null, HttpStatus.OK, "Cập nhật thông tin giao hàng thành công");
   }
@@ -798,5 +845,42 @@ public class CustomerHoaDonServiceImpl implements CustomerHoaDonService {
     data.setItems(items);
 
     return new ResponseObject<>(data, HttpStatus.OK, "Lấy dữ liệu thanh toán thành công");
+  }
+
+  private String capNhatPhiVanChuyenTheoAdmin(HoaDon hoaDon, CustomerSuaThongTinGiaoHangRequest request) {
+    if (request.getPhiVanChuyen() == null) return "";
+    java.math.BigDecimal oldPhiVanChuyen = hoaDon.getPhiVanChuyen() != null ? hoaDon.getPhiVanChuyen() : java.math.BigDecimal.ZERO;
+    if (oldPhiVanChuyen.compareTo(request.getPhiVanChuyen()) == 0) return "";
+
+    java.math.BigDecimal chenhLech = request.getPhiVanChuyen().subtract(oldPhiVanChuyen);
+    hoaDon.setPhiVanChuyen(request.getPhiVanChuyen());
+
+    java.util.Optional<ThanhToan> htttOpt = hinhThucThanhToanRepository.findByTrangThaiThanhToanAndHoaDon(EntityTrangThaiThanhToan.PENDING, hoaDon);
+    if (htttOpt.isPresent()) {
+      ThanhToan httt = htttOpt.get();
+      httt.setSoTien(httt.getSoTien().add(chenhLech));
+      hinhThucThanhToanRepository.save(httt);
+    }
+
+    java.math.BigDecimal totalAmount = (hoaDon.getTongTienSauGiam() != null ? hoaDon.getTongTienSauGiam() : java.math.BigDecimal.ZERO).add(request.getPhiVanChuyen());
+    emailService.sendShippingFeeChangeEmail(
+        hoaDon.getEmailKhachHang(),
+        hoaDon.getMaHoaDon(),
+        oldPhiVanChuyen,
+        request.getPhiVanChuyen(),
+        totalAmount);
+
+    java.text.NumberFormat format = java.text.NumberFormat.getCurrencyInstance(new java.util.Locale("vi", "VN"));
+    String oldShipStr = format.format(oldPhiVanChuyen);
+    String newShipStr = format.format(request.getPhiVanChuyen());
+    java.math.BigDecimal oldTotal = (hoaDon.getTongTienSauGiam() != null ? hoaDon.getTongTienSauGiam() : java.math.BigDecimal.ZERO).add(oldPhiVanChuyen);
+    String oldTotalStr = format.format(oldTotal);
+    String newTotalStr = format.format(totalAmount);
+
+    if (chenhLech.compareTo(java.math.BigDecimal.ZERO) > 0) {
+      return "Phí vận chuyển tăng từ " + oldShipStr + " lên " + newShipStr + ", tổng tiền tăng từ " + oldTotalStr + " lên " + newTotalStr;
+    } else {
+      return "Phí vận chuyển giảm từ " + oldShipStr + " xuống " + newShipStr + ", tổng tiền giảm từ " + oldTotalStr + " xuống " + newTotalStr;
+    }
   }
 }

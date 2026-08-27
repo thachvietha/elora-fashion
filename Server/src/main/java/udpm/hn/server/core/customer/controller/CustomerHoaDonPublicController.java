@@ -43,8 +43,8 @@ public class CustomerHoaDonPublicController {
   }
 
   @PutMapping("/{id}/thanh-toan-lai")
-  public ResponseEntity<?> thanhToanLai(@PathVariable String id, HttpServletRequest request) {
-    return Helper.createResponseEntity(customerHoaDonService.taoLaiUrlThanhToanPublic(id, request));
+  public ResponseEntity<?> thanhToanLai(@PathVariable String id, @RequestBody(required = false) CustomerSuaThongTinGiaoHangRequest requestData, HttpServletRequest request) {
+    return Helper.createResponseEntity(customerHoaDonService.taoLaiUrlThanhToanPublic(id, requestData, request));
   }
 
   @PutMapping("/{id}/thong-tin-giao-hang")

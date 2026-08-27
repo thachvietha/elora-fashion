@@ -300,7 +300,18 @@ onMounted(async () => {
       formModel.value.soDienThoai = data.soDienThoai
       formModel.value.email = data.email
       formModel.value.ghiChu = data.ghiChu ?? ''
-      formModel.value.diaChiChiTiet = data.diaChi ?? ''
+      if (data.diaChi) {
+        const parts = data.diaChi.split(',').map((s: string) => s.trim())
+        if (parts.length >= 3) {
+          formModel.value.tinhThanh = parts[parts.length - 1]
+          formModel.value.phuongXa = parts.length >= 4 ? parts[parts.length - 3] : parts[parts.length - 2]
+          formModel.value.diaChiChiTiet = parts.slice(0, parts.length - (parts.length >= 4 ? 3 : 2)).join(', ')
+        } else {
+          formModel.value.diaChiChiTiet = data.diaChi
+        }
+      } else {
+        formModel.value.diaChiChiTiet = ''
+      }
       formModel.value.paymentMethod = 'VNPAY'
       shippingFee.value = data.phiVanChuyen ?? 0
       if (data.phieuGiamGiaId) selectedVoucherId.value = data.phieuGiamGiaId
@@ -309,7 +320,45 @@ onMounted(async () => {
       router.push('/customer/donhang')
       return
     }
+    
     await loadTinhThanhPho()
+    if (formModel.value.tinhThanh) {
+      const p = removeVietnamese(formModel.value.tinhThanh)
+      const foundTinh = tinhThanhPhoOptions.value.find((t: any) => p.includes(removeVietnamese(t.label)) || removeVietnamese(t.label).includes(p))
+      if (foundTinh) {
+        // Prevent watcher from resetting phuongXa by marking as selecting
+        isSelectingSavedAddress.value = true
+        formModel.value.maTinhThanh = foundTinh.value
+        await loadPhuong(foundTinh.value)
+        if (formModel.value.phuongXa) {
+          const px = removeVietnamese(formModel.value.phuongXa)
+          const foundPhuong = phuongOptions.value.find((p: any) => px.includes(removeVietnamese(p.label)) || removeVietnamese(p.label).includes(px))
+          if (foundPhuong) {
+            formModel.value.maPhuongXa = foundPhuong.value
+          }
+        }
+        isSelectingSavedAddress.value = false
+      }
+    }
+
+    await loadVouchers()
+    if (retryCheckoutData.value?.phieuGiamGiaId && retryCheckoutData.value?.maPhieuGiamGia) {
+      const vId = retryCheckoutData.value.phieuGiamGiaId
+      if (!listVouchers.value.some(v => v.id === vId)) {
+        listVouchers.value.push({
+          id: vId,
+          maPhieuGiamGia: retryCheckoutData.value.maPhieuGiamGia,
+          tenPhieuGiamGia: retryCheckoutData.value.maPhieuGiamGia,
+          loaiGiamGia: 'TIEM',
+          giaTriGiam: 0,
+          giaTriGiamToiThieu: 0,
+          giamToiDa: 0,
+          soLuong: 1
+        } as any)
+      }
+      handleVoucherChange(vId)
+    }
+
     return
   }
 
@@ -361,7 +410,7 @@ onMounted(async () => {
       } catch (_) { /* skip */ }
     }))
   }
-  
+
   await loadTinhThanhPho()
   await loadVouchers()
   if (authStore.isLogin) {
@@ -514,7 +563,7 @@ async function handleCreateAddress() {
   } catch (err) {
     return
   }
-  
+
   loadingAddresses.value = true
   try {
     await createCustomerAddress({
@@ -709,10 +758,6 @@ const discountAmount = computed(() => calculateVoucherDiscount(selectedVoucher.v
 
 // Final Payment Amount
 const finalAmount = computed(() => {
-  if (isRetryMode.value && retryCheckoutData.value) {
-    const data = retryCheckoutData.value
-    return (data.tongTienSauGiam ?? 0) + (data.phiVanChuyen ?? 0)
-  }
   return Math.max(0, checkoutSubtotal.value - discountAmount.value) + shippingFee.value
 })
 
@@ -969,7 +1014,8 @@ async function handleCheckout() {
   if (isRetryMode.value) {
     submitLoading.value = true
     try {
-      const data = await (authStore.isLogin ? taoLaiUrlThanhToan(retryOrderId!) : taoLaiUrlThanhToanPublic(retryOrderId!))
+      const reqData = buildCheckoutRequest()
+      const data = await (authStore.isLogin ? taoLaiUrlThanhToan(retryOrderId!, reqData) : taoLaiUrlThanhToanPublic(retryOrderId!, reqData))
       localStorage.setItem('payment_timeout', JSON.stringify({
         orderCode: retryOrderId!,
         maHoaDon: retryCheckoutData.value?.maHoaDon || retryOrderId!,
@@ -1098,7 +1144,9 @@ function handleVNPayCancel() {
       <div class="checkout-header-nav">
         <NButton text @click="router.push('/customer/cart')">
           <template #icon>
-            <NIcon><ArrowBackOutline /></NIcon>
+            <NIcon>
+              <ArrowBackOutline />
+            </NIcon>
           </template>
           Quay lại Giỏ hàng
         </NButton>
@@ -1111,16 +1159,15 @@ function handleVNPayCancel() {
             <NCard title="THÔNG TIN GIAO HÀNG" class="premium-card">
               <template #header-extra v-if="authStore.isLogin">
                 <NButton size="small" type="warning" secondary @click="showAddressModal = true">
-                  <template #icon><NIcon><LocationOutline /></NIcon></template>
+                  <template #icon>
+                    <NIcon>
+                      <LocationOutline />
+                    </NIcon>
+                  </template>
                   Chọn địa chỉ đã lưu
                 </NButton>
               </template>
-              <NForm
-                ref="formRef"
-                :model="formModel"
-                :rules="formRules"
-                label-placement="top"
-              >
+              <NForm ref="formRef" :model="formModel" :rules="formRules" label-placement="top">
                 <NGrid :cols="2" :x-gap="16" :y-gap="12">
                   <NGi :span="2">
                     <NFormItem label="Họ và Tên khách nhận" path="hoVaTen">
@@ -1142,44 +1189,28 @@ function handleVNPayCancel() {
 
                   <NGi>
                     <NFormItem label="Tỉnh / Thành phố" path="maTinhThanh">
-                      <NSelect
-                        v-model:value="formModel.maTinhThanh"
-                        :options="tinhThanhPhoOptions"
-                        filterable
-                        :filter="filterVN"
-                        placeholder="Chọn Tỉnh/Thành phố"
-                      />
+                      <NSelect v-model:value="formModel.maTinhThanh" :options="tinhThanhPhoOptions" filterable
+                        :filter="filterVN" placeholder="Chọn Tỉnh/Thành phố" />
                     </NFormItem>
                   </NGi>
 
                   <NGi>
-                    <NFormItem
-                      v-if="phuongNhapTay"
-                      label="Quận/Huyện/Xã"
-                      path="phuongXa"
-                    >
-                      <NInput
-                        v-model:value="formModel.phuongXa"
-                        :disabled="!formModel.maTinhThanh"
-                        placeholder="Nhập tên Phường/Xã"
-                      />
+                    <NFormItem v-if="phuongNhapTay" label="Quận/Huyện/Xã" path="phuongXa">
+                      <NInput v-model:value="formModel.phuongXa" :disabled="!formModel.maTinhThanh"
+                        placeholder="Nhập tên Phường/Xã" />
                     </NFormItem>
                     <NFormItem v-else label="Quận/Huyện/Xã" path="maPhuongXa">
-                      <NSelect
-                        v-model:value="formModel.maPhuongXa"
-                        :options="phuongOptions"
-                        filterable
-                        :filter="filterVN"
-                        :disabled="!formModel.maTinhThanh"
-                        placeholder="Chọn địa bàn chi tiết"
-                      />
+                      <NSelect v-model:value="formModel.maPhuongXa" :options="phuongOptions" filterable
+                        :filter="filterVN" :disabled="!formModel.maTinhThanh" placeholder="Chọn địa bàn chi tiết" />
                     </NFormItem>
                   </NGi>
 
                   <NGi v-if="phuongNhapTay" :span="2">
                     <div class="offline-address-notice">
                       <NIcon :component="AlertCircleOutline" :size="14" style="flex-shrink:0" />
-                      <span>Không tải được danh sách Phường/Xã do mất kết nối. Bạn hãy nhập tay — đơn hàng vẫn đặt được, phí vận chuyển áp dụng mức cố định {{ formatPrice(PHI_SHIP_MAC_DINH) }}.</span>
+                      <span>Không tải được danh sách Phường/Xã do mất kết nối. Bạn hãy nhập tay — đơn hàng vẫn đặt được,
+                        phí
+                        vận chuyển áp dụng mức cố định {{ formatPrice(PHI_SHIP_MAC_DINH) }}.</span>
                     </div>
                   </NGi>
 
@@ -1197,12 +1228,8 @@ function handleVNPayCancel() {
 
                   <NGi :span="2">
                     <NFormItem label="Ghi chú đơn hàng" path="ghiChu">
-                      <NInput
-                        v-model:value="formModel.ghiChu"
-                        type="textarea"
-                        placeholder="Ghi chú về thời gian giao hàng hoặc chỉ dẫn khác..."
-                        :rows="2"
-                      />
+                      <NInput v-model:value="formModel.ghiChu" type="textarea"
+                        placeholder="Ghi chú về thời gian giao hàng hoặc chỉ dẫn khác..." :rows="2" />
                     </NFormItem>
                   </NGi>
                 </NGrid>
@@ -1225,7 +1252,9 @@ function handleVNPayCancel() {
                     <NRadio value="VNPAY">
                       <div class="payment-option-details">
                         <span class="payment-title">Thanh toán qua cổng VNPay</span>
-                        <p class="payment-desc">Chuyển hướng trực tiếp sang cổng thanh toán quét QR hoặc Thẻ ngân hàng ATM.</p>
+                        <p class="payment-desc">Chuyển hướng trực tiếp sang cổng thanh toán quét QR hoặc Thẻ ngân hàng
+                          ATM.
+                        </p>
                       </div>
                     </NRadio>
                   </div>
@@ -1264,7 +1293,9 @@ function handleVNPayCancel() {
                       Sản phẩm đã hết hàng, vui lòng quay lại giỏ hàng để xóa
                     </div>
                     <div v-else-if="qtyAdjustedFrom.has(item.variantId)" class="qty-changed-inline">
-                      Kho chỉ còn {{ item.stock }}, đã tự điều chỉnh số lượng từ {{ qtyAdjustedFrom.get(item.variantId) }} xuống {{ item.soLuong }}
+                      Kho chỉ còn {{ item.stock }}, đã tự điều chỉnh số lượng từ {{ qtyAdjustedFrom.get(item.variantId)
+                      }}
+                      xuống {{ item.soLuong }}
                     </div>
                   </div>
                   <div class="item-total-price">
@@ -1278,16 +1309,10 @@ function handleVNPayCancel() {
               <!-- Voucher selector -->
               <div class="voucher-select-box">
                 <div class="voucher-title">Chọn Phiếu Giảm Giá</div>
-                <NSelect
-                  v-model:value="selectedVoucherId"
-                  :options="listVouchers.map(v => ({
-                    label: `${v.maPhieuGiamGia} - Giảm ${v.loaiGiamGia === 'PHAN_TRAM' ? v.giaTriGiam + '%' : formatPrice(v.giaTriGiam)}`,
-                    value: v.id
-                  }))"
-                  clearable
-                  placeholder="Áp dụng mã giảm giá phù hợp"
-                  @update:value="handleVoucherChange"
-                />
+                <NSelect v-model:value="selectedVoucherId" :options="listVouchers.map(v => ({
+                  label: `${v.maPhieuGiamGia} - Giảm ${v.loaiGiamGia === 'PHAN_TRAM' ? v.giaTriGiam + '%' : formatPrice(v.giaTriGiam)}`,
+                  value: v.id
+                }))" clearable placeholder="Áp dụng mã giảm giá phù hợp" @update:value="handleVoucherChange" />
                 <div v-if="listVouchers.length === 0" class="voucher-empty-info">
                   Chưa có phiếu giảm giá phù hợp với đơn hàng hiện tại.
                 </div>
@@ -1298,12 +1323,8 @@ function handleVNPayCancel() {
                     <strong>{{ bestVoucher.maPhieuGiamGia }}</strong>
                     <span> - Giảm {{ formatPrice(calculateVoucherDiscount(bestVoucher)) }}</span>
                   </div>
-                  <NButton
-                    size="small"
-                    class="voucher-apply-btn"
-                    :disabled="selectedVoucherId === bestVoucher.id"
-                    @click="applyVoucher(bestVoucher)"
-                  >
+                  <NButton size="small" class="voucher-apply-btn" :disabled="selectedVoucherId === bestVoucher.id"
+                    @click="applyVoucher(bestVoucher)">
                     {{ selectedVoucherId === bestVoucher.id ? 'Đang áp dụng' : 'Áp dụng' }}
                   </NButton>
                 </div>
@@ -1345,16 +1366,13 @@ function handleVNPayCancel() {
               <!-- Checkout Submit Button -->
               <div v-if="isRetryMode" class="retry-notice">
                 <NIcon :component="AlertCircleOutline" :size="18" />
-                <span>Đơn hàng <strong>{{ retryCheckoutData?.maHoaDon }}</strong> đang chờ thanh toán. Nhấn <strong>Thanh toán lại</strong> để tiếp tục.</span>
+                <span>Đơn hàng <strong>{{ retryCheckoutData?.maHoaDon }}</strong> đang chờ thanh toán. Nhấn
+                  <strong>Thanh toán
+                    lại</strong> để tiếp tục.</span>
               </div>
-              <NButton
-                class="btn-place-order"
-                size="large"
-                color="#A98248"
-                @click="confirmCheckout"
+              <NButton class="btn-place-order" size="large" color="#A98248" @click="confirmCheckout"
                 :disabled="checkoutItems.length === 0 || loadingShipFee || (!isRetryMode && checkoutItems.some((item: any) => item.stock <= 0))"
-                :loading="loadingShipFee"
-              >
+                :loading="loadingShipFee">
                 {{ isRetryMode ? 'THANH TOÁN LẠI' : (loadingShipFee ? 'ĐANG TÍNH PHÍ SHIP...' : 'XÁC NHẬN ĐẶT HÀNG') }}
               </NButton>
 
@@ -1368,31 +1386,17 @@ function handleVNPayCancel() {
       </NSpin>
     </div>
 
-    <CustomerVNPayModal
-      v-model:show="showVNPayModal"
-      :payment-url="vnpayModalData.paymentUrl"
-      :order-code="vnpayModalData.orderCode"
-      :total-amount="vnpayModalData.totalAmount"
-      @confirm-payment="handleVNPayConfirm"
-      @cancel="handleVNPayCancel"
-    />
+    <CustomerVNPayModal v-model:show="showVNPayModal" :payment-url="vnpayModalData.paymentUrl"
+      :order-code="vnpayModalData.orderCode" :total-amount="vnpayModalData.totalAmount"
+      @confirm-payment="handleVNPayConfirm" @cancel="handleVNPayCancel" />
 
     <!-- Address Book Modal -->
-    <NModal
-      v-model:show="showAddressModal"
-      preset="card"
-      title="SỔ ĐỊA CHỈ GIAO HÀNG"
-      class="premium-address-modal"
-      style="max-width: 600px; border-radius: 12px;"
-    >
+    <NModal v-model:show="showAddressModal" preset="card" title="SỔ ĐỊA CHỈ GIAO HÀNG" class="premium-address-modal"
+      style="max-width: 600px; border-radius: 12px;">
       <NSpin :show="loadingAddresses">
         <div class="address-book-list">
-          <div
-            v-for="addr in savedAddresses"
-            :key="addr.id"
-            class="address-book-item"
-            :class="{ active: selectedAddressId === addr.id }"
-          >
+          <div v-for="addr in savedAddresses" :key="addr.id" class="address-book-item"
+            :class="{ active: selectedAddressId === addr.id }">
             <div class="addr-details" @click="handleSelectAddress(addr)">
               <div class="addr-header">
                 <NIcon :component="LocationOutline" class="addr-icon" />
@@ -1403,21 +1407,11 @@ function handleVNPayCancel() {
               <div class="addr-area">{{ addr.phuongXa }}, {{ addr.tinhThanh }}</div>
             </div>
             <div class="addr-actions">
-              <NButton
-                v-if="!addr.diaChiMacDinh"
-                size="tiny"
-                type="warning"
-                secondary
-                @click.stop="handleSetDefaultAddress(addr.id)"
-              >
+              <NButton v-if="!addr.diaChiMacDinh" size="tiny" type="warning" secondary
+                @click.stop="handleSetDefaultAddress(addr.id)">
                 Đặt mặc định
               </NButton>
-              <NButton
-                size="tiny"
-                type="error"
-                secondary
-                @click.stop="handleDeleteAddress(addr.id)"
-              >
+              <NButton size="tiny" type="error" secondary @click.stop="handleDeleteAddress(addr.id)">
                 Xóa
               </NButton>
             </div>
@@ -1431,7 +1425,9 @@ function handleVNPayCancel() {
         <div class="add-address-trigger" v-if="!showNewAddressForm">
           <NButton block dashed type="warning" @click="showNewAddressForm = true">
             <template #icon>
-              <NIcon><AddOutline /></NIcon>
+              <NIcon>
+                <AddOutline />
+              </NIcon>
             </template>
             Thêm địa chỉ giao hàng mới
           </NButton>
@@ -1440,42 +1436,24 @@ function handleVNPayCancel() {
         <!-- New Address Form inside modal -->
         <div v-else class="new-address-form-modal">
           <h4 class="form-modal-title">Thêm địa chỉ mới</h4>
-          <NForm
-            ref="newAddressFormRef"
-            :model="newAddressModel"
-            :rules="newAddressRules"
-            label-placement="top"
-          >
+          <NForm ref="newAddressFormRef" :model="newAddressModel" :rules="newAddressRules" label-placement="top">
             <NGrid :cols="2" :x-gap="12" :y-gap="8">
               <NGi>
                 <NFormItem label="Tỉnh / Thành phố" path="maTinhThanh">
-                  <NSelect
-                    v-model:value="newAddressModel.maTinhThanh"
-                    :options="tinhThanhPhoOptions"
-                    filterable
-                    :filter="filterVN"
-                    placeholder="Chọn Tỉnh/Thành"
-                  />
+                  <NSelect v-model:value="newAddressModel.maTinhThanh" :options="tinhThanhPhoOptions" filterable
+                    :filter="filterVN" placeholder="Chọn Tỉnh/Thành" />
                 </NFormItem>
               </NGi>
               <NGi>
                 <NFormItem label="Quận/Huyện/Xã" path="maPhuongXa">
-                  <NSelect
-                    v-model:value="newAddressModel.maPhuongXa"
-                    :options="newAddressPhuongOptions"
-                    filterable
-                    :filter="filterVN"
-                    :disabled="!newAddressModel.maTinhThanh"
-                    placeholder="Chọn địa bàn"
-                  />
+                  <NSelect v-model:value="newAddressModel.maPhuongXa" :options="newAddressPhuongOptions" filterable
+                    :filter="filterVN" :disabled="!newAddressModel.maTinhThanh" placeholder="Chọn địa bàn" />
                 </NFormItem>
               </NGi>
               <NGi :span="2">
                 <NFormItem label="Số nhà, Tên đường (Địa chỉ cụ thể)" path="diaChiChiTiet">
-                  <NInput
-                    v-model:value="newAddressModel.diaChiChiTiet"
-                    placeholder="Ví dụ: Số 12, ngõ 34, đường Cầu Giấy..."
-                  />
+                  <NInput v-model:value="newAddressModel.diaChiChiTiet"
+                    placeholder="Ví dụ: Số 12, ngõ 34, đường Cầu Giấy..." />
                 </NFormItem>
               </NGi>
               <NGi :span="2">

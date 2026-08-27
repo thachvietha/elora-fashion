@@ -58,7 +58,7 @@ public class HoaDon extends PrimaryEntity implements Serializable {
   @Column(name = "phi_van_chuyen")
   BigDecimal phiVanChuyen;
 
-  @Column(name = "ghi_chu")
+  @Column(name = "ghi_chu", length = 2000)
   String ghiChu;
 
   @Column(name = "tong_tien_truoc_giam")
