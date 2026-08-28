@@ -31,7 +31,7 @@ public class CustomerDiaChiController {
           .body("Chưa đăng nhập");
     }
     UserPrincipal up = getUserPrincipal(principal);
-    return Helper.createResponseEntity(customerDiaChiService.getAllDiaChi(up.getId()));
+    return Helper.createResponseEntity(customerDiaChiService.getAllDiaChi(up.getEmail()));
   }
 
   @PostMapping
@@ -42,7 +42,18 @@ public class CustomerDiaChiController {
           .body("Chưa đăng nhập");
     }
     UserPrincipal up = getUserPrincipal(principal);
-    return Helper.createResponseEntity(customerDiaChiService.createDiaChi(up.getId(), request));
+    return Helper.createResponseEntity(customerDiaChiService.createDiaChi(up.getEmail(), request));
+  }
+
+  @PutMapping("/{id}")
+  public ResponseEntity<?> updateDiaChi(
+      Principal principal, @PathVariable String id, @RequestBody CustomerDiaChiRequest request) {
+    if (principal == null) {
+      return ResponseEntity.status(org.springframework.http.HttpStatus.UNAUTHORIZED)
+          .body("Chưa đăng nhập");
+    }
+    UserPrincipal up = getUserPrincipal(principal);
+    return Helper.createResponseEntity(customerDiaChiService.updateDiaChi(up.getEmail(), id, request));
   }
 
   @PutMapping("/set-mac-dinh/{id}")
@@ -52,7 +63,7 @@ public class CustomerDiaChiController {
           .body("Chưa đăng nhập");
     }
     UserPrincipal up = getUserPrincipal(principal);
-    return Helper.createResponseEntity(customerDiaChiService.setDiaChiMacDinh(up.getId(), id));
+    return Helper.createResponseEntity(customerDiaChiService.setDiaChiMacDinh(up.getEmail(), id));
   }
 
   @DeleteMapping("/{id}")
@@ -62,6 +73,6 @@ public class CustomerDiaChiController {
           .body("Chưa đăng nhập");
     }
     UserPrincipal up = getUserPrincipal(principal);
-    return Helper.createResponseEntity(customerDiaChiService.deleteDiaChi(up.getId(), id));
+    return Helper.createResponseEntity(customerDiaChiService.deleteDiaChi(up.getEmail(), id));
   }
 }

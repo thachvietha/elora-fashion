@@ -1,6 +1,11 @@
 package udpm.hn.server.core.auth.service;
 
+import com.fasterxml.jackson.core.JsonProcessingException;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import java.time.LocalDateTime;
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.concurrent.ConcurrentHashMap;
@@ -10,11 +15,13 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import udpm.hn.server.core.auth.dto.*;
 import udpm.hn.server.core.common.base.ResponseObject;
+import udpm.hn.server.entity.DiaChi;
 import udpm.hn.server.entity.KhachHang;
 import udpm.hn.server.entity.RefreshToken;
 import udpm.hn.server.exception.AppException;
 import udpm.hn.server.infrastructure.constant.AuthProvider;
 import udpm.hn.server.infrastructure.constant.EntityUserType;
+import udpm.hn.server.repository.DiaChiRepository;
 import udpm.hn.server.repository.KhachHangRepository;
 import udpm.hn.server.utils.Helper;
 
@@ -23,6 +30,8 @@ import udpm.hn.server.utils.Helper;
 public class KhachHangAuthService {
 
   private final KhachHangRepository khachHangRepository;
+  private final DiaChiRepository diaChiRepository;
+  private final ObjectMapper objectMapper;
   private final PasswordEncoder passwordEncoder;
   private final JwtService jwtService;
   private final MailService mailService;
@@ -298,7 +307,46 @@ public class KhachHangAuthService {
     response.setAnhKhachHang(kh.getAnhKhachHang());
     response.setProvider(kh.getProvider());
     response.setNgaySinh(kh.getNgaySinh());
+
+    List<DiaChi> diaChis =
+        diaChiRepository.findByKhachHang_IdOrderByDiaChiMacDinhDescNgayTaoDesc(kh.getId());
+    List<KhachHangDiaChiProfileResponse> diaChiList = new ArrayList<>();
+    for (DiaChi diaChi : diaChis) {
+      diaChiList.add(
+          new KhachHangDiaChiProfileResponse(
+              diaChi.getId(),
+              diaChi.getMaTinhThanh(),
+              diaChi.getTinhThanh(),
+              diaChi.getMaPhuongXa(),
+              diaChi.getPhuongXa(),
+              diaChi.getDiaChiChiTiet(),
+              diaChi.getDiaChiMacDinh()));
+    }
+    response.setDiaChiList(diaChiList);
+
+    if (!diaChis.isEmpty()) {
+      response.setDiaChi(toLegacyProfileAddress(diaChis.get(0)));
+    }
     return ResponseObject.successForward(response, "Lấy thông tin tài khoản thành công");
+  }
+
+  private String toLegacyProfileAddress(DiaChi diaChi) {
+    Map<String, Object> address = new LinkedHashMap<>();
+    address.put("detail", diaChi.getDiaChiChiTiet());
+    Map<String, Object> province = new LinkedHashMap<>();
+    province.put("code", diaChi.getMaTinhThanh());
+    province.put("name", diaChi.getTinhThanh());
+    address.put("province", province);
+
+    Map<String, Object> ward = new LinkedHashMap<>();
+    ward.put("code", diaChi.getMaPhuongXa());
+    ward.put("name", diaChi.getPhuongXa());
+    address.put("ward", ward);
+    try {
+      return objectMapper.writeValueAsString(address);
+    } catch (JsonProcessingException exception) {
+      throw new IllegalStateException("Không thể chuyển đổi địa chỉ khách hàng", exception);
+    }
   }
 
   public ResponseObject<KhachHangAuthResponse> refreshToken(String refreshToken) {

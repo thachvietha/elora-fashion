@@ -135,7 +135,7 @@ function detectRequestedSizeFromChat(msgs: TinNhanResponse[]): string | null {
   const customerMsgs = msgs.filter(m => m.loaiNguoiGui === 'KHACH_HANG')
   for (let i = customerMsgs.length - 1; i >= 0; i--) {
     const text = customerMsgs[i].noiDung.toLowerCase()
-    
+
     // Pattern 1: size L, cỡ L, sz L, size XL, sz 2XL
     const matchPrefix = text.match(/(?:size|cỡ|sz)\s*([a-z0-9]+)/i)
     if (matchPrefix && matchPrefix[1]) {
@@ -153,8 +153,72 @@ function detectRequestedSizeFromChat(msgs: TinNhanResponse[]): string | null {
         return val
       }
     }
+    return null
   }
   return null
+}
+
+/**
+ * Map từ khoá màu (normalize) → tên màu chuẩn để so sánh với tenMauSac từ API.
+ * Hỗ trợ tiếng Việt có dấu, không dấu, và tiếng Anh.
+ */
+const COLOR_KEYWORD_MAP: Record<string, string[]> = {
+  trang: ['trắng', 'trang', 'white', 'kem', 'cream'],
+  den: ['đen', 'den', 'black'],
+  do: ['đỏ', 'do', 'red', 'đô'],
+  xanh: ['xanh', 'blue', 'green', 'navy', 'mint', 'teal'],
+  vang: ['vàng', 'vang', 'yellow', 'gold'],
+  hong: ['hồng', 'hong', 'pink', 'rose'],
+  cam: ['cam', 'orange'],
+  tim: ['tím', 'tim', 'purple', 'violet'],
+  nau: ['nâu', 'nau', 'brown', 'chocolate'],
+  xam: ['xám', 'xam', 'gray', 'grey'],
+  be: ['be', 'beige', 'kem'],
+}
+
+function normalizeColorText(text: string): string {
+  return text
+    .toLowerCase()
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/đ/g, 'd')
+    .trim()
+}
+
+function detectRequestedColorFromChat(msgs: TinNhanResponse[]): string | null {
+  const customerMsgs = msgs.filter(m => m.loaiNguoiGui === 'KHACH_HANG')
+  for (let i = customerMsgs.length - 1; i >= 0; i--) {
+    const rawText = customerMsgs[i].noiDung
+    const text = normalizeColorText(rawText)
+
+    // Pattern: "màu trắng", "mau den", "color white"
+    const matchMau = text.match(/(?:mau|màu|color)\s+([a-z]+)/i)
+    if (matchMau && matchMau[1]) {
+      const keyword = matchMau[1]
+      for (const [key, aliases] of Object.entries(COLOR_KEYWORD_MAP)) {
+        if (aliases.some(a => normalizeColorText(a) === keyword || keyword.includes(normalizeColorText(a)))) {
+          return key
+        }
+      }
+    }
+
+    // Pattern: standalone colour keyword nếu không có prefix "màu"
+    for (const [key, aliases] of Object.entries(COLOR_KEYWORD_MAP)) {
+      if (aliases.some(a => {
+        const norm = normalizeColorText(a)
+        return norm.length >= 3 && text.includes(norm)
+      })) {
+        return key
+      }
+    }
+  }
+  return null
+}
+
+function variantMatchesColor(variantColorName: string, requestedColorKey: string): boolean {
+  const aliases = COLOR_KEYWORD_MAP[requestedColorKey] || []
+  const normalizedVariant = normalizeColorText(variantColorName)
+  return aliases.some(a => normalizedVariant.includes(normalizeColorText(a)) || normalizeColorText(a).includes(normalizedVariant))
 }
 
 const availableMauSacList = computed(() => {
@@ -187,14 +251,24 @@ const selectedVariantObj = computed(() => {
   ) || null
 })
 
-function openVariantModal(detail: CustomerSanPhamDetailResponse, preselectedSize?: string | null) {
+function openVariantModal(
+  detail: CustomerSanPhamDetailResponse,
+  preselectedSize?: string | null,
+  preselectedColorKey?: string | null,
+) {
   modalProductDetail.value = detail
   selectQuantity.value = 1
 
   const colors = availableMauSacList.value
   let targetColorId = colors[0]?.id || ''
-  
-  if (preselectedSize) {
+
+  // Ưu tiên pre-select màu theo yêu cầu từ chat
+  if (preselectedColorKey) {
+    const matchingColorVar = detail.bienTheList?.find(v => variantMatchesColor(v.tenMauSac || '', preselectedColorKey))
+    if (matchingColorVar) {
+      targetColorId = matchingColorVar.mauSacId
+    }
+  } else if (preselectedSize) {
     const matchingVar = detail.bienTheList?.find(v => {
       const szName = (v.tenKichCo || '').toUpperCase()
       return (szName === preselectedSize || szName === `SIZE ${preselectedSize}` || szName.includes(preselectedSize))
@@ -223,6 +297,31 @@ function openVariantModal(detail: CustomerSanPhamDetailResponse, preselectedSize
   showVariantModal.value = true
 }
 
+function addVariantToCart(detail: CustomerSanPhamDetailResponse, variant: any, quantity = 1) {
+  let img = variant.listHinhAnh?.[0] || detail.listHinhAnh?.[0] || ''
+  if (img && !img.startsWith('http://') && !img.startsWith('https://')) {
+    const baseUrl = import.meta.env.VITE_BASE_URL_SERVER || 'http://localhost:8386'
+    img = `${baseUrl.replace(/\/+$/, '')}/${img.replace(/^\/+/, '')}`
+  }
+
+  cartStore.addToCart({
+    variantId: variant.id,
+    sanPhamId: detail.id,
+    productName: detail.tenSanPham,
+    maSanPhamChiTiet: variant.maSanPhamChiTiet,
+    mauSac: variant.tenMauSac,
+    kichCo: variant.tenKichCo,
+    giaBan: variant.giaBan,
+    giaSauGiam: variant.giaBanSauGiam,
+    giaBanKhiThem: variant.giaBanSauGiam ?? variant.giaBan,
+    giaSauGiamKhiThem: variant.giaBanSauGiam,
+    image: img || 'https://placehold.co/120x150',
+    stock: variant.soLuong,
+  }, quantity)
+
+  window.$message?.success(`Đã thêm ${detail.tenSanPham} (${variant.tenKichCo} - ${variant.tenMauSac}) vào giỏ hàng!`)
+}
+
 function handleConfirmAddFromModal() {
   const v = selectedVariantObj.value
   const detail = modalProductDetail.value
@@ -236,28 +335,7 @@ function handleConfirmAddFromModal() {
     return
   }
 
-  let img = v.listHinhAnh?.[0] || detail.listHinhAnh?.[0] || ''
-  if (img && !img.startsWith('http://') && !img.startsWith('https://')) {
-    const baseUrl = import.meta.env.VITE_BASE_URL_SERVER || 'http://localhost:8386'
-    img = `${baseUrl.replace(/\/+$/, '')}/${img.replace(/^\/+/, '')}`
-  }
-
-  cartStore.addToCart({
-    variantId: v.id,
-    sanPhamId: detail.id,
-    productName: detail.tenSanPham,
-    maSanPhamChiTiet: v.maSanPhamChiTiet,
-    mauSac: v.tenMauSac,
-    kichCo: v.tenKichCo,
-    giaBan: v.giaBan,
-    giaSauGiam: v.giaBanSauGiam,
-    giaBanKhiThem: v.giaBanSauGiam ?? v.giaBan,
-    giaSauGiamKhiThem: v.giaBanSauGiam,
-    image: img || 'https://placehold.co/120x150',
-    stock: v.soLuong,
-  }, selectQuantity.value)
-
-  window.$message?.success(`Đã thêm ${detail.tenSanPham} (${v.tenKichCo} - ${v.tenMauSac}) vào giỏ hàng!`)
+  addVariantToCart(detail, v, selectQuantity.value)
   showVariantModal.value = false
 }
 
@@ -272,44 +350,47 @@ async function handleAddToCartFromChat(productId: string) {
     }
 
     const requestedSize = detectRequestedSizeFromChat(visibleMessages.value)
+    const requestedColorKey = detectRequestedColorFromChat(visibleMessages.value)
 
+    const availableVariants = detail.bienTheList.filter(v => v.soLuong > 0)
+    const hasSize = availableVariants.some(v => {
+      const size = (v.tenKichCo || '').trim().toUpperCase()
+      return size && !['ONE SIZE', 'FREESIZE', 'FREE SIZE'].includes(size)
+    })
+
+    // Khách đã nêu size: thêm ngay một biến thể đúng size còn hàng.
+    // Nếu có nêu màu thì ưu tiên size + màu; còn nhiều màu thì lấy biến thể
+    // size đó đầu tiên thay vì chặn bằng modal.
     if (requestedSize) {
-      const matchingVariants = detail.bienTheList.filter(v => {
-        if (v.soLuong <= 0) return false
+      const sizeVariants = availableVariants.filter(v => {
         const szName = (v.tenKichCo || '').toUpperCase()
         return szName === requestedSize || szName === `SIZE ${requestedSize}` || szName.includes(requestedSize)
       })
+      const matchingVariant = requestedColorKey
+        ? sizeVariants.find(v => variantMatchesColor(v.tenMauSac || '', requestedColorKey)) || sizeVariants[0]
+        : sizeVariants[0]
 
-      if (matchingVariants.length > 0) {
-        const targetVariant = matchingVariants[0]
-        
-        let img = targetVariant.listHinhAnh?.[0] || detail.listHinhAnh?.[0] || ''
-        if (img && !img.startsWith('http://') && !img.startsWith('https://')) {
-          const baseUrl = import.meta.env.VITE_BASE_URL_SERVER || 'http://localhost:8386'
-          img = `${baseUrl.replace(/\/+$/, '')}/${img.replace(/^\/+/, '')}`
-        }
-
-        cartStore.addToCart({
-          variantId: targetVariant.id,
-          sanPhamId: detail.id,
-          productName: detail.tenSanPham,
-          maSanPhamChiTiet: targetVariant.maSanPhamChiTiet,
-          mauSac: targetVariant.tenMauSac,
-          kichCo: targetVariant.tenKichCo,
-          giaBan: targetVariant.giaBan,
-          giaSauGiam: targetVariant.giaBanSauGiam,
-          giaBanKhiThem: targetVariant.giaBanSauGiam ?? targetVariant.giaBan,
-          giaSauGiamKhiThem: targetVariant.giaBanSauGiam,
-          image: img || 'https://placehold.co/120x150',
-          stock: targetVariant.soLuong,
-        }, 1)
-
-        window.$message?.success(`Đã thêm ${detail.tenSanPham} (${targetVariant.tenKichCo} - ${targetVariant.tenMauSac}) vào giỏ hàng!`)
+      if (matchingVariant) {
+        addVariantToCart(detail, matchingVariant)
         return
       }
+
+      window.$message?.warning(`Sản phẩm hiện không còn size ${requestedSize}. Vui lòng chọn size khác.`)
+      openVariantModal(detail, requestedSize, requestedColorKey)
+      return
     }
 
-    openVariantModal(detail, requestedSize)
+    // Sản phẩm không phân size (one size/freesize): thêm thẳng vào giỏ.
+    if (!hasSize && availableVariants.length > 0) {
+      const matchingVariant = requestedColorKey
+        ? availableVariants.find(v => variantMatchesColor(v.tenMauSac || '', requestedColorKey)) || availableVariants[0]
+        : availableVariants[0]
+      addVariantToCart(detail, matchingVariant)
+      return
+    }
+
+    // Không hỏi size: hiển thị modal để khách tự xác nhận biến thể.
+    openVariantModal(detail, requestedSize, requestedColorKey)
   } catch (err) {
     console.error('Lỗi khi thêm vào giỏ hàng:', err)
     window.$message?.error('Không thể lấy thông tin sản phẩm')

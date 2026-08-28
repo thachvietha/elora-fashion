@@ -46,6 +46,22 @@ export async function createCustomerAddress(data: CustomerDiaChiRequest): Promis
   }
 }
 
+export async function updateCustomerAddress(
+  id: string,
+  data: CustomerDiaChiRequest
+): Promise<CustomerDiaChiResponse> {
+  try {
+    const res = (await request({
+      url: `/api/v1/customer/dia-chi/${id}`,
+      method: 'PUT',
+      data,
+    })) as AxiosResponse<DefaultResponse<CustomerDiaChiResponse>>
+    return res.data.data
+  } catch (error: any) {
+    throw new Error(error.response?.data?.message || 'Không thể cập nhật địa chỉ')
+  }
+}
+
 export async function setCustomerDefaultAddress(id: string): Promise<void> {
   try {
     await request({

@@ -10,6 +10,9 @@ public interface CustomerDiaChiService {
 
   ResponseObject<DiaChi> createDiaChi(String customerId, CustomerDiaChiRequest request);
 
+  ResponseObject<DiaChi> updateDiaChi(
+      String customerId, String diaChiId, CustomerDiaChiRequest request);
+
   ResponseObject<Void> setDiaChiMacDinh(String customerId, String diaChiId);
 
   ResponseObject<Void> deleteDiaChi(String customerId, String diaChiId);
