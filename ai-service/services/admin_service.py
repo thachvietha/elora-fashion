@@ -101,6 +101,21 @@ def pick_first(mapping, keys, default=None):
     return default
 
 
+def format_time_short(time_str):
+    """Chuẩn hoá chuỗi thời gian về HH:MM. Hỗ trợ: '16:01:33.475480', '16:01:33', '16:01', datetime."""
+    if not time_str:
+        return ""
+    if isinstance(time_str, str):
+        match = re.match(r"(\d{1,2}):(\d{2})", time_str.strip())
+        if match:
+            return f"{int(match.group(1)):02d}:{match.group(2)}"
+        return time_str
+    try:
+        return time_str.strftime("%H:%M")
+    except Exception:
+        return str(time_str)
+
+
 def ensure_list(value):
     if isinstance(value, list):
         return value
@@ -477,7 +492,7 @@ def build_shift_schedule_alerts(admin_data):
         if date:
             line += f" | Ngày: {date}"
         if start_time or end_time:
-            line += f" | Giờ: {start_time} - {end_time}"
+            line += f" | Giờ: {format_time_short(start_time)} - {format_time_short(end_time)}"
         if employee_name:
             line += f" | Nhân viên: {employee_name}"
         line += f" | Lý do: {reason}"

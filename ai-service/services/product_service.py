@@ -129,6 +129,21 @@ def get_affordable_variants():
     return []
 
 
+def get_all_variants():
+    """Lấy toàn bộ biến thể sản phẩm (tất cả giá) để AI biết chính xác size/màu nào tồn tại."""
+    try:
+        response = requests.get(
+            PRODUCT_VARIANTS_API,
+            params={"limit": 100},
+            timeout=5,
+        )
+        if response.status_code == 200:
+            return extract_products(response.json())
+    except Exception as exc:
+        print(f"Lỗi khi lấy toàn bộ biến thể sản phẩm: {exc}")
+    return []
+
+
 def build_affordable_variants_prompt():
     variants = get_affordable_variants()
     if not variants:
@@ -171,9 +186,57 @@ def build_affordable_variants_prompt():
     return "\n".join(lines)
 
 
+def build_all_variants_prompt():
+    """Tạo prompt chứa toàn bộ biến thể (size + màu + giá + tồn kho) cho AI."""
+    variants = get_all_variants()
+    if not variants:
+        return ""
+
+    # Nhóm biến thể theo sản phẩm
+    from collections import defaultdict
+    grouped = defaultdict(list)
+    for v in variants:
+        product_name = v.get("tenSanPham", "Sản phẩm")
+        product_code = v.get("maSanPham", "")
+        product_id = v.get("sanPhamId", "")
+        key = (product_code or product_name, product_name, product_id)
+        grouped[key].append(v)
+
+    lines = [
+        "DANH SÁCH BIẾN THỂ SẢN PHẨM (size + màu cụ thể, dùng khi khách hỏi về size hoặc màu nhất định):",
+        "[QUY TẮC: Nếu khách yêu cầu size/màu không có trong danh sách này, phải trả lời thật 'shop chưa có' và gợi ý biến thể khác phù hợp nhất]",
+    ]
+
+    for (product_code, product_name, product_id), vlist in grouped.items():
+        product_link = build_customer_product_link(product_id) if product_id else ""
+        lines.append(f"\nSản phẩm: {product_name} (Mã SP: {product_code}) - Link: {product_link}")
+        lines.append("  Các biến thể hiện có:")
+        for v in vlist:
+            color = v.get("tenMauSac") or "Chưa rõ màu"
+            size = v.get("tenKichCo") or "Chưa rõ size"
+            quantity = int(to_number(v.get("soLuong", 0)))
+            variant_code = v.get("maSanPhamChiTiet", "")
+            original_price = to_number(v.get("giaBan", 0))
+            sale_price = to_number(v.get("giaBanSauGiam", original_price))
+            discount_percent = to_number(v.get("giaTriGiamGia", 0))
+            stock_status = f"{quantity} cái" if quantity > 0 else "Hết hàng"
+            price_str = format_money(original_price)
+            if discount_percent > 0 and sale_price < original_price:
+                price_str = f"{format_money(original_price)} → giảm {discount_percent:.0f}% còn {format_money(sale_price)}"
+            lines.append(f"    - Mã SPCT: {variant_code} | Màu: {color} | Size: {size} | Giá: {price_str} | Tồn kho: {stock_status}")
+
+    lines.append("")
+    return "\n".join(lines)
+
+
 def build_featured_products_prompt():
     products = get_featured_products()
     prompt_sections = []
+
+    # Thêm dữ liệu toàn bộ biến thể (size + màu) để AI không bịa thông tin
+    all_variants_prompt = build_all_variants_prompt()
+    if all_variants_prompt:
+        prompt_sections.append(all_variants_prompt)
 
     affordable_variants_prompt = build_affordable_variants_prompt()
     if affordable_variants_prompt:
@@ -215,9 +278,10 @@ def build_featured_products_prompt():
         lines.append(
             "Lưu ý quan trọng cho Trợ lý AI:\n"
             "1. Khi khách hỏi TÌM SẢN PHẨM theo KHOẢNG GIÁ, KHOẢNG SỐ LƯỢNG, SẢN PHẨM CÓ ƯU ĐÃI, MÃ SẢN PHẨM, hoặc HỎI SẢN PHẨM NÀO BÁN CHẠY NHẤT: HÃY LỌC TRONG DANH SÁCH TRÊN để hiển thị các sản phẩm phù hợp nhất.\n"
-            "2. Nếu sản phẩm có ưu đãi, luôn hiển thị rõ phần trăm giảm và giá sau giảm/còn lại.\n"
-            "3. Khi hiển thị sản phẩm, HÃY GỬI KÈM MÃ MARKDOWN HÌNH ẢNH `![Tên](Link)` và link chi tiết sản phẩm.\n"
-            "4. Mặc định chỉ gợi ý khoảng 10 sản phẩm phù hợp nhất. Nếu người dùng nói muốn xem thêm hoặc muốn sản phẩm khác, hãy chọn các sản phẩm khác từ phần dữ liệu còn lại."
+            "2. Khi khách hỏi theo SIZE hoặc MÀU cụ thể: Bắt buộc kiểm tra phần DANH SÁCH BIẾN THỂ SẢN PHẨM ở trên. Nếu không có biến thể đó, phải trả lời thật là 'shop chưa có' và gợi ý các biến thể khác có thật từ dữ liệu.\n"
+            "3. Nếu sản phẩm có ưu đãi, luôn hiển thị rõ phần trăm giảm và giá sau giảm/còn lại.\n"
+            "4. Khi hiển thị sản phẩm, HÃY GỬI KÈM MÃ MARKDOWN HÌNH ẢNH `![Tên](Link)` và link chi tiết sản phẩm.\n"
+            "5. Mặc định chỉ gợi ý khoảng 10 sản phẩm phù hợp nhất. Nếu người dùng nói muốn xem thêm hoặc muốn sản phẩm khác, hãy chọn các sản phẩm khác từ phần dữ liệu còn lại."
         )
         prompt_sections.append("\n".join(lines))
 
