@@ -16,7 +16,6 @@ import SelectProductModal from '../components/SelectProductModal';
 import Toast from '../components/Toast';
 import ConfirmModal from '../components/ConfirmModal';
 import VNPaySyncModal from '../components/VNPaySyncModal';
-import QRScannerModal from '../components/QRScannerModal';
 import { Client } from '@stomp/stompjs';
 import SockJS from 'sockjs-client';
 import { VITE_BASE_URL_CLIENT_SOCKET } from '../constants/url';
@@ -44,7 +43,6 @@ if (typeof global.TextEncoder === 'undefined') {
 export default function POSScreen() {
   const [loading, setLoading] = useState(false);
   const [showProductModal, setShowProductModal] = useState(false);
-  const [showQRScanner, setShowQRScanner] = useState(false);
   const [vnpaySyncConfig, setVnpaySyncConfig] = useState({
     visible: false,
     amount: 0,
@@ -87,10 +85,21 @@ export default function POSScreen() {
         },
         onConnect: () => {
           setStompConnected(true);
+          // Request the active invoice from the admin when connecting
+          stompClient.publish({ destination: '/app/app.requestActiveInvoice', body: JSON.stringify({ request: 'active' }) });
+          
           stompClient.subscribe('/topic/ban-hang', (message) => {
             if (message.body === 'update') {
                fetchHoaDonCho();
                setCartRefreshTrigger(prev => prev + 1);
+            }
+          });
+          stompClient.subscribe('/topic/active-invoice', (message) => {
+            const invoiceId = message.body;
+            if (invoiceId) {
+              setActiveHoaDonId(invoiceId);
+            } else {
+              setActiveHoaDonId(null);
             }
           });
           stompClient.subscribe('/topic/vnpay-sync', (message) => {
@@ -159,7 +168,7 @@ export default function POSScreen() {
           // If no invoice is selected, or the currently selected one was deleted, switch to the first one
           const isExist = data.find(hd => hd.id === prev);
           if (!prev || !isExist) {
-            return data[0].id;
+            return null;
           }
           return prev;
         });
@@ -206,30 +215,7 @@ export default function POSScreen() {
     }
   };
 
-  const handleQRScan = async (data: string) => {
-    setShowQRScanner(false);
-    if (!activeHoaDonId) {
-      showToast('Vui lòng chọn hóa đơn trước khi quét mã', 'error');
-      return;
-    }
-    
-    try {
-      setLoading(true);
-      const req: ThemSanPhamGioHangRequest = {
-        sanPhamChiTietId: data,
-        soLuong: 1,
-        themOrQuet: false
-      };
-      await themSanPhamGioHang(req, activeHoaDonId);
-      setCartRefreshTrigger(prev => prev + 1);
-      await fetchHoaDonCho();
-      showToast('Thêm sản phẩm thành công', 'success');
-    } catch (error: any) {
-      showToast(error.message || 'Không thể thêm sản phẩm từ mã QR', 'error');
-    } finally {
-      setLoading(false);
-    }
-  };
+
 
   const handleSelectProduct = async (product: SanPhamChonGioHangResponse) => {
     if (!activeHoaDonId) {
@@ -302,32 +288,7 @@ export default function POSScreen() {
           </View>
         </View>
 
-        {/* Invoice Tabs */}
-        <View style={styles.invoiceTabsContainer}>
-          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.invoiceTabsContent}>
-            {hoaDonChoList.map(hd => (
-              <TouchableOpacity 
-                key={hd.id}
-                style={[styles.invoiceTab, activeHoaDonId === hd.id && styles.invoiceTabActive]}
-                onPress={() => setActiveHoaDonId(hd.id)}
-              >
-                <View style={{ flexDirection: 'row', alignItems: 'center', marginRight: 6 }}>
-                  <Text style={[styles.invoiceTabText, activeHoaDonId === hd.id && styles.invoiceTabTextActive, { marginRight: 4 }]}>
-                    HĐ - {hd.maHoaDon.replace('HD_', '')}
-                  </Text>
-                  <View style={[styles.qtyBadge, activeHoaDonId === hd.id ? styles.qtyBadgeActive : null]}>
-                    <Text style={[styles.qtyBadgeText, activeHoaDonId === hd.id ? styles.qtyBadgeTextActive : null]}>
-                      {hd.soLuongSanPham || 0}
-                    </Text>
-                  </View>
-                </View>
-                <TouchableOpacity onPress={() => handleXoaHoaDon(hd.id)} style={styles.closeTabBtn}>
-                  <Ionicons name="close" size={16} color={activeHoaDonId === hd.id ? COLORS.white : COLORS.textLight} />
-                </TouchableOpacity>
-              </TouchableOpacity>
-            ))}
-          </ScrollView>
-        </View>
+
 
         {/* Action Buttons */}
         <View style={styles.buttonGroup}>
@@ -343,10 +304,6 @@ export default function POSScreen() {
           >
             <Ionicons name="search" size={20} color={COLORS.white} />
             <Text style={[styles.actionBtnText, { color: COLORS.white }]}>Chọn sản phẩm</Text>
-          </TouchableOpacity>
-          <TouchableOpacity style={[styles.actionBtn, { borderColor: COLORS.primary }]} onPress={() => setShowQRScanner(true)}>
-            <MaterialCommunityIcons name="barcode-scan" size={20} color={COLORS.primary} />
-            <Text style={[styles.actionBtnText, { color: COLORS.primary }]}>Quét QR</Text>
           </TouchableOpacity>
         </View>
 
@@ -365,11 +322,7 @@ export default function POSScreen() {
         onClose={() => setShowProductModal(false)}
         onSelectProduct={handleSelectProduct}
       />
-      <QRScannerModal
-        visible={showQRScanner}
-        onClose={() => setShowQRScanner(false)}
-        onScan={handleQRScan}
-      />
+
     </>
   );
 }

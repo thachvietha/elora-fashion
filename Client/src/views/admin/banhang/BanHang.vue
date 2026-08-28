@@ -314,13 +314,17 @@ const tongTienHang = computed(() => {
 const tienGiam = computed(() => {
   const pgg = phieuGiamGiaData.value?.phieuGiamGiaThichHopResponse
   if (!pgg) return 0
+  let giam = 0
   if (pgg.loaiGiamGia === 'PHAN_TRAM') {
-    let giam = (tongTienHang.value * pgg.giaTriGiam) / 100
+    giam = (tongTienHang.value * pgg.giaTriGiam) / 100
     if (pgg.giamToiDa && giam > pgg.giamToiDa) giam = pgg.giamToiDa
-    return giam
   } else {
-    return pgg.giaTriGiam
+    giam = pgg.giaTriGiam
   }
+  if (giam > tongTienHang.value) {
+    giam = tongTienHang.value
+  }
+  return giam
 })
 
 const phiVanChuyen = ref<number | null>(null)
@@ -350,8 +354,7 @@ const tongThanhToan = computed(() => {
   if (sum < 0) sum = 0
 
   if (isDelivery.value) {
-    const phiShip = (tongTienHang.value >= 5000000) ? 0 : (phiVanChuyen.value || 0)
-    sum += phiShip
+    sum += (phiVanChuyen.value || 0)
   }
 
   return sum
@@ -360,6 +363,10 @@ const tongThanhToan = computed(() => {
 
 
 watch(activeHoaDonId, async (newId) => {
+  if (stompClient && stompClient.connected) {
+    stompClient.publish({ destination: '/app/admin.activeInvoice', body: JSON.stringify({ invoiceId: newId || '' }) });
+  }
+  
   selectedIds.value = []
   gioHangPage.value = 1
   isSePayPaid.value = false
@@ -941,7 +948,7 @@ const handleVNPayConfirm = async () => {
 
     const requestData: ThanhToanHoaDonRequest = {
       phuongThucThanhToanId: selectedPtttId.value!,
-      phiVanChuyen: (isDelivery.value && tongTienHang.value >= 5000000) ? null : (phiVanChuyen.value || 0),
+      phiVanChuyen: isDelivery.value ? (phiVanChuyen.value || 0) : null,
       phieuGiamGiaId: phieuGiamGiaData.value?.phieuGiamGiaThichHopResponse?.id || null,
       soTienGiamGia: tienGiam.value,
       loaiHoaDon: isDelivery.value ? 'GIAO_HANG' : 'TAI_QUAY',
@@ -1194,7 +1201,7 @@ async function processThanhToan(finalPggId: string | null, finalTienGiam: number
 
   const requestData: ThanhToanHoaDonRequest = {
     phuongThucThanhToanId: selectedPtttId.value!,
-    phiVanChuyen: (isDelivery.value && tongTienHang.value >= 5000000) ? null : (phiVanChuyen.value || 0),
+    phiVanChuyen: isDelivery.value ? (phiVanChuyen.value || 0) : null,
     phieuGiamGiaId: finalPggId,
     soTienGiamGia: finalTienGiam,
     giaTriGiam: currentPgg?.giaTriGiam || null,
@@ -1308,6 +1315,9 @@ onMounted(() => {
       Authorization: `Bearer ${token}`
     },
     onConnect: () => {
+      if (activeHoaDonId.value) {
+        stompClient?.publish({ destination: '/app/admin.activeInvoice', body: activeHoaDonId.value });
+      }
       stompClient?.subscribe('/topic/ban-hang', (messageStr) => {
         if (messageStr.body === 'update') {
           if (!loading.value) {
@@ -1316,6 +1326,11 @@ onMounted(() => {
               fetchGioHang(activeHoaDonId.value)
             }
           }
+        }
+      })
+      stompClient?.subscribe('/topic/request-active-invoice', (messageStr) => {
+        if (activeHoaDonId.value) {
+          stompClient?.publish({ destination: '/app/admin.activeInvoice', body: JSON.stringify({ invoiceId: activeHoaDonId.value }) });
         }
       })
       stompClient?.subscribe('/topic/vnpay-sync', (messageStr) => {
@@ -1753,19 +1768,10 @@ const showInvalidDggModal = ref(false)
                     <img src="https://res.cloudinary.com/dkeb5f3nm/image/upload/v1780324701/pezqyuc7yttwgd7p2noj.png"
                       alt="GHN" class="h-8 object-contain" style="max-width: 80px;" />
                   </span>
-                  <span v-if="tongTienHang >= 5000000" class="font-bold text-green-600 text-lg">Miễn phí</span>
-                  <n-input v-else :value="phiVanChuyenRaw" @update:value="handlePhiVanChuyenUpdate"
+                  <n-input :value="phiVanChuyenRaw" @update:value="handlePhiVanChuyenUpdate"
                     placeholder="Phí ship" style="width: 120px">
                     <template #suffix>đ</template>
                   </n-input>
-                </div>
-                <div v-if="isDelivery && tongTienHang < 5000000"
-                  class="text-sm text-orange-600 italic text-center mt-1 bg-orange-50 p-1.5 rounded border border-orange-100">
-                  Mua thêm <span class="font-bold">{{ fmt(5000000 - tongTienHang) }}</span> để được miễn phí vận chuyển!
-                </div>
-                <div v-if="isDelivery && tongTienHang >= 5000000"
-                  class="text-sm text-green-600 italic text-center mt-1 font-medium bg-green-50 p-1.5 rounded border border-green-100">
-                  Đơn hàng của bạn đã được miễn phí vận chuyển!
                 </div>
 
                 <div class="border-t border-gray-200 mt-2 pt-2 flex justify-between items-center mb-4">

@@ -657,8 +657,11 @@ public class BanHangServiceImpl implements BanHangService {
       } else {
         expectedTienGiam = phieuGiamGia.getGiaTriGiam();
       }
+      if (expectedTienGiam.compareTo(hoaDon.getTongTienTruocGiam()) > 0) {
+        expectedTienGiam = hoaDon.getTongTienTruocGiam();
+      }
       if (expectedTienGiam.compareTo(request.getSoTienGiamGia()) != 0) {
-        return "Số tiền giảm giá đã thay đổi, vui lòng tải lại trang!";
+        return "Số tiền giảm giá đã thay đổi (Mong đợi: " + expectedTienGiam + ", Thực tế gửi lên: " + request.getSoTienGiamGia() + "), vui lòng tải lại trang!";
       }
     }
 

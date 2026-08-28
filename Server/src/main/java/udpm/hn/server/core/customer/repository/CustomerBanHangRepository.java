@@ -13,7 +13,7 @@ public interface CustomerBanHangRepository extends HoaDonRepository {
       value =
           """
         SELECT
-           ROW_NUMBER() OVER (ORDER BY MAX(ctdgg.ngay_tao) DESC, sp.ngay_tao DESC) AS orderNumber,
+           ROW_NUMBER() OVER (ORDER BY sp.ngay_tao DESC, sp.id) AS orderNumber,
            sp.id AS id,
            sp.ma_san_pham AS maSanPham,
            (
@@ -71,7 +71,7 @@ public interface CustomerBanHangRepository extends HoaDonRepository {
            sp.ten_san_pham,
            sp.trang_thai,
            sp.ngay_tao
-        ORDER BY MAX(ctdgg.ngay_tao) DESC, sp.ngay_tao DESC
+        ORDER BY sp.ngay_tao DESC, sp.id
       """,
       countQuery =
           """

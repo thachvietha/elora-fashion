@@ -101,7 +101,7 @@ public class DBGenerator {
       nhanVien1.setMatKhau(passwordEncoder.encode("123"));
       nhanVien1.setVaiTro(vaiTroAdmin);
       nhanVien1.setTrangThai(EntityStatus.ACTIVE);
-      nhanVien1.setSoDienThoai("0282128909");
+      nhanVien1.setSoDienThoai("0983993783");
       nhanVien1.setHoVaTen("Lê Đức Hòa");
       nhanVien1.setDiaChi(
           "{\"detail\":\"Số 10 TDH\",\"province\":{\"code\":\"24\",\"name\":\"Tỉnh Bắc Ninh\"},\"ward\":{\"code\":\"07462\",\"name\":\"Xã Bảo Đài\"}}");
@@ -118,7 +118,7 @@ public class DBGenerator {
       nhanVien2.setMatKhau(passwordEncoder.encode("123"));
       nhanVien2.setVaiTro(vaiTroStaff);
       nhanVien2.setTrangThai(EntityStatus.ACTIVE);
-      nhanVien2.setSoDienThoai("0282453009");
+      nhanVien2.setSoDienThoai("0983783783");
       nhanVien2.setHoVaTen("Ngô Việt Hoàng");
       nhanVien2.setDiaChi(
           "{\"detail\":\"Số 10 TDH\",\"province\":{\"code\":\"24\",\"name\":\"Tỉnh Bắc Ninh\"},\"ward\":{\"code\":\"07462\",\"name\":\"Xã Bảo Đài\"}}");

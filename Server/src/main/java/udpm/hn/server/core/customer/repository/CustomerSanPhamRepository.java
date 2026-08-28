@@ -105,7 +105,7 @@ public interface CustomerSanPhamRepository extends SanPhamRepository {
                   AND hd.trang_thai_hoa_don IN ('DA_HOAN_THANH', 'DA_GIAO_HANG')), 0
            ) AS tongDaBan
         FROM san_pham sp
-        LEFT JOIN san_pham_chi_tiet spct ON sp.id = spct.san_pham_id
+        LEFT JOIN san_pham_chi_tiet spct ON sp.id = spct.san_pham_id AND spct.trang_thai = 0
         WHERE sp.trang_thai = 0
           AND (
               :#{#request.tenOrMa} IS NULL
@@ -129,13 +129,14 @@ public interface CustomerSanPhamRepository extends SanPhamRepository {
         HAVING (:minGia IS NULL OR minGiaBanSauGiam >= :minGia)
            AND (:maxGia IS NULL OR maxGiaBanSauGiam <= :maxGia)
         ) sp
+        ORDER BY sp.ngayTao DESC, sp.id
        """,
       countQuery =
           """
         SELECT COUNT(*) FROM (
             SELECT sp.id
             FROM san_pham sp
-            LEFT JOIN san_pham_chi_tiet spct ON sp.id = spct.san_pham_id
+            LEFT JOIN san_pham_chi_tiet spct ON sp.id = spct.san_pham_id AND spct.trang_thai = 0
             WHERE sp.trang_thai = 0
               AND (
                   :#{#request.tenOrMa} IS NULL
@@ -234,6 +235,7 @@ public interface CustomerSanPhamRepository extends SanPhamRepository {
         LEFT JOIN mau_sac ms ON ms.id = spct.mau_sac_id
         LEFT JOIN kich_co kc ON kc.id = spct.kich_co_id
         WHERE spct.san_pham_id = :sanPhamId
+          AND spct.trang_thai = 0
     """,
       nativeQuery = true)
   List<CustomerSanPhamChiTietResponse> getChiTietVariantsBySanPhamId(
@@ -363,6 +365,7 @@ public interface CustomerSanPhamRepository extends SanPhamRepository {
                      WHERE hdct2.san_pham_chi_tiet_id IN (SELECT spct2.id FROM san_pham_chi_tiet spct2 WHERE spct2.san_pham_id = sp.id) 
                        AND hd2.trang_thai_hoa_don IN ('DA_HOAN_THANH', 'DA_GIAO_HANG')), 0
                 ) AS tongDaBan,
+                sp.ngay_tao AS ngayTao,
                 ROW_NUMBER() OVER (ORDER BY COALESCE(
                     (SELECT SUM(hdct2.so_luong) 
                      FROM hoa_don_chi_tiet hdct2 
@@ -371,11 +374,11 @@ public interface CustomerSanPhamRepository extends SanPhamRepository {
                        AND hd2.trang_thai_hoa_don IN ('DA_HOAN_THANH', 'DA_GIAO_HANG')), 0
                 ) DESC) AS rn
             FROM san_pham sp
-            LEFT JOIN san_pham_chi_tiet spct ON sp.id = spct.san_pham_id
+            LEFT JOIN san_pham_chi_tiet spct ON sp.id = spct.san_pham_id AND spct.trang_thai = 0
             WHERE sp.trang_thai = 0
             GROUP BY sp.id, sp.ma_san_pham, sp.ten_san_pham, sp.trang_thai
         ) ranked
-        ORDER BY ranked.tongDaBan DESC
+        ORDER BY ranked.tongDaBan DESC, ranked.ngayTao DESC
         LIMIT :limit
     """,
       nativeQuery = true)
@@ -407,7 +410,7 @@ public interface CustomerSanPhamRepository extends SanPhamRepository {
           AND dgg.trang_thai_dot_giam_gia = 'ONGOING'
           AND CURRENT_TIMESTAMP BETWEEN dgg.ngay_bat_dau AND dgg.ngay_ket_thuc
         GROUP BY dgg.id
-        ORDER BY dgg.ngay_ket_thuc ASC
+        ORDER BY dgg.ngay_ket_thuc ASC, dgg.ngay_tao DESC
         LIMIT 5
     """,
       nativeQuery = true)

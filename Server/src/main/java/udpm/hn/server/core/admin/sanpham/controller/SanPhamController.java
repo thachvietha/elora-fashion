@@ -119,6 +119,12 @@ public class SanPhamController {
     return Helper.createResponseEntity(sanPhamService.deleteSanPhamChiTiet(id));
   }
 
+  /** Bật/tắt trạng thái kinh doanh của một biến thể (đảo chiều được, khác với xoá một chiều). */
+  @PatchMapping("/chi-tiet/{id}/trang-thai")
+  public ResponseEntity<?> changeStatusSanPhamChiTiet(@PathVariable String id) {
+    return Helper.createResponseEntity(sanPhamService.changeStatusSanPhamChiTiet(id));
+  }
+
   @GetMapping("/{id}/chi-tiet/so-luong-trang-thai")
   public ResponseEntity<?> getSoLuongTrangThaiBienThe(
       @PathVariable String id, SearchSanPhamChiTietRequest request) {

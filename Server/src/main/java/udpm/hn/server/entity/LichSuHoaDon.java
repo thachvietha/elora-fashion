@@ -35,7 +35,7 @@ public class LichSuHoaDon extends PrimaryEntity implements Serializable {
   @Column(name = "hanh_dong")
   String hanhDong;
 
-  @Column(name = "ghi_chu")
+  @Column(name = "ghi_chu", length = 2000)
   String ghiChu;
 
   @Column(name = "thoi_gian_hanh_dong")

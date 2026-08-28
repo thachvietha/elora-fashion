@@ -20,4 +20,5 @@ public class CustomerSuaThongTinGiaoHangRequest {
   private String phuongXa;
   private String phuongXaCode;
   private String diaChiChiTiet;
+  private String phieuGiamGiaId;
 }

@@ -103,6 +103,7 @@ const cannotEditAddress = computed(() => {
 
 const canChangeInfo = computed(() => {
   if (!hoaDonDetail.value) return false
+  if (hoaDonDetail.value.daDoiDiaChi === 'DA_DOI') return false
   const isDeliveryOrOnline = hoaDonDetail.value.loaiHoaDon === 'GIAO_HANG' || hoaDonDetail.value.loaiHoaDon === 'TRUC_TUYEN'
   const isBeforeShipping = ['CHO_XAC_NHAN'].includes(hoaDonDetail.value.trangThaiHoaDon)
   return isDeliveryOrOnline && isBeforeShipping && canEdit.value
@@ -388,9 +389,12 @@ const visibleFlow = computed(() => {
     return flow
   }
 
-  const idx = DELIVERY_FLOW.findIndex(s => s.key === status)
-  if (idx === -1) return DELIVERY_FLOW
-  return DELIVERY_FLOW.slice(0, idx + 1)
+  const hasChoNhapHang = status === 'CHO_NHAP_HANG' || hoaDonDetail.value?.thoiGianHanhDong?.some((t: any) => t.hanhDong === 'Chờ nhập hàng' || t.hanhDong === 'CHO_NHAP_HANG')
+  const baseFlow = DELIVERY_FLOW.filter(s => hasChoNhapHang ? true : s.key !== 'CHO_NHAP_HANG')
+
+  const idx = baseFlow.findIndex(s => s.key === status)
+  if (idx === -1) return baseFlow
+  return baseFlow.slice(0, idx + 1)
 })
 
 const getThoiGianHanhDongItem = (step: any) => {
@@ -993,7 +997,7 @@ const handleSavedInfo = () => {
     <LichSuThaoTacModal ref="lichSuModalRef" :hoaDonId="hoaDonId" />
     <HoanTienModal ref="hoanTienModalRef" :hoaDonId="hoaDonId" :maHoaDon="hoaDonDetail?.maHoaDon || ''"
       :tenKhachHang="hoaDonDetail?.hoVaTenKhachHang || ''" :phuongThucThanhToan="phuongThucThanhToanText"
-      :soTienHoan="hoaDonDetail?.tongTienSauGiam || 0" @success="fetchHoaDonDetail" />
+      :soTienHoan="Number(hoaDonDetail?.tongTienSauGiam || 0) + Number(hoaDonDetail?.phiVanChuyen || 0)" @success="fetchHoaDonDetail" />
 
     <EditRecipientHoaDonModal v-model:show="showEditRecipientModal" :hoa-don-id="hoaDonId" :is-paid="cannotEditAddress"
       :old-phi-van-chuyen="hoaDonDetail?.phiVanChuyen || 0" @saved="handleSavedInfo" />
