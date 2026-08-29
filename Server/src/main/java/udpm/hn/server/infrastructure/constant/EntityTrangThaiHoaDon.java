@@ -7,6 +7,7 @@ public enum EntityTrangThaiHoaDon {
   DA_XAC_NHAN,
   CHO_GIAO_HANG,
   DANG_GIAO_HANG,
+  GAP_SU_CO,
   DA_GIAO_HANG,
   DA_HOAN_THANH,
   DA_HUY

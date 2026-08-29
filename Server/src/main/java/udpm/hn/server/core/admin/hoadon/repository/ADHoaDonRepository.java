@@ -111,9 +111,10 @@ public interface ADHoaDonRepository extends HoaDonRepository {
           """
 SELECT
     ROW_NUMBER() OVER (ORDER BY hdct.ngay_tao DESC) AS orderNumber,
-    sp.ma_san_pham,
-    sp.ten_san_pham,
-    ms.ten_mau_sac,
+    sp.ma_san_pham AS maSanPham,
+    spct.ma_san_pham_chi_tiet AS maSanPhamChiTiet,
+    sp.ten_san_pham AS tenSanPham,
+    ms.ten_mau_sac AS tenMauSac,
     kc.ten_kich_co,
     hdct.so_luong,
     hdct.don_gia,
@@ -301,6 +302,14 @@ ORDER BY hdct.ngay_tao DESC
            AND (:#{#request.ngayKetThuc} IS NULL OR hd.ngay_tao <= :#{#request.ngayKetThuc})
            AND (:#{#request.loaiHoaDon}  IS NULL OR hd.loai_hoa_don = :#{#request.loaiHoaDon})
         ) AS soLuongDangGiaoHang,
+
+        (SELECT COUNT(*) FROM hoa_don hd
+         WHERE hd.trang_thai_hoa_don = 'GAP_SU_CO' AND hd.trang_thai = 0
+           AND (:#{#request.maHoaDon} IS NULL OR hd.ma_hoa_don LIKE CONCAT('%', :#{#request.maHoaDon}, '%'))
+           AND (:#{#request.ngayBatDau}  IS NULL OR hd.ngay_tao >= :#{#request.ngayBatDau})
+           AND (:#{#request.ngayKetThuc} IS NULL OR hd.ngay_tao <= :#{#request.ngayKetThuc})
+           AND (:#{#request.loaiHoaDon}  IS NULL OR hd.loai_hoa_don = :#{#request.loaiHoaDon})
+        ) AS soLuongGapSuCo,
 
         (SELECT COUNT(*) FROM hoa_don hd
          WHERE hd.trang_thai_hoa_don = 'DA_GIAO_HANG' AND hd.trang_thai = 0

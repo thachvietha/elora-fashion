@@ -16,6 +16,7 @@ interface UserInfo {
   picture?: string
   avatar?: string
   anhNhanVien?: string
+  anhKhachHang?: string
   maNhanVien?: string
 }
 
@@ -41,7 +42,7 @@ export const useAuthStore = defineStore('auth-store', {
     normalizeUserInfo(raw: any, fallbackEmail = ''): UserInfo {
       const email = raw?.email || fallbackEmail || ''
       const fullName = raw?.hoVaTen || raw?.name || raw?.fullName || ''
-      const avatar = raw?.anhNhanVien || raw?.picture || raw?.avatar || raw?.image || ''
+      const avatar = raw?.anhKhachHang || raw?.anhNhanVien || raw?.picture || raw?.avatar || raw?.image || ''
       const normalizedRole = raw?.role || ''
 
       return {
@@ -54,7 +55,8 @@ export const useAuthStore = defineStore('auth-store', {
         name: fullName || (email ? email.split('@')[0] : 'User'),
         picture: avatar,
         avatar,
-        anhNhanVien: avatar,
+        anhNhanVien: raw?.anhNhanVien || avatar,
+        anhKhachHang: raw?.anhKhachHang || avatar,
         maNhanVien: raw?.maNhanVien || '',
       }
     },

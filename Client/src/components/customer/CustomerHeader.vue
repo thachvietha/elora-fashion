@@ -60,9 +60,12 @@ const userMenuOptions = computed(() => {
               style: 'display: flex; align-items: center; padding: 12px 16px; border-bottom: 1px solid #f0f0f0;'
             },
             [
-              h(NAvatar, {
+              avatar ? h('img', {
+                src: avatar,
+                referrerpolicy: 'no-referrer',
+                style: 'width: 40px; height: 40px; border-radius: 50%; object-fit: cover; margin-right: 12px; border: 1.5px solid #A88148; flex-shrink: 0;'
+              }) : h(NAvatar, {
                 round: true,
-                src: avatar || undefined,
                 style: 'margin-right: 12px; background-color: #f5ecd9; color: #A88148;',
                 size: 'large'
               }, { default: () => userName.charAt(0).toUpperCase() }),
@@ -208,8 +211,19 @@ function navigateTo(path: string) {
             >
               <div class="user-action-btn" :class="{ 'active': authStore.isLogin }">
                 <template v-if="authStore.isLogin">
-                  <NAvatar round size="small" style="background-color: transparent; color: #A88148; font-weight: bold; border: 1.5px solid #A88148; flex-shrink: 0;">
-                    {{ authStore.userInfo && authStore.userInfo.hoVaTen ? authStore.userInfo.hoVaTen.charAt(0).toUpperCase() : 'K' }}
+                  <img 
+                    v-if="authStore.userInfo?.anhKhachHang"
+                    :src="authStore.userInfo?.anhKhachHang"
+                    referrerpolicy="no-referrer"
+                    style="width: 28px; height: 28px; border-radius: 50%; object-fit: cover; border: 1.5px solid #A88148; flex-shrink: 0;"
+                  />
+                  <NAvatar 
+                    v-else
+                    round 
+                    size="small" 
+                    style="background-color: transparent; color: #A88148; font-weight: bold; border: 1.5px solid #A88148; flex-shrink: 0;"
+                  >
+                    {{ authStore.userInfo?.hoVaTen ? authStore.userInfo.hoVaTen.charAt(0).toUpperCase() : 'K' }}
                   </NAvatar>
                   <span class="user-text">Chào, {{ authStore.userInfo && authStore.userInfo.hoVaTen ? authStore.userInfo.hoVaTen.split(' ').pop() : 'Bạn' }}</span>
                 </template>

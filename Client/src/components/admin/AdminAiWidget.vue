@@ -2,7 +2,7 @@
 import { ref, onMounted, nextTick, computed, watch } from 'vue'
 import { onClickOutside } from '@vueuse/core'
 import { marked } from 'marked'
-import { ChatboxEllipsesOutline, CloseOutline, FlashOutline, SendOutline } from '@vicons/ionicons5'
+import { ChatboxEllipsesOutline, CloseOutline, FlashOutline, SendOutline, ChevronUpOutline, ChevronDownOutline } from '@vicons/ionicons5'
 import { useAuthStore } from '@/store'
 import { useAppStore } from '@/store'
 import {
@@ -29,6 +29,7 @@ const messagesEndRef = ref<HTMLElement | null>(null)
 const chatWindowRef = ref<HTMLElement | null>(null)
 
 const headerTriggerRef = ref<HTMLElement | null>(null)
+const showSuggestions = ref(true)
 
 onClickOutside(chatWindowRef, (event) => {
   if (headerTriggerRef.value && headerTriggerRef.value.contains(event.target as Node)) {
@@ -267,8 +268,13 @@ watch(isOpen, (val) => {
         <div class="faq-section">
           <div class="faq-header">
             <span class="faq-title">GỢI Ý LỆNH</span>
+            <n-button text style="color: #9ca3af; font-size: 16px" @click="showSuggestions = !showSuggestions">
+              <template #icon>
+                <n-icon><ChevronDownOutline v-if="showSuggestions" /><ChevronUpOutline v-else /></n-icon>
+              </template>
+            </n-button>
           </div>
-          <div class="faq-tags">
+          <div v-show="showSuggestions" class="faq-tags">
             <span class="faq-tag" @click="selectFaq('Hôm nay tôi cần xử lý những việc gì?')">Tóm tắt công việc</span>
             <span class="faq-tag" @click="selectFaq('Ca làm hiện tại của tôi như thế nào?')">Ca làm hiện tại</span>
           </div>
