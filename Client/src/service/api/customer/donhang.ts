@@ -10,6 +10,18 @@ export type TrangThaiDonHang =
   | 'DA_HOAN_THANH'
   | 'DA_HUY'
 
+/**
+ * Trạng thái mà khách hàng còn được tự huỷ đơn.
+ * Khớp đúng rule của backend (CustomerHoaDonServiceImpl.huyDonHang / huyDonHangPublic):
+ * từ Đã xác nhận trở đi admin đã trừ kho và chuẩn bị hàng nên khách không tự huỷ được nữa.
+ * Mọi màn phía khách phải dùng chung hàm này để danh sách và chi tiết không lệch nhau.
+ */
+export const TRANG_THAI_CO_THE_HUY = ['CHO_XAC_NHAN', 'CHO_NHAP_HANG']
+
+export function coTheHuyDon(trangThai?: string | null): boolean {
+  return !!trangThai && TRANG_THAI_CO_THE_HUY.includes(trangThai)
+}
+
 export interface ParamsGetDonHangKhachHang extends PaginationParams {
   maHoaDon?: string
   trangThaiHoaDon?: TrangThaiDonHang | ''

@@ -34,6 +34,12 @@ public class CustomerCheckoutPreviewResponse {
   /** true nếu phiếu giảm giá đang chọn vẫn dùng được tại thời điểm này. */
   private boolean voucherHopLe;
 
+  /** Mã phiếu giảm giá đang chọn, để cảnh báo nói rõ phiếu nào. */
+  private String maPhieuGiamGia;
+
+  /** Mô tả cách phiếu giảm giá tính tiền, ví dụ "giảm 10% tổng tiền hàng, tối đa 50.000đ". */
+  private String moTaGiamGia;
+
   /** Lý do phiếu giảm giá không dùng được, null nếu vẫn hợp lệ hoặc không chọn phiếu nào. */
   private String voucherLyDo;
 
@@ -62,6 +68,12 @@ public class CustomerCheckoutPreviewResponse {
 
     /** Giá gốc chưa giảm, để hiển thị đối chiếu. */
     private BigDecimal giaBanGoc;
+
+    /**
+     * Tên các đợt giảm giá đang áp cho biến thể tại thời điểm kiểm tra. Rỗng nghĩa là biến thể
+     * đang bán theo giá gốc, dùng để cảnh báo nói rõ giá đổi vì đợt giảm giá nào.
+     */
+    private List<String> dotGiamGiaDangApDung;
 
     private BigDecimal thanhTien;
 
