@@ -826,6 +826,17 @@ interface ThayDoi {
   nhan: string
   cu: string
   moi: string
+  /** Câu giải thích vì sao số tiền đổi, chỉ dùng cho các thay đổi về tiền. */
+  ghiChu?: string
+}
+
+/** Số liệu tổng của đơn sau khi server tính lại, để đối chiếu với số khách đang thấy. */
+interface TomTatDon {
+  tongTienHang: number
+  giamGia: number
+  phiVanChuyen: number
+  tongCu: number
+  tongMoi: number
 }
 
 function donGiaDangHienThi(item: any) {
@@ -837,6 +848,7 @@ async function kiemTraThayDoi(): Promise<{
   preview: CheckoutPreviewResponse
   thayDoiList: ThayDoi[]
   voucherBiBo: string | null
+  tomTat: TomTatDon
 } | null> {
   const preview = await previewCheckout({
     ...buildCheckoutRequest(),
@@ -848,18 +860,35 @@ async function kiemTraThayDoi(): Promise<{
 
   const thayDoiList: ThayDoi[] = []
 
-  // 1. Giá từng sản phẩm
+  // 1. Giá từng sản phẩm — nói rõ đợt giảm giá nào làm giá đổi
   for (const item of checkoutItems.value as any[]) {
     const line = preview.items.find(i => i.productDetailId === item.variantId)
     if (!line) continue
     const giaCu = donGiaDangHienThi(item)
-    if (Number(line.donGia) !== Number(giaCu)) {
-      thayDoiList.push({
-        nhan: `Giá "${item.productName}"`,
-        cu: formatPrice(giaCu),
-        moi: formatPrice(line.donGia)
-      })
+    if (Number(line.donGia) === Number(giaCu)) continue
+
+    const dsDot = line.dotGiamGiaDangApDung || []
+    const truocDoDangGiam = item.giaSauGiam !== null && item.giaSauGiam !== undefined
+    let ghiChu: string
+    if (dsDot.length === 1) {
+      ghiChu = `Đang áp dụng đợt giảm giá "${dsDot[0]}"`
+    } else if (dsDot.length > 1) {
+      ghiChu =
+        `Sản phẩm thuộc ${dsDot.length} đợt giảm giá ` +
+        `(${dsDot.map(ten => `"${ten}"`).join(', ')}), ` +
+        'đơn giá lấy trung bình cộng giá sau giảm của các đợt'
+    } else if (truocDoDangGiam) {
+      ghiChu = 'Đợt giảm giá áp cho sản phẩm này đã kết thúc, giá quay về giá gốc'
+    } else {
+      ghiChu = 'Giá bán của sản phẩm vừa được cập nhật'
     }
+
+    thayDoiList.push({
+      nhan: `Giá "${item.productName}"`,
+      cu: formatPrice(giaCu),
+      moi: formatPrice(line.donGia),
+      ghiChu
+    })
   }
 
   // 2. Phiếu giảm giá
@@ -873,29 +902,31 @@ async function kiemTraThayDoi(): Promise<{
         moi: `không áp dụng được (${voucherBiBo})`
       })
     } else if (Number(preview.tienGiamVoucher) !== Number(discountAmount.value)) {
+      const maPhieu = preview.maPhieuGiamGia || selectedVoucher.value?.maPhieuGiamGia || ''
+      const cachTinh = preview.moTaGiamGia ? ` (${preview.moTaGiamGia})` : ''
       thayDoiList.push({
-        nhan: 'Tiền giảm từ phiếu giảm giá',
+        nhan: maPhieu ? `Tiền giảm từ phiếu "${maPhieu}"` : 'Tiền giảm từ phiếu giảm giá',
         cu: formatPrice(discountAmount.value),
-        moi: formatPrice(preview.tienGiamVoucher)
+        moi: formatPrice(preview.tienGiamVoucher),
+        ghiChu: `Phiếu${cachTinh} được tính lại theo tổng tiền hàng mới`
       })
     }
   }
 
-  // 3. Tổng thanh toán (chỉ nhắc khi có thay đổi khác kéo theo)
-  const tongMoi = Number(preview.tongTienSauGiam) + shippingFee.value
-  if (thayDoiList.length > 0 && tongMoi !== finalAmount.value) {
-    thayDoiList.push({
-      nhan: 'Tổng thanh toán',
-      cu: formatPrice(finalAmount.value),
-      moi: formatPrice(tongMoi)
-    })
+  // 3. Số liệu tổng của đơn sau khi tính lại, hiển thị ở khối tóm tắt cuối hộp thoại
+  const tomTat: TomTatDon = {
+    tongTienHang: Number(preview.tongTienTruocGiam),
+    giamGia: Number(preview.tienGiamVoucher),
+    phiVanChuyen: shippingFee.value,
+    tongCu: finalAmount.value,
+    tongMoi: Number(preview.tongTienSauGiam) + shippingFee.value
   }
 
-  return { preview, thayDoiList, voucherBiBo }
+  return { preview, thayDoiList, voucherBiBo, tomTat }
 }
 
-/** Cập nhật màn hình theo số liệu thật của server sau khi khách đồng ý tiếp tục. */
-function apDungDuLieuMoi(preview: CheckoutPreviewResponse, voucherBiBo: string | null) {
+/** Cập nhật màn hình theo số liệu thật của server sau khi khách xem xong cảnh báo. */
+async function apDungDuLieuMoi(preview: CheckoutPreviewResponse, voucherBiBo: string | null) {
   for (const item of checkoutItems.value as any[]) {
     const line = preview.items.find(i => i.productDetailId === item.variantId)
     if (!line) continue
@@ -903,42 +934,204 @@ function apDungDuLieuMoi(preview: CheckoutPreviewResponse, voucherBiBo: string |
     item.giaSauGiam = Number(line.donGia) < Number(line.giaBanGoc) ? line.donGia : null
     item.stock = line.soLuongTonKho
   }
+
   if (voucherBiBo) {
     selectedVoucherId.value = null
     selectedVoucher.value = null
+    await loadVouchers()
+    return
+  }
+
+  // Phiếu vẫn dùng được nhưng bản thân giá trị của phiếu có thể vừa bị admin sửa. Tiền giảm
+  // hiển thị được tính lại từ đối tượng phiếu đang giữ ở client, nên phải nạp lại phiếu thì
+  // màn hình mới khớp với số tiền server vừa báo.
+  if (!selectedVoucherId.value) return
+  try {
+    const dsPhieuMoi = await getCheckoutVouchers()
+    const phieuMoi = dsPhieuMoi.find(v => v.id === selectedVoucherId.value)
+    if (phieuMoi) selectedVoucher.value = phieuMoi
+    listVouchers.value = dsPhieuMoi.filter(v => checkoutSubtotal.value >= v.giaTriGiamToiThieu)
+  } catch {
+    // Không tải lại được thì giữ nguyên phiếu đang chọn, lần bấm đặt hàng sau vẫn kiểm tra tiếp
   }
 }
 
-function renderDanhSachThayDoi(thayDoiList: ThayDoi[]) {
+/** Một dòng của khối tóm tắt tiền ở cuối hộp thoại. */
+function dongTomTat(nhan: string, giaTri: string, noiBat = false) {
+  return h('div', { style: 'display:flex;justify-content:space-between;gap:16px;' }, [
+    h('span', { style: noiBat ? 'color:#333;font-weight:600;' : 'color:#777;' }, nhan),
+    h(
+      'span',
+      { style: noiBat ? 'color:#A98248;font-weight:700;font-size:15px;' : 'color:#333;' },
+      giaTri
+    )
+  ])
+}
+
+/** Một thay đổi, trình bày dạng thẻ so sánh giá trị cũ / giá trị mới. */
+function theThayDoi(td: ThayDoi) {
+  return h(
+    'div',
+    {
+      style:
+        'border:1px solid #ede8e0;border-radius:8px;padding:10px 12px;background:#fdfcfa;'
+    },
+    [
+      h('div', { style: 'font-weight:600;color:#333;margin-bottom:8px;' }, td.nhan),
+      h('div', { style: 'display:flex;align-items:flex-end;gap:10px;' }, [
+        h('div', { style: 'flex:1;min-width:0;' }, [
+          h('div', { style: 'font-size:12px;color:#999;margin-bottom:2px;' }, 'Giá trị cũ'),
+          h('s', { style: 'color:#999;word-break:break-word;' }, td.cu)
+        ]),
+        h('span', { style: 'color:#c9bfae;padding-bottom:2px;' }, '→'),
+        h('div', { style: 'flex:1;min-width:0;' }, [
+          h('div', { style: 'font-size:12px;color:#999;margin-bottom:2px;' }, 'Giá trị mới'),
+          h('strong', { style: 'color:#A98248;word-break:break-word;' }, td.moi)
+        ])
+      ]),
+      td.ghiChu
+        ? h(
+            'div',
+            { style: 'margin-top:8px;font-size:12px;color:#8a8a8a;line-height:1.5;' },
+            td.ghiChu
+          )
+        : null
+    ]
+  )
+}
+
+function renderDanhSachThayDoi(thayDoiList: ThayDoi[], tomTat: TomTatDon) {
+  const tongDaDoi = tomTat.tongMoi !== tomTat.tongCu
   return () =>
-    h('div', { style: 'display:flex;flex-direction:column;gap:10px;' }, [
+    h('div', { style: 'display:flex;flex-direction:column;gap:14px;' }, [
       h(
         'div',
         { style: 'color:#555;' },
         'Một số thông tin đã được cập nhật kể từ lúc bạn mở trang thanh toán:'
       ),
+
       h(
-        'ul',
-        { style: 'margin:0;padding-left:18px;display:flex;flex-direction:column;gap:6px;' },
-        thayDoiList.map(td =>
-          h('li', {}, [
-            h('span', { style: 'color:#555;' }, `${td.nhan}: `),
-            h('s', { style: 'color:#999;' }, td.cu),
-            h('span', { style: 'color:#555;' }, ' → '),
-            h('strong', { style: 'color:#A98248;' }, td.moi)
-          ])
-        )
+        'div',
+        { style: 'display:flex;flex-direction:column;gap:10px;' },
+        thayDoiList.map(theThayDoi)
       ),
+
+      h(
+        'div',
+        {
+          style:
+            'border-top:1px dashed #e5e0d6;padding-top:12px;display:flex;flex-direction:column;gap:8px;'
+        },
+        [
+          dongTomTat('Tổng tiền hàng:', formatPrice(tomTat.tongTienHang)),
+          tomTat.giamGia > 0 ? dongTomTat('Giảm giá:', '-' + formatPrice(tomTat.giamGia)) : null,
+          tomTat.phiVanChuyen > 0
+            ? dongTomTat('Phí vận chuyển:', formatPrice(tomTat.phiVanChuyen))
+            : null,
+          h('div', { style: 'display:flex;justify-content:space-between;gap:16px;' }, [
+            h('span', { style: 'color:#333;font-weight:600;' }, 'Tổng thanh toán:'),
+            h('span', { style: 'display:flex;align-items:baseline;gap:8px;' }, [
+              tongDaDoi
+                ? h('s', { style: 'color:#aaa;font-size:13px;' }, formatPrice(tomTat.tongCu))
+                : null,
+              h(
+                'strong',
+                { style: 'color:#A98248;font-weight:700;font-size:16px;' },
+                formatPrice(tomTat.tongMoi)
+              )
+            ])
+          ])
+        ]
+      ),
+
       h('div', { style: 'color:#555;' }, 'Bạn có muốn tiếp tục đặt hàng với thông tin mới không?')
     ])
 }
 
 // Checkout Submit
+const thucHienDat = async () => {
+  openVNPayPopup()
+  await handleCheckout()
+}
+
+/**
+ * Đối chiếu đơn với dữ liệu mới nhất trên server. Trả về true khi mọi thứ khớp và có thể đi tiếp;
+ * false khi đã tự xử lý (báo lỗi chặn đơn, hoặc mở hộp thoại liệt kê thay đổi cho khách quyết định).
+ */
+async function kiemTraTruocKhiDat(): Promise<boolean> {
+  let ketQua: Awaited<ReturnType<typeof kiemTraThayDoi>> = null
+  submitLoading.value = true
+  try {
+    ketQua = await kiemTraThayDoi()
+  } catch (e: any) {
+    window.$message?.error(e.message || 'Không thể kiểm tra lại đơn hàng, vui lòng thử lại')
+    return false
+  } finally {
+    submitLoading.value = false
+  }
+  if (!ketQua) return false
+
+  // Có vấn đề chặn đơn (hết hàng / ngừng kinh doanh) → không thể đặt, chỉ báo lỗi
+  if (ketQua.preview.loiChanDon) {
+    await apDungDuLieuMoi(ketQua.preview, null)
+    window.$dialog?.error({
+      title: 'Không thể đặt hàng',
+      content: ketQua.preview.loiChanDon,
+      positiveText: 'Đã hiểu',
+    })
+    return false
+  }
+
+  // Có thay đổi → cảnh báo rõ cái gì đổi thành gì, để khách tự quyết định
+  if (ketQua.thayDoiList.length > 0) {
+    const { preview, thayDoiList, voucherBiBo, tomTat } = ketQua
+    window.$dialog?.warning({
+      title: 'Thông tin đơn hàng vừa thay đổi',
+      style: { width: '520px', maxWidth: 'calc(100vw - 32px)' },
+      content: renderDanhSachThayDoi(thayDoiList, tomTat),
+      positiveText: 'Tiếp tục đặt hàng',
+      negativeText: 'Xem lại đơn',
+      positiveButtonProps: { color: '#A98248' },
+      onPositiveClick: async () => {
+        await apDungDuLieuMoi(preview, voucherBiBo)
+        // Cho khách xác nhận lại trên đúng số tiền mới trước khi đặt
+        moHopThoaiXacNhan()
+      },
+      onNegativeClick: () => {
+        // Cập nhật màn hình theo giá mới để khách xem lại trước khi quyết định
+        void apDungDuLieuMoi(preview, voucherBiBo)
+      },
+    })
+    return false
+  }
+
+  return true
+}
+
+/** Bước xác nhận cuối, vẫn kiểm tra lại lần nữa ngay tại thời điểm khách bấm Đặt hàng. */
+function moHopThoaiXacNhan() {
+  const method = formModel.value.paymentMethod === 'VNPAY' ? 'VNPay (chuyển khoản)' : 'COD (tiền mặt)'
+  window.$dialog?.info({
+    title: 'Xác nhận đặt hàng',
+    content: `Phương thức thanh toán: ${method}
+Tổng thanh toán: ${formatPrice(finalAmount.value)}`,
+    positiveText: 'Đặt hàng',
+    negativeText: 'Hủy',
+    positiveButtonProps: { color: '#A98248' },
+    onPositiveClick: async () => {
+      const conKhop = await kiemTraTruocKhiDat()
+      if (!conKhop) return
+      await thucHienDat()
+    },
+  })
+}
+
 async function confirmCheckout() {
   if (isRetryMode.value) {
     window.$dialog?.info({
       title: 'Thanh toán lại đơn hàng',
-      content: `Đơn hàng ${retryCheckoutData.value?.maHoaDon}\nTổng thanh toán: ${formatPrice(finalAmount.value)}`,
+      content: `Đơn hàng ${retryCheckoutData.value?.maHoaDon}
+Tổng thanh toán: ${formatPrice(finalAmount.value)}`,
       positiveText: 'Thanh toán',
       negativeText: 'Hủy',
       positiveButtonProps: { color: '#A98248' },
@@ -951,63 +1144,10 @@ async function confirmCheckout() {
   }
 
   // Đối chiếu với dữ liệu mới nhất trên server trước khi cho đặt
-  let ketQua: Awaited<ReturnType<typeof kiemTraThayDoi>> = null
-  submitLoading.value = true
-  try {
-    ketQua = await kiemTraThayDoi()
-  } catch (e: any) {
-    window.$message?.error(e.message || 'Không thể kiểm tra lại đơn hàng, vui lòng thử lại')
-    return
-  } finally {
-    submitLoading.value = false
-  }
+  const conKhop = await kiemTraTruocKhiDat()
+  if (!conKhop) return
 
-  // Có vấn đề chặn đơn (hết hàng / ngừng kinh doanh) → không thể đặt, chỉ báo lỗi
-  if (ketQua?.preview.loiChanDon) {
-    apDungDuLieuMoi(ketQua.preview, null)
-    window.$dialog?.error({
-      title: 'Không thể đặt hàng',
-      content: ketQua.preview.loiChanDon,
-      positiveText: 'Đã hiểu',
-    })
-    return
-  }
-
-  const thucHienDat = async () => {
-    openVNPayPopup()
-    await handleCheckout()
-  }
-
-  // Có thay đổi → cảnh báo rõ cái gì đổi thành gì, để khách tự quyết định
-  if (ketQua && ketQua.thayDoiList.length > 0) {
-    const { preview, thayDoiList, voucherBiBo } = ketQua
-    window.$dialog?.warning({
-      title: 'Thông tin đơn hàng vừa thay đổi',
-      content: renderDanhSachThayDoi(thayDoiList),
-      positiveText: 'Tiếp tục đặt hàng',
-      negativeText: 'Xem lại đơn',
-      positiveButtonProps: { color: '#A98248' },
-      onPositiveClick: async () => {
-        apDungDuLieuMoi(preview, voucherBiBo)
-        await thucHienDat()
-      },
-      onNegativeClick: () => {
-        // Cập nhật màn hình theo giá mới để khách xem lại trước khi quyết định
-        apDungDuLieuMoi(preview, voucherBiBo)
-      },
-    })
-    return
-  }
-
-  const method = formModel.value.paymentMethod === 'VNPAY' ? 'VNPay (chuyển khoản)' : 'COD (tiền mặt)'
-  window.$dialog?.info({
-    title: 'Xác nhận đặt hàng',
-    content: `Phương thức thanh toán: ${method}\nTổng thanh toán: ${formatPrice(finalAmount.value)}`,
-    positiveText: 'Đặt hàng',
-    negativeText: 'Hủy',
-    positiveButtonProps: { color: '#A98248' },
-    onPositiveClick: thucHienDat,
-  })
+  moHopThoaiXacNhan()
 }
 
 async function handleCheckout() {

@@ -323,6 +323,7 @@ ThanhToan httt = new ThanhToan();
               .thanhTien(dong.thanhTien)
               .conKinhDoanh(dong.conKinhDoanh)
               .duTonKho(dong.duTonKho)
+              .dotGiamGiaDangApDung(dong.tenDotGiamGiaList)
               .build());
     }
 
@@ -336,11 +337,39 @@ ThanhToan httt = new ThanhToan();
             .tienGiamVoucher(ketQua.tienGiamVoucher)
             .tongTienSauGiam(ketQua.tongTienTruocGiam.subtract(ketQua.tienGiamVoucher))
             .voucherHopLe(coChonVoucher && ketQua.phieuGiamGia != null)
+            .maPhieuGiamGia(
+                ketQua.phieuGiamGiaGoc != null ? ketQua.phieuGiamGiaGoc.getMaPhieuGiamGia() : null)
+            .moTaGiamGia(moTaCachGiamCuaPhieu(ketQua.phieuGiamGiaGoc))
             .voucherLyDo(ketQua.loiVoucher)
             .loiChanDon(ketQua.loiChanDon)
             .build();
 
     return new ResponseObject<>(data, HttpStatus.OK, "Kiểm tra đơn hàng thành công");
+  }
+
+  /**
+   * Diễn giải cách phiếu giảm giá tính tiền để cảnh báo nói được vì sao số tiền giảm đổi, ví dụ
+   * "giảm 10% tổng tiền hàng, tối đa 50.000đ".
+   */
+  private String moTaCachGiamCuaPhieu(PhieuGiamGia pgg) {
+    if (pgg == null || pgg.getGiaTriGiam() == null) {
+      return null;
+    }
+    if (EntityLoaiGiamGia.PHAN_TRAM.equals(pgg.getLoaiGiamGia())) {
+      String moTa =
+          "giảm " + pgg.getGiaTriGiam().stripTrailingZeros().toPlainString() + "% tổng tiền hàng";
+      if (pgg.getGiamToiDa() != null) {
+        moTa = moTa + ", tối đa " + dinhDangTien(pgg.getGiamToiDa());
+      }
+      return moTa;
+    }
+    return "giảm cố định " + dinhDangTien(pgg.getGiaTriGiam());
+  }
+
+  private String dinhDangTien(BigDecimal value) {
+    return String.format("%,d", value.setScale(0, RoundingMode.HALF_UP).longValue())
+            .replace(',', '.')
+        + "đ";
   }
 
   /** Một dòng hàng đã được tính giá theo dữ liệu mới nhất trong DB. */
@@ -351,11 +380,15 @@ ThanhToan httt = new ThanhToan();
     BigDecimal thanhTien;
     boolean conKinhDoanh = true;
     boolean duTonKho = true;
+    /** Tên các đợt giảm giá đang áp cho biến thể, rỗng nghĩa là đang bán giá gốc. */
+    List<String> tenDotGiamGiaList = new ArrayList<>();
   }
 
   /** Kết quả tính toán cả đơn, kèm vấn đề phát hiện được (nếu có). */
   private static class KetQuaTinhToan {
     List<DongTinhToan> dongList = new ArrayList<>();
+    /** Phiếu tìm được theo id, giữ lại kể cả khi không dùng được để còn mô tả cho khách. */
+    PhieuGiamGia phieuGiamGiaGoc;
     BigDecimal tongTienTruocGiam = BigDecimal.ZERO;
     BigDecimal tienGiamVoucher = BigDecimal.ZERO;
     PhieuGiamGia phieuGiamGia;
@@ -432,9 +465,15 @@ ThanhToan httt = new ThanhToan();
       // trung bình cộng giá sau giảm của các đợt — đúng bằng công thức mà query hiển thị
       // giá cho khách (CustomerSanPhamRepository.getChiTietVariantsBySanPhamId) đang dùng,
       // để giá khách nhìn thấy và giá bị tính luôn bằng nhau.
-      List<BigDecimal> dsGiaSauGiam =
+      List<ChiTietDotGiamGia> dsChiTietDot =
           chiTietDotGiamGiaRepository.findActiveBySpct(spct.getId(), now).stream()
-              .map(ChiTietDotGiamGia::getGiaSauGiam)
+              .filter(ct -> ct.getGiaSauGiam() != null)
+              .toList();
+      List<BigDecimal> dsGiaSauGiam =
+          dsChiTietDot.stream().map(ChiTietDotGiamGia::getGiaSauGiam).toList();
+      dong.tenDotGiamGiaList =
+          dsChiTietDot.stream()
+              .map(ct -> ct.getDotGiamGia() != null ? ct.getDotGiamGia().getTenDotGiamGia() : null)
               .filter(Objects::nonNull)
               .toList();
 
@@ -457,6 +496,7 @@ ThanhToan httt = new ThanhToan();
     }
 
     PhieuGiamGia pgg = customerVoucherRepository.findById(phieuGiamGiaId).orElse(null);
+    kq.phieuGiamGiaGoc = pgg;
     BigDecimal toiThieu = BigDecimal.ZERO;
     if (pgg != null && pgg.getGiaTriGiamToiThieu() != null) {
       toiThieu = pgg.getGiaTriGiamToiThieu();
