@@ -135,7 +135,7 @@ function detectRequestedSizeFromChat(msgs: TinNhanResponse[]): string | null {
   const customerMsgs = msgs.filter(m => m.loaiNguoiGui === 'KHACH_HANG')
   for (let i = customerMsgs.length - 1; i >= 0; i--) {
     const text = customerMsgs[i].noiDung.toLowerCase()
-    
+
     // Pattern 1: size L, cỡ L, sz L, size XL, sz 2XL
     const matchPrefix = text.match(/(?:size|cỡ|sz)\s*([a-z0-9]+)/i)
     if (matchPrefix && matchPrefix[1]) {
@@ -155,6 +155,69 @@ function detectRequestedSizeFromChat(msgs: TinNhanResponse[]): string | null {
     }
   }
   return null
+}
+
+/**
+ * Map từ khoá màu (normalize) → tên màu chuẩn để so sánh với tenMauSac từ API.
+ * Hỗ trợ tiếng Việt có dấu, không dấu, và tiếng Anh.
+ */
+const COLOR_KEYWORD_MAP: Record<string, string[]> = {
+  trang: ['trắng', 'trang', 'white', 'kem', 'cream'],
+  den: ['đen', 'den', 'black'],
+  do: ['đỏ', 'do', 'red', 'đô'],
+  xanh: ['xanh', 'blue', 'green', 'navy', 'mint', 'teal'],
+  vang: ['vàng', 'vang', 'yellow', 'gold'],
+  hong: ['hồng', 'hong', 'pink', 'rose'],
+  cam: ['cam', 'orange'],
+  tim: ['tím', 'tim', 'purple', 'violet'],
+  nau: ['nâu', 'nau', 'brown', 'chocolate'],
+  xam: ['xám', 'xam', 'gray', 'grey'],
+  be: ['be', 'beige', 'kem'],
+}
+
+function normalizeColorText(text: string): string {
+  return text
+    .toLowerCase()
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/đ/g, 'd')
+    .trim()
+}
+
+function detectRequestedColorFromChat(msgs: TinNhanResponse[]): string | null {
+  const customerMsgs = msgs.filter(m => m.loaiNguoiGui === 'KHACH_HANG')
+  for (let i = customerMsgs.length - 1; i >= 0; i--) {
+    const rawText = customerMsgs[i].noiDung
+    const text = normalizeColorText(rawText)
+
+    // Pattern: "màu trắng", "mau den", "color white"
+    const matchMau = text.match(/(?:mau|màu|color)\s+([a-z]+)/i)
+    if (matchMau && matchMau[1]) {
+      const keyword = matchMau[1]
+      for (const [key, aliases] of Object.entries(COLOR_KEYWORD_MAP)) {
+        if (aliases.some(a => normalizeColorText(a) === keyword || keyword.includes(normalizeColorText(a)))) {
+          return key
+        }
+      }
+    }
+
+    // Pattern: standalone colour keyword nếu không có prefix "màu"
+    for (const [key, aliases] of Object.entries(COLOR_KEYWORD_MAP)) {
+      if (aliases.some(a => {
+        const norm = normalizeColorText(a)
+        return norm.length >= 3 && text.includes(norm)
+      })) {
+        return key
+      }
+    }
+  }
+  return null
+}
+
+function variantMatchesColor(variantColorName: string, requestedColorKey: string): boolean {
+  const aliases = COLOR_KEYWORD_MAP[requestedColorKey] || []
+  const normalizedVariant = normalizeColorText(variantColorName)
+  return aliases.some(a => normalizedVariant.includes(normalizeColorText(a)) || normalizeColorText(a).includes(normalizedVariant))
 }
 
 const availableMauSacList = computed(() => {
@@ -187,14 +250,24 @@ const selectedVariantObj = computed(() => {
   ) || null
 })
 
-function openVariantModal(detail: CustomerSanPhamDetailResponse, preselectedSize?: string | null) {
+function openVariantModal(
+  detail: CustomerSanPhamDetailResponse,
+  preselectedSize?: string | null,
+  preselectedColorKey?: string | null,
+) {
   modalProductDetail.value = detail
   selectQuantity.value = 1
 
   const colors = availableMauSacList.value
   let targetColorId = colors[0]?.id || ''
-  
-  if (preselectedSize) {
+
+  // Ưu tiên pre-select màu theo yêu cầu từ chat
+  if (preselectedColorKey) {
+    const matchingColorVar = detail.bienTheList?.find(v => variantMatchesColor(v.tenMauSac || '', preselectedColorKey))
+    if (matchingColorVar) {
+      targetColorId = matchingColorVar.mauSacId
+    }
+  } else if (preselectedSize) {
     const matchingVar = detail.bienTheList?.find(v => {
       const szName = (v.tenKichCo || '').toUpperCase()
       return (szName === preselectedSize || szName === `SIZE ${preselectedSize}` || szName.includes(preselectedSize))
@@ -272,17 +345,36 @@ async function handleAddToCartFromChat(productId: string) {
     }
 
     const requestedSize = detectRequestedSizeFromChat(visibleMessages.value)
+    const requestedColorKey = detectRequestedColorFromChat(visibleMessages.value)
 
-    if (requestedSize) {
-      const matchingVariants = detail.bienTheList.filter(v => {
+    // Lọc theo size + màu (nếu có)
+    if (requestedSize || requestedColorKey) {
+      let matchingVariants = detail.bienTheList.filter(v => {
         if (v.soLuong <= 0) return false
-        const szName = (v.tenKichCo || '').toUpperCase()
-        return szName === requestedSize || szName === `SIZE ${requestedSize}` || szName.includes(requestedSize)
+        const szMatch = requestedSize
+          ? (() => {
+              const szName = (v.tenKichCo || '').toUpperCase()
+              return szName === requestedSize || szName === `SIZE ${requestedSize}` || szName.includes(requestedSize)
+            })()
+          : true
+        const colorMatch = requestedColorKey
+          ? variantMatchesColor(v.tenMauSac || '', requestedColorKey)
+          : true
+        return szMatch && colorMatch
       })
+
+      // Nếu lọc cả hai không có kết quả, thử chỉ lọc theo size (fallback)
+      if (matchingVariants.length === 0 && requestedSize && requestedColorKey) {
+        matchingVariants = detail.bienTheList.filter(v => {
+          if (v.soLuong <= 0) return false
+          const szName = (v.tenKichCo || '').toUpperCase()
+          return szName === requestedSize || szName === `SIZE ${requestedSize}` || szName.includes(requestedSize)
+        })
+      }
 
       if (matchingVariants.length > 0) {
         const targetVariant = matchingVariants[0]
-        
+
         let img = targetVariant.listHinhAnh?.[0] || detail.listHinhAnh?.[0] || ''
         if (img && !img.startsWith('http://') && !img.startsWith('https://')) {
           const baseUrl = import.meta.env.VITE_BASE_URL_SERVER || 'http://localhost:8386'
@@ -309,7 +401,8 @@ async function handleAddToCartFromChat(productId: string) {
       }
     }
 
-    openVariantModal(detail, requestedSize)
+    // Fallback: mở modal cho người dùng tự chọn, pre-select size & màu nếu detect được
+    openVariantModal(detail, requestedSize, requestedColorKey)
   } catch (err) {
     console.error('Lỗi khi thêm vào giỏ hàng:', err)
     window.$message?.error('Không thể lấy thông tin sản phẩm')
