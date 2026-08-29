@@ -170,6 +170,10 @@ public class ADDotGiamGiaServiceImpl implements ADDotGiamGiaService {
       return ResponseObject.errorForward(validationError, HttpStatus.BAD_REQUEST);
     }
 
+    // Giá sau giảm của từng sản phẩm được tính sẵn và lưu trong chi tiết đợt, nên đổi % ở đợt
+    // mà không tính lại thì % mới không có tác dụng gì. Nhớ % cũ để biết có cần tính lại không.
+    BigDecimal phanTramCu = dgg.getGiaTriGiamGia();
+
     if (request.getMaDotGiamGia() != null && !request.getMaDotGiamGia().trim().isEmpty()) {
       dgg.setMaDotGiamGia(request.getMaDotGiamGia().trim());
     }
@@ -219,6 +223,30 @@ public class ADDotGiamGiaServiceImpl implements ADDotGiamGiaService {
             dotGiamGiaGioHangService.addDotUpdateGiaGioHang(spctId, ctdgg, true);
           }
         }
+      }
+    }
+
+    boolean phanTramDaDoi =
+        phanTramCu == null
+            ? dgg.getGiaTriGiamGia() != null
+            : dgg.getGiaTriGiamGia() == null || phanTramCu.compareTo(dgg.getGiaTriGiamGia()) != 0;
+
+    if (phanTramDaDoi) {
+      List<ChiTietDotGiamGia> dsCanTinhLai = chiTietRepository.findByDotGiamGiaId(id);
+      List<ChiTietDotGiamGia> daTinhLai = new ArrayList<>();
+      for (ChiTietDotGiamGia ct : dsCanTinhLai) {
+        SanPhamChiTiet spct = ct.getSanPhamChiTiet();
+        if (spct == null) {
+          continue;
+        }
+        ganGiaTruocVaSauGiam(ct, dgg, spct, null);
+        daTinhLai.add(ct);
+      }
+      chiTietRepository.saveAll(daTinhLai);
+      // Đồng bộ lại giá cho các hoá đơn tại quầy đang mở
+      for (ChiTietDotGiamGia ct : daTinhLai) {
+        dotGiamGiaGioHangService.addDotUpdateGiaGioHang(
+            ct.getSanPhamChiTiet().getId(), ct, true);
       }
     }
 
