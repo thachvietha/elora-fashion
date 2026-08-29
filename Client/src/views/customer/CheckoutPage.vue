@@ -274,6 +274,25 @@ const formRules: FormRules = {
   diaChiChiTiet: [{ required: true, message: 'Vui lòng nhập địa chỉ chi tiết', trigger: 'blur' }]
 }
 
+const REGEX_SDT = /^(0[3|5|7|8|9])+([0-9]{8})$/
+const REGEX_EMAIL = /^[^s@]+@[^s@]+.[^s@]+$/
+
+/**
+ * Phản chiếu đúng formRules ở trên để khoá nút đặt hàng khi thông tin giao hàng chưa hợp lệ.
+ * Trước đây form chỉ được validate bên trong handleCheckout(), tức là sau khi popup VNPay đã mở,
+ * nên khách nhập sai số điện thoại vẫn thấy popup trắng bật lên.
+ */
+const thongTinGiaoHangHopLe = computed(() => {
+  const f = formModel.value
+  if (!f.hoVaTen.trim()) return false
+  if (!REGEX_SDT.test(f.soDienThoai.trim())) return false
+  if (!REGEX_EMAIL.test(f.email.trim())) return false
+  if (!f.maTinhThanh) return false
+  if (phuongNhapTay.value ? !f.phuongXa.trim() : !f.maPhuongXa) return false
+  if (!f.diaChiChiTiet.trim()) return false
+  return true
+})
+
 // Lifecycle
 onMounted(async () => {
   // Retry mode (from CheckoutResultPage or direct URL)
@@ -1050,6 +1069,13 @@ function renderDanhSachThayDoi(thayDoiList: ThayDoi[], tomTat: TomTatDon) {
 
 // Checkout Submit
 const thucHienDat = async () => {
+  // Validate trước rồi mới mở popup, tránh mở ra một cửa sổ trắng rồi mới báo lỗi
+  try {
+    await formRef.value?.validate()
+  } catch {
+    window.$message?.error('Vui lòng điền đầy đủ và đúng các thông tin giao hàng bắt buộc!')
+    return
+  }
   openVNPayPopup()
   await handleCheckout()
 }
@@ -1135,10 +1161,7 @@ Tổng thanh toán: ${formatPrice(finalAmount.value)}`,
       positiveText: 'Thanh toán',
       negativeText: 'Hủy',
       positiveButtonProps: { color: '#A98248' },
-      onPositiveClick: async () => {
-        openVNPayPopup()
-        await handleCheckout()
-      },
+      onPositiveClick: thucHienDat,
     })
     return
   }
@@ -1511,7 +1534,7 @@ function handleVNPayCancel() {
                     lại</strong> để tiếp tục.</span>
               </div>
               <NButton class="btn-place-order" size="large" color="#A98248" @click="confirmCheckout"
-                :disabled="checkoutItems.length === 0 || loadingShipFee || (!isRetryMode && checkoutItems.some((item: any) => item.stock <= 0))"
+                :disabled="checkoutItems.length === 0 || loadingShipFee || !thongTinGiaoHangHopLe || (!isRetryMode && checkoutItems.some((item: any) => item.stock <= 0))"
                 :loading="loadingShipFee">
                 {{ isRetryMode ? 'THANH TOÁN LẠI' : (loadingShipFee ? 'ĐANG TÍNH PHÍ SHIP...' : 'XÁC NHẬN ĐẶT HÀNG') }}
               </NButton>
