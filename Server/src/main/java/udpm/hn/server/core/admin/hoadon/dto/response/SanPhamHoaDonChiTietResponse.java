@@ -7,6 +7,8 @@ public interface SanPhamHoaDonChiTietResponse {
 
   String getMaSanPham();
 
+  String getMaSanPhamChiTiet();
+
   String getTenSanPham();
 
   String getTenMauSac();

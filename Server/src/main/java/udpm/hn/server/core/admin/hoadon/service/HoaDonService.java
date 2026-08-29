@@ -41,6 +41,9 @@ public interface HoaDonService {
   ResponseObject<?> chuyenTTTuChoGiaoHangSangDangGiaoHang(
       String id, ChuyenTrangThaiHoaDonRequest request);
 
+  ResponseObject<?> chuyenTTSangGapSuCo(
+      String id, ChuyenTrangThaiHoaDonRequest request);
+
   ResponseObject<?> chuyenTTTuDangGiaoHangSangDaGiaoHang(
       String id, ChuyenTrangThaiHoaDonRequest request);
 

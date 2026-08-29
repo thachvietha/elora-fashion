@@ -207,7 +207,7 @@ public class BanHangServiceImpl implements BanHangService {
     if (sanPhamChiTiet.getSoLuong() < request.getSoLuong()) {
       throw new AppException(
           HttpStatus.BAD_REQUEST,
-          "Sản phẩm trong kho không đủ, chỉ còn " + sanPhamChiTiet.getSoLuong());
+          "Sản phẩm " + sanPhamChiTiet.getSanPham().getTenSanPham() + " (Mã: " + sanPhamChiTiet.getMaSanPhamChiTiet() + ") trong kho không đủ, hiện tại chỉ còn " + sanPhamChiTiet.getSoLuong() + " sản phẩm!");
     }
 
     lichSuHoaDonService.luuLichSuHoaDon(
@@ -318,10 +318,8 @@ public class BanHangServiceImpl implements BanHangService {
       Long diff = newSoLuong - oldSoLuong; // 98
 
       if (sanPhamChiTiet.getSoLuong() - diff < 0) {
-        return new ResponseObject<>(
-            null,
-            HttpStatus.BAD_REQUEST,
-            "Sản phẩm trong kho không đủ, chỉ còn " + sanPhamChiTiet.getSoLuong());
+        return new ResponseObject<>(null, HttpStatus.BAD_REQUEST,
+            "Sản phẩm " + sanPhamChiTiet.getSanPham().getTenSanPham() + " (Mã: " + sanPhamChiTiet.getMaSanPhamChiTiet() + ") trong kho không đủ, hiện tại chỉ còn " + sanPhamChiTiet.getSoLuong() + " sản phẩm!");
       }
       hoaDonChiTiet.setSoLuong(request.getSoLuong());
       sanPhamChiTiet.setSoLuong(sanPhamChiTiet.getSoLuong() - diff);
@@ -337,10 +335,8 @@ public class BanHangServiceImpl implements BanHangService {
     } else {
       if (request.getAddOrSub()) {
         if (sanPhamChiTiet.getSoLuong() < 1) {
-          return new ResponseObject<>(
-              null,
-              HttpStatus.BAD_REQUEST,
-              "Sản phẩm trong kho không đủ, chỉ còn " + sanPhamChiTiet.getSoLuong());
+          return new ResponseObject<>(null, HttpStatus.BAD_REQUEST,
+              "Sản phẩm " + sanPhamChiTiet.getSanPham().getTenSanPham() + " (Mã: " + sanPhamChiTiet.getMaSanPhamChiTiet() + ") trong kho không đủ, hiện tại chỉ còn " + sanPhamChiTiet.getSoLuong() + " sản phẩm!");
         }
         hoaDonChiTiet.setSoLuong(hoaDonChiTiet.getSoLuong() + 1);
         hoaDonChiTiet.setThanhTien(
@@ -661,7 +657,15 @@ public class BanHangServiceImpl implements BanHangService {
         expectedTienGiam = hoaDon.getTongTienTruocGiam();
       }
       if (expectedTienGiam.compareTo(request.getSoTienGiamGia()) != 0) {
-        return "Số tiền giảm giá đã thay đổi (Mong đợi: " + expectedTienGiam + ", Thực tế gửi lên: " + request.getSoTienGiamGia() + "), vui lòng tải lại trang!";
+        BigDecimal clientSent = request.getSoTienGiamGia();
+        java.text.NumberFormat format = java.text.NumberFormat.getCurrencyInstance(new java.util.Locale("vi", "VN"));
+        String expectedStr = format.format(expectedTienGiam);
+        String clientStr = format.format(clientSent);
+        String direction = expectedTienGiam.compareTo(clientSent) > 0 ? "tăng" : "giảm";
+        BigDecimal diff = expectedTienGiam.subtract(clientSent).abs();
+        String diffStr = format.format(diff);
+
+        return "Số tiền giảm giá đã thay đổi từ " + clientStr + " thành " + expectedStr + " (" + direction + " " + diffStr + "), vui lòng tải lại trang!";
       }
     }
 

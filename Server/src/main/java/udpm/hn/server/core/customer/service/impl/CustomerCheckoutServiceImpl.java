@@ -458,7 +458,7 @@ ThanhToan httt = new ThanhToan();
         dong.duTonKho = false;
         kq.ghiLoiChanDon(
             HttpStatus.BAD_REQUEST,
-            "Sản phẩm " + spct.getSanPham().getTenSanPham() + " không đủ số lượng trong kho!");
+            "Sản phẩm " + spct.getSanPham().getTenSanPham() + " (Mã: " + spct.getMaSanPhamChiTiet() + ") không đủ số lượng trong kho, hiện tại chỉ còn " + spct.getSoLuong() + " sản phẩm!");
       }
 
       // Tính đơn giá sau giảm. Nếu sản phẩm nằm trong nhiều đợt giảm giá cùng lúc thì lấy

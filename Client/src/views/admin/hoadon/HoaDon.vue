@@ -165,6 +165,7 @@ async function handleExport() {
       case 'DA_XAC_NHAN': return statusCounts.value.soLuongDaXacNhan || 0
       case 'CHO_GIAO_HANG': return statusCounts.value.soLuongChoGiaoHang || 0
       case 'DANG_GIAO_HANG': return statusCounts.value.soLuongDangGiaoHang || 0
+      case 'GAP_SU_CO': return statusCounts.value.soLuongGapSuCo || 0
       case 'DA_GIAO_HANG': return statusCounts.value.soLuongDaGiaoHang || 0
       case 'DA_HOAN_THANH': return statusCounts.value.soLuongDaHoanThanh || 0
       case 'DA_HUY': return statusCounts.value.soLuongDaHuy || 0
@@ -186,6 +187,7 @@ async function handleExport() {
     { label: 'Đã xác nhận', value: 'DA_XAC_NHAN' },
     { label: 'Chờ giao hàng', value: 'CHO_GIAO_HANG' },
     { label: 'Đang giao hàng', value: 'DANG_GIAO_HANG' },
+    { label: 'Gặp sự cố', value: 'GAP_SU_CO' },
     { label: 'Đã giao hàng', value: 'DA_GIAO_HANG' },
     { label: 'Đã hoàn thành', value: 'DA_HOAN_THANH' },
     { label: 'Đã hủy', value: 'DA_HUY' },
@@ -395,7 +397,10 @@ async function handleExport() {
             styles = { backgroundColor: '#fee2e2', color: '#dc2626', border: 'none' }
             text = 'Đã hủy'
             break
-     
+          case 'GAP_SU_CO':
+            styles = { backgroundColor: '#fef3c7', color: '#b45309', border: 'none' }
+            text = 'Gặp sự cố'
+            break
           default:
             styles = { backgroundColor: '#f3f4f6', color: '#374151', border: 'none' }
             text = row.trangThaiHoaDon || ''

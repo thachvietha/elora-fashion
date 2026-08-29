@@ -117,12 +117,24 @@ watch(() => deliveryForm.value.maPhuongXa, async (newVal) => {
 
 const activeOrderSteps = computed(() => {
   const baseSteps = ['CHO_XAC_NHAN', 'DA_XAC_NHAN', 'CHO_GIAO_HANG', 'DANG_GIAO_HANG', 'DA_GIAO_HANG', 'DA_HOAN_THANH']
+  
   const hasChoNhapHang = detail.value?.trangThaiHoaDon === 'CHO_NHAP_HANG' || detail.value?.lichSuList?.some((ls: any) => ls.hanhDong === 'Chờ nhập hàng' || ls.hanhDong === 'CHO_NHAP_HANG')
+  const hasGapSuCo = detail.value?.trangThaiHoaDon === 'GAP_SU_CO' || detail.value?.lichSuList?.some((ls: any) => ls.hanhDong === 'Gặp sự cố' || ls.hanhDong === 'GAP_SU_CO')
 
+  let steps = [...baseSteps]
+  
   if (hasChoNhapHang) {
-    return ['CHO_XAC_NHAN', 'CHO_NHAP_HANG', 'DA_XAC_NHAN', 'CHO_GIAO_HANG', 'DANG_GIAO_HANG', 'DA_GIAO_HANG', 'DA_HOAN_THANH']
+    steps.splice(1, 0, 'CHO_NHAP_HANG')
   }
-  return baseSteps
+  
+  if (hasGapSuCo) {
+    const idx = steps.indexOf('DANG_GIAO_HANG')
+    if (idx !== -1) {
+      steps.splice(idx + 1, 0, 'GAP_SU_CO')
+    }
+  }
+
+  return steps
 })
 
 const stepHanhDongMap: Record<string, string> = {
@@ -131,6 +143,7 @@ const stepHanhDongMap: Record<string, string> = {
   'Đã xác nhận': 'DA_XAC_NHAN',
   'Chờ giao hàng': 'CHO_GIAO_HANG',
   'Đang giao hàng': 'DANG_GIAO_HANG',
+  'Gặp sự cố': 'GAP_SU_CO',
   'Đã giao hàng': 'DA_GIAO_HANG',
   'Đã hoàn thành': 'DA_HOAN_THANH',
 }
@@ -488,6 +501,7 @@ function getStatusInfo(status: string): StatusInfo {
     DA_XAC_NHAN:    { label: 'Đã xác nhận',     color: 'info',    icon: CheckmarkCircleOutline },
     CHO_GIAO_HANG:  { label: 'Chờ giao hàng',   color: 'warning', icon: CubeOutline },
     DANG_GIAO_HANG: { label: 'Đang giao hàng',  color: 'primary', icon: CarOutline },
+    GAP_SU_CO:      { label: 'Gặp sự cố',       color: 'error',   icon: CloseCircleOutline },
     DA_GIAO_HANG:   { label: 'Đã giao hàng',    color: 'success', icon: BagCheckOutline },
     DA_HOAN_THANH:  { label: 'Đã hoàn thành',   color: 'success', icon: CheckmarkCircleOutline },
     DA_HUY:         { label: 'Đã hủy',          color: 'error',   icon: CloseCircleOutline },

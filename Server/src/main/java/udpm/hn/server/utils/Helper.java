@@ -451,7 +451,6 @@ public class Helper {
     // -> Chờ xác nhận)
     String currentName = getTenTrangThai(currentStatus);
     String nextName = getTenTrangThai(nextStatus);
-
     return "Nhân viên đã chuyển trạng thái từ: " + currentName + " -> " + nextName;
   }
 
@@ -460,6 +459,8 @@ public class Helper {
     switch (status) {
       case TAO_MOI:
         return "Tạo mới";
+      case CHO_NHAP_HANG:
+        return "Chờ nhập hàng";
       case CHO_XAC_NHAN:
         return "Chờ xác nhận";
       case DA_XAC_NHAN:
@@ -468,13 +469,14 @@ public class Helper {
         return "Chờ giao hàng";
       case DANG_GIAO_HANG:
         return "Đang giao hàng";
+      case GAP_SU_CO:
+        return "Gặp sự cố";
       case DA_GIAO_HANG:
         return "Đã giao hàng";
       case DA_HOAN_THANH:
         return "Đã hoàn thành";
       case DA_HUY:
         return "Đã hủy";
-
       default:
         return status.name();
     }

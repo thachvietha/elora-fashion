@@ -104,12 +104,14 @@ export interface HoaDonDetailResponse {
   tongTienSauGiam: number;
   trangThaiHoaDon:
     | 'TAO_MOI'
+    | 'CHO_NHAP_HANG'
     | 'CHO_XAC_NHAN'
     | 'DA_XAC_NHAN'
     | 'DANG_GIAO_HANG'
     | 'DA_GIAO_HANG'
     | 'DA_HOAN_THANH'
     | 'DA_HUY'
+    | 'GAP_SU_CO'
 
     | string;
     daHoanPhi:   "CHUA_HOAN_PHI"|"DA_HOAN_PHI"
@@ -385,6 +387,19 @@ export async function chuyenTTDaGiaoHangSangDaHoanThanh(id: string, data?: Chuye
   }
 }
 
+export async function chuyenTTSangGapSuCo(id: string, data?: ChuyentrangThaiHoaDonRequest) {
+  try {
+    const res = (await request({
+      url: `${API_ADMIN_HOA_DON}/${id}/gap-su-co`,
+      method: 'PATCH',
+      data,
+    })) as AxiosResponse<DefaultResponse<any>>
+    return res.data.data
+  } catch (error: any) {
+    throw new Error(error.response?.data?.message || 'Không thể chuyển trạng thái sang sự cố giao hàng')
+  }
+}
+
 export async function chuyenTTChoXacNhanSangHuy(id: string, data?: ChuyentrangThaiHoaDonRequest) {
   try {
     const res = (await request({
@@ -425,6 +440,7 @@ export interface HienThiSoLuongDonResponse {
     soLuongDaXacNhan: number;
     soLuongChoGiaoHang: number;
     soLuongDangGiaoHang: number;
+    soLuongGapSuCo: number;
     soLuongDaGiaoHang: number;
     soLuongDaHoanThanh: number;
     soLuongDaHuy: number;
