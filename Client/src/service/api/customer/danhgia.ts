@@ -107,14 +107,18 @@ export async function xoaDanhGia(id: string) {
 }
 
 /**
- * GET /api/v1/customer/danh-gia/kiem-tra/{sanPhamId}
+ * GET /api/v1/customer/danh-gia/kiem-tra/{sanPhamId}?hoaDonId=...
  * Kiểm tra: { daMua, daDanhGia, danhGiaId?, hoaDonId? }
+ *
+ * Quyền viết đánh giá gắn với một đơn hàng cụ thể (mỗi lần mua đánh giá một lần), nên không
+ * truyền hoaDonId thì server chỉ trả về quyền xem.
  */
-export async function kiemTraDanhGia(sanPhamId: string) {
+export async function kiemTraDanhGia(sanPhamId: string, hoaDonId?: string) {
   try {
     const res = (await request({
       url: `${API_BASE}/kiem-tra/${sanPhamId}`,
       method: 'GET',
+      params: hoaDonId ? { hoaDonId } : undefined,
     })) as AxiosResponse<DefaultResponse<KiemTraDanhGiaResponse>>
 
     return res.data.data

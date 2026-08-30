@@ -21,6 +21,8 @@ import {
 
 interface Props {
   sanPhamId: string
+  /** Đơn hàng khách đang đánh giá; không có thì phần này chỉ để đọc đánh giá của người khác. */
+  hoaDonId?: string
 }
 
 const props = defineProps<Props>()
@@ -99,7 +101,7 @@ async function loadKiemTra() {
   if (!isLoggedIn.value) return
   
   try {
-    kiemTra.value = await kiemTraDanhGia(props.sanPhamId)
+    kiemTra.value = await kiemTraDanhGia(props.sanPhamId, props.hoaDonId)
   } catch (error: any) {
     console.error('Error checking review status:', error)
   }

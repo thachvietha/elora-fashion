@@ -21,6 +21,9 @@ import { useCartStore } from '@/store/customer/useCart'
 import { flyToCart } from '@/composables/useCartFly'
 
 const route = useRoute()
+
+/** Mã đơn hàng khách đi từ màn đơn sang; có mã này mới được viết đánh giá. */
+const hoaDonIdDanhGia = computed(() => (route.query.hoaDonId as string) || undefined)
 const router = useRouter()
 const cartStore = useCartStore()
 
@@ -441,7 +444,7 @@ onMounted(() => {
 
           <!-- Review Section -->
           <div v-if="productDetail" class="review-section-container">
-            <ReviewSection :san-pham-id="productDetail.id" />
+            <ReviewSection :san-pham-id="productDetail.id" :hoa-don-id="hoaDonIdDanhGia" />
           </div>
 
           <!-- Empty State -->

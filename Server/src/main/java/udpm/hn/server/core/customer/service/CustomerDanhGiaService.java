@@ -14,7 +14,7 @@ public interface CustomerDanhGiaService {
 
   ResponseObject<?> xoaDanhGia(String danhGiaId, String khachHangId);
 
-  ResponseObject<?> kiemTraDanhGia(String sanPhamId, String khachHangId);
+  ResponseObject<?> kiemTraDanhGia(String sanPhamId, String khachHangId, String hoaDonId);
 
   ResponseObject<?> kiemTraDanhGiaAnonymous(String sanPhamId);
 
