@@ -23,9 +23,11 @@ import udpm.hn.server.infrastructure.constant.TrangThaiDanhGia;
 @Table(
     name = "danh_gia",
     uniqueConstraints =
+        // Mỗi lần mua đánh giá một lần: cùng khách, cùng sản phẩm nhưng khác đơn thì vẫn
+        // được đánh giá tiếp. Đổi index này phải chạy tay vì ddl-auto=update không xoá index cũ.
         @UniqueConstraint(
-            name = "uq_dg_kh_sp",
-            columnNames = {"khach_hang_id", "san_pham_id"}))
+            name = "uq_dg_kh_sp_hd",
+            columnNames = {"khach_hang_id", "san_pham_id", "hoa_don_id"}))
 @FieldDefaults(level = AccessLevel.PRIVATE)
 public class DanhGia extends PrimaryEntity implements Serializable {
 

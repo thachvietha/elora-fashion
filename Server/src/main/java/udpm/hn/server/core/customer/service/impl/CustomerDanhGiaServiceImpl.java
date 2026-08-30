@@ -94,18 +94,22 @@ public class CustomerDanhGiaServiceImpl implements CustomerDanhGiaService {
       }
     }
 
-    // 3. Kiểm tra HoaDon có chứa SanPham không
-    String checkResult = danhGiaRepository.kiemTraDaMua(khachHangId, request.getSanPhamId());
+    // 3. Kiểm tra đúng đơn này có chứa SanPham không
+    String checkResult =
+        danhGiaRepository.kiemTraDaMuaTrongDon(
+            khachHangId, request.getSanPhamId(), request.getHoaDonId());
     if (checkResult == null) {
-      return ResponseObject.errorForward("Bạn chưa mua sản phẩm này", HttpStatus.BAD_REQUEST);
+      return ResponseObject.errorForward(
+          "Đơn hàng này không có sản phẩm bạn muốn đánh giá", HttpStatus.BAD_REQUEST);
     }
 
-    // 4. Kiểm tra đã đánh giá chưa
+    // 4. Mỗi lần mua chỉ đánh giá một lần, mua lại ở đơn khác thì vẫn đánh giá được
     Boolean daDanhGia =
-        danhGiaRepository.existsByKhachHangIdAndSanPhamId(khachHangId, request.getSanPhamId());
+        danhGiaRepository.existsByKhachHangIdAndSanPhamIdAndHoaDonId(
+            khachHangId, request.getSanPhamId(), request.getHoaDonId());
     if (Boolean.TRUE.equals(daDanhGia)) {
       return ResponseObject.errorForward(
-          "Bạn đã đánh giá sản phẩm này rồi", HttpStatus.BAD_REQUEST);
+          "Bạn đã đánh giá sản phẩm này trong đơn hàng này rồi", HttpStatus.BAD_REQUEST);
     }
 
     // 5. Load SanPham
@@ -306,14 +310,28 @@ public class CustomerDanhGiaServiceImpl implements CustomerDanhGiaService {
   }
 
   @Override
-  public ResponseObject<?> kiemTraDanhGia(String sanPhamId, String khachHangId) {
-    // Kiểm tra đã mua
-    String hoaDonId = danhGiaRepository.kiemTraDaMua(khachHangId, sanPhamId);
+  public ResponseObject<?> kiemTraDanhGia(
+      String sanPhamId, String khachHangId, String hoaDonIdYeuCau) {
+    // Không kèm mã đơn thì chỉ là xem đánh giá của người khác, không có quyền viết
+    if (hoaDonIdYeuCau == null || hoaDonIdYeuCau.isBlank()) {
+      KiemTraDanhGiaResponse chiXem = new KiemTraDanhGiaResponse();
+      chiXem.setDaMua(false);
+      chiXem.setDaDanhGia(false);
+      return ResponseObject.successForward(chiXem, "Kiểm tra đánh giá thành công");
+    }
+
+    // Đã mua đúng sản phẩm này trong đúng đơn này chưa
+    String hoaDonId =
+        danhGiaRepository.kiemTraDaMuaTrongDon(khachHangId, sanPhamId, hoaDonIdYeuCau);
     boolean daMua = hoaDonId != null;
 
-    // Kiểm tra đã đánh giá
+    // Đã đánh giá cho chính đơn này chưa
     DanhGia danhGia =
-        danhGiaRepository.findByKhachHangIdAndSanPhamId(khachHangId, sanPhamId).orElse(null);
+        daMua
+            ? danhGiaRepository
+                .findByKhachHangIdAndSanPhamIdAndHoaDonId(khachHangId, sanPhamId, hoaDonId)
+                .orElse(null)
+            : null;
     boolean daDanhGia = danhGia != null;
 
     KiemTraDanhGiaResponse response = new KiemTraDanhGiaResponse();

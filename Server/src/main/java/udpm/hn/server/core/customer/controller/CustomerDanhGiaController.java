@@ -48,16 +48,20 @@ public class CustomerDanhGiaController {
   }
 
   /**
-   * GET /api/v1/customer/danh-gia/kiem-tra/{sanPhamId} Kiểm tra: { daMua, daDanhGia, danhGiaId?,
-   * hoaDonId? }
+   * GET /api/v1/customer/danh-gia/kiem-tra/{sanPhamId}?hoaDonId=... Kiểm tra: { daMua, daDanhGia,
+   * danhGiaId?, hoaDonId? }
+   *
+   * <p>Quyền viết đánh giá gắn với một đơn hàng cụ thể, nên không truyền hoaDonId thì chỉ là xem.
    */
   @GetMapping("/kiem-tra/{sanPhamId}")
-  public ResponseEntity<?> kiemTraDanhGia(@PathVariable String sanPhamId) {
+  public ResponseEntity<?> kiemTraDanhGia(
+      @PathVariable String sanPhamId,
+      @RequestParam(required = false) String hoaDonId) {
     String khachHangId = userContextHelper.getCurrentUserId();
 
     if (khachHangId != null && !khachHangId.isEmpty()) {
       return Helper.createResponseEntity(
-          customerDanhGiaService.kiemTraDanhGia(sanPhamId, khachHangId));
+          customerDanhGiaService.kiemTraDanhGia(sanPhamId, khachHangId, hoaDonId));
     }
 
     return Helper.createResponseEntity(customerDanhGiaService.kiemTraDanhGiaAnonymous(sanPhamId));

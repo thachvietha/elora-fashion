@@ -247,7 +247,13 @@ function muaLai() {
 }
 
 function goReview(sanPhamId: string) {
-  router.push({ name: 'customerProductDetail', params: { id: sanPhamId } })
+  // Mang theo mã đơn để trang sản phẩm biết đang đánh giá cho lần mua nào.
+  // Vào thẳng trang sản phẩm mà không qua đơn thì chỉ đọc được, không viết được.
+  router.push({
+    name: 'customerProductDetail',
+    params: { id: sanPhamId },
+    query: { hoaDonId: detail.value?.id },
+  })
 }
 
 function confirmRetryPayment() {
