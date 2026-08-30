@@ -435,4 +435,73 @@ public interface CustomerSanPhamRepository extends SanPhamRepository {
 
     String getDuongDanAnh();
   }
+
+  @Query(
+      value =
+          """
+        SELECT
+            sp.id AS sanPhamId,
+            sp.ten_san_pham AS tenSanPham,
+            sp.ma_san_pham AS maSanPham,
+            spct.id AS id,
+            spct.ma_san_pham_chi_tiet AS maSanPhamChiTiet,
+            spct.so_luong AS soLuong,
+            spct.gia_ban AS giaBan,
+            COALESCE(
+                (
+                    SELECT ROUND(AVG(ctdgg.gia_ban_sau_giam), 0)
+                    FROM chi_tiet_dot_giam_gia ctdgg
+                    JOIN dot_giam_gia dgg ON dgg.id = ctdgg.dot_giam_gia_id
+                    WHERE ctdgg.san_pham_chi_tiet_id = spct.id
+                      AND ctdgg.trang_thai = 0
+                      AND dgg.trang_thai = 0
+                      AND dgg.trang_thai_dot_giam_gia = 'ONGOING'
+                      AND CURRENT_TIMESTAMP BETWEEN dgg.ngay_bat_dau AND dgg.ngay_ket_thuc
+                ),
+                spct.gia_ban
+            ) AS giaBanSauGiam,
+            (
+                SELECT MAX(dgg.gia_tri_giam_gia)
+                FROM chi_tiet_dot_giam_gia ctdgg
+                JOIN dot_giam_gia dgg ON dgg.id = ctdgg.dot_giam_gia_id
+                WHERE ctdgg.san_pham_chi_tiet_id = spct.id
+                  AND ctdgg.trang_thai = 0
+                  AND dgg.trang_thai = 0
+                  AND dgg.trang_thai_dot_giam_gia = 'ONGOING'
+                  AND CURRENT_TIMESTAMP BETWEEN dgg.ngay_bat_dau AND dgg.ngay_ket_thuc
+            ) AS giaTriGiamGia,
+            ms.ten_mau_sac AS tenMauSac,
+            kc.ten_kich_co AS tenKichCo,
+            (
+                SELECT ha.duong_dan_anh
+                FROM hinh_anh ha
+                WHERE ha.san_pham_chi_tiet_id = spct.id AND ha.la_anh_chinh = true
+                LIMIT 1
+            ) AS duongDanAnh
+        FROM san_pham_chi_tiet spct
+        JOIN san_pham sp ON sp.id = spct.san_pham_id
+        LEFT JOIN mau_sac ms ON ms.id = spct.mau_sac_id
+        LEFT JOIN kich_co kc ON kc.id = spct.kich_co_id
+        WHERE spct.trang_thai = 0 AND sp.trang_thai = 0
+          AND (:maxGia IS NULL OR 
+               COALESCE(
+                   (
+                       SELECT ROUND(AVG(ctdgg.gia_ban_sau_giam), 0)
+                       FROM chi_tiet_dot_giam_gia ctdgg
+                       JOIN dot_giam_gia dgg ON dgg.id = ctdgg.dot_giam_gia_id
+                       WHERE ctdgg.san_pham_chi_tiet_id = spct.id
+                         AND ctdgg.trang_thai = 0
+                         AND dgg.trang_thai = 0
+                         AND dgg.trang_thai_dot_giam_gia = 'ONGOING'
+                         AND CURRENT_TIMESTAMP BETWEEN dgg.ngay_bat_dau AND dgg.ngay_ket_thuc
+                   ),
+                   spct.gia_ban
+               ) <= :maxGia)
+        ORDER BY spct.ngay_tao DESC
+        LIMIT :limit
+    """,
+      nativeQuery = true)
+  List<udpm.hn.server.core.customer.dto.response.CustomerSanPhamChiTietAiResponse> getAllSanPhamChiTietForAi(
+      @Param("maxGia") java.math.BigDecimal maxGia, 
+      @Param("limit") int limit);
 }

@@ -209,4 +209,12 @@ public class CustomerSanPhamServiceImpl implements CustomerSanPhamService {
 
     return new ResponseObject<>(result, HttpStatus.OK, "Lấy danh sách đợt giảm giá thành công");
   }
+
+  @Override
+  public ResponseObject<?> getAllSanPhamChiTietForAi(java.math.BigDecimal maxGia, int limit) {
+    int limitSafe = (limit > 0 && limit <= 100) ? limit : 20;
+    List<udpm.hn.server.core.customer.dto.response.CustomerSanPhamChiTietAiResponse> result =
+        customerSanPhamRepository.getAllSanPhamChiTietForAi(maxGia, limitSafe);
+    return new ResponseObject<>(result, HttpStatus.OK, "Lấy danh sách biến thể sản phẩm thành công");
+  }
 }
