@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { ref, h, reactive, onMounted, onBeforeUnmount, computed, watch } from 'vue'
 import { useRouter, useRoute } from 'vue-router'
-import { useCartStore } from '@/store/customer/useCart'
+import { useCartStore, dongIdCuaMuc } from '@/store/customer/useCart'
 import { useCustomerAuthStore } from '@/store/customerAuth'
 import CustomerLayout from '@/components/customer/CustomerLayout.vue'
 import CustomerVNPayModal from './CustomerVNPayModal.vue'
@@ -407,7 +407,7 @@ onMounted(async () => {
             cartItem.stock = fresh.soLuong
             // Số lượng đang có trong giỏ đã vượt tồn kho hiện tại → tự điều chỉnh xuống
             if (cartItem.soLuong > fresh.soLuong) {
-              qtyAdjustedFrom.value = new Map(qtyAdjustedFrom.value).set(cartItem.variantId, cartItem.soLuong)
+              qtyAdjustedFrom.value = new Map(qtyAdjustedFrom.value).set(dongIdCuaMuc(cartItem), cartItem.soLuong)
               cartItem.soLuong = Math.max(1, fresh.soLuong)
             }
             // Đồng bộ giá mới nhất từ server
@@ -809,6 +809,19 @@ function filterVN(pattern: string, option: any) {
  * Phần thông tin đơn hàng dùng chung cho cả kiểm tra trước khi đặt lẫn lúc đặt thật,
  * để hai lần gọi server luôn mô tả cùng một đơn hàng.
  */
+/**
+ * Giỏ có thể chứa nhiều dòng của cùng một biến thể (thêm ở các mức giá khác nhau). Server tính
+ * tiền theo giá hiện tại nên hai dòng đó luôn ra cùng đơn giá; gộp lại trước khi gửi để server
+ * kiểm tra tồn kho trên tổng số lượng thật, thay vì kiểm từng dòng rồi cho vượt kho.
+ */
+function buildItemsGuiServer() {
+  const gop = new Map<string, number>()
+  for (const item of checkoutItems.value as any[]) {
+    gop.set(item.variantId, (gop.get(item.variantId) ?? 0) + item.soLuong)
+  }
+  return [...gop].map(([productDetailId, quantity]) => ({ productDetailId, quantity }))
+}
+
 function buildCheckoutRequest() {
   return {
     hoVaTen: formModel.value.hoVaTen,
@@ -859,10 +872,7 @@ async function kiemTraThayDoi(): Promise<{
 } | null> {
   const preview = await previewCheckout({
     ...buildCheckoutRequest(),
-    items: checkoutItems.value.map((item: any) => ({
-      productDetailId: item.variantId,
-      quantity: item.soLuong
-    }))
+    items: buildItemsGuiServer()
   })
 
   const thayDoiList: ThayDoi[] = []
@@ -1222,10 +1232,7 @@ async function handleCheckout() {
 
     const reqData = {
       ...buildCheckoutRequest(),
-      items: checkoutItems.value.map((item: any) => ({
-        productDetailId: item.variantId,
-        quantity: item.soLuong
-      }))
+      items: buildItemsGuiServer()
     }
 
     const response = await submitCheckout(reqData)
@@ -1418,7 +1425,7 @@ function handleVNPayCancel() {
           <div class="checkout-right-summary">
             <NCard title="TÓM TẮT ĐƠN HÀNG" class="premium-card summary-sticky-card">
               <div class="order-items-list">
-                <div v-for="item in checkoutItems" :key="item.variantId" class="summary-item-row">
+                <div v-for="item in checkoutItems" :key="dongIdCuaMuc(item)" class="summary-item-row">
                   <img :src="item.image || 'https://placehold.co/60x80'" :alt="item.productName" />
                   <div class="item-meta">
                     <div class="item-name">{{ item.productName }}</div>
@@ -1430,8 +1437,8 @@ function handleVNPayCancel() {
                     <div v-if="item.stock <= 0" class="qty-changed-inline out-of-stock">
                       Sản phẩm đã hết hàng, vui lòng quay lại giỏ hàng để xóa
                     </div>
-                    <div v-else-if="qtyAdjustedFrom.has(item.variantId)" class="qty-changed-inline">
-                      Kho chỉ còn {{ item.stock }}, đã tự điều chỉnh số lượng từ {{ qtyAdjustedFrom.get(item.variantId)
+                    <div v-else-if="qtyAdjustedFrom.has(dongIdCuaMuc(item))" class="qty-changed-inline">
+                      Kho chỉ còn {{ item.stock }}, đã tự điều chỉnh số lượng từ {{ qtyAdjustedFrom.get(dongIdCuaMuc(item))
                       }}
                       xuống {{ item.soLuong }}
                     </div>
