@@ -18,6 +18,8 @@ export interface GiaoCaResponse {
   tongTienMat: number | null
   tongTienChuyenKhoan: number | null
   tongTienHoan: number | null
+  tongTienHoanMat?: number | null
+  tongTienHoanChuyenKhoan?: number | null
   // Thời gian ca theo lịch phân công (trả về khi CHUA_NHAN, có lịch hôm nay)
   thoiGianBatDauCaLichPhan: string | null
   thoiGianKetThucCaLichPhan: string | null

@@ -115,23 +115,65 @@ watch(() => deliveryForm.value.maPhuongXa, async (newVal) => {
   finally { loadingShipFee.value = false }
 })
 
-const activeOrderSteps = computed(() => {
-  const baseSteps = ['CHO_XAC_NHAN', 'DA_XAC_NHAN', 'CHO_GIAO_HANG', 'DANG_GIAO_HANG', 'DA_GIAO_HANG', 'DA_HOAN_THANH']
-  
-  const hasChoNhapHang = detail.value?.trangThaiHoaDon === 'CHO_NHAP_HANG' || detail.value?.lichSuList?.some((ls: any) => ls.hanhDong === 'Chờ nhập hàng' || ls.hanhDong === 'CHO_NHAP_HANG')
-  const hasGapSuCo = detail.value?.trangThaiHoaDon === 'GAP_SU_CO' || detail.value?.lichSuList?.some((ls: any) => ls.hanhDong === 'Gặp sự cố' || ls.hanhDong === 'GAP_SU_CO')
+interface OrderStep {
+  key: string;
+  time: number | null;
+  isDone: boolean;
+  isActive: boolean;
+}
 
-  let steps = [...baseSteps]
+const activeOrderSteps = computed(() => {
+  const steps: OrderStep[] = []
+  const history = detail.value?.lichSuList || [] // chronological
   
-  if (hasChoNhapHang) {
-    steps.splice(1, 0, 'CHO_NHAP_HANG')
+  // 1. Add all historical steps
+  let lastHistoricalKey = ''
+  for (const ls of history) {
+    const key = stepHanhDongMap[ls.hanhDong]
+    if (key) {
+      steps.push({
+        key,
+        time: ls.thoiGian ?? null,
+        isDone: true,
+        isActive: false
+      })
+      lastHistoricalKey = key
+    }
   }
   
-  if (hasGapSuCo) {
-    const idx = steps.indexOf('DANG_GIAO_HANG')
-    if (idx !== -1) {
-      steps.splice(idx + 1, 0, 'GAP_SU_CO')
+  // 2. Determine future steps
+  const STANDARD_FLOW = ['CHO_XAC_NHAN', 'DA_XAC_NHAN', 'CHO_GIAO_HANG', 'DANG_GIAO_HANG', 'DA_GIAO_HANG', 'DA_HOAN_THANH']
+  let futureSteps: string[] = []
+  
+  if (lastHistoricalKey === 'GAP_SU_CO') {
+    futureSteps = ['CHO_GIAO_HANG', 'DANG_GIAO_HANG', 'DA_GIAO_HANG', 'DA_HOAN_THANH']
+  } else if (lastHistoricalKey === 'CHO_NHAP_HANG') {
+    futureSteps = ['DA_XAC_NHAN', 'CHO_GIAO_HANG', 'DANG_GIAO_HANG', 'DA_GIAO_HANG', 'DA_HOAN_THANH']
+  } else if (lastHistoricalKey === 'DA_HOAN_THANH') {
+    futureSteps = []
+  } else {
+    // find in standard flow
+    const idx = STANDARD_FLOW.indexOf(lastHistoricalKey)
+    if (idx !== -1 && idx < STANDARD_FLOW.length - 1) {
+      futureSteps = STANDARD_FLOW.slice(idx + 1)
+    } else if (lastHistoricalKey === 'TAO_MOI' || !lastHistoricalKey) {
+      futureSteps = STANDARD_FLOW
     }
+  }
+  
+  for (const f of futureSteps) {
+    steps.push({
+      key: f,
+      time: null,
+      isDone: false,
+      isActive: false
+    })
+  }
+
+  // 3. Mark the active step
+  const lastDone = steps.slice().reverse().find(s => s.isDone)
+  if (lastDone) {
+    lastDone.isActive = true
   }
 
   return steps
@@ -146,20 +188,6 @@ const stepHanhDongMap: Record<string, string> = {
   'Gặp sự cố': 'GAP_SU_CO',
   'Đã giao hàng': 'DA_GIAO_HANG',
   'Đã hoàn thành': 'DA_HOAN_THANH',
-}
-
-const stepTimes = computed(() => {
-  const map: Record<string, number> = {}
-  if (!detail.value?.lichSuList) return map
-  for (const ls of detail.value.lichSuList) {
-    const step = stepHanhDongMap[ls.hanhDong]
-    if (step && !map[step]) map[step] = ls.thoiGian ?? 0
-  }
-  return map
-})
-
-function isStepDone(currentStatus: string, step: string): boolean {
-  return activeOrderSteps.value.indexOf(step) <= activeOrderSteps.value.indexOf(currentStatus)
 }
 
 const canEditOrder = computed(() =>
@@ -544,15 +572,14 @@ function canCancel(status: string) { return status === 'CHO_XAC_NHAN' || status 
             </div>
           </div>
 
-          <!-- Status progress bar -->
           <div v-if="detail.trangThaiHoaDon !== 'DA_HUY'" class="status-progress">
-            <div v-for="(step, i) in activeOrderSteps" :key="step" class="step-wrap">
-              <div class="step-dot" :class="{ done: isStepDone(detail.trangThaiHoaDon, step), active: detail.trangThaiHoaDon === step }">
-                <NIcon :component="getStatusInfo(step).icon" :size="14" />
+            <div v-for="(stepObj, i) in activeOrderSteps" :key="stepObj.key + '_' + i" class="step-wrap">
+              <div class="step-dot" :class="{ done: stepObj.isDone, active: stepObj.isActive }">
+                <NIcon :component="getStatusInfo(stepObj.key).icon" :size="14" />
               </div>
-              <div class="step-label">{{ getStatusInfo(step).label }}</div>
-              <div v-if="stepTimes[step]" class="step-time">{{ formatDate(stepTimes[step]) }}</div>
-              <div v-if="i < activeOrderSteps.length - 1" class="step-line" :class="{ done: isStepDone(detail.trangThaiHoaDon, step) && detail.trangThaiHoaDon !== step }" />
+              <div class="step-label">{{ getStatusInfo(stepObj.key).label }}</div>
+              <div v-if="stepObj.time" class="step-time">{{ formatDate(stepObj.time) }}</div>
+              <div v-if="i < activeOrderSteps.length - 1" class="step-line" :class="{ done: stepObj.isDone && !stepObj.isActive }" />
             </div>
           </div>
 
@@ -902,13 +929,18 @@ function canCancel(status: string) { return status === 'CHO_XAC_NHAN' || status 
 .status-progress {
   display: flex;
   align-items: flex-start;
-  justify-content: center;
+  justify-content: flex-start;
   margin-bottom: 36px;
   overflow-x: auto;
   padding: 20px 16px 16px;
   background: #fafaf8;
   border-radius: 12px;
   border: 1px solid #f0ece4;
+  scrollbar-width: none;
+}
+
+.status-progress::-webkit-scrollbar {
+  display: none;
 }
 
 .step-wrap {

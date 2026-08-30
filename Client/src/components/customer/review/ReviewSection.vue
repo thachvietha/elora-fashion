@@ -51,6 +51,7 @@ const filterStar = ref<number | null>(null)
 const showForm = ref(false)
 const editingReviewId = ref<string | null>(null)
 const uploadingImages = ref(false)
+const submitting = ref(false)
 const formRef = ref<InstanceType<typeof ReviewForm> | null>(null)
 
 // Computed
@@ -151,6 +152,8 @@ function handleEdit(reviewId: string) {
 }
 
 async function handleSubmit(data: any) {
+  if (submitting.value) return
+  submitting.value = true
   try {
     if (editingReviewId.value) {
       // Edit
@@ -176,6 +179,8 @@ async function handleSubmit(data: any) {
     await loadReviews(0)
   } catch (error: any) {
     window.$message?.error(error.message || 'Có lỗi xảy ra')
+  } finally {
+    submitting.value = false
   }
 }
 
@@ -291,6 +296,7 @@ watch(filterStar, () => {
       :edit-mode="!!editingReviewId"
       :initial-data="formInitialData"
       :uploading="uploadingImages"
+      :submitting="submitting"
       @submit="handleSubmit"
       @cancel="handleCancel"
       @upload-images="handleUploadImages"

@@ -1179,7 +1179,7 @@ public class AccountEmailService {
   }
 
   @Async
-  public void sendOrderStatusChangeDetailedEmail(udpm.hn.server.entity.HoaDon hoaDon, java.util.List<udpm.hn.server.entity.HoaDonChiTiet> chiTietList, String phuongThuc, String trangThai, String tieuDeH2) {
+  public void sendOrderStatusChangeDetailedEmail(udpm.hn.server.entity.HoaDon hoaDon, java.util.List<udpm.hn.server.entity.HoaDonChiTiet> chiTietList, String phuongThuc, String trangThai, String tieuDeH2, String ghiChu) {
     if (hoaDon == null || isBlank(hoaDon.getEmailKhachHang())) return;
 
     String hoTen = value(hoaDon.getHoVaTenKhachHang(), "Quý khách");
@@ -1208,6 +1208,11 @@ public class AccountEmailService {
                       </tr>
         """, String.format("%,.0f", giamGia));
       }
+    }
+
+    String ghiChuHtml = "";
+    if (ghiChu != null && !ghiChu.trim().isEmpty()) {
+      ghiChuHtml = String.format("                      <p style=\"margin:4px 0;font-size:14px;color:#4b5563;\"><strong>Ghi chú:</strong> %s</p>", ghiChu);
     }
 
     StringBuilder sbItems = new StringBuilder();
@@ -1270,6 +1275,7 @@ public class AccountEmailService {
                       <p style="margin:4px 0;font-size:14px;color:#4b5563;"><strong>Mã đơn hàng:</strong> %s</p>
                       <p style="margin:4px 0;font-size:14px;color:#4b5563;"><strong>Trạng thái:</strong> <span style="color:#eab308;font-weight:600;">%s</span></p>
                       <p style="margin:4px 0;font-size:14px;color:#4b5563;"><strong>Phương thức:</strong> %s</p>
+%s
                     </div>
 
                     <h3 style="color:#A98248;font-size:16px;border-bottom:2px solid #f4f1ec;padding-bottom:8px;">Chi tiết đơn hàng</h3>
@@ -1305,7 +1311,7 @@ public class AccountEmailService {
           </table>
         </body>
         </html>
-        """, tieuDeH2, hoTen, maHoaDon, trangThai, phuongThuc, sbItems.toString(), 
+        """, tieuDeH2, hoTen, maHoaDon, trangThai, phuongThuc, ghiChuHtml, sbItems.toString(), 
         String.format("%,.0f", hoaDon.getTongTienTruocGiam() != null ? hoaDon.getTongTienTruocGiam() : java.math.BigDecimal.ZERO),
         String.format("%,.0f", phivc),
         giamGiaRow,
