@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { ref, h, reactive, onMounted, onBeforeUnmount, computed, watch } from 'vue'
 import { useRouter, useRoute } from 'vue-router'
-import { useCartStore, thayDoiGia } from '@/store/customer/useCart'
+import { useCartStore } from '@/store/customer/useCart'
 import { useCustomerAuthStore } from '@/store/customerAuth'
 import CustomerLayout from '@/components/customer/CustomerLayout.vue'
 import CustomerVNPayModal from './CustomerVNPayModal.vue'
@@ -163,16 +163,6 @@ function navigateVNPay(url: string) {
 }
 
 onBeforeUnmount(() => stopVNPayPolling())
-
-// Chỉ tính những dòng mà giá khách thực trả có thay đổi, để banner không đếm nhầm
-// các trường hợp chỉ đổi giá niêm yết còn số tiền phải trả giữ nguyên.
-const thayDoiGiaTheoBienThe = computed(
-  () => new Map(checkoutItems.value.map((i: any) => [i.variantId, thayDoiGia(i)]))
-)
-
-const priceChangedItems = computed(() =>
-  checkoutItems.value.filter((item: any) => thayDoiGiaTheoBienThe.value.get(item.variantId))
-)
 
 const checkoutSubtotal = computed(() =>
   checkoutItems.value.reduce((sum: number, item: any) => {
@@ -420,7 +410,7 @@ onMounted(async () => {
               qtyAdjustedFrom.value = new Map(qtyAdjustedFrom.value).set(cartItem.variantId, cartItem.soLuong)
               cartItem.soLuong = Math.max(1, fresh.soLuong)
             }
-            // Đồng bộ giá mới nhất; phần cảnh báo thay đổi do thayDoiGia() lo
+            // Đồng bộ giá mới nhất từ server
             cartItem.giaBan = fresh.giaBan
             cartItem.giaSauGiam = fresh.giaBanSauGiam
           })
@@ -1427,15 +1417,6 @@ function handleVNPayCancel() {
           <!-- Right: Order items summary & Totals -->
           <div class="checkout-right-summary">
             <NCard title="TÓM TẮT ĐƠN HÀNG" class="premium-card summary-sticky-card">
-              <!-- Banner cảnh báo giá thay đổi -->
-              <div v-if="priceChangedItems.length > 0" class="price-changed-banner">
-                <NIcon :component="AlertCircleOutline" size="16" />
-                <span>
-                  Giá của <strong>{{ priceChangedItems.length }} sản phẩm</strong>
-                  đã thay đổi kể từ khi bạn thêm vào giỏ hàng.
-                </span>
-              </div>
-
               <div class="order-items-list">
                 <div v-for="item in checkoutItems" :key="item.variantId" class="summary-item-row">
                   <img :src="item.image || 'https://placehold.co/60x80'" :alt="item.productName" />
@@ -1445,14 +1426,6 @@ function handleVNPayCancel() {
                       <span>Màu: {{ item.mauSac }}</span>
                       <span>Size: {{ item.kichCo }}</span>
                       <span>SL: {{ item.soLuong }}</span>
-                    </div>
-                    <div v-if="thayDoiGiaTheoBienThe.get(item.variantId)" class="price-changed-inline">
-                      <span>
-                        Giá lúc thêm vào giỏ
-                        <s>{{ formatPrice(thayDoiGiaTheoBienThe.get(item.variantId)!.giaCu) }}</s>
-                        → giá đã cập nhật
-                        <strong>{{ formatPrice(thayDoiGiaTheoBienThe.get(item.variantId)!.giaMoi) }}</strong>
-                      </span>
                     </div>
                     <div v-if="item.stock <= 0" class="qty-changed-inline out-of-stock">
                       Sản phẩm đã hết hàng, vui lòng quay lại giỏ hàng để xóa
@@ -1898,19 +1871,6 @@ function handleVNPayCancel() {
   height: fit-content;
 }
 
-.price-changed-banner {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  padding: 10px 12px;
-  margin-bottom: 14px;
-  background: #fff8e1;
-  border-left: 3px solid #f59e0b;
-  border-radius: 6px;
-  font-size: 13px;
-  color: #92400e;
-}
-
 .offline-address-notice {
   display: flex;
   align-items: flex-start;
@@ -1922,24 +1882,6 @@ function handleVNPayCancel() {
   font-size: 13px;
   color: #92400e;
   line-height: 1.5;
-}
-
-.price-changed-inline {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  margin-top: 4px;
-  font-size: 12px;
-  color: #92400e;
-}
-
-.price-changed-inline s {
-  color: #aaa;
-}
-
-.price-changed-inline span {
-  font-weight: 600;
-  color: #d97706;
 }
 
 .qty-changed-inline {
