@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, ref, onMounted } from 'vue'
 import { useRouter } from 'vue-router'
-import { useCartStore, thayDoiGia, dongIdCuaMuc } from '@/store/customer/useCart'
+import { useCartStore, thayDoiGia, dongIdCuaMuc, donGiaDong, giaNiemYetDong } from '@/store/customer/useCart'
 import { useCustomerAuthStore } from '@/store/customerAuth'
 import CustomerLayout from '@/components/customer/CustomerLayout.vue'
 import { NButton, NEmpty, NInputNumber, NIcon, NCheckbox, NTooltip } from 'naive-ui'
@@ -75,15 +75,13 @@ const selectedItemsForCheckout = computed(() =>
   items.value.filter(i => selectedIds.value.includes(dongIdCuaMuc(i)))
 )
 
+// Tổng tiền của các dòng đang chọn, tính theo giá đã chốt lúc thêm vào giỏ
 const selectedTotalBeforeDiscount = computed(() =>
-  selectedItemsForCheckout.value.reduce((sum, item) => sum + item.giaBan * item.soLuong, 0)
+  selectedItemsForCheckout.value.reduce((sum, item) => sum + giaNiemYetDong(item) * item.soLuong, 0)
 )
 
 const selectedTotalAfterDiscount = computed(() =>
-  selectedItemsForCheckout.value.reduce((sum, item) => {
-    const p = item.giaSauGiam !== null && item.giaSauGiam !== undefined ? item.giaSauGiam : item.giaBan
-    return sum + p * item.soLuong
-  }, 0)
+  selectedItemsForCheckout.value.reduce((sum, item) => sum + donGiaDong(item) * item.soLuong, 0)
 )
 
 const selectedDiscountAmount = computed(() =>
@@ -154,9 +152,11 @@ onMounted(async () => {
  * Phần trăm giảm của đợt giảm giá đang áp cho dòng hàng, làm tròn như badge bên bán tại quầy.
  * Trả về 0 khi không có giảm giá để template khỏi hiện badge.
  */
-function phanTramGiam(item: { giaBan: number; giaSauGiam: number | null }) {
-  if (!item.giaBan || item.giaSauGiam === null || item.giaSauGiam >= item.giaBan) return 0
-  return Math.round((1 - item.giaSauGiam / item.giaBan) * 100)
+function phanTramGiam(item: any) {
+  const niemYet = giaNiemYetDong(item)
+  const donGia = donGiaDong(item)
+  if (!niemYet || donGia >= niemYet) return 0
+  return Math.round((1 - donGia / niemYet) * 100)
 }
 
 /** Dòng hàng đang giữ mức giá cũ, không cho tăng thêm số lượng ở mức giá đó. */
@@ -173,19 +173,47 @@ function formatPrice(val: number) {
   return new Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND' }).format(val)
 }
 
-function handleQuantityChange(dongId: string, val: number | null) {
+function xacNhan(noiDung: string): Promise<boolean> {
+  return new Promise((resolve) => {
+    window.$dialog?.warning({
+      title: 'Xoá khỏi giỏ hàng',
+      content: noiDung,
+      positiveText: 'Xoá',
+      negativeText: 'Giữ lại',
+      onPositiveClick: () => resolve(true),
+      onNegativeClick: () => resolve(false),
+      onClose: () => resolve(false),
+    })
+  })
+}
+
+async function handleQuantityChange(dongId: string, val: number | null) {
   if (val === null) return
   const item = cartStore.items.find((i: any) => dongIdCuaMuc(i) === dongId)
+  if (!item) return
+
   // Dòng đang giữ mức giá cũ: chỉ cho giảm hoặc xoá, không cho mua thêm ở mức giá đó nữa.
   // Muốn mua thêm thì thêm lại từ trang sản phẩm, khi đó sinh dòng mới theo giá hiện tại.
-  if (item && giaDaDoi(item) && val > item.soLuong) {
+  if (giaDaDoi(item) && val > item.soLuong) {
     window.$message?.warning('Giá đã thay đổi không thể tăng số lượng')
     return
   }
+
+  // Giảm hết số lượng nghĩa là bỏ sản phẩm khỏi giỏ, hỏi lại cho chắc
+  if (val <= 0) {
+    const dongY = await xacNhan(`Bỏ "${item.productName}" khỏi giỏ hàng?`)
+    if (!dongY) return
+    cartStore.removeItem(dongId)
+    return
+  }
+
   cartStore.updateQuantity(dongId, val)
 }
 
-function handleRemoveItem(dongId: string) {
+async function handleRemoveItem(dongId: string) {
+  const item = cartStore.items.find((i: any) => dongIdCuaMuc(i) === dongId)
+  const dongY = await xacNhan(`Bỏ "${item?.productName ?? 'sản phẩm này'}" khỏi giỏ hàng?`)
+  if (!dongY) return
   cartStore.removeItem(dongId)
 }
 
@@ -299,13 +327,13 @@ function goToCheckout() {
 
               <div class="item-price-quantity">
                 <div class="price-box">
-                  <template v-if="item.giaSauGiam !== null && item.giaSauGiam < item.giaBan">
-                    <span class="price-current">{{ formatPrice(item.giaSauGiam) }}</span>
-                    <span class="price-old">{{ formatPrice(item.giaBan) }}</span>
+                  <template v-if="phanTramGiam(item) > 0">
+                    <span class="price-current">{{ formatPrice(donGiaDong(item)) }}</span>
+                    <span class="price-old">{{ formatPrice(giaNiemYetDong(item)) }}</span>
                     <span class="price-discount-tag">-{{ phanTramGiam(item) }}%</span>
                   </template>
                   <template v-else>
-                    <span class="price-current">{{ formatPrice(item.giaBan) }}</span>
+                    <span class="price-current">{{ formatPrice(donGiaDong(item)) }}</span>
                   </template>
                 </div>
 
@@ -315,7 +343,7 @@ function goToCheckout() {
                       <div :style="giaDaDoi(item) ? 'cursor: not-allowed; display: inline-flex;' : 'display: inline-flex;'">
                         <NInputNumber
                           :value="item.soLuong"
-                          :min="1"
+                          :min="0"
                           :max="giaDaDoi(item) ? item.soLuong : item.stock"
                           size="small"
                           style="width: 100px;"
@@ -331,7 +359,7 @@ function goToCheckout() {
 
             <div class="item-actions">
               <div class="subtotal-item">
-                Thành tiền: <b>{{ formatPrice((item.giaSauGiam !== null ? item.giaSauGiam : item.giaBan) * item.soLuong) }}</b>
+                Thành tiền: <b>{{ formatPrice(donGiaDong(item) * item.soLuong) }}</b>
               </div>
               <NButton circle type="error" ghost size="small" @click="handleRemoveItem(dongIdCuaMuc(item))">
                 <template #icon>
