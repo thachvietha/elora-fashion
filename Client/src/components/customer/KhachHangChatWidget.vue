@@ -328,7 +328,7 @@ function handleConfirmAddFromModal() {
     giaSauGiamKhiThem: v.giaBanSauGiam,
     image: img || 'https://placehold.co/120x150',
     stock: v.soLuong,
-  }, selectQuantity.value)
+  }, selectQuantity.value, true)
 
   window.$message?.success(`Đã thêm ${detail.tenSanPham} (${v.tenKichCo} - ${v.tenMauSac}) vào giỏ hàng!`)
   showVariantModal.value = false
@@ -394,7 +394,7 @@ async function handleAddToCartFromChat(productId: string) {
           giaSauGiamKhiThem: targetVariant.giaBanSauGiam,
           image: img || 'https://placehold.co/120x150',
           stock: targetVariant.soLuong,
-        }, 1)
+        }, 1, true)
 
         window.$message?.success(`Đã thêm ${detail.tenSanPham} (${targetVariant.tenKichCo} - ${targetVariant.tenMauSac}) vào giỏ hàng!`)
         return

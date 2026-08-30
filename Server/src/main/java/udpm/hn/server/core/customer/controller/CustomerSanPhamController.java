@@ -46,4 +46,11 @@ public class CustomerSanPhamController {
   public ResponseEntity<?> getActiveDotGiamGia() {
     return Helper.createResponseEntity(customerSanPhamService.getActiveDotGiamGia());
   }
+
+  @GetMapping("/chi-tiet")
+  public ResponseEntity<?> getAllSanPhamChiTietForAi(
+      @RequestParam(required = false) java.math.BigDecimal maxGia,
+      @RequestParam(defaultValue = "20") int limit) {
+    return Helper.createResponseEntity(customerSanPhamService.getAllSanPhamChiTietForAi(maxGia, limit));
+  }
 }
