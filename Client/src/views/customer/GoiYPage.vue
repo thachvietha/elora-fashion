@@ -9,10 +9,6 @@ import {
   Star,
   StarOutline,
   ReloadOutline,
-  CameraOutline,
-  CloudUploadOutline,
-  CloseCircleOutline,
-  ImageOutline,
   ShirtOutline,
   ColorPaletteOutline,
   WalletOutline,
@@ -22,11 +18,9 @@ import {
 } from '@vicons/ionicons5'
 import type { Component } from 'vue'
 import CustomerLayout from '@/components/customer/CustomerLayout.vue'
-import { goiY, goiYWithImage, getGoiYQuestions, validateImageFile, type GoiYResponse, type SanPhamGoiY, type GoiYQuestion } from '@/service/api/customer/goiy'
+import { goiY, getGoiYQuestions, type GoiYResponse, type SanPhamGoiY, type GoiYQuestion } from '@/service/api/customer/goiy'
 
 const router = useRouter()
-
-const activeTab = ref('quiz')
 
 // Quiz state
 const currentStep = ref(0)
@@ -35,12 +29,6 @@ const loading = ref(false)
 const result = ref<GoiYResponse | null>(null)
 const error = ref('')
 const submitted = ref(false)
-
-// Image upload state
-const fileInput = ref<HTMLInputElement | null>(null)
-const selectedFile = ref<File | null>(null)
-const imagePreview = ref<string | null>(null)
-const imageError = ref<string | null>(null)
 
 const questions = ref<GoiYQuestion[]>([])
 const questionsLoading = ref(true)
@@ -163,73 +151,6 @@ function formatPrice(price: number | null | undefined): string {
 }
 
 // Image upload
-function handleFileSelect(event: Event) {
-  const input = event.target as HTMLInputElement
-  if (input.files && input.files.length > 0) {
-    processFile(input.files[0])
-  }
-}
-
-function handleDrop(event: DragEvent) {
-  event.preventDefault()
-  if (event.dataTransfer && event.dataTransfer.files.length > 0) {
-    processFile(event.dataTransfer.files[0])
-  }
-}
-
-function handleDragOver(event: DragEvent) {
-  event.preventDefault()
-}
-
-function processFile(file: File) {
-  imageError.value = null
-  const validationError = validateImageFile(file)
-  if (validationError) {
-    imageError.value = validationError
-    return
-  }
-  selectedFile.value = file
-  const reader = new FileReader()
-  reader.onload = (e) => {
-    imagePreview.value = e.target?.result as string
-  }
-  reader.readAsDataURL(file)
-}
-
-function removeImage() {
-  selectedFile.value = null
-  imagePreview.value = null
-  imageError.value = null
-}
-
-async function submitImage() {
-  if (!selectedFile.value) return
-  submitted.value = true
-  loading.value = true
-  error.value = ''
-  result.value = null
-  try {
-    const res = await goiYWithImage(selectedFile.value)
-    result.value = res.data
-    if (!res.data && res.message) {
-      error.value = res.message
-    }
-  } catch (e: any) {
-    error.value = e.message || 'Đã có lỗi xảy ra'
-  } finally {
-    loading.value = false
-  }
-}
-
-function switchToQuiz() {
-  activeTab.value = 'quiz'
-  reset()
-}
-
-function switchToImage() {
-  activeTab.value = 'image'
-  reset()
-}
 </script>
 
 <template>
@@ -243,28 +164,8 @@ function switchToImage() {
           <p class="hero-desc">Chọn cách bạn muốn nhận gợi ý!</p>
         </div>
 
-        <!-- Tab selector -->
-        <div class="tab-bar" v-if="!submitted">
-          <button
-            class="tab-btn"
-            :class="{ active: activeTab === 'quiz' }"
-            @click="switchToQuiz"
-          >
-            <NIcon :component="SparklesOutline" :size="18" />
-            Trả lời câu hỏi
-          </button>
-          <button
-            class="tab-btn"
-            :class="{ active: activeTab === 'image' }"
-            @click="switchToImage"
-          >
-            <NIcon :component="CameraOutline" :size="18" />
-            Gửi ảnh
-          </button>
-        </div>
-
         <!-- Quiz Section -->
-        <template v-if="activeTab === 'quiz' && !submitted">
+        <template v-if="!submitted">
           <div v-if="questionsLoading" class="loading-state">
             <NSpin size="large" />
             <p class="loading-text">Đang tải câu hỏi...</p>
@@ -316,63 +217,11 @@ function switchToImage() {
           </div>
         </template>
 
-        <!-- Image Upload Section -->
-        <template v-if="activeTab === 'image' && !submitted">
-          <div class="image-card">
-            <!-- Drop zone -->
-            <div
-              v-if="!imagePreview"
-              class="drop-zone"
-              @drop="handleDrop"
-              @dragover="handleDragOver"
-              @click="fileInput?.click()"
-            >
-              <NIcon :component="CloudUploadOutline" :size="56" color="#c9a86c" />
-              <p class="drop-title">Kéo thả ảnh vào đây</p>
-              <p class="drop-subtitle">hoặc click để chọn file</p>
-              <p class="drop-hint">Chấp nhận JPG, PNG, WEBP — tối đa 5MB</p>
-              <input
-                ref="fileInput"
-                type="file"
-                accept="image/jpeg,image/png,image/webp"
-                style="display:none"
-                @change="handleFileSelect"
-              />
-            </div>
-
-            <!-- Preview -->
-            <div v-else class="preview-section">
-              <div class="preview-wrapper">
-                <img :src="imagePreview" alt="Preview" class="preview-img" />
-                <button class="remove-btn" @click="removeImage">
-                  <NIcon :component="CloseCircleOutline" :size="24" color="#e74c3c" />
-                </button>
-              </div>
-              <p class="preview-filename">{{ selectedFile?.name }}</p>
-              <div class="preview-actions">
-                <NButton quaternary @click="removeImage">
-                  <template #icon><NIcon :component="ImageOutline" /></template>
-                  Chọn ảnh khác
-                </NButton>
-                <NButton type="primary" size="large" @click="submitImage" :disabled="!selectedFile">
-                  <template #icon><NIcon :component="SparklesOutline" /></template>
-                  Phân tích
-                </NButton>
-              </div>
-            </div>
-
-            <p v-if="imageError" class="image-error">{{ imageError }}</p>
-          </div>
-        </template>
-
         <!-- Loading -->
         <template v-if="loading">
           <div class="loading-state">
             <NSpin size="large" />
-            <p class="loading-text">AI đang phân tích
-              <template v-if="activeTab === 'image'">ảnh của bạn...</template>
-              <template v-else>sở thích của bạn...</template>
-            </p>
+            <p class="loading-text">AI đang phân tích sở thích của bạn...</p>
           </div>
         </template>
 
@@ -486,146 +335,6 @@ function switchToImage() {
   color: #888;
   font-size: 15px;
   margin: 0;
-}
-
-/* Tab Bar */
-.tab-bar {
-  display: flex;
-  justify-content: center;
-  gap: 12px;
-  margin-bottom: 28px;
-}
-
-.tab-btn {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  padding: 12px 28px;
-  border: 2px solid #e5e7eb;
-  border-radius: 12px;
-  background: white;
-  font-size: 15px;
-  font-weight: 600;
-  color: #666;
-  cursor: pointer;
-  transition: all 0.25s;
-}
-
-.tab-btn:hover {
-  border-color: #c9a86c;
-  color: #A88148;
-}
-
-.tab-btn.active {
-  border-color: #A88148;
-  background: #fdf8f0;
-  color: #A88148;
-  box-shadow: 0 2px 8px rgba(168, 129, 72, 0.15);
-}
-
-/* Image Card */
-.image-card {
-  background: white;
-  border-radius: 20px;
-  padding: 40px 32px;
-  box-shadow: 0 4px 24px rgba(0, 0, 0, 0.06);
-  border: 1px solid #f0f0f0;
-  text-align: center;
-}
-
-.drop-zone {
-  border: 2px dashed #d4c5a9;
-  border-radius: 16px;
-  padding: 48px 24px;
-  cursor: pointer;
-  transition: all 0.25s;
-  background: #fdfaf5;
-}
-
-.drop-zone:hover {
-  border-color: #A88148;
-  background: #fdf8f0;
-}
-
-.drop-title {
-  font-size: 18px;
-  font-weight: 600;
-  color: #333;
-  margin: 16px 0 4px;
-}
-
-.drop-subtitle {
-  font-size: 14px;
-  color: #888;
-  margin: 0 0 8px;
-}
-
-.drop-hint {
-  font-size: 12px;
-  color: #bbb;
-  margin: 0;
-}
-
-.preview-section {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 16px;
-}
-
-.preview-wrapper {
-  position: relative;
-  width: 280px;
-  height: 280px;
-  border-radius: 16px;
-  overflow: hidden;
-  border: 2px solid #e5e7eb;
-  background: #f9f9f9;
-}
-
-.preview-img {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-}
-
-.remove-btn {
-  position: absolute;
-  top: 8px;
-  right: 8px;
-  width: 32px;
-  height: 32px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  border: none;
-  background: rgba(255,255,255,0.9);
-  border-radius: 50%;
-  cursor: pointer;
-  transition: all 0.2s;
-}
-
-.remove-btn:hover {
-  background: white;
-  transform: scale(1.1);
-}
-
-.preview-filename {
-  font-size: 13px;
-  color: #888;
-  margin: 0;
-}
-
-.preview-actions {
-  display: flex;
-  gap: 12px;
-  align-items: center;
-}
-
-.image-error {
-  color: #e74c3c;
-  font-size: 14px;
-  margin-top: 16px;
 }
 
 /* Quiz Card */
