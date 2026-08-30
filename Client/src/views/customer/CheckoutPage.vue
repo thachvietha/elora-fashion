@@ -242,7 +242,7 @@ const formRules: FormRules = {
   hoVaTen: [{ required: true, message: 'Vui lòng nhập họ và tên', trigger: 'blur' }],
   soDienThoai: [
     { required: true, message: 'Vui lòng nhập số điện thoại', trigger: 'blur' },
-    { pattern: /^(0[3|5|7|8|9])+([0-9]{8})\b$/, message: 'Số điện thoại không hợp lệ', trigger: 'blur' }
+    { pattern: /^(0[3|5|7|8|9])[0-9]{8}$/, message: 'Số điện thoại không hợp lệ', trigger: 'blur' }
   ],
   email: [
     { required: true, message: 'Vui lòng nhập email', trigger: 'blur' },
@@ -274,8 +274,8 @@ const formRules: FormRules = {
   diaChiChiTiet: [{ required: true, message: 'Vui lòng nhập địa chỉ chi tiết', trigger: 'blur' }]
 }
 
-const REGEX_SDT = /^(0[3|5|7|8|9])+([0-9]{8})$/
-const REGEX_EMAIL = /^[^s@]+@[^s@]+.[^s@]+$/
+const REGEX_SDT = /^(0[3|5|7|8|9])[0-9]{8}$/
+const REGEX_EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 
 /**
  * Phản chiếu đúng formRules ở trên để khoá nút đặt hàng khi thông tin giao hàng chưa hợp lệ.

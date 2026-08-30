@@ -76,6 +76,19 @@ public class CustomerDanhGiaServiceImpl implements CustomerDanhGiaService {
           "Chỉ có thể đánh giá đơn hàng đã hoàn thành", HttpStatus.BAD_REQUEST);
     }
 
+    // Kiểm tra thời hạn 3 ngày
+    long now = System.currentTimeMillis();
+    if (hoaDon.getThoiGianHoanThanh() != null) {
+      long thoiGianHoanThanh = hoaDon.getThoiGianHoanThanh().atZone(java.time.ZoneId.systemDefault()).toInstant().toEpochMilli();
+      if (now - thoiGianHoanThanh > 3L * 24 * 60 * 60 * 1000) {
+        return ResponseObject.errorForward("Đã quá hạn 3 ngày để đánh giá sản phẩm này", HttpStatus.BAD_REQUEST);
+      }
+    } else if (hoaDon.getNgayTao() != null) {
+      if (now - hoaDon.getNgayTao() > 3L * 24 * 60 * 60 * 1000) {
+        return ResponseObject.errorForward("Đã quá hạn 3 ngày để đánh giá sản phẩm này", HttpStatus.BAD_REQUEST);
+      }
+    }
+
     // 3. Kiểm tra HoaDon có chứa SanPham không
     String checkResult = danhGiaRepository.kiemTraDaMua(khachHangId, request.getSanPhamId());
     if (checkResult == null) {
@@ -179,6 +192,22 @@ public class CustomerDanhGiaServiceImpl implements CustomerDanhGiaService {
     if (!danhGia.getKhachHang().getId().equals(khachHangId)) {
       return ResponseObject.errorForward(
           "Bạn không có quyền sửa đánh giá này", HttpStatus.FORBIDDEN);
+    }
+
+    // Kiểm tra thời hạn 3 ngày
+    HoaDon hoaDon = danhGia.getHoaDon();
+    if (hoaDon != null) {
+      long now = System.currentTimeMillis();
+      if (hoaDon.getThoiGianHoanThanh() != null) {
+        long thoiGianHoanThanh = hoaDon.getThoiGianHoanThanh().atZone(java.time.ZoneId.systemDefault()).toInstant().toEpochMilli();
+        if (now - thoiGianHoanThanh > 3L * 24 * 60 * 60 * 1000) {
+          return ResponseObject.errorForward("Đã quá hạn 3 ngày để sửa đánh giá sản phẩm này", HttpStatus.BAD_REQUEST);
+        }
+      } else if (hoaDon.getNgayTao() != null) {
+        if (now - hoaDon.getNgayTao() > 3L * 24 * 60 * 60 * 1000) {
+          return ResponseObject.errorForward("Đã quá hạn 3 ngày để sửa đánh giá sản phẩm này", HttpStatus.BAD_REQUEST);
+        }
+      }
     }
 
     // 2. Cập nhật nội dung
@@ -288,6 +317,23 @@ public class CustomerDanhGiaServiceImpl implements CustomerDanhGiaService {
     response.setDanhGiaId(daDanhGia ? danhGia.getId() : null);
     response.setHoaDonId(hoaDonId);
 
+    if (daMua && hoaDonId != null) {
+      hoaDonRepository
+          .findById(hoaDonId)
+          .ifPresent(
+              hd -> {
+                if (hd.getThoiGianHoanThanh() != null) {
+                  response.setNgayHoanThanh(
+                      hd.getThoiGianHoanThanh()
+                          .atZone(java.time.ZoneId.systemDefault())
+                          .toInstant()
+                          .toEpochMilli());
+                } else if (hd.getNgayTao() != null) {
+                  response.setNgayHoanThanh(hd.getNgayTao());
+                }
+              });
+    }
+
     return ResponseObject.successForward(response, "Kiểm tra thành công");
   }
 
@@ -298,6 +344,7 @@ public class CustomerDanhGiaServiceImpl implements CustomerDanhGiaService {
     response.setDaDanhGia(false);
     response.setDanhGiaId(null);
     response.setHoaDonId(null);
+    response.setNgayHoanThanh(null);
 
     return ResponseObject.successForward(response, "Kiểm tra thành công (anonymous)");
   }

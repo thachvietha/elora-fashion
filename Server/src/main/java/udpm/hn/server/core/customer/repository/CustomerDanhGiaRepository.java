@@ -91,6 +91,7 @@ public interface CustomerDanhGiaRepository extends DanhGiaRepository {
               AND spct.san_pham_id = :sanPhamId
               AND hd.trang_thai_hoa_don = 'DA_HOAN_THANH'
               AND hd.trang_thai = 0
+            ORDER BY hd.ngay_tao DESC
             LIMIT 1
             """,
       nativeQuery = true)

@@ -14,4 +14,5 @@ public class KiemTraDanhGiaResponse {
   private Boolean daDanhGia; // đã đánh giá sản phẩm chưa
   private String danhGiaId; // có thì cho phép sửa
   private String hoaDonId; // để pre-fill form
+  private Long ngayHoanThanh; // thời gian hoàn thành (timestamp)
 }

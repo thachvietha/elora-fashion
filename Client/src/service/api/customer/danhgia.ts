@@ -44,6 +44,7 @@ export interface KiemTraDanhGiaResponse {
   daDanhGia: boolean
   danhGiaId?: string
   hoaDonId?: string
+  ngayHoanThanh?: number
 }
 
 export interface GetDanhSachParams extends PaginationParams {
