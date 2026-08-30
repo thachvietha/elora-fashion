@@ -43,6 +43,11 @@ import udpm.hn.server.repository.SanPhamRepository;
 @Slf4j
 public class CustomerDanhGiaServiceImpl implements CustomerDanhGiaService {
 
+  /** Số ngày khách còn được gửi hoặc sửa đánh giá, tính từ lúc đơn hoàn thành. */
+  private static final int SO_NGAY_DUOC_DANH_GIA = 7;
+
+  private static final long HAN_DANH_GIA_MS = SO_NGAY_DUOC_DANH_GIA * 24L * 60 * 60 * 1000;
+
   CustomerDanhGiaRepository danhGiaRepository;
   KhachHangRepository khachHangRepository;
   SanPhamRepository sanPhamRepository;
@@ -76,16 +81,16 @@ public class CustomerDanhGiaServiceImpl implements CustomerDanhGiaService {
           "Chỉ có thể đánh giá đơn hàng đã hoàn thành", HttpStatus.BAD_REQUEST);
     }
 
-    // Kiểm tra thời hạn 3 ngày
+    // Kiểm tra thời hạn được đánh giá
     long now = System.currentTimeMillis();
     if (hoaDon.getThoiGianHoanThanh() != null) {
       long thoiGianHoanThanh = hoaDon.getThoiGianHoanThanh().atZone(java.time.ZoneId.systemDefault()).toInstant().toEpochMilli();
-      if (now - thoiGianHoanThanh > 3L * 24 * 60 * 60 * 1000) {
-        return ResponseObject.errorForward("Đã quá hạn 3 ngày để đánh giá sản phẩm này", HttpStatus.BAD_REQUEST);
+      if (now - thoiGianHoanThanh > HAN_DANH_GIA_MS) {
+        return ResponseObject.errorForward("Đã quá hạn " + SO_NGAY_DUOC_DANH_GIA + " ngày để đánh giá sản phẩm này", HttpStatus.BAD_REQUEST);
       }
     } else if (hoaDon.getNgayTao() != null) {
-      if (now - hoaDon.getNgayTao() > 3L * 24 * 60 * 60 * 1000) {
-        return ResponseObject.errorForward("Đã quá hạn 3 ngày để đánh giá sản phẩm này", HttpStatus.BAD_REQUEST);
+      if (now - hoaDon.getNgayTao() > HAN_DANH_GIA_MS) {
+        return ResponseObject.errorForward("Đã quá hạn " + SO_NGAY_DUOC_DANH_GIA + " ngày để đánh giá sản phẩm này", HttpStatus.BAD_REQUEST);
       }
     }
 
@@ -194,18 +199,18 @@ public class CustomerDanhGiaServiceImpl implements CustomerDanhGiaService {
           "Bạn không có quyền sửa đánh giá này", HttpStatus.FORBIDDEN);
     }
 
-    // Kiểm tra thời hạn 3 ngày
+    // Kiểm tra thời hạn được đánh giá
     HoaDon hoaDon = danhGia.getHoaDon();
     if (hoaDon != null) {
       long now = System.currentTimeMillis();
       if (hoaDon.getThoiGianHoanThanh() != null) {
         long thoiGianHoanThanh = hoaDon.getThoiGianHoanThanh().atZone(java.time.ZoneId.systemDefault()).toInstant().toEpochMilli();
-        if (now - thoiGianHoanThanh > 3L * 24 * 60 * 60 * 1000) {
-          return ResponseObject.errorForward("Đã quá hạn 3 ngày để sửa đánh giá sản phẩm này", HttpStatus.BAD_REQUEST);
+        if (now - thoiGianHoanThanh > HAN_DANH_GIA_MS) {
+          return ResponseObject.errorForward("Đã quá hạn " + SO_NGAY_DUOC_DANH_GIA + " ngày để sửa đánh giá sản phẩm này", HttpStatus.BAD_REQUEST);
         }
       } else if (hoaDon.getNgayTao() != null) {
-        if (now - hoaDon.getNgayTao() > 3L * 24 * 60 * 60 * 1000) {
-          return ResponseObject.errorForward("Đã quá hạn 3 ngày để sửa đánh giá sản phẩm này", HttpStatus.BAD_REQUEST);
+        if (now - hoaDon.getNgayTao() > HAN_DANH_GIA_MS) {
+          return ResponseObject.errorForward("Đã quá hạn " + SO_NGAY_DUOC_DANH_GIA + " ngày để sửa đánh giá sản phẩm này", HttpStatus.BAD_REQUEST);
         }
       }
     }

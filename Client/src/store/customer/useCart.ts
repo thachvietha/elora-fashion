@@ -9,11 +9,32 @@ export interface CartItem {
   kichCo: string
   giaBan: number           // current price (updated on refresh)
   giaSauGiam: number | null
-  giaBanKhiThem: number    // price snapshot at time of add-to-cart
+  // Ảnh chụp giá tại thời điểm thêm vào giỏ, dùng để cảnh báo khi giá đổi.
+  // giaBanKhiThem = giá niêm yết, giaSauGiamKhiThem = giá sau đợt giảm giá (null nếu không có đợt).
+  // So sánh cảnh báo phải lấy cùng tầng: (giaSauGiamKhiThem ?? giaBanKhiThem) với (giaSauGiam ?? giaBan).
+  giaBanKhiThem: number
   giaSauGiamKhiThem: number | null
   soLuong: number
   image: string
   stock: number
+}
+
+/**
+ * Khoá định danh một DÒNG trong giỏ, không phải một biến thể.
+ *
+ * <p>Giống cách bán tại quầy khoá theo (hoá đơn, biến thể, đơn giá): thêm cùng biến thể ở hai mức
+ * giá khác nhau sẽ thành hai dòng riêng, thêm ở cùng mức giá thì gộp số lượng. Khoá tính từ giá
+ * lúc thêm — giá trị này không đổi sau khi thêm nên dòng giữ nguyên định danh kể cả khi giá hiện
+ * tại được làm mới.
+ */
+export function dongIdCuaMuc(item: {
+  variantId: string
+  giaBan: number
+  giaBanKhiThem?: number
+  giaSauGiamKhiThem?: number | null
+}): string {
+  const giaLucThem = item.giaSauGiamKhiThem ?? item.giaBanKhiThem ?? item.giaBan
+  return item.variantId + '::' + giaLucThem
 }
 
 export const useCartStore = defineStore('customer-cart', {
@@ -27,7 +48,7 @@ export const useCartStore = defineStore('customer-cart', {
     },
     selectedItems(state) {
       if (state.selectedCheckoutIds.length === 0) return state.items
-      return state.items.filter(i => state.selectedCheckoutIds.includes(i.variantId))
+      return state.items.filter(i => state.selectedCheckoutIds.includes(dongIdCuaMuc(i)))
     },
     totalPriceBeforeDiscount(state) {
       return state.items.reduce((total, item) => total + item.giaBan * item.soLuong, 0)
@@ -44,44 +65,63 @@ export const useCartStore = defineStore('customer-cart', {
   },
   actions: {
     addToCart(item: Omit<CartItem, 'soLuong'>, quantity = 1, silent = false) {
-      const existing = this.items.find(x => x.variantId === item.variantId)
+      const muc = {
+        ...item,
+        giaBanKhiThem: item.giaBanKhiThem ?? item.giaBan,
+        giaSauGiamKhiThem:
+          item.giaSauGiamKhiThem !== undefined ? item.giaSauGiamKhiThem : item.giaSauGiam,
+      }
+      const dongId = dongIdCuaMuc(muc)
+
+      // Tồn kho là của cả biến thể nên phải cộng dồn mọi dòng đang trỏ tới nó,
+      // nếu không khách tách thành nhiều dòng là vượt được tồn kho.
+      const daCoTrongGio = this.items
+        .filter(x => x.variantId === item.variantId)
+        .reduce((tong, x) => tong + x.soLuong, 0)
+      const conThemDuoc = item.stock - daCoTrongGio
+      if (conThemDuoc <= 0) {
+        if (!silent) window.$message?.warning('Số lượng trong giỏ hàng đã đạt giới hạn tồn kho')
+        return
+      }
+      const soLuongThem = Math.min(quantity, conThemDuoc)
+      const chamTran = soLuongThem < quantity
+
+      const existing = this.items.find(x => dongIdCuaMuc(x) === dongId)
       if (existing) {
-        const newQty = existing.soLuong + quantity
-        if (newQty > item.stock) {
-          existing.soLuong = item.stock
-          if (!silent) window.$message?.warning('Số lượng trong giỏ hàng đã đạt giới hạn tồn kho')
-        } else {
-          existing.soLuong = newQty
-          if (!silent) window.$message?.success('Đã cập nhật số lượng trong giỏ hàng')
+        existing.soLuong += soLuongThem
+        if (!silent) {
+          if (chamTran) window.$message?.warning('Số lượng trong giỏ hàng đã đạt giới hạn tồn kho')
+          else window.$message?.success('Đã cập nhật số lượng trong giỏ hàng')
         }
       } else {
-        if (quantity > item.stock) {
-          quantity = item.stock
-        }
-        this.items.push({
-          ...item,
-          soLuong: quantity,
-          giaBanKhiThem: item.giaBanKhiThem ?? item.giaBan,
-          giaSauGiamKhiThem: item.giaSauGiamKhiThem !== undefined ? item.giaSauGiamKhiThem : item.giaSauGiam,
-        })
-        if (!silent) window.$message?.success('Thêm sản phẩm vào giỏ hàng thành công')
-      }
-    },
-    updateQuantity(variantId: string, quantity: number) {
-      const item = this.items.find(x => x.variantId === variantId)
-      if (item) {
-        if (quantity <= 0) {
-          this.removeItem(variantId)
-        } else if (quantity > item.stock) {
-          item.soLuong = item.stock
-          window.$message?.warning(`Sản phẩm này chỉ còn ${item.stock} cái trong kho`)
-        } else {
-          item.soLuong = quantity
+        this.items.push({ ...muc, soLuong: soLuongThem })
+        if (!silent) {
+          if (chamTran) window.$message?.warning('Số lượng trong giỏ hàng đã đạt giới hạn tồn kho')
+          else window.$message?.success('Thêm sản phẩm vào giỏ hàng thành công')
         }
       }
     },
-    removeItem(variantId: string) {
-      this.items = this.items.filter(x => x.variantId !== variantId)
+    updateQuantity(dongId: string, quantity: number) {
+      const item = this.items.find(x => dongIdCuaMuc(x) === dongId)
+      if (!item) return
+      if (quantity <= 0) {
+        this.removeItem(dongId)
+        return
+      }
+      // Trần là tồn kho trừ đi phần các dòng khác của cùng biến thể đang chiếm
+      const cacDongKhac = this.items
+        .filter(x => x.variantId === item.variantId && dongIdCuaMuc(x) !== dongId)
+        .reduce((tong, x) => tong + x.soLuong, 0)
+      const toiDa = item.stock - cacDongKhac
+      if (quantity > toiDa) {
+        item.soLuong = Math.max(1, toiDa)
+        window.$message?.warning(`Sản phẩm này chỉ còn ${toiDa} cái có thể đặt thêm`)
+      } else {
+        item.soLuong = quantity
+      }
+    },
+    removeItem(dongId: string) {
+      this.items = this.items.filter(x => dongIdCuaMuc(x) !== dongId)
       window.$message?.success('Đã xoá sản phẩm khỏi giỏ hàng')
     },
     clearCart() {
@@ -109,4 +149,22 @@ if (typeof window !== 'undefined') {
       // Dữ liệu từ tab khác không hợp lệ — bỏ qua
     }
   })
+}
+
+/**
+ * Hai mốc giá của một dòng giỏ hàng: giá khách thực trả lúc thêm vào giỏ và giá thực trả bây giờ.
+ *
+ * <p>Cả hai đều lấy cùng một tầng (đã tính đợt giảm giá) nên so được trực tiếp với nhau. Trả về
+ * null khi số tiền thực trả không đổi — ví dụ chỉ giá niêm yết đổi còn giá sau giảm giữ nguyên,
+ * lúc đó không có gì đáng để cảnh báo.
+ */
+export function thayDoiGia(item: {
+  giaBan: number
+  giaSauGiam: number | null
+  giaBanKhiThem?: number
+  giaSauGiamKhiThem?: number | null
+}): { giaCu: number; giaMoi: number } | null {
+  const giaCu = item.giaSauGiamKhiThem ?? item.giaBanKhiThem ?? item.giaBan
+  const giaMoi = item.giaSauGiam ?? item.giaBan
+  return giaCu === giaMoi ? null : { giaCu, giaMoi }
 }

@@ -54,12 +54,15 @@ const uploadingImages = ref(false)
 const submitting = ref(false)
 const formRef = ref<InstanceType<typeof ReviewForm> | null>(null)
 
+/** Phải khớp với SO_NGAY_DUOC_DANH_GIA bên CustomerDanhGiaServiceImpl. */
+const SO_NGAY_DUOC_DANH_GIA = 7
+const HAN_DANH_GIA_MS = SO_NGAY_DUOC_DANH_GIA * 24 * 60 * 60 * 1000
+
 // Computed
 const isHetHanDanhGia = computed(() => {
   if (!kiemTra.value.daMua || !kiemTra.value.ngayHoanThanh) return false
-  const THREE_DAYS_MS = 3 * 24 * 60 * 60 * 1000
   const now = Date.now()
-  return (now - kiemTra.value.ngayHoanThanh) > THREE_DAYS_MS
+  return (now - kiemTra.value.ngayHoanThanh) > HAN_DANH_GIA_MS
 })
 
 const canReview = computed(() => {
@@ -298,7 +301,7 @@ watch(filterStar, () => {
       <!-- Expired review -->
       <div v-else-if="isHetHanDanhGia" class="rs-write-disabled">
         <NIcon :component="LockClosedOutline" :size="18" />
-        Đã quá hạn 3 ngày để đánh giá hoặc sửa đánh giá
+        Đã quá hạn {{ SO_NGAY_DUOC_DANH_GIA }} ngày để đánh giá hoặc sửa đánh giá
       </div>
     </div>
 

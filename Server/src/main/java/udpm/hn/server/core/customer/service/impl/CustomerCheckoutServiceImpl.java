@@ -147,11 +147,17 @@ public class CustomerCheckoutServiceImpl implements CustomerCheckoutService {
     hoaDonRepository.save(hoaDon);
     hoaDonChiTietRepository.saveAll(hoaDonChiTiets);
 
-    // 4. Lưu Lịch sử hoá đơn
+    // 4. Lưu Lịch sử hoá đơn.
+    // Ghi đúng trạng thái đơn vừa được tạo: đơn VNPay còn phải chờ khách thanh toán nên chỉ là
+    // "Tạo mới"; mốc "Chờ xác nhận" do VNPayService ghi khi thanh toán thành công. Nếu ở đây cũng
+    // ghi "Chờ xác nhận" thì đơn VNPay sẽ có hai mốc trùng nhau trên dòng thời gian.
     LichSuHoaDon lichSu = new LichSuHoaDon();
     lichSu.setHoaDon(hoaDon);
     lichSu.setThoiGianHanhDong(LocalDateTime.now());
-    lichSu.setHanhDong("Chờ xác nhận");
+    lichSu.setHanhDong(isVnpay ? "Tạo mới" : "Chờ xác nhận");
+    if (isVnpay) {
+      lichSu.setGhiChu("Đơn đã được tạo, đang chờ khách thanh toán VNPay");
+    }
     lichSu.setTenNguoiThucHien(request.getHoVaTen());
     lichSu.setLoaiNguoiThucHien(
         udpm.hn.server.infrastructure.constant.EntityLoaiNguoiThucHien.KHACH_HANG);

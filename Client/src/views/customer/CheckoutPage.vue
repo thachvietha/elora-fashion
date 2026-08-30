@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { ref, h, reactive, onMounted, onBeforeUnmount, computed, watch } from 'vue'
 import { useRouter, useRoute } from 'vue-router'
-import { useCartStore } from '@/store/customer/useCart'
+import { useCartStore, dongIdCuaMuc } from '@/store/customer/useCart'
 import { useCustomerAuthStore } from '@/store/customerAuth'
 import CustomerLayout from '@/components/customer/CustomerLayout.vue'
 import CustomerVNPayModal from './CustomerVNPayModal.vue'
@@ -72,8 +72,6 @@ const retryItems = ref<any[]>([])
 const retryCheckoutData = ref<any>(null)
 const isRetryMode = computed(() => !!retryOrderId && !!retryCheckoutData.value)
 
-// Giá thay đổi kể từ lúc thêm vào giỏ
-const priceChangedIds = ref<Set<string>>(new Set())
 // variantId → quantity trước khi bị tự động điều chỉnh do vượt tồn kho hiện tại
 const qtyAdjustedFrom = ref<Map<string, number>>(new Map())
 
@@ -165,10 +163,6 @@ function navigateVNPay(url: string) {
 }
 
 onBeforeUnmount(() => stopVNPayPolling())
-
-const priceChangedItems = computed(() =>
-  checkoutItems.value.filter((item: any) => priceChangedIds.value.has(item.variantId))
-)
 
 const checkoutSubtotal = computed(() =>
   checkoutItems.value.reduce((sum: number, item: any) => {
@@ -413,18 +407,12 @@ onMounted(async () => {
             cartItem.stock = fresh.soLuong
             // Số lượng đang có trong giỏ đã vượt tồn kho hiện tại → tự điều chỉnh xuống
             if (cartItem.soLuong > fresh.soLuong) {
-              qtyAdjustedFrom.value = new Map(qtyAdjustedFrom.value).set(cartItem.variantId, cartItem.soLuong)
+              qtyAdjustedFrom.value = new Map(qtyAdjustedFrom.value).set(dongIdCuaMuc(cartItem), cartItem.soLuong)
               cartItem.soLuong = Math.max(1, fresh.soLuong)
             }
-            const snapshotGia = cartItem.giaBanKhiThem ?? cartItem.giaBan
-            const snapshotSauGiam = cartItem.giaSauGiamKhiThem !== undefined
-              ? cartItem.giaSauGiamKhiThem : cartItem.giaSauGiam
-            const changed = fresh.giaBan !== snapshotGia || fresh.giaBanSauGiam !== snapshotSauGiam
-            if (changed) {
-              priceChangedIds.value = new Set([...priceChangedIds.value, cartItem.variantId])
-              cartItem.giaBan = fresh.giaBan
-              cartItem.giaSauGiam = fresh.giaBanSauGiam
-            }
+            // Đồng bộ giá mới nhất từ server
+            cartItem.giaBan = fresh.giaBan
+            cartItem.giaSauGiam = fresh.giaBanSauGiam
           })
       } catch (_) { /* skip */ }
     }))
@@ -821,6 +809,19 @@ function filterVN(pattern: string, option: any) {
  * Phần thông tin đơn hàng dùng chung cho cả kiểm tra trước khi đặt lẫn lúc đặt thật,
  * để hai lần gọi server luôn mô tả cùng một đơn hàng.
  */
+/**
+ * Giỏ có thể chứa nhiều dòng của cùng một biến thể (thêm ở các mức giá khác nhau). Server tính
+ * tiền theo giá hiện tại nên hai dòng đó luôn ra cùng đơn giá; gộp lại trước khi gửi để server
+ * kiểm tra tồn kho trên tổng số lượng thật, thay vì kiểm từng dòng rồi cho vượt kho.
+ */
+function buildItemsGuiServer() {
+  const gop = new Map<string, number>()
+  for (const item of checkoutItems.value as any[]) {
+    gop.set(item.variantId, (gop.get(item.variantId) ?? 0) + item.soLuong)
+  }
+  return [...gop].map(([productDetailId, quantity]) => ({ productDetailId, quantity }))
+}
+
 function buildCheckoutRequest() {
   return {
     hoVaTen: formModel.value.hoVaTen,
@@ -871,10 +872,7 @@ async function kiemTraThayDoi(): Promise<{
 } | null> {
   const preview = await previewCheckout({
     ...buildCheckoutRequest(),
-    items: checkoutItems.value.map((item: any) => ({
-      productDetailId: item.variantId,
-      quantity: item.soLuong
-    }))
+    items: buildItemsGuiServer()
   })
 
   const thayDoiList: ThayDoi[] = []
@@ -1234,10 +1232,7 @@ async function handleCheckout() {
 
     const reqData = {
       ...buildCheckoutRequest(),
-      items: checkoutItems.value.map((item: any) => ({
-        productDetailId: item.variantId,
-        quantity: item.soLuong
-      }))
+      items: buildItemsGuiServer()
     }
 
     const response = await submitCheckout(reqData)
@@ -1429,17 +1424,8 @@ function handleVNPayCancel() {
           <!-- Right: Order items summary & Totals -->
           <div class="checkout-right-summary">
             <NCard title="TÓM TẮT ĐƠN HÀNG" class="premium-card summary-sticky-card">
-              <!-- Banner cảnh báo giá thay đổi -->
-              <div v-if="priceChangedItems.length > 0" class="price-changed-banner">
-                <NIcon :component="AlertCircleOutline" size="16" />
-                <span>
-                  Giá của <strong>{{ priceChangedItems.length }} sản phẩm</strong>
-                  đã thay đổi kể từ khi bạn thêm vào giỏ hàng.
-                </span>
-              </div>
-
               <div class="order-items-list">
-                <div v-for="item in checkoutItems" :key="item.variantId" class="summary-item-row">
+                <div v-for="item in checkoutItems" :key="dongIdCuaMuc(item)" class="summary-item-row">
                   <img :src="item.image || 'https://placehold.co/60x80'" :alt="item.productName" />
                   <div class="item-meta">
                     <div class="item-name">{{ item.productName }}</div>
@@ -1448,15 +1434,11 @@ function handleVNPayCancel() {
                       <span>Size: {{ item.kichCo }}</span>
                       <span>SL: {{ item.soLuong }}</span>
                     </div>
-                    <div v-if="priceChangedIds.has(item.variantId)" class="price-changed-inline">
-                      <s>{{ formatPrice(item.giaBanKhiThem ?? item.giaBan) }}</s>
-                      <span>→ {{ formatPrice(item.giaSauGiam !== null ? item.giaSauGiam : item.giaBan) }}</span>
-                    </div>
                     <div v-if="item.stock <= 0" class="qty-changed-inline out-of-stock">
                       Sản phẩm đã hết hàng, vui lòng quay lại giỏ hàng để xóa
                     </div>
-                    <div v-else-if="qtyAdjustedFrom.has(item.variantId)" class="qty-changed-inline">
-                      Kho chỉ còn {{ item.stock }}, đã tự điều chỉnh số lượng từ {{ qtyAdjustedFrom.get(item.variantId)
+                    <div v-else-if="qtyAdjustedFrom.has(dongIdCuaMuc(item))" class="qty-changed-inline">
+                      Kho chỉ còn {{ item.stock }}, đã tự điều chỉnh số lượng từ {{ qtyAdjustedFrom.get(dongIdCuaMuc(item))
                       }}
                       xuống {{ item.soLuong }}
                     </div>
@@ -1896,19 +1878,6 @@ function handleVNPayCancel() {
   height: fit-content;
 }
 
-.price-changed-banner {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  padding: 10px 12px;
-  margin-bottom: 14px;
-  background: #fff8e1;
-  border-left: 3px solid #f59e0b;
-  border-radius: 6px;
-  font-size: 13px;
-  color: #92400e;
-}
-
 .offline-address-notice {
   display: flex;
   align-items: flex-start;
@@ -1920,24 +1889,6 @@ function handleVNPayCancel() {
   font-size: 13px;
   color: #92400e;
   line-height: 1.5;
-}
-
-.price-changed-inline {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  margin-top: 4px;
-  font-size: 12px;
-  color: #92400e;
-}
-
-.price-changed-inline s {
-  color: #aaa;
-}
-
-.price-changed-inline span {
-  font-weight: 600;
-  color: #d97706;
 }
 
 .qty-changed-inline {

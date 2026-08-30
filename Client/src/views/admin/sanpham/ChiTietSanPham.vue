@@ -463,6 +463,8 @@ async function handleSubmitAdd() {
     const res = await addSanPhamChiTiet(sanPhamId, addForm)
     window.$message.success(res.message || 'Thêm biến thể thành công')
     showAddModal.value = false
+    // Biến thể mới có thể có giá cao hơn mức max cũ của thanh trượt lọc
+    await refreshMaxGia()
     fetchData(currentPage.value)
   } catch (error: any) {
     window.$message.error(error.message || 'Không thể thêm biến thể')
@@ -740,12 +742,29 @@ const columns = [
   },
 ]
 
-onMounted(async () => {
-  const max = await getMaxGiaBanBySanPhamId(sanPhamId)
-  if (max > 0) {
+/**
+ * Nạp lại mức giá cao nhất cho thanh trượt lọc.
+ *
+ * <p>Trước đây chỉ chạy một lần lúc mở màn, nên sau khi sửa giá một biến thể lên cao hơn mức cũ
+ * thì thanh trượt vẫn giữ max cũ và bộ lọc giaMax loại luôn biến thể vừa sửa — nhìn như biến thể
+ * biến mất. Chỉ nới đầu trên khi người dùng đang để hết dải, để không phá bộ lọc họ tự đặt.
+ */
+async function refreshMaxGia() {
+  try {
+    const max = await getMaxGiaBanBySanPhamId(sanPhamId)
+    if (!(max > 0)) return
+    const maxCu = maxGia.value
     maxGia.value = max
-    filters.giaRange = [0, max]
+    if (filters.giaRange[1] >= maxCu) {
+      filters.giaRange = [filters.giaRange[0], max]
+    }
+  } catch {
+    // Không lấy được thì giữ nguyên mức cũ, không chặn thao tác nào
   }
+}
+
+onMounted(async () => {
+  await refreshMaxGia()
   loadDropdownData()
   fetchData(1)
 })
@@ -1061,7 +1080,7 @@ onMounted(async () => {
     </NModal>
 
     <!-- Modal cập nhật chi tiết biến thể (dùng chung với màn toàn bộ biến thể) -->
-    <ModalChiTietBienThe ref="detailModalRef" @updated="fetchData(currentPage)" />
+    <ModalChiTietBienThe ref="detailModalRef" @updated="refreshMaxGia(); fetchData(currentPage)" />
 
     <NModal
       v-model:show="showQRScanModal"
