@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, ref, onMounted } from 'vue'
 import { useRouter } from 'vue-router'
-import { useCartStore } from '@/store/customer/useCart'
+import { useCartStore, thayDoiGia } from '@/store/customer/useCart'
 import { useCustomerAuthStore } from '@/store/customerAuth'
 import CustomerLayout from '@/components/customer/CustomerLayout.vue'
 import { NButton, NEmpty, NInputNumber, NIcon, NCheckbox } from 'naive-ui'
@@ -107,10 +107,13 @@ function toggleSelect(variantId: string) {
   }
 }
 
-// variantId → true means price has changed since add-to-cart
-const priceChangedIds = ref<Set<string>>(new Set())
 // variantId → quantity that was in the cart before it got auto-clamped to live stock
 const qtyAdjustedFrom = ref<Map<string, number>>(new Map())
+
+// Tính sẵn một lần cho mỗi biến thể để template khỏi gọi lặp lại
+const thayDoiGiaTheoBienThe = computed(
+  () => new Map(cartStore.items.map((i: any) => [i.variantId, thayDoiGia(i)]))
+)
 
 onMounted(async () => {
   const sanPhamIds = [...new Set(
@@ -138,20 +141,10 @@ onMounted(async () => {
               selectedIds.value = selectedIds.value.filter(id => id !== cartItem.variantId)
             }
           }
-          // Detect price change vs snapshot at add-to-cart
-          const snapshotGia = cartItem.giaBanKhiThem ?? cartItem.giaBan
-          const snapshotSauGiam = cartItem.giaSauGiamKhiThem !== undefined
-            ? cartItem.giaSauGiamKhiThem
-            : cartItem.giaSauGiam
-          const changed =
-            fresh.giaBan !== snapshotGia ||
-            fresh.giaBanSauGiam !== snapshotSauGiam
-          if (changed) {
-            priceChangedIds.value = new Set([...priceChangedIds.value, cartItem.variantId])
-            // Update current price in cart to fresh price
-            cartItem.giaBan = fresh.giaBan
-            cartItem.giaSauGiam = fresh.giaBanSauGiam
-          }
+          // Đồng bộ giá mới nhất từ server; việc so sánh với giá lúc thêm giỏ
+          // để cảnh báo do thayDoiGia() lo, không cần đánh dấu riêng ở đây.
+          cartItem.giaBan = fresh.giaBan
+          cartItem.giaSauGiam = fresh.giaBanSauGiam
         })
     } catch (_) { /* network fail — silently skip */ }
   }))
@@ -253,12 +246,13 @@ function goToCheckout() {
                 <span class="spec-badge stock-badge">Kho: {{ item.stock }}</span>
               </div>
 
-              <div v-if="priceChangedIds.has(item.variantId)" class="price-changed-notice">
+              <div v-if="thayDoiGiaTheoBienThe.get(item.variantId)" class="price-changed-notice">
                 <NIcon :component="AlertCircleOutline" :size="14" style="flex-shrink:0" />
                 <span>
-                  Giá đã thay đổi từ
-                  <s>{{ formatPrice(item.giaBanKhiThem ?? item.giaBan) }}</s>
-                  sang {{ formatPrice(item.giaSauGiam !== null ? item.giaSauGiam : item.giaBan) }}
+                  Giá lúc thêm vào giỏ
+                  <s>{{ formatPrice(thayDoiGiaTheoBienThe.get(item.variantId)!.giaCu) }}</s>
+                  → giá đã cập nhật
+                  <strong>{{ formatPrice(thayDoiGiaTheoBienThe.get(item.variantId)!.giaMoi) }}</strong>
                 </span>
               </div>
 

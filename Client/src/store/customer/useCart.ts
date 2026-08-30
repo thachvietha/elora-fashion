@@ -9,7 +9,10 @@ export interface CartItem {
   kichCo: string
   giaBan: number           // current price (updated on refresh)
   giaSauGiam: number | null
-  giaBanKhiThem: number    // price snapshot at time of add-to-cart
+  // Ảnh chụp giá tại thời điểm thêm vào giỏ, dùng để cảnh báo khi giá đổi.
+  // giaBanKhiThem = giá niêm yết, giaSauGiamKhiThem = giá sau đợt giảm giá (null nếu không có đợt).
+  // So sánh cảnh báo phải lấy cùng tầng: (giaSauGiamKhiThem ?? giaBanKhiThem) với (giaSauGiam ?? giaBan).
+  giaBanKhiThem: number
   giaSauGiamKhiThem: number | null
   soLuong: number
   image: string
@@ -109,4 +112,22 @@ if (typeof window !== 'undefined') {
       // Dữ liệu từ tab khác không hợp lệ — bỏ qua
     }
   })
+}
+
+/**
+ * Hai mốc giá của một dòng giỏ hàng: giá khách thực trả lúc thêm vào giỏ và giá thực trả bây giờ.
+ *
+ * <p>Cả hai đều lấy cùng một tầng (đã tính đợt giảm giá) nên so được trực tiếp với nhau. Trả về
+ * null khi số tiền thực trả không đổi — ví dụ chỉ giá niêm yết đổi còn giá sau giảm giữ nguyên,
+ * lúc đó không có gì đáng để cảnh báo.
+ */
+export function thayDoiGia(item: {
+  giaBan: number
+  giaSauGiam: number | null
+  giaBanKhiThem?: number
+  giaSauGiamKhiThem?: number | null
+}): { giaCu: number; giaMoi: number } | null {
+  const giaCu = item.giaSauGiamKhiThem ?? item.giaBanKhiThem ?? item.giaBan
+  const giaMoi = item.giaSauGiam ?? item.giaBan
+  return giaCu === giaMoi ? null : { giaCu, giaMoi }
 }
