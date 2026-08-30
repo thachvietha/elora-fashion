@@ -625,8 +625,11 @@ public class GiaoCaServiceImpl implements GiaoCaService {
 
     BigDecimal tongTienHoanMat = hoaDonRepository.sumTienHoanPhiByTimeRangeAndHinhThucThucTe(
             tuThoiGianMillis, denThoiGianMillis, EntityHinhThucThucTe.TIEN_MAT);
+    tongTienHoanMat = tongTienHoanMat != null ? tongTienHoanMat : BigDecimal.ZERO;
+            
     BigDecimal tongTienHoanChuyenKhoan = hoaDonRepository.sumTienHoanPhiByTimeRangeAndHinhThucThucTe(
             tuThoiGianMillis, denThoiGianMillis, EntityHinhThucThucTe.CHUYEN_KHOAN);
+    tongTienHoanChuyenKhoan = tongTienHoanChuyenKhoan != null ? tongTienHoanChuyenKhoan : BigDecimal.ZERO;
 
     BigDecimal tongTienHoan = tongTienHoanMat.add(tongTienHoanChuyenKhoan);
 
