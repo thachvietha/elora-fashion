@@ -51,15 +51,23 @@ const filterStar = ref<number | null>(null)
 const showForm = ref(false)
 const editingReviewId = ref<string | null>(null)
 const uploadingImages = ref(false)
+const submitting = ref(false)
 const formRef = ref<InstanceType<typeof ReviewForm> | null>(null)
 
 // Computed
+const isHetHanDanhGia = computed(() => {
+  if (!kiemTra.value.daMua || !kiemTra.value.ngayHoanThanh) return false
+  const THREE_DAYS_MS = 3 * 24 * 60 * 60 * 1000
+  const now = Date.now()
+  return (now - kiemTra.value.ngayHoanThanh) > THREE_DAYS_MS
+})
+
 const canReview = computed(() => {
-  return isLoggedIn.value && kiemTra.value.daMua && !kiemTra.value.daDanhGia
+  return isLoggedIn.value && kiemTra.value.daMua && !kiemTra.value.daDanhGia && !isHetHanDanhGia.value
 })
 
 const canEdit = computed(() => {
-  return isLoggedIn.value && kiemTra.value.daDanhGia
+  return isLoggedIn.value && kiemTra.value.daDanhGia && !isHetHanDanhGia.value
 })
 
 const formInitialData = computed(() => {
@@ -151,6 +159,8 @@ function handleEdit(reviewId: string) {
 }
 
 async function handleSubmit(data: any) {
+  if (submitting.value) return
+  submitting.value = true
   try {
     if (editingReviewId.value) {
       // Edit
@@ -176,6 +186,8 @@ async function handleSubmit(data: any) {
     await loadReviews(0)
   } catch (error: any) {
     window.$message?.error(error.message || 'Có lỗi xảy ra')
+  } finally {
+    submitting.value = false
   }
 }
 
@@ -282,6 +294,12 @@ watch(filterStar, () => {
         <NIcon :component="CreateOutline" :size="18" />
         Chỉnh sửa đánh giá của bạn
       </button>
+      
+      <!-- Expired review -->
+      <div v-else-if="isHetHanDanhGia" class="rs-write-disabled">
+        <NIcon :component="LockClosedOutline" :size="18" />
+        Đã quá hạn 3 ngày để đánh giá hoặc sửa đánh giá
+      </div>
     </div>
 
     <!-- Review form -->
@@ -291,6 +309,7 @@ watch(filterStar, () => {
       :edit-mode="!!editingReviewId"
       :initial-data="formInitialData"
       :uploading="uploadingImages"
+      :submitting="submitting"
       @submit="handleSubmit"
       @cancel="handleCancel"
       @upload-images="handleUploadImages"

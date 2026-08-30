@@ -619,12 +619,25 @@ public class GiaoCaServiceImpl implements GiaoCaService {
     BigDecimal tongTienChuyenKhoan =
         hoaDonRepository.sumTienThanhToanByTimeRangeAndHinhThucThucTe(
             tuThoiGian, denThoiGian, EntityHinhThucThucTe.CHUYEN_KHOAN);
-    BigDecimal tongTienHoan = BigDecimal.ZERO; // Refund logic can be added later
+            
+    long tuThoiGianMillis = tuThoiGian.atZone(STORE_ZONE).toInstant().toEpochMilli();
+    long denThoiGianMillis = denThoiGian.atZone(STORE_ZONE).toInstant().toEpochMilli();
+
+    BigDecimal tongTienHoanMat = hoaDonRepository.sumTienHoanPhiByTimeRangeAndHinhThucThucTe(
+            tuThoiGianMillis, denThoiGianMillis, EntityHinhThucThucTe.TIEN_MAT);
+    BigDecimal tongTienHoanChuyenKhoan = hoaDonRepository.sumTienHoanPhiByTimeRangeAndHinhThucThucTe(
+            tuThoiGianMillis, denThoiGianMillis, EntityHinhThucThucTe.CHUYEN_KHOAN);
+
+    BigDecimal tongTienHoan = tongTienHoanMat.add(tongTienHoanChuyenKhoan);
 
     response.setTongTienMat(tongTienMat != null ? tongTienMat : BigDecimal.ZERO);
     response.setTongTienChuyenKhoan(
         tongTienChuyenKhoan != null ? tongTienChuyenKhoan : BigDecimal.ZERO);
     response.setTongTienHoan(tongTienHoan);
+    
+    // Set separate refund fields so we can use them in other calculate methods
+    response.setTongTienHoanMat(tongTienHoanMat);
+    response.setTongTienHoanChuyenKhoan(tongTienHoanChuyenKhoan);
 
     BigDecimal doanhThuTamTinh =
         response
@@ -639,9 +652,9 @@ public class GiaoCaServiceImpl implements GiaoCaService {
         giaoCa.getTienDauCa() != null ? giaoCa.getTienDauCa() : BigDecimal.ZERO;
     BigDecimal tongTienMat =
         response.getTongTienMat() != null ? response.getTongTienMat() : BigDecimal.ZERO;
-    BigDecimal tongTienHoan =
-        response.getTongTienHoan() != null ? response.getTongTienHoan() : BigDecimal.ZERO;
-    return tienDauCa.add(tongTienMat).subtract(tongTienHoan);
+    BigDecimal tongTienHoanMat =
+        response.getTongTienHoanMat() != null ? response.getTongTienHoanMat() : BigDecimal.ZERO;
+    return tienDauCa.add(tongTienMat).subtract(tongTienHoanMat);
   }
 
   private BigDecimal calculateTongTienChuyenKhoanHeThong(GiaoCa giaoCa, GiaoCaResponse response) {
@@ -653,7 +666,8 @@ public class GiaoCaServiceImpl implements GiaoCaService {
         giaoCa.getThoiGianNhanCa() != null ? giaoCa.getThoiGianNhanCa() : currentDateTime());
     BigDecimal tienChuyenKhoanDauCa = handoverAmounts.tienChuyenKhoan();
     BigDecimal tongTienChuyenKhoan = response.getTongTienChuyenKhoan() != null ? response.getTongTienChuyenKhoan() : BigDecimal.ZERO;
-    return tienChuyenKhoanDauCa.add(tongTienChuyenKhoan);
+    BigDecimal tongTienHoanChuyenKhoan = response.getTongTienHoanChuyenKhoan() != null ? response.getTongTienHoanChuyenKhoan() : BigDecimal.ZERO;
+    return tienChuyenKhoanDauCa.add(tongTienChuyenKhoan).subtract(tongTienHoanChuyenKhoan);
   }
 
   private LocalDateTime getScheduledShiftEndTime(GiaoCa giaoCa) {

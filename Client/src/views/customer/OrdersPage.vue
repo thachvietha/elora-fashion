@@ -16,6 +16,7 @@ import {
   HourglassOutline,
   BagCheckOutline,
   AlertCircleOutline,
+  CubeOutline,
 } from '@vicons/ionicons5'
 import {
   getDonHangKhachHang,
@@ -415,7 +416,7 @@ function getStatusInfo(status: string): StatusInfo {
 
 <style scoped>
 .orders-page {
-  max-width: 1100px;
+  max-width: 1300px;
   margin: 0 auto;
   padding: 48px 20px 80px;
   font-family: 'Outfit', 'Inter', sans-serif;
@@ -469,12 +470,18 @@ function getStatusInfo(status: string): StatusInfo {
 .tabs-wrap {
   border-bottom: 1px solid #ebebeb;
   margin-bottom: 24px;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.tabs-wrap::-webkit-scrollbar {
+  display: none;
 }
 
 .tabs {
   display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
+  flex-wrap: nowrap;
+  justify-content: flex-start;
+  min-width: max-content;
   gap: 0;
 }
 

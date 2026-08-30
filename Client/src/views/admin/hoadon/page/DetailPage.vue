@@ -162,19 +162,12 @@ const formatAddress = (addressString: string | undefined | null) => {
 
 const fetchOptions = async () => {
   try {
-    const [res1, res2, max] = await Promise.all([
+    const [res1, res2] = await Promise.all([
       getAllMauSacCombobox(),
-      getAllKichCoCombobox(),
-      getMaxGiaBan()
+      getAllKichCoCombobox()
     ])
     mauSacOptions.value = res1
     kichCoOptions.value = res2
-    if (max > 0) {
-      maxDonGia.value = max
-      if (isFirstLoad.value) {
-        filterParams.value.donGiaRange = [0, max]
-      }
-    }
   } catch (error) {
     console.error('Lỗi khi tải combobox:', error)
   }
@@ -193,7 +186,17 @@ const fetchSanPham = async () => {
     }, hoaDonId)
     sanPhamHoaDon.value = sanPham.items
     sanPhamTotalItems.value = sanPham.totalItems
-    isFirstLoad.value = false
+    
+    if (isFirstLoad.value) {
+      if (sanPham.items && sanPham.items.length > 0 && sanPham.items[0].maxDonGia != null) {
+        const max = Number(sanPham.items[0].maxDonGia);
+        if (max > 0) {
+          maxDonGia.value = max;
+          filterParams.value.donGiaRange = [0, max];
+        }
+      }
+      isFirstLoad.value = false;
+    }
   } catch (error) {
     console.error('Lỗi khi tải sản phẩm hóa đơn:', error)
   }

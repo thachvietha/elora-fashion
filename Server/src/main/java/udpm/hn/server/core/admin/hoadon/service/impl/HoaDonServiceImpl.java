@@ -578,11 +578,37 @@ public class HoaDonServiceImpl implements HoaDonService {
       return new ResponseObject<>(null, HttpStatus.NOT_FOUND, "Không tìm thấy hóa đơn ");
     }
     HoaDon hoaDon = hoaDonOptional.get();
-    if (hoaDon.getTrangThaiHoaDon().equals(EntityTrangThaiHoaDon.DA_XAC_NHAN) ||
-        hoaDon.getTrangThaiHoaDon().equals(EntityTrangThaiHoaDon.CHO_NHAP_HANG) ||
-        hoaDon.getTrangThaiHoaDon().equals(EntityTrangThaiHoaDon.GAP_SU_CO)) {
-      String oldStatus = "Đã xác nhận";
+    EntityTrangThaiHoaDon oldEnum = hoaDon.getTrangThaiHoaDon();
+    if (oldEnum.equals(EntityTrangThaiHoaDon.DA_XAC_NHAN) ||
+        oldEnum.equals(EntityTrangThaiHoaDon.CHO_NHAP_HANG) ||
+        oldEnum.equals(EntityTrangThaiHoaDon.GAP_SU_CO)) {
+      String oldStatus = "";
+      if (oldEnum.equals(EntityTrangThaiHoaDon.DA_XAC_NHAN)) oldStatus = "Đã xác nhận";
+      else if (oldEnum.equals(EntityTrangThaiHoaDon.CHO_NHAP_HANG)) oldStatus = "Chờ nhập hàng";
+      else if (oldEnum.equals(EntityTrangThaiHoaDon.GAP_SU_CO)) oldStatus = "Gặp sự cố";
+
       String mes = "Chờ giao hàng";
+      
+      if (oldEnum.equals(EntityTrangThaiHoaDon.GAP_SU_CO)) {
+        List<HoaDonChiTiet> chiTietList = hoaDonChiTietRepository.findByHoaDon(hoaDon);
+        for (HoaDonChiTiet hdct : chiTietList) {
+          SanPhamChiTiet spct = hdct.getSanPhamChiTiet();
+          if (spct.getSanPham().getTrangThai().equals(EntityStatus.INACTIVE)) {
+            throw new AppException(
+                HttpStatus.CONFLICT,
+                "Sản phẩm " + spct.getSanPham().getTenSanPham() + " đã ngưng hoạt động");
+          }
+          long soLuongMoi = spct.getSoLuong() - hdct.getSoLuong();
+          if (soLuongMoi < 0) {
+            throw new AppException(
+                HttpStatus.BAD_REQUEST,
+                "Sản phẩm " + spct.getSanPham().getTenSanPham() + " (Mã: " + spct.getMaSanPhamChiTiet() + ") không đủ số lượng trong kho, hiện tại chỉ còn " + spct.getSoLuong() + " sản phẩm!");
+          }
+          spct.setSoLuong(soLuongMoi);
+          sanPhamChiTietRepository.save(spct);
+        }
+      }
+
       hoaDon.setTrangThaiHoaDon(EntityTrangThaiHoaDon.CHO_GIAO_HANG);
       lichSuHoaDonService.luuLichSuHoaDon(hoaDon, mes, Helper.normalizeSpace(request.getGhiChu()));
       sendEmailStatusChange(hoaDon, oldStatus, mes, request.getGhiChu());
@@ -1085,7 +1111,7 @@ public class HoaDonServiceImpl implements HoaDonService {
       String trangThaiInfo = oldStatus + " ➔ " + newStatus;
       String tieuDeH2 = "Cập nhật trạng thái đơn hàng";
       
-      accountEmailService.sendOrderStatusChangeDetailedEmail(hoaDon, chiTietList, phuongThuc, trangThaiInfo, tieuDeH2);
+      accountEmailService.sendOrderStatusChangeDetailedEmail(hoaDon, chiTietList, phuongThuc, trangThaiInfo, tieuDeH2, ghiChu);
     }
   }
 }

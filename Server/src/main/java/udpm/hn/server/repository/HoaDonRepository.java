@@ -20,8 +20,7 @@ public interface HoaDonRepository extends JpaRepository<HoaDon, String> {
                         "WHERE ht.thoiGianThanhToan BETWEEN :tuThoiGian AND :denThoiGian " +
                         "AND hd.nhanVien.id = :nhanVienId " +
                         "AND ht.hinhThucThucTe = :hinhThucThucTe " +
-                        "AND ht.trangThaiThanhToan = 'SUCCESS' " +
-                        "AND (hd.daHoanPhi IS NULL OR hd.daHoanPhi <> udpm.hn.server.infrastructure.constant.EntityDaHoanPhi.DA_HOAN_PHI)")
+                        "AND ht.trangThaiThanhToan = 'SUCCESS'")
         BigDecimal sumTienThanhToanByTimeRangeAndNhanVienAndHinhThucThucTe(
                         @Param("tuThoiGian") LocalDateTime tuThoiGian,
                         @Param("denThoiGian") LocalDateTime denThoiGian,
@@ -31,11 +30,19 @@ public interface HoaDonRepository extends JpaRepository<HoaDon, String> {
         @Query("SELECT COALESCE(SUM(ht.soTien), 0) FROM ThanhToan ht JOIN ht.hoaDon hd " +
                         "WHERE ht.thoiGianThanhToan BETWEEN :tuThoiGian AND :denThoiGian " +
                         "AND ht.hinhThucThucTe = :hinhThucThucTe " +
-                        "AND ht.trangThaiThanhToan = 'SUCCESS' " +
-                        "AND (hd.daHoanPhi IS NULL OR hd.daHoanPhi <> udpm.hn.server.infrastructure.constant.EntityDaHoanPhi.DA_HOAN_PHI)")
+                        "AND ht.trangThaiThanhToan = 'SUCCESS'")
         BigDecimal sumTienThanhToanByTimeRangeAndHinhThucThucTe(
                         @Param("tuThoiGian") LocalDateTime tuThoiGian,
                         @Param("denThoiGian") LocalDateTime denThoiGian,
+                        @Param("hinhThucThucTe") udpm.hn.server.infrastructure.constant.EntityHinhThucThucTe hinhThucThucTe);
+
+        @Query("SELECT COALESCE(SUM(ht.soTien), 0) FROM ThanhToan ht JOIN ht.hoaDon hd " +
+                        "WHERE ht.hinhThucThucTe = :hinhThucThucTe AND ht.trangThaiThanhToan = 'SUCCESS' " +
+                        "AND hd.daHoanPhi = udpm.hn.server.infrastructure.constant.EntityDaHoanPhi.DA_HOAN_PHI " +
+                        "AND EXISTS (SELECT 1 FROM LichSuHoaDon ls WHERE ls.hoaDon = hd AND ls.hanhDong = 'Hoàn tiền' AND ls.ngayTao BETWEEN :tuThoiGian AND :denThoiGian)")
+        BigDecimal sumTienHoanPhiByTimeRangeAndHinhThucThucTe(
+                        @Param("tuThoiGian") Long tuThoiGian,
+                        @Param("denThoiGian") Long denThoiGian,
                         @Param("hinhThucThucTe") udpm.hn.server.infrastructure.constant.EntityHinhThucThucTe hinhThucThucTe);
 
         @Query("SELECT COALESCE(SUM(hd.tongTienSauGiam), 0) FROM HoaDon hd WHERE hd.thoiGianHoanThanh BETWEEN :tuThoiGian AND :denThoiGian AND hd.trangThaiHoaDon = :trangThai")
