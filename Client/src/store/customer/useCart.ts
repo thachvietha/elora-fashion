@@ -37,6 +37,25 @@ export function dongIdCuaMuc(item: {
   return item.variantId + '::' + giaLucThem
 }
 
+/**
+ * Đơn giá thực tính của một dòng giỏ hàng: chốt tại thời điểm thêm vào giỏ, không đổi theo giá
+ * hiện tại. Giống cột don_gia của hoa_don_chi_tiet bên bán tại quầy — nhờ vậy dòng cũ giữ nguyên
+ * thành tiền, còn lần thêm sau tạo dòng mới theo giá mới.
+ */
+export function donGiaDong(item: {
+  giaBan: number
+  giaSauGiam: number | null
+  giaBanKhiThem?: number
+  giaSauGiamKhiThem?: number | null
+}): number {
+  return item.giaSauGiamKhiThem ?? item.giaBanKhiThem ?? item.giaSauGiam ?? item.giaBan
+}
+
+/** Giá niêm yết tại thời điểm thêm vào giỏ, dùng cho số gạch ngang. */
+export function giaNiemYetDong(item: { giaBan: number; giaBanKhiThem?: number }): number {
+  return item.giaBanKhiThem ?? item.giaBan
+}
+
 export const useCartStore = defineStore('customer-cart', {
   state: () => ({
     items: [] as CartItem[],
@@ -51,13 +70,10 @@ export const useCartStore = defineStore('customer-cart', {
       return state.items.filter(i => state.selectedCheckoutIds.includes(dongIdCuaMuc(i)))
     },
     totalPriceBeforeDiscount(state) {
-      return state.items.reduce((total, item) => total + item.giaBan * item.soLuong, 0)
+      return state.items.reduce((total, item) => total + giaNiemYetDong(item) * item.soLuong, 0)
     },
     totalPriceAfterDiscount(state) {
-      return state.items.reduce((total, item) => {
-        const finalPrice = item.giaSauGiam !== null && item.giaSauGiam !== undefined ? item.giaSauGiam : item.giaBan
-        return total + finalPrice * item.soLuong
-      }, 0)
+      return state.items.reduce((total, item) => total + donGiaDong(item) * item.soLuong, 0)
     },
     totalDiscountAmount(): number {
       return this.totalPriceBeforeDiscount - this.totalPriceAfterDiscount
