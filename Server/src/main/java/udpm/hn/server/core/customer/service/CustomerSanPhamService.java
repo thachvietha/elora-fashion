@@ -13,4 +13,6 @@ public interface CustomerSanPhamService {
   ResponseObject<?> getSanPhamBanChay(int limit);
 
   ResponseObject<?> getActiveDotGiamGia();
+
+  ResponseObject<?> getAllSanPhamChiTietForAi(java.math.BigDecimal maxGia, int limit);
 }
