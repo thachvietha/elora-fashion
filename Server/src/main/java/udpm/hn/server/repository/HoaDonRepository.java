@@ -62,10 +62,20 @@ public interface HoaDonRepository extends JpaRepository<HoaDon, String> {
         long countByTrangThaiHoaDon(
                         @Param("trangThai") udpm.hn.server.infrastructure.constant.EntityTrangThaiHoaDon trangThai);
 
-        @Query("SELECT hd FROM HoaDon hd WHERE hd.trangThaiHoaDon = :trangThai AND hd.ngayTao < :deadline "
+        /**
+         * Đơn VNPay bên khách hàng quá hạn thanh toán.
+         *
+         * <p>Mốc đếm giờ lấy theo lần cập nhật gần nhất của bản ghi thanh toán chứ không phải ngày
+         * tạo đơn: mỗi lần khách bấm "Thanh toán lại", bản ghi thanh toán được lưu lại nên đơn được
+         * cấp trọn 5 phút mới. Nếu vẫn đếm từ ngày tạo đơn thì một đơn cũ vừa bấm thanh toán lại sẽ
+         * bị huỷ ngay trong lúc khách đang trả tiền.
+         */
+        @Query("SELECT hd FROM HoaDon hd WHERE hd.trangThaiHoaDon = :trangThai "
                         + "AND hd.loaiHoaDon = udpm.hn.server.infrastructure.constant.EntityLoaiHoaDon.TRUC_TUYEN "
                         + "AND EXISTS (SELECT ht FROM ThanhToan ht WHERE ht.hoaDon = hd "
-                        + "AND ht.hinhThucThucTe = udpm.hn.server.infrastructure.constant.EntityHinhThucThucTe.CHUYEN_KHOAN)")
+                        + "AND ht.hinhThucThucTe = udpm.hn.server.infrastructure.constant.EntityHinhThucThucTe.CHUYEN_KHOAN "
+                        + "AND ht.trangThaiThanhToan <> udpm.hn.server.infrastructure.constant.EntityTrangThaiThanhToan.SUCCESS "
+                        + "AND COALESCE(ht.ngayCapNhat, ht.ngayTao) < :deadline)")
         List<HoaDon> findPendingAutoCancel(
                         @Param("trangThai") udpm.hn.server.infrastructure.constant.EntityTrangThaiHoaDon trangThai,
                         @Param("deadline") Long deadline);

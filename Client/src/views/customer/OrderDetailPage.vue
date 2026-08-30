@@ -33,6 +33,7 @@ import {
 import {
   getChiTietDonHang,
   huyDonHang,
+  coTheHuyDon,
   suaThongTinGiaoHang,
   taoLaiUrlThanhToan,
   type ChiTietDonHangResponse,
@@ -537,7 +538,6 @@ function getStatusInfo(status: string): StatusInfo {
   return map[status] || { label: status, color: 'default', icon: AlertCircleOutline }
 }
 
-function canCancel(status: string) { return status === 'CHO_XAC_NHAN' || status === 'CHO_NHAP_HANG' }
 
 </script>
 
@@ -853,7 +853,7 @@ function canCancel(status: string) { return status === 'CHO_XAC_NHAN' || status 
                   </div>
 
                   <!-- Cancel -->
-                  <div v-if="canCancel(detail.trangThaiHoaDon)" class="cancel-section">
+                  <div v-if="coTheHuyDon(detail.trangThaiHoaDon)" class="cancel-section">
                     <NDivider style="margin: 16px 0" />
                     <div v-if="!showCancelConfirm">
                       <NButton class="btn-open-cancel" block @click="showCancelConfirm = true">

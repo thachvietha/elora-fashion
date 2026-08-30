@@ -22,6 +22,7 @@ import {
   getDonHangKhachHang,
   getChiTietDonHang,
   huyDonHang,
+  coTheHuyDon,
   getSoLuongTheoTrangThai,
   type DonHangKhachHangResponse,
   type TrangThaiDonHang,
@@ -229,9 +230,6 @@ function getStatusInfo(status: string): StatusInfo {
   return map[status] || { label: status, color: 'default', icon: AlertCircleOutline }
 }
 
-function canCancel(status: string) {
-  return status === 'CHO_XAC_NHAN' || status === 'CHO_NHAP_HANG' || status === 'DA_XAC_NHAN' || status === 'DANG_GIAO_HANG'
-}
 </script>
 
 <template>
@@ -356,7 +354,7 @@ function canCancel(status: string) {
             </div>
             <div class="footer-right">
               <NButton
-                v-if="canCancel(order.trangThaiHoaDon)"
+                v-if="coTheHuyDon(order.trangThaiHoaDon)"
                 size="small"
                 class="btn-cancel"
                 @click="openCancelModal(order.id)"
