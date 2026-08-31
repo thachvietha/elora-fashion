@@ -428,11 +428,16 @@ const visibleFlow = computed(() => {
       })
   }
 
+  flow.sort((a, b) => new Date(a.time).getTime() - new Date(b.time).getTime())
+
   return flow
 })
 
 const getThoiGianHanhDongItem = (step: any) => {
-  return null; // Not needed anymore for online orders, kept for TAI_QUAY if used
+  if (!hoaDonDetail.value?.thoiGianHanhDong) return null
+  return hoaDonDetail.value.thoiGianHanhDong.find((t: any) => 
+    t.hanhDong && t.hanhDong.toLowerCase() === step.label.toLowerCase()
+  ) || null
 }
 
 // --- Lịch sử thao tác Modal ---

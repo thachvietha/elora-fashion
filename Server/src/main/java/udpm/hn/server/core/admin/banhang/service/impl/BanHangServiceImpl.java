@@ -822,6 +822,7 @@ public class BanHangServiceImpl implements BanHangService {
     }
     hoaDon.setTongTienSauGiam(hoaDon.getTongTienTruocGiam().subtract(request.getSoTienGiamGia()));
     LocalDateTime now = LocalDateTime.now();
+
     if (phuongThucThanhToan.getMaPhuongThuc().contains("PAY_COD")
         && hoaDon.getLoaiHoaDon().equals(EntityLoaiHoaDon.GIAO_HANG)) {
       ThanhToan hinhThucThanhToan = new ThanhToan();
@@ -888,7 +889,8 @@ public class BanHangServiceImpl implements BanHangService {
       lichSuHoaDonRepository.save(lichSuHoaDon);
       LichSuHoaDon lichSuHoaDon1 = new LichSuHoaDon();
       lichSuHoaDon1.setHoaDon(hoaDon);
-      lichSuHoaDon1.setThoiGianHanhDong(now);
+      LocalDateTime now1=LocalDateTime.now();
+      lichSuHoaDon1.setThoiGianHanhDong(now1);
       lichSuHoaDon1.setHanhDong("Đã xác nhận");
       lichSuHoaDonRepository.save(lichSuHoaDon1);
     }
