@@ -53,6 +53,21 @@ onMounted(async () => {
   }
 })
 
+/**
+ * Mở đơn đang chờ thanh toán ở màn chi tiết đơn hàng.
+ *
+ * <p>Trước đây đẩy sang `/checkout?retryOrderId=`, mà màn đó là biểu mẫu đặt đơn mới: vẫn bày ra
+ * chọn COD / VNPay và chọn phiếu giảm giá trong khi đơn đã tạo xong, hai thứ đó không hề được áp
+ * dụng nữa. Màn chi tiết đơn đã có sẵn nút "Thanh toán lại" đúng nghĩa nên dùng lại chỗ đó.
+ */
+function moDonDangCho() {
+  if (!pendingOrderId.value) return
+  router.push({
+    path: `/customer/donhang/${pendingOrderId.value}`,
+    query: authStore.isLogin ? {} : { public: '1' },
+  })
+}
+
 const items = computed(() => cartStore.items)
 const totalItemsCount = computed(() => cartStore.totalItemsCount)
 const totalPriceBeforeDiscount = computed(() => cartStore.totalPriceBeforeDiscount)
@@ -309,7 +324,7 @@ function goToCheckout() {
         <div class="banner-text">
           <span>Bạn có đơn hàng <strong>{{ pendingOrderCode }}</strong> đang chờ thanh toán.</span>
         </div>
-        <NButton size="small" color="#A98248" @click="router.push(`/customer/checkout?retryOrderId=${pendingOrderId}`)">
+        <NButton size="small" color="#A98248" @click="moDonDangCho">
           Thanh toán ngay
         </NButton>
       </div>

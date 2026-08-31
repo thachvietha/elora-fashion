@@ -3,7 +3,7 @@ import { ref, computed, onMounted, onBeforeUnmount, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import CustomerLayout from '@/components/customer/CustomerLayout.vue'
 import { NButton, NIcon, NSpin, NDivider, NTag, NSelect } from 'naive-ui'
-import { useCartStore } from '@/store/customer/useCart'
+import { themNhieuVaoGioTheoGiaMoi, baoKetQuaMuaLai } from '@/utils/gio-hang'
 import { fetchTinhThanhPho, fetchPhuongXaQuanHuyen } from '@/service/api/admin/khachhang'
 import { getShippingFee } from '@/service/api/customer/checkout'
 import {
@@ -205,7 +205,6 @@ const canRetryPayment = computed(() =>
 )
 
 const retryLoading = ref(false)
-const cartStore = useCartStore()
 
 function confirmMuaLai() {
   window.$dialog?.warning({
@@ -220,16 +219,16 @@ function confirmMuaLai() {
   })
 }
 
-function muaLai() {
+async function muaLai() {
   if (!detail.value?.sanPhamList || detail.value.sanPhamList.length === 0) {
     window.$message?.warning('Đơn hàng không có sản phẩm nào')
     return
   }
-  let added = 0
-  for (const sp of detail.value.sanPhamList) {
-    cartStore.addToCart({
+  // Giá trong đơn cũ là giá lúc đặt, phải lấy giá hiện tại chứ không bê nguyên vào giỏ
+  baoKetQuaMuaLai(await themNhieuVaoGioTheoGiaMoi(detail.value.sanPhamList.map(sp => ({
+    muc: {
       variantId: sp.sanPhamChiTietId,
-      sanPhamId: sp.sanPhamChiTietId,
+      sanPhamId: sp.sanPhamId,
       productName: sp.tenSanPham,
       maSanPhamChiTiet: '',
       mauSac: sp.tenMauSac,
@@ -240,12 +239,9 @@ function muaLai() {
       giaSauGiamKhiThem: null,
       image: sp.anhSanPham ?? '',
       stock: sp.soLuongTonKho ?? 999,
-    }, sp.soLuong, true)
-    added++
-  }
-  if (added > 0) {
-    window.$message?.success(`Đã thêm ${added} sản phẩm vào giỏ hàng`)
-  }
+    },
+    soLuong: sp.soLuong,
+  }))))
 }
 
 function goReview(sanPhamId: string) {
@@ -361,6 +357,18 @@ async function handleRetryPayment() {
 }
 
 const isPublic = computed(() => route.query.public === '1')
+
+/** Khách vãng lai không vào được lịch sử đơn hàng, đưa về trang tra cứu. */
+function quayLai() {
+  if (isPublic.value) {
+    router.push({
+      name: 'customerOrderLookup',
+      query: { maDonHang: detail.value?.maHoaDon },
+    })
+  } else {
+    router.push('/customer/donhang')
+  }
+}
 const isVnpayOrder = computed(() => detail.value?.loaiThanhToan === 'CHUYEN_KHOAN')
 
 onMounted(async () => {
@@ -560,9 +568,9 @@ function getStatusInfo(status: string): StatusInfo {
     <div class="detail-page">
       <!-- Back nav -->
       <div class="back-nav">
-        <NButton text @click="router.push('/customer/donhang')">
+        <NButton text @click="quayLai">
           <template #icon><NIcon><ArrowBackOutline /></NIcon></template>
-          Quay lại lịch sử đơn hàng
+          {{ isPublic ? 'Quay lại tra cứu đơn hàng' : 'Quay lại lịch sử đơn hàng' }}
         </NButton>
       </div>
 

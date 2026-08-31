@@ -27,10 +27,9 @@ import {
   type DonHangKhachHangResponse,
   type TrangThaiDonHang,
 } from '@/service/api/customer/donhang'
-import { useCartStore } from '@/store/customer/useCart'
+import { themNhieuVaoGioTheoGiaMoi, baoKetQuaMuaLai } from '@/utils/gio-hang'
 
 const router = useRouter()
-const cartStore = useCartStore()
 
 // Tab counts
 const tabCounts = ref<Record<string, number>>({})
@@ -87,11 +86,11 @@ async function muaLai(orderId: string) {
       window.$message?.warning('Đơn hàng không có sản phẩm nào')
       return
     }
-    let added = 0
-    for (const sp of detail.sanPhamList) {
-      cartStore.addToCart({
+    // Giá trong đơn cũ là giá lúc đặt, phải lấy giá hiện tại chứ không bê nguyên vào giỏ
+    baoKetQuaMuaLai(await themNhieuVaoGioTheoGiaMoi(detail.sanPhamList.map(sp => ({
+      muc: {
         variantId: sp.sanPhamChiTietId,
-        sanPhamId: sp.sanPhamChiTietId,
+        sanPhamId: sp.sanPhamId,
         productName: sp.tenSanPham,
         maSanPhamChiTiet: '',
         mauSac: sp.tenMauSac,
@@ -102,12 +101,9 @@ async function muaLai(orderId: string) {
         giaSauGiamKhiThem: null,
         image: sp.anhSanPham ?? '',
         stock: sp.soLuongTonKho ?? 999,
-      }, sp.soLuong, true)
-      added++
-    }
-    if (added > 0) {
-      window.$message?.success(`Đã thêm ${added} sản phẩm vào giỏ hàng`)
-    }
+      },
+      soLuong: sp.soLuong,
+    }))))
   } catch (e: any) {
     window.$message?.error(e.message || 'Không thể mua lại đơn hàng')
   } finally {
