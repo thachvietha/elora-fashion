@@ -34,14 +34,16 @@ import udpm.hn.server.core.common.base.ResponseObject;
 import udpm.hn.server.infrastructure.constant.EntityTrangThaiHoaDon;
 import udpm.hn.server.infrastructure.constant.PaginationConstant;
 
+import udpm.hn.server.infrastructure.security.user.UserPrincipal;
+
 @Slf4j
 public class Helper {
   private static final ObjectMapper objectMapper = new ObjectMapper();
 
   public static String getIdUser() {
     try {
-      udpm.hn.server.infrastructure.security.user.UserPrincipal userPrincipal =
-          (udpm.hn.server.infrastructure.security.user.UserPrincipal)
+      UserPrincipal userPrincipal =
+          (UserPrincipal)
               org.springframework.security.core.context.SecurityContextHolder.getContext()
                   .getAuthentication()
                   .getPrincipal();

@@ -47,6 +47,8 @@ import udpm.hn.server.repository.MauSacRepository;
 import udpm.hn.server.repository.SanPhamChiTietRepository;
 import udpm.hn.server.utils.Helper;
 
+import udpm.hn.server.entity.SanPham;
+
 @Slf4j
 @Service
 @RequiredArgsConstructor
@@ -631,7 +633,7 @@ public class ADDotGiamGiaServiceImpl implements ADDotGiamGiaService {
   @Override
   public ResponseObject<?> getDanhSachSanPham(ADSearchSanPhamTrongDotGiamGiaRequest request) {
     Pageable pageable = Helper.createPageable(request, "ngayTao", "DESC");
-    Page<udpm.hn.server.entity.SanPham> page =
+    Page<SanPham> page =
         sanPhamRepository.searchSanPham(request.getKeyword(), pageable);
     Page<ADSanPhamTrongDotGiamGiaResponse> responsePage =
         page.map(

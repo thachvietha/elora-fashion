@@ -16,10 +16,8 @@ public interface GiaoCaService {
   ResponseObject<?> forceClose(
       udpm.hn.server.core.admin.giaoca.model.request.ForceCloseRequest request);
 
-  udpm.hn.server.core.common.base.PageableObject<
-          udpm.hn.server.core.admin.giaoca.model.response.LichSuHoatDongResponse>
-      getLichSuHoatDong(
-          udpm.hn.server.core.admin.giaoca.model.request.LichSuHoatDongRequest request);
+  udpm.hn.server.core.common.base.PageableObject<udpm.hn.server.core.admin.giaoca.model.response.LichSuHoatDongResponse> getLichSuHoatDong(
+      udpm.hn.server.core.admin.giaoca.model.request.LichSuHoatDongRequest request);
 
   ResponseObject<?> getChuaXemKetCa(String nhanVienId);
 

@@ -7,6 +7,9 @@ import udpm.hn.server.entity.KhachHang;
 import udpm.hn.server.entity.NhanVien;
 import udpm.hn.server.entity.PhieuGiamGia;
 
+import udpm.hn.server.entity.HoaDon;
+import udpm.hn.server.entity.HoaDonChiTiet;
+
 @Service
 @RequiredArgsConstructor
 public class AccountEmailService {
@@ -911,7 +914,7 @@ public class AccountEmailService {
   }
 
   @Async
-  public void sendCancelOrderEmail(udpm.hn.server.entity.HoaDon hoaDon, java.util.List<udpm.hn.server.entity.HoaDonChiTiet> chiTietList, String lyDoHuy) {
+  public void sendCancelOrderEmail(HoaDon hoaDon, java.util.List<HoaDonChiTiet> chiTietList, String lyDoHuy) {
     if (hoaDon == null || isBlank(hoaDon.getEmailKhachHang())) return;
 
     String hoTen = value(hoaDon.getHoVaTenKhachHang(), "Quý khách");
@@ -944,7 +947,7 @@ public class AccountEmailService {
     }
 
     StringBuilder sbItems = new StringBuilder();
-    for (udpm.hn.server.entity.HoaDonChiTiet ct : chiTietList) {
+    for (HoaDonChiTiet ct : chiTietList) {
       String tenSp = ct.getSanPhamChiTiet() != null && ct.getSanPhamChiTiet().getSanPham() != null ? ct.getSanPhamChiTiet().getSanPham().getTenSanPham() : "Sản phẩm";
       String mauSac = ct.getSanPhamChiTiet() != null && ct.getSanPhamChiTiet().getMauSac() != null ? ct.getSanPhamChiTiet().getMauSac().getTenMauSac() : "";
       String kichCo = ct.getSanPhamChiTiet() != null && ct.getSanPhamChiTiet().getKichCo() != null ? ct.getSanPhamChiTiet().getKichCo().getTenKichCo() : "";
@@ -1043,7 +1046,7 @@ public class AccountEmailService {
   }
 
   @Async
-  public void sendOrderConfirmationEmail(udpm.hn.server.entity.HoaDon hoaDon, java.util.List<udpm.hn.server.entity.HoaDonChiTiet> chiTietList, String phuongThuc, String trangThai, String tieuDeH2) {
+  public void sendOrderConfirmationEmail(HoaDon hoaDon, java.util.List<HoaDonChiTiet> chiTietList, String phuongThuc, String trangThai, String tieuDeH2) {
     if (hoaDon == null || isBlank(hoaDon.getEmailKhachHang())) return;
 
     String hoTen = value(hoaDon.getHoVaTenKhachHang(), "Quý khách");
@@ -1075,7 +1078,7 @@ public class AccountEmailService {
     }
 
     StringBuilder sbItems = new StringBuilder();
-    for (udpm.hn.server.entity.HoaDonChiTiet ct : chiTietList) {
+    for (HoaDonChiTiet ct : chiTietList) {
       String tenSp = ct.getSanPhamChiTiet() != null && ct.getSanPhamChiTiet().getSanPham() != null ? ct.getSanPhamChiTiet().getSanPham().getTenSanPham() : "Sản phẩm";
       String mauSac = ct.getSanPhamChiTiet() != null && ct.getSanPhamChiTiet().getMauSac() != null ? ct.getSanPhamChiTiet().getMauSac().getTenMauSac() : "";
       String kichCo = ct.getSanPhamChiTiet() != null && ct.getSanPhamChiTiet().getKichCo() != null ? ct.getSanPhamChiTiet().getKichCo().getTenKichCo() : "";
@@ -1179,7 +1182,7 @@ public class AccountEmailService {
   }
 
   @Async
-  public void sendOrderStatusChangeDetailedEmail(udpm.hn.server.entity.HoaDon hoaDon, java.util.List<udpm.hn.server.entity.HoaDonChiTiet> chiTietList, String phuongThuc, String trangThai, String tieuDeH2, String ghiChu) {
+  public void sendOrderStatusChangeDetailedEmail(HoaDon hoaDon, java.util.List<HoaDonChiTiet> chiTietList, String phuongThuc, String trangThai, String tieuDeH2, String ghiChu) {
     if (hoaDon == null || isBlank(hoaDon.getEmailKhachHang())) return;
 
     String hoTen = value(hoaDon.getHoVaTenKhachHang(), "Quý khách");
@@ -1216,7 +1219,7 @@ public class AccountEmailService {
     }
 
     StringBuilder sbItems = new StringBuilder();
-    for (udpm.hn.server.entity.HoaDonChiTiet ct : chiTietList) {
+    for (HoaDonChiTiet ct : chiTietList) {
       String tenSp = ct.getSanPhamChiTiet() != null && ct.getSanPhamChiTiet().getSanPham() != null ? ct.getSanPhamChiTiet().getSanPham().getTenSanPham() : "Sản phẩm";
       String mauSac = ct.getSanPhamChiTiet() != null && ct.getSanPhamChiTiet().getMauSac() != null ? ct.getSanPhamChiTiet().getMauSac().getTenMauSac() : "";
       String kichCo = ct.getSanPhamChiTiet() != null && ct.getSanPhamChiTiet().getKichCo() != null ? ct.getSanPhamChiTiet().getKichCo().getTenKichCo() : "";

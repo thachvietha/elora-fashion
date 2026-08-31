@@ -6,6 +6,8 @@ import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
 
+import udpm.hn.server.infrastructure.constant.EntityGioiTinh;
+
 @Getter
 @Setter
 @NoArgsConstructor
@@ -17,7 +19,7 @@ public class NhanVienProfileResponse {
   private String email;
   private String soDienThoai;
   private String anhNhanVien;
-  private udpm.hn.server.infrastructure.constant.EntityGioiTinh gioiTinh;
+  private EntityGioiTinh gioiTinh;
   private LocalDate ngaySinh;
   private String diaChi;
   private String vaiTro;

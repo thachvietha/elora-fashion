@@ -21,6 +21,8 @@ import udpm.hn.server.infrastructure.constant.EntityStatus;
 import udpm.hn.server.infrastructure.constant.EntityTrangThaiHoaDon;
 import udpm.hn.server.repository.HoaDonRepository;
 
+import static udpm.hn.server.infrastructure.constant.EntityLoaiHoaDon.TRUC_TUYEN;
+
 public interface ADBanHangRepository extends HoaDonRepository {
   Long countByTrangThaiHoaDonAndTrangThai(
       EntityTrangThaiHoaDon trangThaiHoaDon, EntityStatus entityStatus);
@@ -37,12 +39,12 @@ public interface ADBanHangRepository extends HoaDonRepository {
       EntityTrangThaiHoaDon trangThaiHoaDon, EntityStatus trangThai);
 
   @Query(
-      "SELECT hd FROM HoaDon hd WHERE hd.trangThaiHoaDon = :trangThai AND hd.trangThai = :status AND (hd.loaiHoaDon IS NULL OR hd.loaiHoaDon != udpm.hn.server.infrastructure.constant.EntityLoaiHoaDon.TRUC_TUYEN)")
+      "SELECT hd FROM HoaDon hd WHERE hd.trangThaiHoaDon = :trangThai AND hd.trangThai = :status AND (hd.loaiHoaDon IS NULL OR hd.loaiHoaDon != TRUC_TUYEN)")
   List<HoaDon> findHoaDonChoBanHang(
       @Param("trangThai") EntityTrangThaiHoaDon trangThai, @Param("status") EntityStatus status);
 
   @Query(
-      "SELECT COUNT(hd) FROM HoaDon hd WHERE hd.trangThaiHoaDon = :trangThai AND hd.trangThai = :status AND (hd.loaiHoaDon IS NULL OR hd.loaiHoaDon != udpm.hn.server.infrastructure.constant.EntityLoaiHoaDon.TRUC_TUYEN)")
+      "SELECT COUNT(hd) FROM HoaDon hd WHERE hd.trangThaiHoaDon = :trangThai AND hd.trangThai = :status AND (hd.loaiHoaDon IS NULL OR hd.loaiHoaDon != TRUC_TUYEN)")
   Long countHoaDonChoBanHang(
       @Param("trangThai") EntityTrangThaiHoaDon trangThai, @Param("status") EntityStatus status);
 
@@ -421,3 +423,4 @@ public interface ADBanHangRepository extends HoaDonRepository {
       """)
   List<PhuongThucThanhToanResponse> getAllPTTT();
 }
+

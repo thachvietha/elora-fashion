@@ -10,6 +10,9 @@ import org.springframework.stereotype.Repository;
 import udpm.hn.server.core.admin.phieugiamgia.dto.response.ADKhachHangPhieuResponse;
 import udpm.hn.server.entity.KhachHang;
 
+import static udpm.hn.server.infrastructure.constant.EntityStatus.ACTIVE;
+import static udpm.hn.server.infrastructure.constant.EntityTrangThaiHoaDon.DA_HOAN_THANH;
+
 @Repository
 public interface KhachHangRepository extends JpaRepository<KhachHang, String> {
 
@@ -29,9 +32,9 @@ public interface KhachHangRepository extends JpaRepository<KhachHang, String> {
                 SUM(hd.tongTienSauGiam)
             )
             FROM KhachHang kh
-            LEFT JOIN HoaDon hd ON hd.khachHang.id = kh.id AND hd.trangThaiHoaDon = udpm.hn.server.infrastructure.constant.EntityTrangThaiHoaDon.DA_HOAN_THANH
+            LEFT JOIN HoaDon hd ON hd.khachHang.id = kh.id AND hd.trangThaiHoaDon = DA_HOAN_THANH
             WHERE
-                kh.trangThai = udpm.hn.server.infrastructure.constant.EntityStatus.ACTIVE
+                kh.trangThai = ACTIVE
                 AND (:keyword IS NULL OR :keyword = ''
                  OR LOWER(kh.maKhachHang) LIKE LOWER(CONCAT('%', :keyword, '%'))
                  OR LOWER(kh.hoVaTen)     LIKE LOWER(CONCAT('%', :keyword, '%'))
@@ -52,3 +55,4 @@ public interface KhachHangRepository extends JpaRepository<KhachHang, String> {
       nativeQuery = true)
   String findLastMaKhachHang();
 }
+

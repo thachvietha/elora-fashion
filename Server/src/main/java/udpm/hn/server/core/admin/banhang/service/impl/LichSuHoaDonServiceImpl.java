@@ -12,6 +12,8 @@ import udpm.hn.server.infrastructure.constant.EntityLoaiNguoiThucHien;
 import udpm.hn.server.infrastructure.security.user.UserPrincipal;
 import udpm.hn.server.repository.LichSuHoaDonRepository;
 
+import static udpm.hn.server.infrastructure.constant.Role.CUSTOMER;
+
 @Service
 @RequiredArgsConstructor
 @FieldDefaults(level = AccessLevel.PRIVATE, makeFinal = true)
@@ -34,7 +36,7 @@ public class LichSuHoaDonServiceImpl implements LichSuHoaDonService {
               .anyMatch(
                   a ->
                       a.getAuthority()
-                          .equals(udpm.hn.server.infrastructure.constant.Role.CUSTOMER.name()));
+                          .equals(CUSTOMER.name()));
       lichSu.setLoaiNguoiThucHien(
           isCustomer ? EntityLoaiNguoiThucHien.KHACH_HANG : EntityLoaiNguoiThucHien.NHAN_VIEN);
     } catch (Exception e) {
@@ -43,3 +45,4 @@ public class LichSuHoaDonServiceImpl implements LichSuHoaDonService {
     lichSuHoaDonRepository.save(lichSu);
   }
 }
+

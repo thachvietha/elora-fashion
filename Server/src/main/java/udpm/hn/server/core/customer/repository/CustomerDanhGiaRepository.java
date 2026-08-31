@@ -10,6 +10,10 @@ import org.springframework.stereotype.Repository;
 import udpm.hn.server.entity.DanhGia;
 import udpm.hn.server.repository.DanhGiaRepository;
 
+import static udpm.hn.server.infrastructure.constant.TrangThaiDanhGia.AN;
+import static udpm.hn.server.infrastructure.constant.TrangThaiDanhGia.CHO_DUYET;
+import static udpm.hn.server.infrastructure.constant.TrangThaiDanhGia.HIEN_THI;
+
 @Repository
 public interface CustomerDanhGiaRepository extends DanhGiaRepository {
 
@@ -22,13 +26,13 @@ public interface CustomerDanhGiaRepository extends DanhGiaRepository {
             SELECT dg FROM DanhGia dg
             WHERE dg.sanPham.id = :sanPhamId
               AND (
-                dg.trangThaiDanhGia = udpm.hn.server.infrastructure.constant.TrangThaiDanhGia.HIEN_THI
+                dg.trangThaiDanhGia = HIEN_THI
                 OR (
                   :khachHangId IS NOT NULL
                   AND dg.khachHang.id = :khachHangId
                   AND dg.trangThaiDanhGia IN (
-                    udpm.hn.server.infrastructure.constant.TrangThaiDanhGia.CHO_DUYET,
-                    udpm.hn.server.infrastructure.constant.TrangThaiDanhGia.AN
+                    CHO_DUYET,
+                    AN
                   )
                 )
               )
@@ -47,7 +51,7 @@ public interface CustomerDanhGiaRepository extends DanhGiaRepository {
             SELECT AVG(dg.soSao), COUNT(dg.id)
             FROM DanhGia dg
             WHERE dg.sanPham.id = :sanPhamId
-              AND dg.trangThaiDanhGia = udpm.hn.server.infrastructure.constant.TrangThaiDanhGia.HIEN_THI
+              AND dg.trangThaiDanhGia = HIEN_THI
             """)
   Object[] getThongKeBySanPhamId(@Param("sanPhamId") String sanPhamId);
 
@@ -57,7 +61,7 @@ public interface CustomerDanhGiaRepository extends DanhGiaRepository {
             SELECT dg.soSao, COUNT(dg.id)
             FROM DanhGia dg
             WHERE dg.sanPham.id = :sanPhamId
-              AND dg.trangThaiDanhGia = udpm.hn.server.infrastructure.constant.TrangThaiDanhGia.HIEN_THI
+              AND dg.trangThaiDanhGia = HIEN_THI
             GROUP BY dg.soSao
             """)
   List<Object[]> getPhanBoSaoBySanPhamId(@Param("sanPhamId") String sanPhamId);
@@ -104,3 +108,4 @@ public interface CustomerDanhGiaRepository extends DanhGiaRepository {
       @Param("sanPhamId") String sanPhamId,
       @Param("hoaDonId") String hoaDonId);
 }
+

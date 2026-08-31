@@ -43,6 +43,14 @@ import udpm.hn.server.repository.PhienChatRepository;
 import udpm.hn.server.repository.TinNhanAnhRepository;
 import udpm.hn.server.repository.TinNhanRepository;
 
+import udpm.hn.server.core.admin.giaoca.model.request.ForceCloseRequest;
+import udpm.hn.server.core.admin.giaoca.model.request.LichSuHoatDongRequest;
+import udpm.hn.server.core.admin.giaoca.model.response.LichSuHoatDongResponse;
+import udpm.hn.server.core.common.base.PageableObject;
+import udpm.hn.server.entity.CaLam;
+import static udpm.hn.server.infrastructure.constant.EntityLoaiPhienChat.AI;
+import static udpm.hn.server.infrastructure.constant.PaginationConstant.DEFAULT_SIZE;
+
 @Service
 @RequiredArgsConstructor
 @Slf4j
@@ -346,7 +354,7 @@ public class GiaoCaServiceImpl implements GiaoCaService {
   @Override
   @Transactional
   public ResponseObject<?> forceClose(
-      udpm.hn.server.core.admin.giaoca.model.request.ForceCloseRequest request) {
+      ForceCloseRequest request) {
     GiaoCa giaoCa =
         giaoCaRepository
             .findById(request.getGiaoCaId())
@@ -511,7 +519,7 @@ public class GiaoCaServiceImpl implements GiaoCaService {
     List<String> aiChatIds =
         phienChatRepository
             .findByLoaiPhienChatAndThoiGianBatDauGreaterThanEqualAndThoiGianBatDauLessThan(
-                udpm.hn.server.infrastructure.constant.EntityLoaiPhienChat.AI,
+                AI,
                 batDauNgay,
                 batDauNgayHomSau)
             .stream()
@@ -733,16 +741,16 @@ public class GiaoCaServiceImpl implements GiaoCaService {
   }
 
   @Override
-  public udpm.hn.server.core.common.base.PageableObject<
-          udpm.hn.server.core.admin.giaoca.model.response.LichSuHoatDongResponse>
+  public PageableObject<
+          LichSuHoatDongResponse>
       getLichSuHoatDong(
-          udpm.hn.server.core.admin.giaoca.model.request.LichSuHoatDongRequest request) {
+          LichSuHoatDongRequest request) {
     org.springframework.data.domain.Pageable pageable =
         org.springframework.data.domain.PageRequest.of(
             Math.max(request.getPage() - 1, 0),
             request.getSize() > 0
                 ? Math.min(request.getSize(), 100)
-                : udpm.hn.server.infrastructure.constant.PaginationConstant.DEFAULT_SIZE,
+                : DEFAULT_SIZE,
             org.springframework.data.domain.Sort.by(
                     org.springframework.data.domain.Sort.Direction.DESC, "ngayTao")
                 .and(
@@ -767,12 +775,12 @@ public class GiaoCaServiceImpl implements GiaoCaService {
             request.getKeyword(), tuNgay, denNgay, request.getTrangThai(), pageable);
 
     org.springframework.data.domain.Page<
-            udpm.hn.server.core.admin.giaoca.model.response.LichSuHoatDongResponse>
+            LichSuHoatDongResponse>
         responsePage =
             page.map(
                 giaoCa -> {
-                  udpm.hn.server.core.admin.giaoca.model.response.LichSuHoatDongResponse res =
-                      new udpm.hn.server.core.admin.giaoca.model.response.LichSuHoatDongResponse();
+                  LichSuHoatDongResponse res =
+                      new LichSuHoatDongResponse();
                   res.setGiaoCaId(giaoCa.getId());
                   if (giaoCa.getNhanVien() != null) {
                     res.setTenNhanVien(giaoCa.getNhanVien().getHoVaTen());
@@ -781,7 +789,7 @@ public class GiaoCaServiceImpl implements GiaoCaService {
                   }
                   if (giaoCa.getLichLamViec() != null
                       && giaoCa.getLichLamViec().getCaLam() != null) {
-                    udpm.hn.server.entity.CaLam cl = giaoCa.getLichLamViec().getCaLam();
+                    CaLam cl = giaoCa.getLichLamViec().getCaLam();
                     res.setTenCaLam(cl.getTenCaLam());
                     if (cl.getThoiGianBatDau() != null && cl.getThoiGianKetThuc() != null) {
                       String timeString =
@@ -859,7 +867,7 @@ public class GiaoCaServiceImpl implements GiaoCaService {
                   return res;
                 });
 
-    return new udpm.hn.server.core.common.base.PageableObject<>(responsePage);
+    return new PageableObject<>(responsePage);
   }
 
   @Scheduled(fixedDelay = 60000)
@@ -993,3 +1001,4 @@ public class GiaoCaServiceImpl implements GiaoCaService {
     return LocalTime.now(STORE_ZONE);
   }
 }
+

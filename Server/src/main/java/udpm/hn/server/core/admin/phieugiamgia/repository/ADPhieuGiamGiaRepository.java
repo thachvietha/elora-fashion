@@ -10,6 +10,9 @@ import org.springframework.stereotype.Repository;
 import udpm.hn.server.entity.PhieuGiamGia;
 import udpm.hn.server.infrastructure.constant.*;
 
+import static udpm.hn.server.infrastructure.constant.EntityTrangThaiPhieuGiamGia.CHUA_KICH_HOAT;
+import static udpm.hn.server.infrastructure.constant.EntityTrangThaiPhieuGiamGia.DANG_AP_DUNG;
+
 @Repository
 public interface ADPhieuGiamGiaRepository extends JpaRepository<PhieuGiamGia, String> {
 
@@ -40,7 +43,7 @@ public interface ADPhieuGiamGiaRepository extends JpaRepository<PhieuGiamGia, St
         WHERE p.thoiGianBatDau <= :now
         AND p.thoiGianKetThuc > :now
         AND (p.soLuong > 0 OR p.soLuong IS NULL)
-        AND p.trangThaiPhieuGiamGia = udpm.hn.server.infrastructure.constant.EntityTrangThaiPhieuGiamGia.CHUA_KICH_HOAT
+        AND p.trangThaiPhieuGiamGia = CHUA_KICH_HOAT
     """)
   List<PhieuGiamGia> findPhieuCanBatDau(@Param("now") LocalDateTime now);
 
@@ -48,7 +51,7 @@ public interface ADPhieuGiamGiaRepository extends JpaRepository<PhieuGiamGia, St
       """
         SELECT p FROM PhieuGiamGia p
         WHERE p.thoiGianKetThuc < :now
-        AND p.trangThaiPhieuGiamGia = udpm.hn.server.infrastructure.constant.EntityTrangThaiPhieuGiamGia.DANG_AP_DUNG
+        AND p.trangThaiPhieuGiamGia = DANG_AP_DUNG
     """)
   List<PhieuGiamGia> findPhieuCanHetHan(@Param("now") LocalDateTime now);
 
@@ -56,7 +59,7 @@ public interface ADPhieuGiamGiaRepository extends JpaRepository<PhieuGiamGia, St
       """
         SELECT p FROM PhieuGiamGia p
         WHERE p.soLuong IS NOT NULL AND p.soLuong <= 0
-        AND p.trangThaiPhieuGiamGia = udpm.hn.server.infrastructure.constant.EntityTrangThaiPhieuGiamGia.DANG_AP_DUNG
+        AND p.trangThaiPhieuGiamGia = DANG_AP_DUNG
     """)
   List<PhieuGiamGia> findPhieuCanHetLuot();
 
@@ -64,3 +67,4 @@ public interface ADPhieuGiamGiaRepository extends JpaRepository<PhieuGiamGia, St
       "SELECT DISTINCT hd.khachHang.id FROM HoaDon hd WHERE hd.phieuGiamGia.id = :phieuId AND hd.khachHang.id IS NOT NULL")
   List<String> findKhachHangIdsUsedPhieu(@Param("phieuId") String phieuId);
 }
+

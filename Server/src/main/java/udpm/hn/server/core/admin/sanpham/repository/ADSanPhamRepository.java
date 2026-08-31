@@ -12,6 +12,8 @@ import udpm.hn.server.core.admin.sanpham.dto.response.SanPhamDetailResponse;
 import udpm.hn.server.core.admin.sanpham.dto.response.SanPhamResponse;
 import udpm.hn.server.repository.SanPhamRepository;
 
+import udpm.hn.server.entity.SanPham;
+
 @Repository
 public interface ADSanPhamRepository extends SanPhamRepository {
 
@@ -233,7 +235,7 @@ public interface ADSanPhamRepository extends SanPhamRepository {
           LIMIT 1
           """,
       nativeQuery = true)
-  Optional<udpm.hn.server.entity.SanPham> findFirstByProductAttributes(
+  Optional<SanPham> findFirstByProductAttributes(
       @Param("thuongHieuId") String thuongHieuId,
       @Param("xuatXuId") String xuatXuId,
       @Param("chatLieuId") String chatLieuId,
