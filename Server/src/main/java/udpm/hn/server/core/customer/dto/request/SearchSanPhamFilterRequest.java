@@ -26,6 +26,8 @@ public class SearchSanPhamFilterRequest extends PageableRequest {
   List<String> kieuDangIds;
   BigDecimal minGia;
   BigDecimal maxGia;
+  /** Chỉ lấy sản phẩm nằm trong một đợt giảm giá, dùng khi khách bấm vào đợt ở trang chủ. */
+  String dotGiamGiaId;
 
   private static final List<String> NO_FILTER_IDS = Collections.singletonList("__NO_FILTER__");
 

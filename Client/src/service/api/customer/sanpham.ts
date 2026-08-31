@@ -29,6 +29,7 @@ export interface SearchSanPhamFilterRequest extends PaginationParams {
   kieuDangIds?: string[]
   minGia?: number
   maxGia?: number
+  dotGiamGiaId?: string
 }
 
 export interface HienThiSanPhamOnlineResponse {

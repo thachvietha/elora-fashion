@@ -17,7 +17,7 @@ import {
   type CustomerSanPhamDetailResponse,
   type SanPhamChiTietDto,
 } from '@/service/api/customer/sanpham'
-import { useCartStore } from '@/store/customer/useCart'
+import { themVaoGioSauKhiDoiChieu } from '@/utils/gio-hang'
 import { flyToCart } from '@/composables/useCartFly'
 
 const route = useRoute()
@@ -25,12 +25,12 @@ const route = useRoute()
 /** Mã đơn hàng khách đi từ màn đơn sang; có mã này mới được viết đánh giá. */
 const hoaDonIdDanhGia = computed(() => (route.query.hoaDonId as string) || undefined)
 const router = useRouter()
-const cartStore = useCartStore()
 
 const loading = ref(true)
 const productDetail = ref<CustomerSanPhamDetailResponse | null>(null)
 
 // Selection states
+const themLoading = ref(false)
 const selectedColorId = ref<string>('')
 const selectedSizeId = ref<string>('')
 const quantity = ref(1)
@@ -194,7 +194,7 @@ watch(selectedVariant, (nv) => {
   }
 })
 
-function handleAddToCart(e: MouseEvent) {
+async function handleAddToCart(e: MouseEvent) {
   if (!selectedVariant.value || !productDetail.value) {
     window.$message?.warning('Vui lòng chọn Màu sắc và Kích cỡ')
     return
@@ -223,8 +223,24 @@ function handleAddToCart(e: MouseEvent) {
     stock: selectedVariant.value.soLuong,
   }
 
-  cartStore.addToCart(cartItem, getValidQuantity())
-  flyToCart(e)
+  themLoading.value = true
+  try {
+    const { daThem, moiNhat } = await themVaoGioSauKhiDoiChieu(cartItem, getValidQuantity())
+    // Giá trên trang đã tải từ lúc mở, đồng bộ lại để khách không tiếp tục nhìn giá cũ
+    if (moiNhat) capNhatGiaHienThi(moiNhat)
+    if (daThem) flyToCart(e)
+  } finally {
+    themLoading.value = false
+  }
+}
+
+/** Ghi giá và tồn kho vừa hỏi được vào biến thể đang xem. */
+function capNhatGiaHienThi(moiNhat: { variantId: string; soLuong: number; giaBan: number; giaBanSauGiam: number }) {
+  const bienThe = productDetail.value?.bienTheList?.find(v => v.id === moiNhat.variantId)
+  if (!bienThe) return
+  bienThe.giaBan = moiNhat.giaBan
+  bienThe.giaBanSauGiam = moiNhat.giaBanSauGiam
+  bienThe.soLuong = moiNhat.soLuong
 }
 
 function handleBuyNow() {
@@ -396,7 +412,8 @@ onMounted(() => {
                   ghost
                   size="large"
                   class="cart-btn"
-                  :disabled="productDetail.trangThai === 1"
+                  :loading="themLoading"
+                  :disabled="productDetail.trangThai === 1 || themLoading"
                   @click="(e) => handleAddToCart(e)"
                 >
                   <template #icon>

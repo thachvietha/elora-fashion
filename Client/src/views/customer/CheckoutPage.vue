@@ -117,14 +117,23 @@ function startVNPayPolling(popup: Window) {
       stopVNPayPolling()
       return
     }
-    // Popup bị đóng khi chưa thanh toán xong → đưa về danh sách đơn hàng
+    // Popup bị đóng khi chưa thanh toán xong. Khách đã đăng nhập thì về lịch sử đơn hàng;
+    // khách vãng lai không vào được trang đó nên đưa về giỏ hàng — nơi có sẵn banner
+    // "đơn đang chờ thanh toán" dẫn tiếp vào đơn.
     if (popup.closed) {
       stopVNPayPolling()
       vnpayPopup.value = null
-      window.$message?.info(
-        'Thanh toán chưa hoàn tất. Đơn hàng đang chờ bạn thanh toán lại trong danh sách đơn hàng.'
-      )
-      router.push('/customer/donhang')
+      if (authStore.isLogin) {
+        window.$message?.info(
+          'Thanh toán chưa hoàn tất. Đơn hàng đang chờ bạn thanh toán lại trong danh sách đơn hàng.'
+        )
+        router.push('/customer/donhang')
+      } else {
+        window.$message?.info(
+          'Thanh toán chưa hoàn tất. Đơn hàng đang chờ bạn thanh toán lại, xem ở giỏ hàng.'
+        )
+        router.push('/customer/cart')
+      }
       return
     }
     // Popup đã về trang kết quả (thanh toán xong) → đóng popup, hiển thị kết quả ở màn chính
@@ -1431,7 +1440,8 @@ function handleVNPayCancel() {
               </NForm>
             </NCard>
 
-            <NCard title="PHƯƠNG THỨC THANH TOÁN" class="premium-card payment-method-card">
+            <!-- Đơn đã tạo thì phương thức thanh toán đã chốt, không cho đổi nữa -->
+            <NCard v-if="!isRetryMode" title="PHƯƠNG THỨC THANH TOÁN" class="premium-card payment-method-card">
               <NRadioGroup v-model:value="formModel.paymentMethod" name="paymentMethod">
                 <NSpace vertical :size="16">
                   <div class="payment-option-item" :class="{ active: formModel.paymentMethod === 'COD' }">
@@ -1469,7 +1479,14 @@ function handleVNPayCancel() {
                     <div class="item-specs">
                       <span>Màu: {{ item.mauSac }}</span>
                       <span>Size: {{ item.kichCo }}</span>
-                      <span>SL: {{ item.soLuong }}</span>
+                    </div>
+                    <div class="item-unit-price">
+                      <span
+                        v-if="item.giaSauGiam !== null && item.giaSauGiam !== undefined && item.giaSauGiam !== item.giaBan"
+                        class="unit-price-old"
+                      >{{ formatPrice(item.giaBan) }}</span>
+                      <span class="unit-price-now">{{ formatPrice(donGiaDangHienThi(item)) }}</span>
+                      <span class="unit-multiply">× {{ item.soLuong }}</span>
                     </div>
                     <div v-if="item.stock <= 0" class="qty-changed-inline out-of-stock">
                       Sản phẩm đã hết hàng, vui lòng quay lại giỏ hàng để xóa
@@ -1480,15 +1497,15 @@ function handleVNPayCancel() {
                     </div>
                   </div>
                   <div class="item-total-price">
-                    {{ formatPrice((item.giaSauGiam !== null ? item.giaSauGiam : item.giaBan) * item.soLuong) }}
+                    {{ formatPrice(donGiaDangHienThi(item) * item.soLuong) }}
                   </div>
                 </div>
               </div>
 
               <hr class="summary-hr" />
 
-              <!-- Voucher selector -->
-              <div class="voucher-select-box">
+              <!-- Voucher selector — đơn đã tạo thì phiếu giảm giá đã chốt theo đơn -->
+              <div v-if="!isRetryMode" class="voucher-select-box">
                 <div class="voucher-title">Chọn Phiếu Giảm Giá</div>
                 <NSelect v-model:value="selectedVoucherId" :options="listVouchers.map(v => ({
                   label: `${v.maPhieuGiamGia} - Giảm ${v.loaiGiamGia === 'PHAN_TRAM' ? v.giaTriGiam + '%' : formatPrice(v.giaTriGiam)}`,
@@ -1756,6 +1773,7 @@ function handleVNPayCancel() {
 
 .item-meta {
   flex-grow: 1;
+  min-width: 0;
 }
 
 .item-name {
@@ -1775,10 +1793,32 @@ function handleVNPayCancel() {
   margin-top: 4px;
 }
 
+.item-unit-price {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 5px;
+  margin-top: 4px;
+  font-size: 12px;
+  color: #8a8a8a;
+}
+
+.unit-price-old {
+  text-decoration: line-through;
+  color: #b5b5b5;
+}
+
+.unit-price-now {
+  color: #A98248;
+  font-weight: 600;
+}
+
 .item-total-price {
+  flex-shrink: 0;
   font-weight: 700;
   color: #1a1a1a;
   font-size: 14px;
+  white-space: nowrap;
 }
 
 .summary-hr {
