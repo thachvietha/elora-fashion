@@ -37,6 +37,7 @@ import {
 import type { VoucherResponse, CheckoutPreviewResponse } from '@/service/api/customer/checkout'
 import { getChiTietSanPham } from '@/service/api/customer/sanpham'
 import { getCheckoutData, getCheckoutDataPublic, taoLaiUrlThanhToan, taoLaiUrlThanhToanPublic } from '@/service/api/customer/donhang'
+import { luuVe } from '@/service/api/customer/traCuuVe'
 import {
   getCustomerAddresses,
   createCustomerAddress,
@@ -163,6 +164,36 @@ function navigateVNPay(url: string) {
 }
 
 onBeforeUnmount(() => stopVNPayPolling())
+
+/**
+ * Danh sách hiển thị ở khối tóm tắt: gộp các dòng cùng một biến thể.
+ *
+ * Giỏ hàng tách dòng theo giá lúc thêm, nhưng ở màn này mọi dòng đều tính theo giá hiện tại và
+ * buildItemsGuiServer() cũng gộp trước khi gửi — đơn tạo ra chỉ có MỘT dòng cho mỗi biến thể.
+ * Tóm tắt phải phản ánh đúng đơn sắp đặt, không hiện hai dòng giống hệt nhau.
+ */
+const sanPhamTomTat = computed(() => {
+  const gop = new Map<string, any>()
+  for (const item of checkoutItems.value as any[]) {
+    const dongId = dongIdCuaMuc(item)
+    const daDieuChinh = qtyAdjustedFrom.value.has(dongId)
+    const soLuongGoc = qtyAdjustedFrom.value.get(dongId) ?? item.soLuong
+
+    const daCo = gop.get(item.variantId)
+    if (daCo) {
+      daCo.soLuong += item.soLuong
+      daCo.soLuongTruocDieuChinh += soLuongGoc
+      daCo.daDieuChinh = daCo.daDieuChinh || daDieuChinh
+    } else {
+      gop.set(item.variantId, {
+        ...item,
+        soLuongTruocDieuChinh: soLuongGoc,
+        daDieuChinh,
+      })
+    }
+  }
+  return [...gop.values()]
+})
 
 const checkoutSubtotal = computed(() =>
   checkoutItems.value.reduce((sum: number, item: any) => {
@@ -1242,11 +1273,17 @@ async function handleCheckout() {
       window.$message?.success('Đặt đơn hàng thành công!')
     }
 
-    // Lưu pending checkout cho guest
+    // Lưu pending checkout cho guest. Kèm vé để banner ở giỏ hàng vẫn dùng được sau khi
+    // khách đóng rồi mở lại trình duyệt (vé ở sessionStorage sẽ mất, ở đây thì không).
     localStorage.setItem('pending_checkout', JSON.stringify({
       id: response.orderId,
       maHoaDon: response.orderCode,
+      traCuuToken: response.traCuuToken,
     }))
+
+    // Khách vãng lai: giữ vé để còn quay lại đơn ở giỏ hàng, màn kết quả và luồng thanh toán lại
+    // mà không phải nhập lại mã đơn. Khách đã đăng nhập thì server không cấp vé (null).
+    luuVe(response.orderId, response.traCuuToken)
 
     // Chỉ xoá giỏ hàng nếu không phải buy-now mode
     if (!buyNowItem) cartStore.clearCart()
@@ -1425,7 +1462,7 @@ function handleVNPayCancel() {
           <div class="checkout-right-summary">
             <NCard title="TÓM TẮT ĐƠN HÀNG" class="premium-card summary-sticky-card">
               <div class="order-items-list">
-                <div v-for="item in checkoutItems" :key="dongIdCuaMuc(item)" class="summary-item-row">
+                <div v-for="item in sanPhamTomTat" :key="item.variantId" class="summary-item-row">
                   <img :src="item.image || 'https://placehold.co/60x80'" :alt="item.productName" />
                   <div class="item-meta">
                     <div class="item-name">{{ item.productName }}</div>
@@ -1437,10 +1474,9 @@ function handleVNPayCancel() {
                     <div v-if="item.stock <= 0" class="qty-changed-inline out-of-stock">
                       Sản phẩm đã hết hàng, vui lòng quay lại giỏ hàng để xóa
                     </div>
-                    <div v-else-if="qtyAdjustedFrom.has(dongIdCuaMuc(item))" class="qty-changed-inline">
-                      Kho chỉ còn {{ item.stock }}, đã tự điều chỉnh số lượng từ {{ qtyAdjustedFrom.get(dongIdCuaMuc(item))
-                      }}
-                      xuống {{ item.soLuong }}
+                    <div v-else-if="item.daDieuChinh" class="qty-changed-inline">
+                      Kho chỉ còn {{ item.stock }}, đã tự điều chỉnh số lượng từ
+                      {{ item.soLuongTruocDieuChinh }} xuống {{ item.soLuong }}
                     </div>
                   </div>
                   <div class="item-total-price">

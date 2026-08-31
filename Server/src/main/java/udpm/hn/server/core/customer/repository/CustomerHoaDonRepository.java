@@ -1,6 +1,7 @@
 package udpm.hn.server.core.customer.repository;
 
 import java.util.List;
+import java.util.Optional;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.Query;
@@ -70,6 +71,12 @@ public interface CustomerHoaDonRepository extends HoaDonRepository {
   List<Object[]> countByTrangThai(
       @Param("email") String email, @Param("khachHangId") String khachHangId);
 
+  /**
+   * Tra cứu đơn của khách vãng lai theo mã đơn, khớp CHÍNH XÁC, trả về đúng một đơn.
+   *
+   * <p>Bản cũ dùng {@code ma_hoa_don LIKE '%term%'} OR {@code so_dien_thoai = term} nên chỉ cần gõ
+   * "HD" là liệt kê được đơn của mọi khách kèm tên, số điện thoại, email, địa chỉ.
+   */
   @Query(value = """
       SELECT
           hd.id AS id,
@@ -85,24 +92,10 @@ public interface CustomerHoaDonRepository extends HoaDonRepository {
       LEFT JOIN hoa_don_chi_tiet hdct ON hdct.hoa_don_id = hd.id
       WHERE hd.trang_thai = 0
         AND hd.loai_hoa_don = 'TRUC_TUYEN'
-        AND (
-          hd.so_dien_thoai_khach_hang = :searchTerm
-          OR hd.ma_hoa_don LIKE CONCAT('%', :searchTerm, '%')
-        )
+        AND hd.ma_hoa_don = :maHoaDon
       GROUP BY hd.id
-      ORDER BY hd.ngay_tao DESC
-      """, countQuery = """
-      SELECT COUNT(DISTINCT hd.id)
-      FROM hoa_don hd
-      WHERE hd.trang_thai = 0
-        AND hd.loai_hoa_don = 'TRUC_TUYEN'
-        AND (
-          hd.so_dien_thoai_khach_hang = :searchTerm
-          OR hd.ma_hoa_don LIKE CONCAT('%', :searchTerm, '%')
-        )
       """, nativeQuery = true)
-  Page<CustomerDonHangResponse> timKiemDonHangPublic(
-      Pageable pageable, @Param("searchTerm") String searchTerm);
+  Optional<CustomerDonHangResponse> timKiemDonHangPublic(@Param("maHoaDon") String maHoaDon);
 
   @Query(value = """
       SELECT

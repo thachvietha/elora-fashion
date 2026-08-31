@@ -38,22 +38,20 @@ export function dongIdCuaMuc(item: {
 }
 
 /**
- * Đơn giá thực tính của một dòng giỏ hàng: chốt tại thời điểm thêm vào giỏ, không đổi theo giá
- * hiện tại. Giống cột don_gia của hoa_don_chi_tiet bên bán tại quầy — nhờ vậy dòng cũ giữ nguyên
- * thành tiền, còn lần thêm sau tạo dòng mới theo giá mới.
+ * Đơn giá thực tính của một dòng giỏ hàng = GIÁ HIỆN TẠI trên server.
+ *
+ * <p>Không dùng giá lúc thêm vào giỏ: khi đặt hàng, server luôn tính lại theo giá hiện tại và bỏ
+ * qua mọi giá do trình duyệt gửi lên. Nếu giỏ hiển thị giá cũ thì đó là con số khách không bao giờ
+ * phải trả. Việc giá đã đổi được nói riêng bằng dòng cảnh báo "Giá đã tăng/giảm X → Y", như vậy đủ
+ * để khách biết mà số tiền vẫn khớp với màn thanh toán.
  */
-export function donGiaDong(item: {
-  giaBan: number
-  giaSauGiam: number | null
-  giaBanKhiThem?: number
-  giaSauGiamKhiThem?: number | null
-}): number {
-  return item.giaSauGiamKhiThem ?? item.giaBanKhiThem ?? item.giaSauGiam ?? item.giaBan
+export function donGiaDong(item: { giaBan: number; giaSauGiam: number | null }): number {
+  return item.giaSauGiam ?? item.giaBan
 }
 
-/** Giá niêm yết tại thời điểm thêm vào giỏ, dùng cho số gạch ngang. */
-export function giaNiemYetDong(item: { giaBan: number; giaBanKhiThem?: number }): number {
-  return item.giaBanKhiThem ?? item.giaBan
+/** Giá niêm yết hiện tại, dùng cho số gạch ngang cạnh giá bán. */
+export function giaNiemYetDong(item: { giaBan: number }): number {
+  return item.giaBan
 }
 
 export const useCartStore = defineStore('customer-cart', {

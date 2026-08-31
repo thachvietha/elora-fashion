@@ -7,6 +7,7 @@ import { NButton, NCard, NIcon, NResult } from 'naive-ui'
 import { CheckmarkCircle, CloseCircle, ArrowBack, List, SearchOutline, RefreshOutline, TimeOutline } from '@vicons/ionicons5'
 import { taoLaiUrlThanhToan } from '@/service/api/customer/donhang'
 import { taoLaiUrlThanhToanPublic } from '@/service/api/customer/traCuuDonHang'
+import { luuVe } from '@/service/api/customer/traCuuVe'
 
 const route = useRoute()
 const router = useRouter()
@@ -153,12 +154,36 @@ function confirmRetryPayment() {
   })
 }
 
+/**
+ * Id hoá đơn để thanh toán lại.
+ *
+ * VNPay trả về `txnRef` (dạng yyyyMMddHHmmss_random) chứ không phải id hoá đơn, nên phải lấy id
+ * thật từ `pending_checkout` mà trình duyệt đã lưu lúc đặt hàng.
+ */
+function layHoaDonId(): string {
+  try {
+    const raw = localStorage.getItem('pending_checkout')
+    if (raw) {
+      const parsed = JSON.parse(raw)
+      if (parsed?.id) {
+        luuVe(parsed.id, parsed.traCuuToken)
+        return parsed.id
+      }
+    }
+  } catch { /* ignore */ }
+  return ''
+}
+
 async function handleRetryPayment() {
-  if (!orderCode.value) return
+  const hoaDonId = layHoaDonId()
+  if (!hoaDonId) {
+    window.$message?.error('Không tìm thấy đơn hàng để thanh toán lại, vui lòng tra cứu đơn hàng')
+    return
+  }
   retryLoading.value = true
   try {
     const fn = authStore.isLogin ? taoLaiUrlThanhToan : taoLaiUrlThanhToanPublic
-    const data = await fn(orderCode.value)
+    const data = await fn(hoaDonId)
     localStorage.setItem('payment_timeout', JSON.stringify({
       orderCode: orderCode.value,
       maHoaDon: maHoaDonDisplay.value,

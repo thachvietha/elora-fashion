@@ -1,6 +1,7 @@
 import request from '@/service/request'
 import type { AxiosResponse } from 'axios'
 import type { DefaultResponse, PaginationParams } from '@/typings/api/api.common'
+import { headerVe } from './traCuuVe'
 
 export type TrangThaiDonHang =
   | 'CHO_XAC_NHAN'
@@ -184,6 +185,7 @@ export async function getCheckoutDataPublic(id: string): Promise<CheckoutDataRes
   const res = await request({
     url: `/api/v1/public/hoa-don/${id}/checkout-data`,
     method: 'GET',
+    headers: headerVe(id),
   })
   return res.data.data as CheckoutDataResponse
 }
@@ -201,7 +203,8 @@ export async function taoLaiUrlThanhToanPublic(id: string, data?: SuaThongTinGia
   const res = (await request({
     url: `/api/v1/public/hoa-don/${id}/thanh-toan-lai`,
     method: 'PUT',
-    data
+    data,
+    headers: headerVe(id),
   })) as AxiosResponse<DefaultResponse<{ paymentUrl: string }>>
   return res.data.data
 }

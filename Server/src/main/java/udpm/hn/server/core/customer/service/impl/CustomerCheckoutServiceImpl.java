@@ -26,6 +26,7 @@ import udpm.hn.server.entity.*;
 import udpm.hn.server.exception.AppException;
 import udpm.hn.server.infrastructure.constant.*;
 import udpm.hn.server.infrastructure.email.EmailService;
+import udpm.hn.server.infrastructure.security.TraCuuTokenService;
 import udpm.hn.server.infrastructure.vnpay.service.VNPayService;
 import udpm.hn.server.infrastructure.vnpay.util.VNPayUtil;
 import udpm.hn.server.repository.*;
@@ -50,6 +51,7 @@ public class CustomerCheckoutServiceImpl implements CustomerCheckoutService {
   udpm.hn.server.infrastructure.email.AccountEmailService accountEmailService;
   SimpMessagingTemplate messagingTemplate;
   ThongBaoRepository thongBaoRepository;
+  TraCuuTokenService traCuuTokenService;
 
   @Override
   @Transactional
@@ -285,12 +287,18 @@ ThanhToan httt = new ThanhToan();
     }
 
 
+    // Khách vãng lai cần vé để quay lại đơn ở giỏ hàng, màn kết quả và luồng thanh toán lại —
+    // những chỗ không đi qua trang tra cứu. Khách đã đăng nhập dùng token đăng nhập nên không cần.
+    String traCuuToken =
+        hoaDon.getKhachHang() == null ? traCuuTokenService.phatVe(hoaDon.getId()) : null;
+
     CustomerCheckoutResponse response =
         new CustomerCheckoutResponse(
             hoaDon.getId(),
             hoaDon.getMaHoaDon(),
             paymentUrl,
-            totalAmountAfterDiscount.add(hoaDon.getPhiVanChuyen()));
+            totalAmountAfterDiscount.add(hoaDon.getPhiVanChuyen()),
+            traCuuToken);
 
     return new ResponseObject<>(response, HttpStatus.OK, "Đặt hàng thành công!");
   }

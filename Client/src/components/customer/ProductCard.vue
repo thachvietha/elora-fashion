@@ -40,19 +40,31 @@ function formatSold(count: number) {
   return count.toString()
 }
 
-const hasDiscount = computed(() =>
-  props.product.minGiaBanSauGiam != null &&
-  props.product.minGiaBanSauGiam !== props.product.minGiaBan
+/** Mức giảm của một đầu dải giá, trả 0 nếu đầu đó không được giảm. */
+function mucGiam(giaGoc?: number | null, giaSauGiam?: number | null) {
+  const goc = Number(giaGoc)
+  const sau = Number(giaSauGiam)
+  if (!goc || !Number.isFinite(sau) || sau >= goc) return 0
+  return (1 - sau / goc) * 100
+}
+
+// Thẻ hiển thị một DẢI giá của nhiều biến thể, nên phải xét cả hai đầu. Trước đây chỉ so đầu min:
+// sản phẩm có biến thể rẻ không giảm và biến thể đắt đang giảm 40% thì bị coi như không khuyến mãi.
+const hasDiscount = computed(
+  () =>
+    mucGiam(props.product.minGiaBan, props.product.minGiaBanSauGiam) > 0 ||
+    mucGiam(props.product.maxGiaBan, props.product.maxGiaBanSauGiam) > 0,
 )
 
-// Suy % giảm từ chính giá đang hiển thị, thay vì lấy % của đợt giảm giá.
-// Sản phẩm nằm trong nhiều đợt cùng lúc thì giá hiển thị là trung bình cộng của các đợt,
-// nên % của riêng một đợt sẽ không khớp với giá đó.
+// Lấy mức giảm sâu nhất trong dải, giống cách các sàn ghi "giảm tới X%".
+// Suy từ chính giá đang hiển thị chứ không lấy % của đợt giảm giá: sản phẩm nằm trong nhiều đợt
+// cùng lúc thì giá là trung bình cộng của các đợt, nên % của riêng một đợt sẽ không khớp.
 const discountPercent = computed(() => {
-  const giaGoc = Number(props.product.minGiaBan)
-  const giaSauGiam = Number(props.product.minGiaBanSauGiam)
-  if (!giaGoc || !Number.isFinite(giaSauGiam) || giaSauGiam >= giaGoc) return null
-  return Math.round((1 - giaSauGiam / giaGoc) * 100)
+  const sauNhat = Math.max(
+    mucGiam(props.product.minGiaBan, props.product.minGiaBanSauGiam),
+    mucGiam(props.product.maxGiaBan, props.product.maxGiaBanSauGiam),
+  )
+  return sauNhat > 0 ? Math.round(sauNhat) : null
 })
 </script>
 
@@ -93,7 +105,12 @@ const discountPercent = computed(() => {
               – {{ formatPrice(product.maxGiaBanSauGiam!) }}
             </template>
           </span>
-          <span class="pc-price-orig">{{ formatPrice(product.minGiaBan) }}</span>
+          <span class="pc-price-orig">
+            {{ formatPrice(product.minGiaBan) }}
+            <template v-if="product.minGiaBan !== product.maxGiaBan">
+              – {{ formatPrice(product.maxGiaBan) }}
+            </template>
+          </span>
         </template>
         <template v-else>
           <span class="pc-price-sale">

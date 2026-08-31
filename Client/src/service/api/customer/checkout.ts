@@ -31,6 +31,8 @@ export interface CustomerCheckoutResponse {
   orderCode: string
   paymentUrl: string
   totalAmount: number
+  /** Vé tra cứu, chỉ có với đơn của khách vãng lai; khách đã đăng nhập thì null */
+  traCuuToken: string | null
 }
 
 export interface VoucherResponse {

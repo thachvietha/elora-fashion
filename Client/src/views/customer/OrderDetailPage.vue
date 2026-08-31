@@ -29,6 +29,8 @@ import {
   BusinessOutline,
   SettingsOutline,
   CubeOutline,
+  CashOutline,
+  CardOutline,
 } from '@vicons/ionicons5'
 import {
   getChiTietDonHang,
@@ -366,6 +368,12 @@ onMounted(async () => {
   try {
     detail.value = isPublic.value ? await getPublicOrderDetail(id) : await getChiTietDonHang(id)
   } catch (e: any) {
+    // Vé tra cứu hết hạn hoặc không có: đưa khách về trang tra cứu thay vì back() lung tung
+    if (isPublic.value && e.response?.status === 403) {
+      window.$message?.warning('Phiên tra cứu đã hết hạn, vui lòng tra cứu lại đơn hàng')
+      router.replace({ name: 'customerOrderLookup' })
+      return
+    }
     window.$message?.error(e.response?.data?.message || e.message || 'Không thể tải chi tiết đơn hàng')
     router.back()
   } finally {
@@ -569,7 +577,10 @@ function getStatusInfo(status: string): StatusInfo {
             </div>
             <div class="head-right">
               <NTag v-if="detail.loaiThanhToan" size="small" :bordered="false" class="payment-tag">
-                {{ detail.loaiThanhToan === 'TIEN_MAT' ? '💵 Tiền mặt' : '🏦 Chuyển khoản' }}
+                <template #icon>
+                  <NIcon :component="detail.loaiThanhToan === 'TIEN_MAT' ? CashOutline : CardOutline" />
+                </template>
+                {{ detail.loaiThanhToan === 'TIEN_MAT' ? 'COD' : 'Chuyển khoản' }}
               </NTag>
               <NTag :type="getStatusInfo(detail.trangThaiHoaDon).color" round size="large" class="status-badge">
                 <template #icon><NIcon :component="getStatusInfo(detail.trangThaiHoaDon).icon" /></template>

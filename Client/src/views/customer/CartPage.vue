@@ -7,7 +7,9 @@ import CustomerLayout from '@/components/customer/CustomerLayout.vue'
 import { NButton, NEmpty, NInputNumber, NIcon, NCheckbox, NTooltip } from 'naive-ui'
 import { TrashOutline, ChevronForwardOutline, ArrowBackOutline, AlertCircleOutline } from '@vicons/ionicons5'
 import { getChiTietSanPham } from '@/service/api/customer/sanpham'
+import { getVariantStock } from '@/service/api/customer/giohang'
 import { getPendingCheckoutPublic } from '@/service/api/customer/traCuuDonHang'
+import { luuVe } from '@/service/api/customer/traCuuVe'
 import request from '@/service/request'
 
 const router = useRouter()
@@ -37,6 +39,9 @@ onMounted(async () => {
       if (raw) {
         const parsed = JSON.parse(raw)
         if (parsed?.id) {
+          // Vé nằm ở sessionStorage nên mất khi khách mở lại trình duyệt; nạp lại từ
+          // pending_checkout để banner "đơn chờ thanh toán" vẫn hiện được trong 5 phút chờ.
+          luuVe(parsed.id, parsed.traCuuToken)
           const data = await getPendingCheckoutPublic(parsed.id)
           if (data?.id) {
             pendingOrderId.value = data.id
@@ -105,6 +110,9 @@ function toggleSelect(dongId: string) {
   }
 }
 
+/** Dòng đang hỏi lại server, dùng để hiện spinner trên ô số lượng. */
+const dongDangLamMoi = ref<string | null>(null)
+
 // variantId → quantity that was in the cart before it got auto-clamped to live stock
 const qtyAdjustedFrom = ref<Map<string, number>>(new Map())
 
@@ -169,6 +177,24 @@ function giaDaTang(item: any) {
   return !!td && td.giaMoi > td.giaCu
 }
 
+/**
+ * Hỏi lại server giá và tồn kho mới nhất của đúng một biến thể, rồi ghi vào dòng giỏ hàng.
+ *
+ * Trước đây giá chỉ được đồng bộ một lần lúc mở trang, nên admin đổi giá xong khách phải F5 mới
+ * thấy. Giờ mỗi lần bấm tăng số lượng đều hỏi lại, giống cách màn bán tại quầy luôn làm việc trên
+ * số liệu mới.
+ */
+async function lamMoiDong(item: any) {
+  try {
+    const fresh = await getVariantStock(item.variantId)
+    item.stock = fresh.soLuong
+    item.giaBan = fresh.giaBan
+    item.giaSauGiam = fresh.giaBanSauGiam
+  } catch {
+    // Mất mạng thì giữ nguyên số cũ; lúc bấm đặt hàng vẫn còn lớp kiểm tra lại ở server
+  }
+}
+
 function formatPrice(val: number) {
   return new Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND' }).format(val)
 }
@@ -191,6 +217,26 @@ async function handleQuantityChange(dongId: string, val: number | null) {
   if (val === null) return
   const item = cartStore.items.find((i: any) => dongIdCuaMuc(i) === dongId)
   if (!item) return
+
+  // Tăng số lượng thì hỏi lại server trước: giá hoặc tồn kho có thể đã đổi kể từ lúc mở trang.
+  // Nạp xong mới xét, nên nút + tự khoá lại ngay mà khách không phải tải lại trang.
+  if (val > item.soLuong) {
+    dongDangLamMoi.value = dongId
+    try {
+      await lamMoiDong(item)
+    } finally {
+      dongDangLamMoi.value = null
+    }
+
+    if (val > item.stock) {
+      window.$message?.warning(
+        item.stock > 0
+          ? `Sản phẩm này chỉ còn ${item.stock} sản phẩm trong kho`
+          : 'Sản phẩm này đã hết hàng',
+      )
+      return
+    }
+  }
 
   // Dòng đang giữ mức giá cũ: chỉ cho giảm hoặc xoá, không cho mua thêm ở mức giá đó nữa.
   // Muốn mua thêm thì thêm lại từ trang sản phẩm, khi đó sinh dòng mới theo giá hiện tại.
@@ -345,6 +391,7 @@ function goToCheckout() {
                           :value="item.soLuong"
                           :min="0"
                           :max="giaDaDoi(item) ? item.soLuong : item.stock"
+                          :loading="dongDangLamMoi === dongIdCuaMuc(item)"
                           size="small"
                           style="width: 100px;"
                           @update:value="(val) => handleQuantityChange(dongIdCuaMuc(item), val)"
