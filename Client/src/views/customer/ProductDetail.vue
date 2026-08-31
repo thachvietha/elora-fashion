@@ -52,8 +52,12 @@ async function loadProductDetail() {
       
       // Select first color and size if available
       if (data.bienTheList && data.bienTheList.length > 0) {
-        // Pre-fill selection with the first active variant
-        const firstVariant = data.bienTheList.find(v => v.soLuong > 0) || data.bienTheList[0]
+        // Đi từ giỏ hàng sang thì chọn sẵn đúng biến thể khách đã bỏ vào giỏ
+        const bienTheChiDinh = route.query.bienThe as string
+        const firstVariant =
+          (bienTheChiDinh && data.bienTheList.find(v => v.id === bienTheChiDinh)) ||
+          data.bienTheList.find(v => v.soLuong > 0) ||
+          data.bienTheList[0]
         selectedColorId.value = firstVariant.mauSacId
         selectedSizeId.value = firstVariant.kichCoId
 

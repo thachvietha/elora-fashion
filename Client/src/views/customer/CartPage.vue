@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, ref, onMounted } from 'vue'
 import { useRouter } from 'vue-router'
-import { useCartStore, thayDoiGia, dongIdCuaMuc, donGiaDong, giaNiemYetDong } from '@/store/customer/useCart'
+import { useCartStore, thayDoiGia, dongIdCuaMuc, donGiaDong, giaNiemYetDong, type CartItem } from '@/store/customer/useCart'
 import { useCustomerAuthStore } from '@/store/customerAuth'
 import CustomerLayout from '@/components/customer/CustomerLayout.vue'
 import { NButton, NEmpty, NInputNumber, NIcon, NCheckbox, NTooltip } from 'naive-ui'
@@ -267,6 +267,18 @@ function goToProducts() {
   router.push('/customer/products')
 }
 
+/**
+ * Mở trang chi tiết của đúng sản phẩm trong dòng giỏ hàng.
+ *
+ * <p>Trước đây đẩy thẳng `variantId` vào đường dẫn — mà route `products/:id` cần id sản phẩm cha,
+ * nên bấm vào là lạc sang trang báo không tìm thấy. Kèm `bienThe` để trang chi tiết chọn sẵn
+ * đúng màu và size khách đã bỏ vào giỏ.
+ */
+function moChiTiet(item: CartItem) {
+  if (!item.sanPhamId) return
+  router.push(`/customer/products/${item.sanPhamId}?bienThe=${item.variantId}`)
+}
+
 function goToCheckout() {
   if (selectedIds.value.length === 0) {
     window.$message?.warning('Vui lòng chọn ít nhất 1 sản phẩm để thanh toán')
@@ -330,13 +342,13 @@ function goToCheckout() {
               @update:checked="toggleSelect(dongIdCuaMuc(item))"
               class="item-checkbox"
             />
-            <div class="item-image">
+            <div class="item-image" @click="moChiTiet(item)">
               <img :src="item.image || 'https://placehold.co/120x150'" :alt="item.productName" />
               <span v-if="phanTramGiam(item)" class="discount-badge">-{{ phanTramGiam(item) }}%</span>
             </div>
 
             <div class="item-details">
-              <h3 class="product-name" @click="router.push(`/customer/products/${item.variantId}`)">
+              <h3 class="product-name" @click="moChiTiet(item)">
                 {{ item.productName }}
               </h3>
 
@@ -608,6 +620,7 @@ function goToCheckout() {
 }
 
 .item-image {
+  cursor: pointer;
   position: relative;
   flex-shrink: 0;
 }
