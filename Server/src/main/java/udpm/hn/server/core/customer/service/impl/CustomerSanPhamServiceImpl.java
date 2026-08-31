@@ -21,6 +21,8 @@ import udpm.hn.server.entity.SanPham;
 import udpm.hn.server.repository.*;
 import udpm.hn.server.utils.Helper;
 
+import udpm.hn.server.core.customer.dto.response.CustomerSanPhamChiTietAiResponse;
+
 @Service
 @RequiredArgsConstructor
 @FieldDefaults(level = AccessLevel.PRIVATE, makeFinal = true)
@@ -213,7 +215,7 @@ public class CustomerSanPhamServiceImpl implements CustomerSanPhamService {
   @Override
   public ResponseObject<?> getAllSanPhamChiTietForAi(java.math.BigDecimal maxGia, int limit) {
     int limitSafe = (limit > 0 && limit <= 100) ? limit : 20;
-    List<udpm.hn.server.core.customer.dto.response.CustomerSanPhamChiTietAiResponse> result =
+    List<CustomerSanPhamChiTietAiResponse> result =
         customerSanPhamRepository.getAllSanPhamChiTietForAi(maxGia, limitSafe);
     return new ResponseObject<>(result, HttpStatus.OK, "Lấy danh sách biến thể sản phẩm thành công");
   }

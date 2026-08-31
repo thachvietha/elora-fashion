@@ -32,6 +32,11 @@ import udpm.hn.server.repository.HoaDonRepository;
 import udpm.hn.server.repository.LichSuHoaDonRepository;
 import udpm.hn.server.repository.PhuongThucThanhToanRepository;
 
+import udpm.hn.server.entity.LichSuHoaDon;
+import udpm.hn.server.entity.SanPhamChiTiet;
+import static udpm.hn.server.infrastructure.constant.EntityDaHoanPhi.DA_HOAN_PHI;
+import static udpm.hn.server.infrastructure.constant.EntityLoaiNguoiThucHien.HE_THONG;
+
 @Slf4j
 @Service
 @RequiredArgsConstructor
@@ -409,12 +414,12 @@ public class VNPayService {
       boolean duocKhoiPhucDonDaHuy =
           trangThaiTruocThanhToan == EntityTrangThaiHoaDon.DA_HUY
               && !daGhiNhanThanhToanTruocDo
-              && !udpm.hn.server.infrastructure.constant.EntityDaHoanPhi.DA_HOAN_PHI.equals(
+              && !DA_HOAN_PHI.equals(
                   hoaDon.getDaHoanPhi());
       if (trangThaiTruocThanhToan == EntityTrangThaiHoaDon.TAO_MOI || duocKhoiPhucDonDaHuy) {
         hoaDon.setTrangThaiHoaDon(EntityTrangThaiHoaDon.CHO_XAC_NHAN);
         hoaDonRepository.save(hoaDon);
-        udpm.hn.server.entity.LichSuHoaDon ls = new udpm.hn.server.entity.LichSuHoaDon();
+        LichSuHoaDon ls = new LichSuHoaDon();
         ls.setHoaDon(hoaDon);
         ls.setHanhDong("Chờ xác nhận");
         if (trangThaiTruocThanhToan == EntityTrangThaiHoaDon.DA_HUY) {
@@ -426,7 +431,7 @@ public class VNPayService {
         }
         ls.setThoiGianHanhDong(java.time.LocalDateTime.now());
         ls.setLoaiNguoiThucHien(
-            udpm.hn.server.infrastructure.constant.EntityLoaiNguoiThucHien.HE_THONG);
+            HE_THONG);
         ls.setTenNguoiThucHien("VNPay");
         lichSuHoaDonRepository.save(ls);
 
@@ -513,7 +518,7 @@ public class VNPayService {
       }
 
       for (HoaDonChiTiet ct : chiTietList) {
-        udpm.hn.server.entity.SanPhamChiTiet spct = ct.getSanPhamChiTiet();
+        SanPhamChiTiet spct = ct.getSanPhamChiTiet();
         if (spct == null) {
           continue;
         }
@@ -547,13 +552,13 @@ public class VNPayService {
 
       log.warn(
           "VNPay - đơn {} có sai lệch sau khi thanh toán: {}", hoaDon.getMaHoaDon(), canhBao);
-      udpm.hn.server.entity.LichSuHoaDon lichSu = new udpm.hn.server.entity.LichSuHoaDon();
+      LichSuHoaDon lichSu = new LichSuHoaDon();
       lichSu.setHoaDon(hoaDon);
       lichSu.setHanhDong("Cảnh báo sau thanh toán");
       lichSu.setGhiChu(String.join("; ", canhBao));
       lichSu.setThoiGianHanhDong(LocalDateTime.now());
       lichSu.setLoaiNguoiThucHien(
-          udpm.hn.server.infrastructure.constant.EntityLoaiNguoiThucHien.HE_THONG);
+          HE_THONG);
       lichSu.setTenNguoiThucHien("VNPay");
       lichSuHoaDonRepository.save(lichSu);
     } catch (Exception e) {
@@ -584,12 +589,12 @@ public class VNPayService {
       if (hoaDon.getTrangThaiHoaDon() == EntityTrangThaiHoaDon.TAO_MOI) {
         hoaDon.setTrangThaiHoaDon(EntityTrangThaiHoaDon.DA_HUY);
         hoaDonRepository.save(hoaDon);
-        udpm.hn.server.entity.LichSuHoaDon ls = new udpm.hn.server.entity.LichSuHoaDon();
+        LichSuHoaDon ls = new LichSuHoaDon();
         ls.setHoaDon(hoaDon);
         ls.setHanhDong("Đã hủy");
         ls.setThoiGianHanhDong(java.time.LocalDateTime.now());
         ls.setLoaiNguoiThucHien(
-            udpm.hn.server.infrastructure.constant.EntityLoaiNguoiThucHien.HE_THONG);
+            HE_THONG);
         ls.setTenNguoiThucHien("VNPay");
         ls.setGhiChu("Khách hàng hủy thanh toán VNPay");
         lichSuHoaDonRepository.save(ls);
@@ -623,12 +628,12 @@ public class VNPayService {
       if (hoaDon.getTrangThaiHoaDon() == EntityTrangThaiHoaDon.TAO_MOI) {
         hoaDon.setTrangThaiHoaDon(EntityTrangThaiHoaDon.DA_HUY);
         hoaDonRepository.save(hoaDon);
-        udpm.hn.server.entity.LichSuHoaDon ls = new udpm.hn.server.entity.LichSuHoaDon();
+        LichSuHoaDon ls = new LichSuHoaDon();
         ls.setHoaDon(hoaDon);
         ls.setHanhDong("Đã hủy");
         ls.setThoiGianHanhDong(java.time.LocalDateTime.now());
         ls.setLoaiNguoiThucHien(
-            udpm.hn.server.infrastructure.constant.EntityLoaiNguoiThucHien.HE_THONG);
+            HE_THONG);
         ls.setTenNguoiThucHien("VNPay");
         ls.setGhiChu("Thanh toán VNPay thất bại");
         lichSuHoaDonRepository.save(ls);
@@ -639,3 +644,4 @@ public class VNPayService {
     }
   }
 }
+

@@ -33,6 +33,8 @@ import udpm.hn.server.core.admin.banhang.service.KhachHangService;
 import udpm.hn.server.infrastructure.constant.MappingConstants;
 import udpm.hn.server.utils.Helper;
 
+import udpm.hn.server.core.admin.banhang.dto.request.UpdateLoaiHoaDonRequest;
+
 @RestController
 @RequiredArgsConstructor
 @FieldDefaults(level = AccessLevel.PRIVATE, makeFinal = true)
@@ -182,7 +184,7 @@ public class BanHangController {
   @PreAuthorize("@giaoCaAuthorization.canUseBanHang(authentication)")
   public ResponseEntity<?> updateLoaiHoaDon(
       @PathVariable String id,
-      @RequestBody udpm.hn.server.core.admin.banhang.dto.request.UpdateLoaiHoaDonRequest request) {
+      @RequestBody UpdateLoaiHoaDonRequest request) {
     return broadcastAndUpdate(
         Helper.createResponseEntity(banHangService.updateLoaiHoaDon(id, request.getLoaiHoaDon())));
   }

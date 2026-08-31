@@ -15,6 +15,9 @@ import udpm.hn.server.core.admin.dotgiamgia.dto.request.ADUpdateDotGiamGiaReques
 import udpm.hn.server.core.admin.dotgiamgia.service.ADDotGiamGiaService;
 import udpm.hn.server.utils.Helper;
 
+import udpm.hn.server.entity.SanPhamChiTiet;
+import udpm.hn.server.infrastructure.constant.EntityStatus;
+
 @RestController
 @RequestMapping("/api/v1/admin/dot-giam-gia")
 @RequiredArgsConstructor
@@ -52,7 +55,7 @@ public class ADDotGiamGiaController {
   public ResponseEntity<?> thayDoiTrangThai(
       @org.springframework.web.bind.annotation.PathVariable String id,
       @org.springframework.web.bind.annotation.RequestParam
-          udpm.hn.server.infrastructure.constant.EntityStatus status) {
+          EntityStatus status) {
     return Helper.createResponseEntity(service.thayDoiTrangThai(id, status));
   }
 
@@ -78,7 +81,7 @@ public class ADDotGiamGiaController {
   }
 
   @GetMapping("/san-pham-chi-tiet")
-  public ResponseEntity<java.util.List<udpm.hn.server.entity.SanPhamChiTiet>>
+  public ResponseEntity<java.util.List<SanPhamChiTiet>>
       layDanhSachSanPhamChiTiet() {
     return ResponseEntity.ok(service.layDanhSachSanPhamChiTiet());
   }

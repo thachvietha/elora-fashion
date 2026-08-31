@@ -30,6 +30,12 @@ import udpm.hn.server.infrastructure.vnpay.service.VNPayService;
 import udpm.hn.server.infrastructure.vnpay.util.VNPayUtil;
 import udpm.hn.server.repository.*;
 
+import static udpm.hn.server.infrastructure.constant.EntityLoaiNguoiThucHien.KHACH_HANG;
+import static udpm.hn.server.infrastructure.constant.Role.CUSTOMER;
+import udpm.hn.server.infrastructure.email.AccountEmailService;
+import udpm.hn.server.infrastructure.security.user.UserPrincipal;
+import udpm.hn.server.repository.KhachHangRepository;
+
 @Slf4j
 @Service
 @RequiredArgsConstructor
@@ -45,9 +51,9 @@ public class CustomerCheckoutServiceImpl implements CustomerCheckoutService {
   CustomerVoucherRepository customerVoucherRepository;
   ChiTietDotGiamGiaRepository chiTietDotGiamGiaRepository;
   VNPayService vnPayService;
-  udpm.hn.server.repository.KhachHangRepository khachHangRepository;
+  KhachHangRepository khachHangRepository;
   EmailService emailService;
-  udpm.hn.server.infrastructure.email.AccountEmailService accountEmailService;
+  AccountEmailService accountEmailService;
   SimpMessagingTemplate messagingTemplate;
   ThongBaoRepository thongBaoRepository;
 
@@ -71,8 +77,8 @@ public class CustomerCheckoutServiceImpl implements CustomerCheckoutService {
 
     // Link với KhachHang nếu user đang đăng nhập
     try {
-      udpm.hn.server.infrastructure.security.user.UserPrincipal up =
-          (udpm.hn.server.infrastructure.security.user.UserPrincipal)
+      UserPrincipal up =
+          (UserPrincipal)
               org.springframework.security.core.context.SecurityContextHolder.getContext()
                   .getAuthentication()
                   .getPrincipal();
@@ -160,7 +166,7 @@ public class CustomerCheckoutServiceImpl implements CustomerCheckoutService {
     }
     lichSu.setTenNguoiThucHien(request.getHoVaTen());
     lichSu.setLoaiNguoiThucHien(
-        udpm.hn.server.infrastructure.constant.EntityLoaiNguoiThucHien.KHACH_HANG);
+        KHACH_HANG);
     lichSuHoaDonRepository.save(lichSu);
 
     // 5. Xử lý phương thức thanh toán
@@ -552,8 +558,8 @@ ThanhToan httt = new ThanhToan();
     List<PhieuGiamGia> list =
         new ArrayList<>(customerVoucherRepository.findActivePublicVouchers(now));
     try {
-      udpm.hn.server.infrastructure.security.user.UserPrincipal up =
-          (udpm.hn.server.infrastructure.security.user.UserPrincipal)
+      UserPrincipal up =
+          (UserPrincipal)
               org.springframework.security.core.context.SecurityContextHolder.getContext()
                   .getAuthentication()
                   .getPrincipal();
@@ -562,7 +568,7 @@ ThanhToan httt = new ThanhToan();
               .anyMatch(
                   a ->
                       a.getAuthority()
-                          .equals(udpm.hn.server.infrastructure.constant.Role.CUSTOMER.name()));
+                          .equals(CUSTOMER.name()));
       if (isCustomer && up.getId() != null) {
         list.addAll(customerVoucherRepository.findActivePersonalVouchers(now, up.getId()));
       }
@@ -572,3 +578,4 @@ ThanhToan httt = new ThanhToan();
     return new ResponseObject<>(list, HttpStatus.OK, "Lấy danh sách mã giảm giá thành công!");
   }
 }
+

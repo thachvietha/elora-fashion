@@ -17,15 +17,19 @@ import udpm.hn.server.core.admin.hoadon.dto.response.SanPhamHoaDonChiTietRespons
 import udpm.hn.server.core.admin.hoadon.dto.response.XuatExcelHoaDonResponse;
 import udpm.hn.server.repository.HoaDonRepository;
 
+import udpm.hn.server.entity.HoaDon;
+import udpm.hn.server.infrastructure.constant.EntityLoaiHoaDon;
+import udpm.hn.server.infrastructure.constant.EntityTrangThaiHoaDon;
+
 public interface ADHoaDonRepository extends HoaDonRepository {
 
   @Query(
       "SELECT hd FROM HoaDon hd WHERE hd.trangThaiHoaDon = :trangThai "
           + "AND hd.loaiHoaDon IN :loaiHoaDons AND hd.ngayCapNhat <= :ngayCapNhat")
-  List<udpm.hn.server.entity.HoaDon> findHoaDonToAutoComplete(
-      @Param("trangThai") udpm.hn.server.infrastructure.constant.EntityTrangThaiHoaDon trangThai,
+  List<HoaDon> findHoaDonToAutoComplete(
+      @Param("trangThai") EntityTrangThaiHoaDon trangThai,
       @Param("loaiHoaDons")
-          List<udpm.hn.server.infrastructure.constant.EntityLoaiHoaDon> loaiHoaDons,
+          List<EntityLoaiHoaDon> loaiHoaDons,
       @Param("ngayCapNhat") Long ngayCapNhat);
 
   @Query(

@@ -63,6 +63,8 @@ import udpm.hn.server.utils.Helper;
 import udpm.hn.server.utils.ProductValidationUtils;
 import udpm.hn.server.utils.QRCodeGenerator;
 
+import udpm.hn.server.entity.KieuDang;
+
 @Slf4j
 @Service
 @RequiredArgsConstructor
@@ -222,7 +224,7 @@ public class SanPhamServiceImpl implements SanPhamService {
       sanPham.setCoAo(coAo);
     }
     if (request.getKieuDangId() != null) {
-      udpm.hn.server.entity.KieuDang kieuDang = new udpm.hn.server.entity.KieuDang();
+      KieuDang kieuDang = new KieuDang();
       kieuDang.setId(request.getKieuDangId());
       sanPham.setKieuDang(kieuDang);
     }
@@ -344,7 +346,7 @@ public class SanPhamServiceImpl implements SanPhamService {
     sanPham.setCoAo(coAo);
 
     if (request.getKieuDangId() != null) {
-      udpm.hn.server.entity.KieuDang kieuDang = new udpm.hn.server.entity.KieuDang();
+      KieuDang kieuDang = new KieuDang();
       kieuDang.setId(request.getKieuDangId());
       sanPham.setKieuDang(kieuDang);
     }
@@ -687,7 +689,7 @@ public class SanPhamServiceImpl implements SanPhamService {
       sanPham.setCoAo(coAo);
     }
     if (request.getKieuDangId() != null && !request.getKieuDangId().isBlank()) {
-      udpm.hn.server.entity.KieuDang kieuDang = new udpm.hn.server.entity.KieuDang();
+      KieuDang kieuDang = new KieuDang();
       kieuDang.setId(request.getKieuDangId());
       sanPham.setKieuDang(kieuDang);
     }

@@ -9,6 +9,8 @@ import udpm.hn.server.core.auth.service.KhachHangAuthService;
 import udpm.hn.server.core.common.base.ResponseObject;
 import udpm.hn.server.repository.KhachHangRepository;
 
+import udpm.hn.server.infrastructure.security.user.UserPrincipal;
+
 @RestController
 @RequestMapping("/api/customer/auth")
 @RequiredArgsConstructor
@@ -67,8 +69,8 @@ public class KhachHangAuthController {
       return ResponseEntity.status(org.springframework.http.HttpStatus.UNAUTHORIZED)
           .body("Chưa đăng nhập");
     }
-    udpm.hn.server.infrastructure.security.user.UserPrincipal userPrincipal =
-        (udpm.hn.server.infrastructure.security.user.UserPrincipal)
+    UserPrincipal userPrincipal =
+        (UserPrincipal)
             ((org.springframework.security.core.Authentication) principal).getPrincipal();
     // Thử lấy email, nếu không có thì lấy ID để tìm kiếm
     String identifier =
@@ -84,8 +86,8 @@ public class KhachHangAuthController {
       return ResponseEntity.status(org.springframework.http.HttpStatus.UNAUTHORIZED)
           .body("Chưa đăng nhập");
     }
-    udpm.hn.server.infrastructure.security.user.UserPrincipal userPrincipal =
-        (udpm.hn.server.infrastructure.security.user.UserPrincipal)
+    UserPrincipal userPrincipal =
+        (UserPrincipal)
             ((org.springframework.security.core.Authentication) principal).getPrincipal();
     String identifier =
         userPrincipal.getEmail() != null ? userPrincipal.getEmail() : userPrincipal.getId();
@@ -100,8 +102,8 @@ public class KhachHangAuthController {
       return ResponseEntity.status(org.springframework.http.HttpStatus.UNAUTHORIZED)
           .body("Chưa đăng nhập");
     }
-    udpm.hn.server.infrastructure.security.user.UserPrincipal userPrincipal =
-        (udpm.hn.server.infrastructure.security.user.UserPrincipal)
+    UserPrincipal userPrincipal =
+        (UserPrincipal)
             ((org.springframework.security.core.Authentication) principal).getPrincipal();
     String identifier =
         userPrincipal.getEmail() != null ? userPrincipal.getEmail() : userPrincipal.getId();

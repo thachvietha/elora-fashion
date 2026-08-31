@@ -77,6 +77,8 @@ import udpm.hn.server.repository.PhuongThucThanhToanRepository;
 import udpm.hn.server.repository.SanPhamChiTietRepository;
 import udpm.hn.server.utils.Helper;
 
+import static udpm.hn.server.infrastructure.constant.EntityLoaiHoaDon.GIAO_HANG;
+
 @Slf4j
 @Service
 @RequiredArgsConstructor
@@ -812,7 +814,7 @@ public class BanHangServiceImpl implements BanHangService {
     if (request.getLoaiHoaDon() != null
         && request
             .getLoaiHoaDon()
-            .equals(udpm.hn.server.infrastructure.constant.EntityLoaiHoaDon.GIAO_HANG)) {
+            .equals(GIAO_HANG)) {
       phiVanChuyen = request.getPhiVanChuyen() != null ? request.getPhiVanChuyen() : BigDecimal.ZERO;
       hoaDon.setPhiVanChuyen(phiVanChuyen);
     } else {
@@ -1069,3 +1071,4 @@ public class BanHangServiceImpl implements BanHangService {
     return new ResponseObject<>(null, HttpStatus.OK, "Cập nhật loại hóa đơn thành công");
   }
 }
+

@@ -8,6 +8,8 @@ import org.springframework.stereotype.Repository;
 import udpm.hn.server.entity.DanhGia;
 import udpm.hn.server.repository.DanhGiaRepository;
 
+import static udpm.hn.server.infrastructure.constant.TrangThaiDanhGia.HIEN_THI;
+
 @Repository
 public interface AdminDanhGiaRepository extends DanhGiaRepository {
 
@@ -47,7 +49,8 @@ public interface AdminDanhGiaRepository extends DanhGiaRepository {
             SELECT AVG(dg.soSao), COUNT(dg.id)
             FROM DanhGia dg
             WHERE dg.sanPham.id = :sanPhamId
-              AND dg.trangThaiDanhGia = udpm.hn.server.infrastructure.constant.TrangThaiDanhGia.HIEN_THI
+              AND dg.trangThaiDanhGia = HIEN_THI
             """)
   Object[] getThongKeBySanPhamId(@Param("sanPhamId") String sanPhamId);
 }
+

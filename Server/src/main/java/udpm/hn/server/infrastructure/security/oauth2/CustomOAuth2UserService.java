@@ -25,6 +25,8 @@ import udpm.hn.server.repository.NhanVienRepository;
 import udpm.hn.server.utils.CookieUtils;
 import udpm.hn.server.utils.Helper;
 
+import udpm.hn.server.entity.NhanVien;
+
 @RequiredArgsConstructor
 @Service
 @Slf4j
@@ -100,11 +102,11 @@ public class CustomOAuth2UserService extends DefaultOAuth2UserService {
 
   private OAuth2User processNhanVien(OAuth2UserInfo oAuth2UserInfo, String role) {
     log.info("Starting process NhanVien ==>: {}", oAuth2UserInfo.toString());
-    Optional<udpm.hn.server.entity.NhanVien> optionalNhanVien =
+    Optional<NhanVien> optionalNhanVien =
         nhanVienRepository.findByEmail(oAuth2UserInfo.getEmail());
 
     if (optionalNhanVien.isPresent()) {
-      udpm.hn.server.entity.NhanVien nhanVien = optionalNhanVien.get();
+      NhanVien nhanVien = optionalNhanVien.get();
 
       if (nhanVien.getVaiTro() != null
           && nhanVien.getVaiTro().getMaVaiTro() != null

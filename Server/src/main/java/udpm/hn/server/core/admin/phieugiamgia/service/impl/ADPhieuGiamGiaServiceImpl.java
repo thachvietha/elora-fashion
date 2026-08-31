@@ -32,6 +32,9 @@ import udpm.hn.server.infrastructure.email.AccountEmailService;
 import udpm.hn.server.repository.KhachHangRepository;
 import udpm.hn.server.repository.PhieuGiamGiaKhachHangRepository;
 
+import udpm.hn.server.core.common.base.PageableObject;
+import udpm.hn.server.utils.Helper;
+
 @Slf4j
 @Service
 @RequiredArgsConstructor
@@ -44,7 +47,7 @@ public class ADPhieuGiamGiaServiceImpl implements ADPhieuGiamGiaService {
 
   @Override
   public ResponseObject<?> search(ADSearchPhieuGiamGiaRequest request) {
-    Pageable pageable = udpm.hn.server.utils.Helper.createPageable(request, "ngayTao");
+    Pageable pageable = Helper.createPageable(request, "ngayTao");
     Page<PhieuGiamGia> list =
         repository.search(
             pageable,
@@ -68,8 +71,8 @@ public class ADPhieuGiamGiaServiceImpl implements ADPhieuGiamGiaService {
         new org.springframework.data.domain.PageImpl<>(
             responses, pageable, list.getTotalElements());
 
-    return new udpm.hn.server.core.common.base.ResponseObject<>(
-        udpm.hn.server.core.common.base.PageableObject.of(responsePage),
+    return new ResponseObject<>(
+        PageableObject.of(responsePage),
         org.springframework.http.HttpStatus.OK,
         "Thành công");
   }

@@ -82,6 +82,8 @@ import udpm.hn.server.repository.MauSacRepository;
 import udpm.hn.server.repository.SanPhamChiTietRepository;
 import udpm.hn.server.utils.Helper;
 
+import udpm.hn.server.infrastructure.email.AccountEmailService;
+
 @Service
 @RequiredArgsConstructor
 @FieldDefaults(level = AccessLevel.PRIVATE, makeFinal = true)
@@ -98,7 +100,7 @@ public class HoaDonServiceImpl implements HoaDonService {
   SanPhamChiTietRepository sanPhamChiTietRepository;
   LichSuHoaDonService lichSuHoaDonService;
   DiaChiRepository diaChiRepository;
-  udpm.hn.server.infrastructure.email.AccountEmailService accountEmailService;
+  AccountEmailService accountEmailService;
   ADBanHangKhachHangRepository adBanHangKhachHangRepository;
   EmailService emailService;
   ChiTietDotGiamGiaRepository chiTietDotGiamGiaRepository;
@@ -498,7 +500,7 @@ public class HoaDonServiceImpl implements HoaDonService {
       inThongTinHoaDonResponse.setDiaChiKhachHang(hoaDon.getDiaChiKhachHang());
     }
 
-    List<udpm.hn.server.entity.ThanhToan> thanhToanList = hinhThucThanhToanRepository.findAllByHoaDon(hoaDon).orElse(new ArrayList<>());
+    List<ThanhToan> thanhToanList = hinhThucThanhToanRepository.findAllByHoaDon(hoaDon).orElse(new ArrayList<>());
     String ptttNames = thanhToanList.stream()
         .filter(tt -> tt.getPhuongThucThanhToan() != null)
         .map(tt -> tt.getPhuongThucThanhToan().getTenPhuongThuc())
@@ -1101,8 +1103,8 @@ public class HoaDonServiceImpl implements HoaDonService {
       }
     }
     if (email != null && !email.trim().isEmpty()) {
-      java.util.List<udpm.hn.server.entity.HoaDonChiTiet> chiTietList = hoaDonChiTietRepository.findByHoaDon(hoaDon);
-      java.util.List<udpm.hn.server.entity.ThanhToan> htList = hinhThucThanhToanRepository.findAllByHoaDon(hoaDon).orElse(null);
+      java.util.List<HoaDonChiTiet> chiTietList = hoaDonChiTietRepository.findByHoaDon(hoaDon);
+      java.util.List<ThanhToan> htList = hinhThucThanhToanRepository.findAllByHoaDon(hoaDon).orElse(null);
       String phuongThuc = "Thanh toán khi nhận hàng";
       if (htList != null && !htList.isEmpty() && htList.get(0).getPhuongThucThanhToan() != null) {
         phuongThuc = htList.get(0).getPhuongThucThanhToan().getTenPhuongThuc();

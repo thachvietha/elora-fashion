@@ -12,6 +12,8 @@ import udpm.hn.server.core.customer.dto.response.CustomerSanPhamChiTietResponse;
 import udpm.hn.server.core.customer.dto.response.HienThiSanPhamOnlineResponse;
 import udpm.hn.server.repository.SanPhamRepository;
 
+import udpm.hn.server.core.customer.dto.response.CustomerSanPhamChiTietAiResponse;
+
 @Repository
 public interface CustomerSanPhamRepository extends SanPhamRepository {
 
@@ -501,7 +503,7 @@ public interface CustomerSanPhamRepository extends SanPhamRepository {
         LIMIT :limit
     """,
       nativeQuery = true)
-  List<udpm.hn.server.core.customer.dto.response.CustomerSanPhamChiTietAiResponse> getAllSanPhamChiTietForAi(
+  List<CustomerSanPhamChiTietAiResponse> getAllSanPhamChiTietForAi(
       @Param("maxGia") java.math.BigDecimal maxGia, 
       @Param("limit") int limit);
 }
