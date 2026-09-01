@@ -66,8 +66,13 @@ const buyNowItem = window.history.state?.buyNow
 // Retry payment mode — order ID from query
 const retryOrderId = route.query.retryOrderId as string | undefined
 
+// Ảnh chụp giỏ tại thời điểm đơn được tạo xong. Đơn VNPay tạo xong thì giỏ bị xoá ngay,
+// nhưng trang này vẫn mở sau lưng popup — không đóng băng thì khối tóm tắt trống trơn.
+const anhChupSauDat = ref<any[] | null>(null)
+
 const checkoutItems = computed(() =>
-  buyNowItem ? [buyNowItem] : retryOrderId ? retryItems.value : cartStore.selectedItems
+  anhChupSauDat.value
+    ?? (buyNowItem ? [buyNowItem] : retryOrderId ? retryItems.value : cartStore.selectedItems)
 )
 const retryItems = ref<any[]>([])
 const retryCheckoutData = ref<any>(null)
@@ -899,6 +904,14 @@ interface TomTatDon {
   tongMoi: number
 }
 
+/** % đợt giảm giá của một dòng trong tóm tắt (0 = không giảm, không hiện badge). */
+function phanTramGiamTomTat(item: any): number {
+  const goc = Number(item.giaBan)
+  const sau = Number(item.giaSauGiam)
+  if (!goc || item.giaSauGiam === null || item.giaSauGiam === undefined || sau >= goc) return 0
+  return Math.round((1 - sau / goc) * 100)
+}
+
 function donGiaDangHienThi(item: any) {
   return item.giaSauGiam !== null && item.giaSauGiam !== undefined ? item.giaSauGiam : item.giaBan
 }
@@ -1294,6 +1307,9 @@ async function handleCheckout() {
     // mà không phải nhập lại mã đơn. Khách đã đăng nhập thì server không cấp vé (null).
     luuVe(response.orderId, response.traCuuToken)
 
+    // Đóng băng tóm tắt trước khi xoá giỏ, để màn hình sau lưng popup VNPay còn nguyên
+    anhChupSauDat.value = checkoutItems.value.map((i: any) => ({ ...i }))
+
     // Chỉ xoá giỏ hàng nếu không phải buy-now mode
     if (!buyNowItem) cartStore.clearCart()
 
@@ -1486,6 +1502,7 @@ function handleVNPayCancel() {
                         class="unit-price-old"
                       >{{ formatPrice(item.giaBan) }}</span>
                       <span class="unit-price-now">{{ formatPrice(donGiaDangHienThi(item)) }}</span>
+                      <span v-if="phanTramGiamTomTat(item)" class="unit-discount-badge">-{{ phanTramGiamTomTat(item) }}%</span>
                       <span class="unit-multiply">× {{ item.soLuong }}</span>
                     </div>
                     <div v-if="item.stock <= 0" class="qty-changed-inline out-of-stock">
@@ -1811,6 +1828,15 @@ function handleVNPayCancel() {
 .unit-price-now {
   color: #A98248;
   font-weight: 600;
+}
+
+.unit-discount-badge {
+  background: #fdeaea;
+  color: #d03050;
+  font-size: 11px;
+  font-weight: 700;
+  padding: 1px 5px;
+  border-radius: 4px;
 }
 
 .item-total-price {

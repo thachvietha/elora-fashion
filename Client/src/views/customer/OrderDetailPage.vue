@@ -148,7 +148,14 @@ const activeOrderSteps = computed(() => {
   const STANDARD_FLOW = ['CHO_XAC_NHAN', 'DA_XAC_NHAN', 'CHO_GIAO_HANG', 'DANG_GIAO_HANG', 'DA_GIAO_HANG', 'DA_HOAN_THANH']
   let futureSteps: string[] = []
   
-  if (lastHistoricalKey === 'GAP_SU_CO') {
+  if (lastHistoricalKey === 'DA_HUY' || detail.value?.trangThaiHoaDon === 'DA_HUY') {
+    // Đơn đã huỷ: vòng đời dừng tại đây, không vẽ thêm bước tương lai.
+    // Trường hợp hiếm lịch sử không có dòng "Đã hủy" thì tự bổ sung bước cuối.
+    if (lastHistoricalKey !== 'DA_HUY') {
+      steps.push({ key: 'DA_HUY', time: null, isDone: true, isActive: false })
+    }
+    futureSteps = []
+  } else if (lastHistoricalKey === 'GAP_SU_CO') {
     futureSteps = ['CHO_GIAO_HANG', 'DANG_GIAO_HANG', 'DA_GIAO_HANG', 'DA_HOAN_THANH']
   } else if (lastHistoricalKey === 'CHO_NHAP_HANG') {
     futureSteps = ['DA_XAC_NHAN', 'CHO_GIAO_HANG', 'DANG_GIAO_HANG', 'DA_GIAO_HANG', 'DA_HOAN_THANH']
@@ -191,6 +198,7 @@ const stepHanhDongMap: Record<string, string> = {
   'Gặp sự cố': 'GAP_SU_CO',
   'Đã giao hàng': 'DA_GIAO_HANG',
   'Đã hoàn thành': 'DA_HOAN_THANH',
+  'Đã hủy': 'DA_HUY',
 }
 
 const canEditOrder = computed(() =>
@@ -597,9 +605,9 @@ function getStatusInfo(status: string): StatusInfo {
             </div>
           </div>
 
-          <div v-if="detail.trangThaiHoaDon !== 'DA_HUY'" class="status-progress">
+          <div class="status-progress">
             <div v-for="(stepObj, i) in activeOrderSteps" :key="stepObj.key + '_' + i" class="step-wrap">
-              <div class="step-dot" :class="{ done: stepObj.isDone, active: stepObj.isActive }">
+              <div class="step-dot" :class="{ done: stepObj.isDone, active: stepObj.isActive, cancelled: stepObj.key === 'DA_HUY' }">
                 <NIcon :component="getStatusInfo(stepObj.key).icon" :size="14" />
               </div>
               <div class="step-label">{{ getStatusInfo(stepObj.key).label }}</div>
@@ -988,6 +996,7 @@ function getStatusInfo(status: string): StatusInfo {
 
 .step-dot.done { background: #A88148; border-color: #A88148; color: #fff; }
 .step-dot.active { background: #fff; border-color: #A88148; color: #A88148; box-shadow: 0 0 0 4px rgba(168,129,72,0.15); }
+.step-dot.cancelled { background: #d03050; border-color: #d03050; color: #fff; box-shadow: 0 0 0 4px rgba(208,48,80,0.15); }
 
 .step-label { font-size: 11px; color: #888; text-align: center; margin-top: 6px; max-width: 80px; line-height: 1.3; }
 .step-time { font-size: 10px; color: #999; text-align: center; margin-top: 2px; max-width: 80px; line-height: 1.2; }
