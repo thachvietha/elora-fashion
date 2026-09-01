@@ -554,6 +554,9 @@ public class HoaDonServiceImpl implements HoaDonService {
       List<HoaDonChiTiet> chiTietList = hoaDonChiTietRepository.findByHoaDon(hoaDon);
       for (HoaDonChiTiet hdct : chiTietList) {
         SanPhamChiTiet spct = hdct.getSanPhamChiTiet();
+        if (spct.getTrangThai().equals(EntityStatus.INACTIVE) || spct.getSanPham().getTrangThai().equals(EntityStatus.INACTIVE)) {
+            throw new AppException(HttpStatus.BAD_REQUEST, "Sản phẩm " + spct.getSanPham().getTenSanPham() + " đã ngưng hoạt động!");
+        }
         long soLuongMoi = spct.getSoLuong() - hdct.getSoLuong();
         if (soLuongMoi < 0) {
           throw new AppException(
@@ -595,7 +598,7 @@ public class HoaDonServiceImpl implements HoaDonService {
         List<HoaDonChiTiet> chiTietList = hoaDonChiTietRepository.findByHoaDon(hoaDon);
         for (HoaDonChiTiet hdct : chiTietList) {
           SanPhamChiTiet spct = hdct.getSanPhamChiTiet();
-          if (spct.getSanPham().getTrangThai().equals(EntityStatus.INACTIVE)) {
+          if (spct.getSanPham().getTrangThai().equals(EntityStatus.INACTIVE) || spct.getTrangThai().equals(EntityStatus.INACTIVE)) {
             throw new AppException(
                 HttpStatus.CONFLICT,
                 "Sản phẩm " + spct.getSanPham().getTenSanPham() + " đã ngưng hoạt động");
@@ -760,6 +763,9 @@ public class HoaDonServiceImpl implements HoaDonService {
             throw new AppException(HttpStatus.NOT_FOUND, "Không tìm thấy sản phẩm chi tiết");
           }
           SanPhamChiTiet sanPhamChiTiet = sanPhamChiTietOptional.get();
+          if (sanPhamChiTiet.getTrangThai().equals(EntityStatus.INACTIVE) || sanPhamChiTiet.getSanPham().getTrangThai().equals(EntityStatus.INACTIVE)) {
+              throw new AppException(HttpStatus.BAD_REQUEST, "Sản phẩm " + sanPhamChiTiet.getSanPham().getTenSanPham() + " đang ngừng hoạt động. Vui lòng bật lại trạng thái sản phẩm để hoàn tất việc hủy đơn hàng!");
+          }
           sanPhamChiTiet.setSoLuong(sanPhamChiTiet.getSoLuong() + entry.getValue());
           sanPhamChiTietRepository.save(sanPhamChiTiet);
         }

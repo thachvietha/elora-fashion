@@ -113,8 +113,8 @@ public class PdfExportService {
               .setTextAlignment(TextAlignment.CENTER)
               .setMarginBottom(6));
 
-      byte[] qrBytes = taoQrCode(data.getId(), 90);
-      Image qrImage = new Image(ImageDataFactory.create(qrBytes)).setWidth(60).setHeight(60);
+      byte[] qrBytes = taoQrCode(data.getId(), 150);
+      Image qrImage = new Image(ImageDataFactory.create(qrBytes)).setWidth(90).setHeight(90);
       doc.add(new Paragraph().add(qrImage).setTextAlignment(TextAlignment.CENTER).setMarginBottom(4));
 
       addDivider(doc, pageWidth);
