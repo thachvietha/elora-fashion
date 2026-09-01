@@ -817,10 +817,12 @@ function getStatusInfo(status: string): StatusInfo {
                 <div v-if="detail.maPhieuGiamGia" class="meta-chip">
                   <span class="meta-label">Mã giảm giá:</span>
                   <span class="voucher-code">{{ detail.maPhieuGiamGia }}</span>
-                  <span v-if="detail.giaTriGiamGia" class="voucher-discount-badge">
-                    {{ detail.loaiGiamGia === 'PHAN_TRAM'
-                       ? `-${detail.giaTriGiamGia}%`
-                       : `-${formatPrice(detail.giaTriGiamGia)}` }}
+                  <!--
+                    Phải lấy số tiền đã giảm ĐÃ GHI VÀO ĐƠN, không lấy giá trị hiện tại của phiếu:
+                    admin sửa phiếu sau khi khách đặt là hai con số đá nhau ngay trên cùng màn hình.
+                  -->
+                  <span v-if="(detail.tongTienGiamGia ?? 0) > 0" class="voucher-discount-badge">
+                    -{{ formatPrice(detail.tongTienGiamGia) }}
                   </span>
                 </div>
 
@@ -832,15 +834,7 @@ function getStatusInfo(status: string): StatusInfo {
                     <span>{{ formatPrice(detail.tongTienTruocGiam) }}</span>
                   </div>
                   <div v-if="(detail.tongTienGiamGia ?? 0) > 0" class="total-row discount">
-                    <span>
-                      Giảm giá<template v-if="detail.giaTriGiamGia">
-                        <span class="discount-percent">
-                          ({{ detail.loaiGiamGia === 'PHAN_TRAM'
-                             ? `${detail.giaTriGiamGia}%`
-                             : formatPrice(detail.giaTriGiamGia) }})
-                        </span>
-                      </template>:
-                    </span>
+                    <span>Giảm giá:</span>
                     <span>-{{ formatPrice(detail.tongTienGiamGia) }}</span>
                   </div>
                   <div class="total-row">
