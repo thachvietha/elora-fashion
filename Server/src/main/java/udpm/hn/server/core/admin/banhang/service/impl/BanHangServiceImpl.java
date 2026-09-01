@@ -886,11 +886,10 @@ public class BanHangServiceImpl implements BanHangService {
       lichSuHoaDon.setHoaDon(hoaDon);
       lichSuHoaDon.setThoiGianHanhDong(now);
       lichSuHoaDon.setHanhDong("Chờ xác nhận");
-      lichSuHoaDonRepository.save(lichSuHoaDon);
+      lichSuHoaDonRepository.saveAndFlush(lichSuHoaDon);
       LichSuHoaDon lichSuHoaDon1 = new LichSuHoaDon();
       lichSuHoaDon1.setHoaDon(hoaDon);
-      LocalDateTime now1=LocalDateTime.now();
-      lichSuHoaDon1.setThoiGianHanhDong(now1);
+      lichSuHoaDon1.setThoiGianHanhDong(now);
       lichSuHoaDon1.setHanhDong("Đã xác nhận");
       lichSuHoaDonRepository.save(lichSuHoaDon1);
     }
