@@ -9,6 +9,7 @@ import {
   Star,
   StarOutline,
   ReloadOutline,
+  InformationCircleOutline,
   ShirtOutline,
   ColorPaletteOutline,
   WalletOutline,
@@ -122,6 +123,12 @@ async function submitGoiY() {
   result.value = null
   try {
     const res = await goiY(answers.value)
+    if (!res.data) {
+      // Server phân tích không được thì trả data rỗng kèm lời xin lỗi — phải cho khách thấy
+      // thay vì để màn hình trống trơn
+      error.value = res.message || 'Không thể phân tích sở thích của bạn ngay lúc này, vui lòng thử lại.'
+      return
+    }
     result.value = res.data
   } catch (e: any) {
     error.value = e.message || 'Đã có lỗi xảy ra'
@@ -240,6 +247,16 @@ function formatPrice(price: number | null | undefined): string {
             <div class="result-header">
               <NIcon :component="SparklesOutline" :size="28" color="#A88148" />
               <h2>Gợi ý dành cho bạn</h2>
+            </div>
+
+            <div
+              v-if="result.mucDoKhop && result.mucDoKhop !== 'KHOP_DU'"
+              class="relaxed-banner"
+            >
+              <NIcon :component="InformationCircleOutline" :size="18" />
+              <span>{{ result.mucDoKhop === 'GAN_DUNG'
+                ? 'Chưa có sản phẩm nào khớp trọn bộ tiêu chí bạn chọn — dưới đây là những gợi ý gần nhất trong tầm ngân sách của bạn.'
+                : 'Chưa có sản phẩm nào khớp các tiêu chí bạn chọn — dưới đây là một vài món nổi bật của cửa hàng để bạn tham khảo.' }}</span>
             </div>
 
             <div class="explanation-box" v-if="result.explanation">
@@ -493,6 +510,22 @@ function formatPrice(price: number | null | undefined): string {
   font-weight: 700;
   color: #1a1a1a;
   margin: 0;
+}
+
+.relaxed-banner {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  margin-bottom: 14px;
+  padding: 12px 16px;
+  border: 1px solid #ecd9b0;
+  border-left: 3px solid #A88148;
+  border-radius: 8px;
+  background: #fdf8ef;
+  font-size: 14px;
+  line-height: 1.6;
+  color: #5c4a2e;
+  text-align: left;
 }
 
 .explanation-box {

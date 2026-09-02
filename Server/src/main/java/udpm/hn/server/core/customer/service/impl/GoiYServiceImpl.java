@@ -197,15 +197,17 @@ public class GoiYServiceImpl implements GoiYService {
         goiYRepository.findRecommendedProducts(
             chatLieuIds, coAoIds, ongTayAoIds, hoaTietIds, mauSacIds, kichCoIds, giaMin, giaMax);
 
-    boolean relaxed = false;
+    // Nới lỏng dần và ghi lại mức độ: khớp đủ → bỏ thuộc tính nhưng giữ ngân sách → bỏ tất cả.
+    String mucDoKhop = "KHOP_DU";
     if (rows.isEmpty()) {
-      relaxed = true;
+      mucDoKhop = "GAN_DUNG";
       rows =
           goiYRepository.findRecommendedProducts(
               null, null, null, null, null, null, giaMin, giaMax);
     }
 
     if (rows.isEmpty()) {
+      mucDoKhop = "THAM_KHAO";
       rows =
           goiYRepository.findRecommendedProducts(
               null, null, null, null, null, null, null, null);
@@ -215,14 +217,15 @@ public class GoiYServiceImpl implements GoiYService {
 
     String explanation;
     if (answers != null) {
-      explanation = callGeminiForExplanation(answers, products, relaxed);
+      explanation = callGeminiForExplanation(answers, products, mucDoKhop);
     } else {
-      explanation = callGeminiForExplanation(products, relaxed);
+      explanation = callGeminiForExplanation(products, mucDoKhop);
     }
 
     GoiYResponse response = new GoiYResponse();
     response.setExplanation(explanation);
     response.setProducts(products);
+    response.setMucDoKhop(mucDoKhop);
 
     return new ResponseObject<>(response, HttpStatus.OK, "Gợi ý sản phẩm thành công");
   }
@@ -247,7 +250,7 @@ public class GoiYServiceImpl implements GoiYService {
         Câu trả lời:
         %s
 
-        Các giá trị thuộc tính hợp lệ trong hệ thống (chỉ dùng các giá trị này, viết KHÔNG DẤU):
+        Các giá trị thuộc tính hợp lệ trong hệ thống (chỉ dùng đúng nguyên văn các giá trị này):
         %s
 
         Yêu cầu:
@@ -332,7 +335,7 @@ public class GoiYServiceImpl implements GoiYService {
            - kichCo: mảng kích cỡ phù hợp (dựa vào dáng người, nếu không rõ thì để rỗng)
            - giaMin: số (VND), giaMax: số (VND) — khoảng giá phù hợp, để null nếu không chắc chắn
 
-        Chỉ dùng các tên giá trị hợp lệ sau (viết KHÔNG DẤU, phân biệt hoa thường):
+        Chỉ dùng đúng nguyên văn các tên giá trị hợp lệ sau:
         %s
 
         Ví dụ format đúng:
@@ -392,29 +395,49 @@ public class GoiYServiceImpl implements GoiYService {
   }
 
   private String callGeminiForExplanation(
-      Map<String, String> answers, List<SanPhamGoiY> products, boolean relaxed) {
-    if (apiKey == null || apiKey.trim().isEmpty()) return "Đây là những gợi ý dành cho bạn!";
+      Map<String, String> answers, List<SanPhamGoiY> products, String mucDoKhop) {
+    if (apiKey == null || apiKey.trim().isEmpty()) return loiGioiThieuMacDinh(mucDoKhop);
     return callExplanation(
         getProductListString(products),
         "Sở thích khách hàng: " + formatAnswers(answers),
-        relaxed);
+        mucDoKhop);
   }
 
-  private String callGeminiForExplanation(List<SanPhamGoiY> products, boolean relaxed) {
-    if (apiKey == null || apiKey.trim().isEmpty()) return "Đây là những gợi ý dành cho bạn!";
+  private String callGeminiForExplanation(List<SanPhamGoiY> products, String mucDoKhop) {
+    if (apiKey == null || apiKey.trim().isEmpty()) return loiGioiThieuMacDinh(mucDoKhop);
     return callExplanation(
         getProductListString(products),
         "Khách hàng đã gửi ảnh và nhờ tư vấn thời trang",
-        relaxed);
+        mucDoKhop);
   }
 
-  private String callExplanation(String productList, String context, boolean relaxed) {
+  /** Câu giới thiệu dùng khi không gọi được AI — phải trung thực theo đúng mức khớp. */
+  private static String loiGioiThieuMacDinh(String mucDoKhop) {
+    return switch (mucDoKhop) {
+      case "GAN_DUNG" ->
+          "Chưa có sản phẩm nào khớp trọn bộ tiêu chí bạn chọn — dưới đây là những món gần với"
+              + " sở thích của bạn nhất trong tầm ngân sách.";
+      case "THAM_KHAO" ->
+          "Rất tiếc, chưa có sản phẩm nào thật sự khớp các tiêu chí bạn chọn. Dưới đây là một vài"
+              + " món nổi bật của cửa hàng để bạn tham khảo thêm.";
+      default -> "Đây là những gợi ý phù hợp với lựa chọn của bạn!";
+    };
+  }
+
+  private String callExplanation(String productList, String context, String mucDoKhop) {
     String relaxedNote =
-        relaxed
-            ? "\n\nLưu ý: KHÔNG có sản phẩm nào khớp chính xác mọi tiêu chí (đặc biệt là ngân sách) của khách. "
-                + "Danh sách dưới đây là những sản phẩm phù hợp nhất hiện có. "
-                + "Đừng khẳng định các sản phẩm đúng hạn mức giá/tiêu chí khách đã chọn."
-            : "";
+        switch (mucDoKhop) {
+          case "GAN_DUNG" ->
+              "\n\nLưu ý: KHÔNG có sản phẩm nào khớp đủ mọi thuộc tính khách chọn; danh sách dưới"
+                  + " đây vẫn đúng tầm ngân sách nhưng chỉ là những món gần nhất. Hãy nói rõ điều"
+                  + " đó một cách khéo léo, đừng khẳng định sản phẩm đúng mọi tiêu chí.";
+          case "THAM_KHAO" ->
+              "\n\nLưu ý: KHÔNG có sản phẩm nào khớp tiêu chí của khách, kể cả tầm ngân sách."
+                  + " Danh sách dưới đây chỉ là hàng nổi bật của cửa hàng để tham khảo. Hãy nói rõ"
+                  + " điều đó một cách nhẹ nhàng, tuyệt đối không khẳng định sản phẩm hợp tiêu chí"
+                  + " hay tầm giá khách đã chọn.";
+          default -> "";
+        };
     String prompt =
         String.format(
             """
@@ -455,7 +478,7 @@ public class GoiYServiceImpl implements GoiYService {
     } catch (Exception e) {
       log.error("Error calling Gemini for explanation", e);
     }
-    return "Đây là những gợi ý phù hợp với nhu cầu của bạn!";
+    return loiGioiThieuMacDinh(mucDoKhop);
   }
 
   private String getProductListString(List<SanPhamGoiY> products) {
@@ -481,16 +504,34 @@ public class GoiYServiceImpl implements GoiYService {
     List<?> all = repo.findAll();
     List<String> ids = new ArrayList<>();
     for (JsonNode v : values) {
-      String name = v.asText().trim().toLowerCase();
+      String name = boDau(v.asText());
+      if (name.isEmpty()) continue;
       all.forEach(
           entity -> {
-            String entityName = extractName(entity).toLowerCase();
-            if (entityName.contains(name) || name.contains(entityName)) {
+            String entityName = boDau(extractName(entity));
+            if (!entityName.isEmpty()
+                && (entityName.contains(name) || name.contains(entityName))) {
               ids.add(extractId(entity));
             }
           });
     }
     return ids.isEmpty() ? null : ids;
+  }
+
+  /**
+   * Chuẩn hoá để so khớp tên thuộc tính: bỏ dấu, thường hoá, cắt khoảng trắng.
+   *
+   * <p>DB lưu tên có dấu ("Trắng", "Cổ tròn") còn AI lúc trả có dấu lúc không — so sánh
+   * nguyên văn sẽ rơi rụng tiêu chí một cách lặng lẽ và kết quả lọc chập chờn giữa các lần.
+   */
+  private static String boDau(String s) {
+    if (s == null) return "";
+    return java.text.Normalizer.normalize(s, java.text.Normalizer.Form.NFD)
+        .replaceAll("\\p{M}", "")
+        .replace('đ', 'd')
+        .replace('Đ', 'D')
+        .trim()
+        .toLowerCase();
   }
 
   private String extractName(Object entity) {

@@ -28,6 +28,8 @@ export interface SanPhamGoiY {
 export interface GoiYResponse {
   explanation: string
   products: SanPhamGoiY[]
+  /** KHOP_DU = khớp mọi tiêu chí; GAN_DUNG = chỉ khớp ngân sách; THAM_KHAO = không khớp gì */
+  mucDoKhop?: 'KHOP_DU' | 'GAN_DUNG' | 'THAM_KHAO'
 }
 
 async function goiYRequest(data: GoiYRequest): Promise<{
