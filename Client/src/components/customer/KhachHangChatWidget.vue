@@ -270,7 +270,7 @@ function openVariantModal(
   } else if (preselectedSize) {
     const matchingVar = detail.bienTheList?.find(v => {
       const szName = (v.tenKichCo || '').toUpperCase()
-      return (szName === preselectedSize || szName === `SIZE ${preselectedSize}` || szName.includes(preselectedSize))
+      return (szName === preselectedSize || szName === `SIZE ${preselectedSize}` || szName.split(/\\s+/).includes(preselectedSize))
     })
     if (matchingVar) {
       targetColorId = matchingVar.mauSacId
@@ -285,7 +285,7 @@ function openVariantModal(
   if (preselectedSize) {
     const matchingSizeObj = sizes.find(s => {
       const szName = (s.ten || '').toUpperCase()
-      return (szName === preselectedSize || szName === `SIZE ${preselectedSize}` || szName.includes(preselectedSize))
+      return (szName === preselectedSize || szName === `SIZE ${preselectedSize}` || szName.split(/\\s+/).includes(preselectedSize))
     })
     if (matchingSizeObj) {
       targetSizeId = matchingSizeObj.id
@@ -354,7 +354,7 @@ async function handleAddToCartFromChat(productId: string) {
         const szMatch = requestedSize
           ? (() => {
               const szName = (v.tenKichCo || '').toUpperCase()
-              return szName === requestedSize || szName === `SIZE ${requestedSize}` || szName.includes(requestedSize)
+              return szName === requestedSize || szName === `SIZE ${requestedSize}` || szName.split(/\\s+/).includes(requestedSize)
             })()
           : true
         const colorMatch = requestedColorKey
@@ -368,7 +368,7 @@ async function handleAddToCartFromChat(productId: string) {
         matchingVariants = detail.bienTheList.filter(v => {
           if (v.soLuong <= 0) return false
           const szName = (v.tenKichCo || '').toUpperCase()
-          return szName === requestedSize || szName === `SIZE ${requestedSize}` || szName.includes(requestedSize)
+          return szName === requestedSize || szName === `SIZE ${requestedSize}` || szName.split(/\\s+/).includes(requestedSize)
         })
       }
 
