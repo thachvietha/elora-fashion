@@ -17,6 +17,13 @@ import {
 import { PersonCircleOutline } from '@vicons/ionicons5'
 import { useCustomerAuthStore } from '@/store/customerAuth'
 import { updateProfileCustomer } from '@/api/customerAuth.api'
+import type { CustomerAddressProfileResponse } from '@/api/customerAuth.api'
+import {
+  createCustomerAddress,
+  deleteCustomerAddress,
+  setCustomerDefaultAddress,
+  updateCustomerAddress,
+} from '@/service/api/customer/diachi'
 import { fetchPhuongXaQuanHuyen, fetchTinhThanhPho } from '@/service/api/admin/nhanvien'
 import dayjs from 'dayjs'
 
@@ -38,6 +45,7 @@ const model = reactive({
 
 const tinhThanhPhoOptions = ref<any[]>([])
 const phuongOptions = ref<any[]>([])
+const editingAddressId = ref<string | null>(null)
 
 const rules = {
   hoVaTen: { required: true, message: 'Vui lòng nhập họ tên', trigger: ['input', 'blur'] },
@@ -81,6 +89,11 @@ onMounted(async () => {
           // If not JSON, just put it in detail
           model.diaChiChiTiet = userInfo.diaChi
         }
+      }
+
+      const defaultAddress = userInfo.diaChiList?.find(address => address.diaChiMacDinh)
+      if (defaultAddress) {
+        editingAddressId.value = defaultAddress.id
       }
     }
   } catch (error) {
@@ -132,6 +145,7 @@ const handleUpdate = (e: Event) => {
         const res: any = await updateProfileCustomer(payload)
         
         if (res?.success || res?.data?.success || res?.status === 200) {
+          await saveAddress()
           message.success('Cập nhật thông tin thành công')
           await authStore.getCustomerInfo()
         } else {
@@ -146,6 +160,72 @@ const handleUpdate = (e: Event) => {
   })
 }
 
+async function saveAddress() {
+  const addressData = {
+    maTinhThanh: model.tinhId || '',
+    tinhThanh: tinhThanhPhoOptions.value.find(t => t.value === model.tinhId)?.label || '',
+    maPhuongXa: model.phuongId || '',
+    phuongXa: phuongOptions.value.find(p => p.value === model.phuongId)?.label || '',
+    diaChiChiTiet: model.diaChiChiTiet,
+  }
+
+  if (editingAddressId.value) {
+    await updateCustomerAddress(editingAddressId.value, addressData)
+  } else {
+    const savedAddress = await createCustomerAddress(addressData)
+    editingAddressId.value = savedAddress.id
+  }
+}
+
+async function selectAddress(address: CustomerAddressProfileResponse) {
+  editingAddressId.value = address.id
+  skipTinhWatch = true
+  model.tinhId = String(address.maTinhThanh)
+  skipTinhWatch = false
+  model.diaChiChiTiet = address.diaChiChiTiet
+
+  const wards = await fetchPhuongXaQuanHuyen(address.maTinhThanh)
+  phuongOptions.value = wards.map((ward: any) => ({ label: ward.name, value: String(ward.code) }))
+  model.phuongId = String(address.maPhuongXa)
+}
+
+function addAddress() {
+  editingAddressId.value = null
+  model.tinhId = null
+  model.phuongId = null
+  model.diaChiChiTiet = ''
+  phuongOptions.value = []
+}
+
+async function setDefaultAddress(address: CustomerAddressProfileResponse) {
+  try {
+    await setCustomerDefaultAddress(address.id)
+    await authStore.getCustomerInfo()
+    await selectAddress(address)
+    message.success('Đã đặt địa chỉ mặc định')
+  } catch (error: any) {
+    message.error(error.message || 'Không thể đặt địa chỉ mặc định')
+  }
+}
+
+async function removeAddress(address: CustomerAddressProfileResponse) {
+  if (!window.confirm(`Xóa địa chỉ “${formatAddress(address)}”?`)) return
+
+  try {
+    await deleteCustomerAddress(address.id)
+    await authStore.getCustomerInfo()
+    const firstAddress = customerAddresses.value[0]
+    if (firstAddress) {
+      await selectAddress(firstAddress)
+    } else {
+      addAddress()
+    }
+    message.success('Đã xóa địa chỉ')
+  } catch (error: any) {
+    message.error(error.message || 'Không thể xóa địa chỉ')
+  }
+}
+
 const disableFutureDate = (ts: number) => {
   return ts > Date.now()
 }
@@ -155,6 +235,11 @@ const avatarInitial = computed(() => {
   return model.hoVaTen ? model.hoVaTen.charAt(0).toUpperCase() : 'K'
 })
 const hasAvatar = computed(() => !!authStore.userInfo?.anhKhachHang)
+
+const customerAddresses = computed(() => authStore.userInfo?.diaChiList || [])
+
+const formatAddress = (address: CustomerAddressProfileResponse) =>
+  [address.diaChiChiTiet, address.phuongXa, address.tinhThanh].filter(Boolean).join(', ')
 </script>
 
 <template>
@@ -196,6 +281,7 @@ const hasAvatar = computed(() => !!authStore.userInfo?.anhKhachHang)
             <div class="account-status">
               <span class="status-badge">Tài khoản đang hoạt động</span>
             </div>
+
           </div>
         </NGi>
 
@@ -237,8 +323,48 @@ const hasAvatar = computed(() => !!authStore.userInfo?.anhKhachHang)
                   </NFormItem>
                 </NGi>
 
+                <NGi span="1 768:2">
+                  <div class="address-manager">
+                    <div class="address-manager-header">
+                      <span>Địa chỉ giao hàng</span>
+                      <NButton size="small" type="primary" secondary @click="addAddress">
+                        Thêm địa chỉ
+                      </NButton>
+                    </div>
+                    <div v-if="customerAddresses.length" class="address-list">
+                      <div
+                        v-for="(address, index) in customerAddresses"
+                        :key="address.id"
+                        class="address-item"
+                        :class="{ selected: editingAddressId === address.id }"
+                      >
+                        <button type="button" class="address-content" @click="selectAddress(address)">
+                          <span class="address-title">Địa chỉ {{ index + 1 }}</span>
+                          <span>{{ formatAddress(address) }}</span>
+                        </button>
+                        <div class="address-actions">
+                          <span v-if="address.diaChiMacDinh" class="default-address">Mặc định</span>
+                          <NButton
+                            v-else
+                            size="tiny"
+                            tertiary
+                            type="warning"
+                            @click="setDefaultAddress(address)"
+                          >
+                            Đặt mặc định
+                          </NButton>
+                          <NButton size="tiny" tertiary type="error" @click="removeAddress(address)">
+                            Xóa
+                          </NButton>
+                        </div>
+                      </div>
+                    </div>
+                    <p v-else class="no-addresses">Chưa có địa chỉ. Hãy thêm địa chỉ giao hàng đầu tiên.</p>
+                  </div>
+                </NGi>
+
                 <NGi span="1">
-                  <NFormItem path="tinhId" label="Tỉnh / Thành phố">
+                  <NFormItem path="tinhId" :label="editingAddressId ? 'Tỉnh / Thành phố' : 'Tỉnh / Thành phố (địa chỉ mới)'">
                     <NSelect 
                       v-model:value="model.tinhId" 
                       :options="tinhThanhPhoOptions" 
@@ -389,6 +515,87 @@ const hasAvatar = computed(() => !!authStore.userInfo?.anhKhachHang)
   font-size: 13px;
   font-weight: 600;
   border-radius: 20px;
+}
+
+.address-manager {
+  margin: 4px 0 18px;
+  padding: 16px;
+  border: 1px solid #eee;
+  border-radius: 10px;
+  background: #fcfcfc;
+}
+
+.address-manager-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  color: #444;
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.address-list {
+  display: grid;
+  gap: 10px;
+  margin-top: 12px;
+}
+
+.address-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px;
+  border: 1px solid #e8e8e8;
+  border-radius: 8px;
+  background: #fff;
+}
+
+.address-item.selected {
+  border-color: #a88148;
+  box-shadow: 0 0 0 2px rgba(168, 129, 72, 0.1);
+}
+
+.address-content {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 3px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: #666;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.address-title {
+  color: #444;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.address-actions {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 6px;
+}
+
+.default-address {
+  padding: 2px 7px;
+  border-radius: 10px;
+  background: #fff5df;
+  color: #a88148;
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.no-addresses {
+  margin: 12px 0 0;
+  color: #777;
+  font-size: 13px;
 }
 
 /* Right Column - Form */

@@ -135,7 +135,7 @@ function detectRequestedSizeFromChat(msgs: TinNhanResponse[]): string | null {
   const customerMsgs = msgs.filter(m => m.loaiNguoiGui === 'KHACH_HANG')
   for (let i = customerMsgs.length - 1; i >= 0; i--) {
     const text = customerMsgs[i].noiDung.toLowerCase()
-
+    
     // Pattern 1: size L, cỡ L, sz L, size XL, sz 2XL
     const matchPrefix = text.match(/(?:size|cỡ|sz)\s*([a-z0-9]+)/i)
     if (matchPrefix && matchPrefix[1]) {
@@ -153,6 +153,7 @@ function detectRequestedSizeFromChat(msgs: TinNhanResponse[]): string | null {
         return val
       }
     }
+    return null
   }
   return null
 }
@@ -296,6 +297,31 @@ function openVariantModal(
   showVariantModal.value = true
 }
 
+function addVariantToCart(detail: CustomerSanPhamDetailResponse, variant: any, quantity = 1) {
+  let img = variant.listHinhAnh?.[0] || detail.listHinhAnh?.[0] || ''
+  if (img && !img.startsWith('http://') && !img.startsWith('https://')) {
+    const baseUrl = import.meta.env.VITE_BASE_URL_SERVER || 'http://localhost:8386'
+    img = `${baseUrl.replace(/\/+$/, '')}/${img.replace(/^\/+/, '')}`
+  }
+
+  cartStore.addToCart({
+    variantId: variant.id,
+    sanPhamId: detail.id,
+    productName: detail.tenSanPham,
+    maSanPhamChiTiet: variant.maSanPhamChiTiet,
+    mauSac: variant.tenMauSac,
+    kichCo: variant.tenKichCo,
+    giaBan: variant.giaBan,
+    giaSauGiam: variant.giaBanSauGiam,
+    giaBanKhiThem: variant.giaBanSauGiam ?? variant.giaBan,
+    giaSauGiamKhiThem: variant.giaBanSauGiam,
+    image: img || 'https://placehold.co/120x150',
+    stock: variant.soLuong,
+  }, quantity)
+
+  window.$message?.success(`Đã thêm ${detail.tenSanPham} (${variant.tenKichCo} - ${variant.tenMauSac}) vào giỏ hàng!`)
+}
+
 function handleConfirmAddFromModal() {
   const v = selectedVariantObj.value
   const detail = modalProductDetail.value
@@ -309,28 +335,7 @@ function handleConfirmAddFromModal() {
     return
   }
 
-  let img = v.listHinhAnh?.[0] || detail.listHinhAnh?.[0] || ''
-  if (img && !img.startsWith('http://') && !img.startsWith('https://')) {
-    const baseUrl = import.meta.env.VITE_BASE_URL_SERVER || 'http://localhost:8386'
-    img = `${baseUrl.replace(/\/+$/, '')}/${img.replace(/^\/+/, '')}`
-  }
-
-  cartStore.addToCart({
-    variantId: v.id,
-    sanPhamId: detail.id,
-    productName: detail.tenSanPham,
-    maSanPhamChiTiet: v.maSanPhamChiTiet,
-    mauSac: v.tenMauSac,
-    kichCo: v.tenKichCo,
-    giaBan: v.giaBan,
-    giaSauGiam: v.giaBanSauGiam,
-    giaBanKhiThem: v.giaBan,
-    giaSauGiamKhiThem: v.giaBanSauGiam,
-    image: img || 'https://placehold.co/120x150',
-    stock: v.soLuong,
-  }, selectQuantity.value, true)
-
-  window.$message?.success(`Đã thêm ${detail.tenSanPham} (${v.tenKichCo} - ${v.tenMauSac}) vào giỏ hàng!`)
+  addVariantToCart(detail, v, selectQuantity.value)
   showVariantModal.value = false
 }
 
@@ -347,61 +352,44 @@ async function handleAddToCartFromChat(productId: string) {
     const requestedSize = detectRequestedSizeFromChat(visibleMessages.value)
     const requestedColorKey = detectRequestedColorFromChat(visibleMessages.value)
 
-    // Lọc theo size + màu (nếu có)
-    if (requestedSize || requestedColorKey) {
-      let matchingVariants = detail.bienTheList.filter(v => {
-        if (v.soLuong <= 0) return false
-        const szMatch = requestedSize
-          ? (() => {
-              const szName = (v.tenKichCo || '').toUpperCase()
-              return szName === requestedSize || szName === `SIZE ${requestedSize}` || szName.includes(requestedSize)
-            })()
-          : true
-        const colorMatch = requestedColorKey
-          ? variantMatchesColor(v.tenMauSac || '', requestedColorKey)
-          : true
-        return szMatch && colorMatch
+    const availableVariants = detail.bienTheList.filter(v => v.soLuong > 0)
+    const hasSize = availableVariants.some(v => {
+      const size = (v.tenKichCo || '').trim().toUpperCase()
+      return size && !['ONE SIZE', 'FREESIZE', 'FREE SIZE'].includes(size)
+    })
+
+    // Khách đã nêu size: thêm ngay một biến thể đúng size còn hàng.
+    // Nếu có nêu màu thì ưu tiên size + màu; còn nhiều màu thì lấy biến thể
+    // size đó đầu tiên thay vì chặn bằng modal.
+    if (requestedSize) {
+      const sizeVariants = availableVariants.filter(v => {
+        const szName = (v.tenKichCo || '').toUpperCase()
+        return szName === requestedSize || szName === `SIZE ${requestedSize}` || szName.includes(requestedSize)
       })
+      const matchingVariant = requestedColorKey
+        ? sizeVariants.find(v => variantMatchesColor(v.tenMauSac || '', requestedColorKey)) || sizeVariants[0]
+        : sizeVariants[0]
 
-      // Nếu lọc cả hai không có kết quả, thử chỉ lọc theo size (fallback)
-      if (matchingVariants.length === 0 && requestedSize && requestedColorKey) {
-        matchingVariants = detail.bienTheList.filter(v => {
-          if (v.soLuong <= 0) return false
-          const szName = (v.tenKichCo || '').toUpperCase()
-          return szName === requestedSize || szName === `SIZE ${requestedSize}` || szName.includes(requestedSize)
-        })
-      }
-
-      if (matchingVariants.length > 0) {
-        const targetVariant = matchingVariants[0]
-
-        let img = targetVariant.listHinhAnh?.[0] || detail.listHinhAnh?.[0] || ''
-        if (img && !img.startsWith('http://') && !img.startsWith('https://')) {
-          const baseUrl = import.meta.env.VITE_BASE_URL_SERVER || 'http://localhost:8386'
-          img = `${baseUrl.replace(/\/+$/, '')}/${img.replace(/^\/+/, '')}`
-        }
-
-        cartStore.addToCart({
-          variantId: targetVariant.id,
-          sanPhamId: detail.id,
-          productName: detail.tenSanPham,
-          maSanPhamChiTiet: targetVariant.maSanPhamChiTiet,
-          mauSac: targetVariant.tenMauSac,
-          kichCo: targetVariant.tenKichCo,
-          giaBan: targetVariant.giaBan,
-          giaSauGiam: targetVariant.giaBanSauGiam,
-          giaBanKhiThem: targetVariant.giaBan,
-          giaSauGiamKhiThem: targetVariant.giaBanSauGiam,
-          image: img || 'https://placehold.co/120x150',
-          stock: targetVariant.soLuong,
-        }, 1, true)
-
-        window.$message?.success(`Đã thêm ${detail.tenSanPham} (${targetVariant.tenKichCo} - ${targetVariant.tenMauSac}) vào giỏ hàng!`)
+      if (matchingVariant) {
+        addVariantToCart(detail, matchingVariant)
         return
       }
+
+      window.$message?.warning(`Sản phẩm hiện không còn size ${requestedSize}. Vui lòng chọn size khác.`)
+      openVariantModal(detail, requestedSize, requestedColorKey)
+      return
     }
 
-    // Fallback: mở modal cho người dùng tự chọn, pre-select size & màu nếu detect được
+    // Sản phẩm không phân size (one size/freesize): thêm thẳng vào giỏ.
+    if (!hasSize && availableVariants.length > 0) {
+      const matchingVariant = requestedColorKey
+        ? availableVariants.find(v => variantMatchesColor(v.tenMauSac || '', requestedColorKey)) || availableVariants[0]
+        : availableVariants[0]
+      addVariantToCart(detail, matchingVariant)
+      return
+    }
+
+    // Không hỏi size: hiển thị modal để khách tự xác nhận biến thể.
     openVariantModal(detail, requestedSize, requestedColorKey)
   } catch (err) {
     console.error('Lỗi khi thêm vào giỏ hàng:', err)

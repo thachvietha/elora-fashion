@@ -19,7 +19,7 @@ CUSTOMER_PRODUCTS_LIST_URL = os.environ.get(
 BACKEND_URL = os.environ.get("BACKEND_URL", "http://localhost:8386")
 PRODUCTS_API = f"{BACKEND_URL}/api/v1/customer/san-pham"
 DISCOUNTED_PRODUCTS_API = f"{BACKEND_URL}/api/v1/customer/san-pham/giam-gia"
-PRODUCT_VARIANTS_API = f"{BACKEND_URL}/api/v1/customer/san-pham/chi-tiet"
+PRODUCT_DETAIL_API = f"{BACKEND_URL}/api/v1/customer/san-pham/{{product_id}}"
 BEST_SELLING_PRODUCTS_API = f"{BACKEND_URL}/api/v1/customer/san-pham/ban-chay"
 ONE_MILLION = 1_000_000
 DEFAULT_PROMPT_PRODUCT_LIMIT = int(os.environ.get("DEFAULT_PROMPT_PRODUCT_LIMIT", "10"))
@@ -130,18 +130,39 @@ def get_affordable_variants():
 
 
 def get_all_variants():
-    """Lấy toàn bộ biến thể sản phẩm (tất cả giá) để AI biết chính xác size/màu nào tồn tại."""
-    try:
-        response = requests.get(
-            PRODUCT_VARIANTS_API,
-            params={"limit": 100},
-            timeout=5,
-        )
-        if response.status_code == 200:
-            return extract_products(response.json())
-    except Exception as exc:
-        print(f"Lỗi khi lấy toàn bộ biến thể sản phẩm: {exc}")
-    return []
+    """Lấy biến thể từ endpoint chi tiết thật của từng sản phẩm.
+
+    API customer không có endpoint ``/san-pham/chi-tiet`` tổng hợp; đường dẫn cũ
+    bị Spring hiểu là mã sản phẩm ``chi-tiet`` nên AI luôn nhận danh sách rỗng.
+    """
+    variants = []
+    for product in get_featured_products():
+        product_id = product.get("id")
+        if not product_id:
+            continue
+
+        try:
+            response = requests.get(
+                PRODUCT_DETAIL_API.format(product_id=product_id), timeout=5
+            )
+            if response.status_code != 200:
+                continue
+
+            detail = response.json().get("data") or {}
+            for variant in detail.get("bienTheList") or []:
+                variants.append(
+                    {
+                        **variant,
+                        "sanPhamId": product_id,
+                        "tenSanPham": detail.get("tenSanPham") or product.get("tenSanPham"),
+                        "maSanPham": detail.get("maSanPham") or product.get("maSanPham"),
+                        "duongDanAnh": (variant.get("listHinhAnh") or detail.get("listHinhAnh") or [""])[0],
+                    }
+                )
+        except Exception as exc:
+            print(f"Lỗi khi lấy biến thể sản phẩm {product_id}: {exc}")
+
+    return variants
 
 
 def build_affordable_variants_prompt():

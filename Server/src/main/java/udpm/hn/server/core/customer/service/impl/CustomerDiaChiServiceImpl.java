@@ -27,6 +27,7 @@ public class CustomerDiaChiServiceImpl implements CustomerDiaChiService {
 
   @Override
   public ResponseObject<List<DiaChi>> getAllDiaChi(String customerId) {
+    customerId = resolveCustomerId(customerId);
     List<DiaChi> list =
         diaChiRepository.findByKhachHang_IdOrderByDiaChiMacDinhDescNgayTaoDesc(customerId);
     return new ResponseObject<>(list, HttpStatus.OK, "Lấy danh sách địa chỉ thành công");
@@ -35,6 +36,7 @@ public class CustomerDiaChiServiceImpl implements CustomerDiaChiService {
   @Override
   @Transactional
   public ResponseObject<DiaChi> createDiaChi(String customerId, CustomerDiaChiRequest request) {
+    customerId = resolveCustomerId(customerId);
     KhachHang khachHang =
         khachHangRepository
             .findById(customerId)
@@ -67,7 +69,38 @@ public class CustomerDiaChiServiceImpl implements CustomerDiaChiService {
 
   @Override
   @Transactional
+  public ResponseObject<DiaChi> updateDiaChi(
+      String customerId, String diaChiId, CustomerDiaChiRequest request) {
+    customerId = resolveCustomerId(customerId);
+    DiaChi diaChi =
+        diaChiRepository
+            .findById(diaChiId)
+            .orElseThrow(() -> new AppException(HttpStatus.NOT_FOUND, "Không tìm thấy địa chỉ"));
+
+    if (diaChi.getKhachHang() == null || !diaChi.getKhachHang().getId().equals(customerId)) {
+      throw new AppException(HttpStatus.FORBIDDEN, "Bạn không có quyền thao tác trên địa chỉ này");
+    }
+
+    boolean setDefault = Boolean.TRUE.equals(request.getDiaChiMacDinh());
+    if (setDefault) {
+      diaChiRepository.resetDiaChiMacDinhByKhachHangId(customerId);
+    }
+
+    diaChi.setMaTinhThanh(request.getMaTinhThanh());
+    diaChi.setTinhThanh(request.getTinhThanh());
+    diaChi.setMaPhuongXa(request.getMaPhuongXa());
+    diaChi.setPhuongXa(request.getPhuongXa());
+    diaChi.setDiaChiChiTiet(request.getDiaChiChiTiet());
+    diaChi.setDiaChiMacDinh(setDefault || Boolean.TRUE.equals(diaChi.getDiaChiMacDinh()));
+
+    DiaChi saved = diaChiRepository.save(diaChi);
+    return new ResponseObject<>(saved, HttpStatus.OK, "Cập nhật địa chỉ thành công");
+  }
+
+  @Override
+  @Transactional
   public ResponseObject<Void> setDiaChiMacDinh(String customerId, String diaChiId) {
+    customerId = resolveCustomerId(customerId);
     DiaChi diaChi =
         diaChiRepository
             .findById(diaChiId)
@@ -87,6 +120,7 @@ public class CustomerDiaChiServiceImpl implements CustomerDiaChiService {
   @Override
   @Transactional
   public ResponseObject<Void> deleteDiaChi(String customerId, String diaChiId) {
+    customerId = resolveCustomerId(customerId);
     DiaChi diaChi =
         diaChiRepository
             .findById(diaChiId)
@@ -111,5 +145,14 @@ public class CustomerDiaChiServiceImpl implements CustomerDiaChiService {
     }
 
     return new ResponseObject<>(null, HttpStatus.OK, "Xóa địa chỉ thành công");
+  }
+
+  private String resolveCustomerId(String customerIdentifier) {
+    return khachHangRepository
+        .findById(customerIdentifier)
+        .or(() -> khachHangRepository.findByEmail(customerIdentifier))
+        .map(KhachHang::getId)
+        .orElseThrow(
+            () -> new AppException(HttpStatus.NOT_FOUND, "Không tìm thấy khách hàng"));
   }
 }

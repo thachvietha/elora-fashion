@@ -54,8 +54,19 @@ export interface KhachHangProfileResponse {
   soDienThoai: string
   ngaySinh: string // Định dạng thường là 'YYYY-MM-DD' từ Spring Boot
   diaChi: string
+  diaChiList: CustomerAddressProfileResponse[]
   anhKhachHang?: string
   provider: string // local hoặc google
+}
+
+export interface CustomerAddressProfileResponse {
+  id: string
+  maTinhThanh: string
+  tinhThanh: string
+  maPhuongXa: string
+  phuongXa: string
+  diaChiChiTiet: string
+  diaChiMacDinh: boolean
 }
 
 export interface UpdateProfileRequest {
