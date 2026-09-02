@@ -227,7 +227,7 @@ public class ThongKeServiceImpl implements ThongKeService {
   // Style đồng bộ với file "Danh sách hóa đơn" / "Lịch làm việc" đang có trong hệ
   // thống: header nền nâu (169,130,72) chữ trắng đậm, border mỏng toàn bảng, freeze
   // pane, tiêu đề merge căn giữa. Mỗi khối dữ liệu (Tổng quan, Doanh thu theo ngày,
-  // Phân bố trạng thái, Top sản phẩm, Kích cỡ, Phương thức thanh toán) có tiêu đề
+  // Phân bổ trạng thái, Top sản phẩm, Kích cỡ, Phương thức thanh toán) có tiêu đề
   // phụ riêng, cách nhau 1 dòng trắng, cùng nằm trên 1 sheet để tiện in báo cáo.
   @Override
   public ResponseObject<byte[]> xuatExcelThongKe(LocalDate tuNgay, LocalDate denNgay) {
@@ -381,9 +381,9 @@ public class ThongKeServiceImpl implements ThongKeService {
       }
       rowIndex++; // dòng trắng
 
-      // ================= KHỐI 3: PHÂN BỐ TRẠNG THÁI ĐƠN =================
+      // ================= KHỐI 3: PHÂN BỔ TRẠNG THÁI ĐƠN =================
       List<Object[]> trangThaiRows = thongKeRepository.getTrangThaiDon(tuMs, denMs);
-      rowIndex = ghiTieuDeKhoi(sheet, rowIndex, subTitleStyle, "3. PHÂN BỐ TRẠNG THÁI ĐƠN HÀNG", 1);
+      rowIndex = ghiTieuDeKhoi(sheet, rowIndex, subTitleStyle, "3. PHÂN BỔ TRẠNG THÁI ĐƠN HÀNG", 1);
 
       Row ttHeaderRow = sheet.createRow(rowIndex++);
       ghiHeaderRow(ttHeaderRow, headerStyle, "Trạng thái", "Số đơn");

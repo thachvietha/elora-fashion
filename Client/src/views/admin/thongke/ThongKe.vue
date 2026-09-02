@@ -176,7 +176,7 @@
 
                         <div class="inner-card status-card">
                             <div class="chart-title">
-                                <span>Phân bố trạng thái đơn hàng</span>
+                                <span>Phân bổ trạng thái đơn hàng</span>
                             </div>
                             <div class="donut-wrapper">
                                 <canvas ref="statusCanvas" class="status-canvas"></canvas>

@@ -72,7 +72,7 @@ COALESCE((
           nativeQuery = true)
   List<Object[]> getDoanhThuTheoNgay(@Param("tuMs") Long tuMs, @Param("denMs") Long denMs);
 
-  // ========== 3. Phân bố trạng thái đơn hàng ==========
+  // ========== 3. Phân bổ trạng thái đơn hàng ==========
   // Giữ nguyên ngay_tao: mục đích là xem toàn bộ đơn PHÁT SINH trong kỳ được phân bố
   // như thế nào theo trạng thái (kể cả đơn đang xử lý, kể cả đơn đã hủy), khác mục
   // đích của các API doanh thu ở trên nên KHÔNG cần đồng bộ mốc thời gian với chúng.

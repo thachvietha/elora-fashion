@@ -135,7 +135,7 @@ function detectRequestedSizeFromChat(msgs: TinNhanResponse[]): string | null {
   const customerMsgs = msgs.filter(m => m.loaiNguoiGui === 'KHACH_HANG')
   for (let i = customerMsgs.length - 1; i >= 0; i--) {
     const text = customerMsgs[i].noiDung.toLowerCase()
-    
+
     // Pattern 1: size L, cỡ L, sz L, size XL, sz 2XL
     const matchPrefix = text.match(/(?:size|cỡ|sz)\s*([a-z0-9]+)/i)
     if (matchPrefix && matchPrefix[1]) {
@@ -271,7 +271,7 @@ function openVariantModal(
   } else if (preselectedSize) {
     const matchingVar = detail.bienTheList?.find(v => {
       const szName = (v.tenKichCo || '').toUpperCase()
-      return (szName === preselectedSize || szName === `SIZE ${preselectedSize}` || szName.includes(preselectedSize))
+      return (szName === preselectedSize || szName === `SIZE ${preselectedSize}` || szName.split(/\\s+/).includes(preselectedSize))
     })
     if (matchingVar) {
       targetColorId = matchingVar.mauSacId
@@ -286,7 +286,7 @@ function openVariantModal(
   if (preselectedSize) {
     const matchingSizeObj = sizes.find(s => {
       const szName = (s.ten || '').toUpperCase()
-      return (szName === preselectedSize || szName === `SIZE ${preselectedSize}` || szName.includes(preselectedSize))
+      return (szName === preselectedSize || szName === `SIZE ${preselectedSize}` || szName.split(/\\s+/).includes(preselectedSize))
     })
     if (matchingSizeObj) {
       targetSizeId = matchingSizeObj.id
@@ -317,7 +317,7 @@ function addVariantToCart(detail: CustomerSanPhamDetailResponse, variant: any, q
     giaSauGiamKhiThem: variant.giaBanSauGiam,
     image: img || 'https://placehold.co/120x150',
     stock: variant.soLuong,
-  }, quantity)
+  }, quantity, true)
 
   window.$message?.success(`Đã thêm ${detail.tenSanPham} (${variant.tenKichCo} - ${variant.tenMauSac}) vào giỏ hàng!`)
 }
@@ -364,7 +364,7 @@ async function handleAddToCartFromChat(productId: string) {
     if (requestedSize) {
       const sizeVariants = availableVariants.filter(v => {
         const szName = (v.tenKichCo || '').toUpperCase()
-        return szName === requestedSize || szName === `SIZE ${requestedSize}` || szName.includes(requestedSize)
+        return szName === requestedSize || szName === `SIZE ${requestedSize}` || szName.split(/\\s+/).includes(requestedSize)
       })
       const matchingVariant = requestedColorKey
         ? sizeVariants.find(v => variantMatchesColor(v.tenMauSac || '', requestedColorKey)) || sizeVariants[0]
@@ -603,7 +603,7 @@ const loadSession = async () => {
       if (finalData?.id) {
         phienChatId.value = finalData.id
         conversationMode.value = finalData.loaiPhienChat || 'AI'
-        
+
         // Nếu load lên phiên chat đã đóng (chưa đánh giá), hiện form đánh giá
         const closedStatuses = ['KET_THUC_DO_QUA_HAN', 'HE_THONG_KET_THUC']
         loadedClosedSession = Boolean(finalData.trangThaiPhienChat && closedStatuses.includes(finalData.trangThaiPhienChat))
@@ -701,16 +701,16 @@ const startChat = async (options: { loadMessages?: boolean } = {}) => {
   try {
     const payload = customerStore.isLogin && customerStore.userInfo
       ? {
-          khachHangId: customerStore.userInfo.id,
-          tenKhachHang: customerStore.userInfo.hoVaTen,
-          anhKhachHang: customerStore.userInfo.anhKhachHang || '',
-          loaiPhienChat: 'AI'
-        }
+        khachHangId: customerStore.userInfo.id,
+        tenKhachHang: customerStore.userInfo.hoVaTen,
+        anhKhachHang: customerStore.userInfo.anhKhachHang || '',
+        loaiPhienChat: 'AI'
+      }
       : {
-          tenKhachHang: 'Khách vãng lai',
-          anhKhachHang: '',
-          loaiPhienChat: 'AI'
-        }
+        tenKhachHang: 'Khách vãng lai',
+        anhKhachHang: '',
+        loaiPhienChat: 'AI'
+      }
     const res: any = await taoPhienChat(payload)
     const finalData = res?.data?.data || res?.data || res
     if (finalData?.id) {
@@ -791,7 +791,7 @@ const handleReturnToAi = async () => {
 
 const handleSendMessage = async () => {
   if (!inputMessage.value.trim() || isCreatingSession.value) return
-  
+
   const noiDung = inputMessage.value.trim()
   inputMessage.value = ''
 
@@ -799,17 +799,17 @@ const handleSendMessage = async () => {
   if (!activeSessionId) {
     activeSessionId = await startChat()
   }
-  
+
   if (!activeSessionId) return
-  
+
   const payload = {
     phienChatId: activeSessionId,
     nguoiGuiId: customerStore.userInfo?.id || 'GUEST',
     noiDung: noiDung
   }
-  
+
   sendMessage(payload).then(() => {
-    loadMessages() 
+    loadMessages()
   }).catch((e) => {
     console.error(e)
     clearCurrentSession()
@@ -923,16 +923,11 @@ watch(visibleMessages, (msgs) => {
 <template>
   <div class="chat-widget-container">
     <!-- Nút mở chat -->
-    <n-button 
-      v-if="!isOpen" 
-      circle 
-      type="primary" 
-      size="large" 
-      class="chat-toggle-btn"
-      @click="isOpen = true"
-    >
+    <n-button v-if="!isOpen" circle type="primary" size="large" class="chat-toggle-btn" @click="isOpen = true">
       <template #icon>
-        <n-icon><ChatboxEllipsesOutline /></n-icon>
+        <n-icon>
+          <ChatboxEllipsesOutline />
+        </n-icon>
       </template>
     </n-button>
 
@@ -941,12 +936,18 @@ watch(visibleMessages, (msgs) => {
       <!-- Header -->
       <div class="chat-header bg-primary">
         <div class="header-info">
-          <n-avatar round :size="32" :src="conversationMode === 'NHAN_VIEN' && staffAvatar ? staffAvatar : undefined" style="background-color: rgba(255,255,255,0.2)">
-            <n-icon v-if="conversationMode === 'AI'"><FlashOutline /></n-icon>
-            <n-icon v-else-if="!staffAvatar"><PeopleOutline /></n-icon>
+          <n-avatar round :size="32" :src="conversationMode === 'NHAN_VIEN' && staffAvatar ? staffAvatar : undefined"
+            style="background-color: rgba(255,255,255,0.2)">
+            <n-icon v-if="conversationMode === 'AI'">
+              <FlashOutline />
+            </n-icon>
+            <n-icon v-else-if="!staffAvatar">
+              <PeopleOutline />
+            </n-icon>
           </n-avatar>
           <div class="header-text">
-            <div class="title">{{ conversationMode === 'NHAN_VIEN' && staffName ? staffName : 'Hỗ trợ Khách hàng' }}</div>
+            <div class="title">{{ conversationMode === 'NHAN_VIEN' && staffName ? staffName : 'Hỗ trợ Khách hàng' }}
+            </div>
             <div class="subtitle">
               <span class="dot" :style="{ backgroundColor: conversationMode === 'AI' ? '#a7f3d0' : '#4ade80' }"></span>
               {{ conversationMode === 'AI' ? 'Trợ lý AI trực tuyến' : isStaffConnected ? 'Nhân viên đang hỗ trợ' : 'Đang chờ nhân viên hỗ trợ' }}
@@ -955,7 +956,9 @@ watch(visibleMessages, (msgs) => {
         </div>
         <div class="header-actions" style="display: flex; gap: 4px">
           <n-button text style="color: white; font-size: 24px" @click="isOpen = false">
-            <template #icon><n-icon><CloseOutline /></n-icon></template>
+            <template #icon><n-icon>
+                <CloseOutline />
+              </n-icon></template>
           </n-button>
         </div>
       </div>
@@ -965,12 +968,14 @@ watch(visibleMessages, (msgs) => {
         <div v-if="isCreatingSession" class="loading-state">
           Đang kết nối...
         </div>
-        
+
         <div v-else-if="isRating" class="rating-container">
           <div class="rating-card">
             <template v-if="!isRatingSubmitted">
               <div class="rating-icon-wrapper">
-                <n-icon size="28" color="#A88148"><StarOutline /></n-icon>
+                <n-icon size="28" color="#A88148">
+                  <StarOutline />
+                </n-icon>
               </div>
               <div class="rating-header">
                 <h3 class="rating-title">Đánh giá phiên chat</h3>
@@ -980,13 +985,8 @@ watch(visibleMessages, (msgs) => {
                 <n-rate v-model:value="ratingData.diemDanhGia" size="large" />
               </div>
               <div class="rating-input">
-                <n-input
-                  v-model:value="ratingData.nhanXet"
-                  type="textarea"
-                  placeholder="Nhập nhận xét của bạn (không bắt buộc)..."
-                  :rows="3"
-                  class="custom-rating-textarea"
-                />
+                <n-input v-model:value="ratingData.nhanXet" type="textarea"
+                  placeholder="Nhập nhận xét của bạn (không bắt buộc)..." :rows="3" class="custom-rating-textarea" />
               </div>
               <div class="rating-actions">
                 <n-button class="btn-skip" @click="skipRating">
@@ -1000,7 +1000,9 @@ watch(visibleMessages, (msgs) => {
             <template v-else>
               <div class="rating-success">
                 <div class="success-icon-badge">
-                  <n-icon size="36" color="#16a34a"><CheckmarkDoneOutline /></n-icon>
+                  <n-icon size="36" color="#16a34a">
+                    <CheckmarkDoneOutline />
+                  </n-icon>
                 </div>
                 <h3 class="rating-title mt-3">Cảm ơn bạn!</h3>
                 <p class="rating-desc">Đánh giá của bạn giúp chúng tôi nâng cao chất lượng dịch vụ.</p>
@@ -1013,9 +1015,14 @@ watch(visibleMessages, (msgs) => {
         <template v-else>
           <!-- Welcome Message if empty -->
           <div v-if="visibleMessages.length === 0" class="welcome-box">
-            <n-avatar round :size="48" :style="{ backgroundColor: conversationMode === 'AI' ? primaryColor + '15' : '#fffbeb', color: conversationMode === 'AI' ? primaryColor : '#d97706' }">
-              <n-icon v-if="conversationMode === 'AI'"><FlashOutline /></n-icon>
-              <n-icon v-else><PeopleOutline /></n-icon>
+            <n-avatar round :size="48"
+              :style="{ backgroundColor: conversationMode === 'AI' ? primaryColor + '15' : '#fffbeb', color: conversationMode === 'AI' ? primaryColor : '#d97706' }">
+              <n-icon v-if="conversationMode === 'AI'">
+                <FlashOutline />
+              </n-icon>
+              <n-icon v-else>
+                <PeopleOutline />
+              </n-icon>
             </n-avatar>
             <div class="welcome-title">
               {{ conversationMode === 'AI' ? 'Trợ lý AI Elora Fashion' : 'Trò chuyện với Nhân viên' }}
@@ -1027,39 +1034,29 @@ watch(visibleMessages, (msgs) => {
 
           <!-- Messages list -->
           <div v-else class="messages-list">
-            <div 
-              v-for="msg in visibleMessages" 
-              :key="msg.id" 
-              class="message-wrapper"
-              :class="{ 'mine': msg.loaiNguoiGui === 'KHACH_HANG', 'theirs': msg.loaiNguoiGui !== 'KHACH_HANG' }"
-            >
+            <div v-for="msg in visibleMessages" :key="msg.id" class="message-wrapper"
+              :class="{ 'mine': msg.loaiNguoiGui === 'KHACH_HANG', 'theirs': msg.loaiNguoiGui !== 'KHACH_HANG' }">
               <div class="message-bubble" :class="msg.loaiNguoiGui === 'KHACH_HANG' ? 'mine' : 'theirs'">
                 <template v-if="msg.loaiNguoiGui !== 'KHACH_HANG'">
                   <!-- Intro Text -->
-                  <div
-                    v-if="getMessageParts(msg.noiDung).intro"
-                    class="markdown-body intro-body"
-                    v-html="marked.parse(getMessageParts(msg.noiDung).intro)"
-                  ></div>
+                  <div v-if="getMessageParts(msg.noiDung).intro" class="markdown-body intro-body"
+                    v-html="marked.parse(getMessageParts(msg.noiDung).intro)"></div>
 
                   <!-- Mini Product Cards (Ảnh + Tên + Giá + Nút Giỏ hàng/Mua ngay) -->
                   <template v-if="getMessageParts(msg.noiDung).productIds.length > 0">
                     <div class="chat-product-cards">
-                      <div
-                        v-for="productId in getMessageParts(msg.noiDung).productIds"
-                        :key="productId"
-                        class="chat-product-card"
-                      >
+                      <div v-for="productId in getMessageParts(msg.noiDung).productIds" :key="productId"
+                        class="chat-product-card">
                         <!-- Ảnh nhỏ bên trái: click → trang sản phẩm -->
                         <div class="card-thumb" @click="goToProduct(productId)">
                           <img
                             v-if="productCache[productId] && !productCache[productId].loading && productCache[productId].image"
-                            :src="productCache[productId].image"
-                            :alt="productCache[productId].name"
-                            @error="handleImageError(productId)"
-                          />
+                            :src="productCache[productId].image" :alt="productCache[productId].name"
+                            @error="handleImageError(productId)" />
                           <div v-else class="card-thumb-placeholder">
-                            <n-icon size="20" :color="primaryColor"><CartOutline /></n-icon>
+                            <n-icon size="20" :color="primaryColor">
+                              <CartOutline />
+                            </n-icon>
                           </div>
                           <div class="card-thumb-overlay">Xem</div>
                         </div>
@@ -1072,12 +1069,12 @@ watch(visibleMessages, (msgs) => {
                             <span class="price-main">{{ displayProductPrice(productCache[productId]) }}</span>
                           </div>
                           <div class="card-btns">
-                            <button
-                              class="card-btn cart-btn"
+                            <button class="card-btn cart-btn"
                               :disabled="actionLoadingId === productId || productCache[productId]?.loading"
-                              @click="handleAddToCartFromChat(productId)"
-                            >
-                              <n-icon size="13"><CartOutline /></n-icon>
+                              @click="handleAddToCartFromChat(productId)">
+                              <n-icon size="13">
+                                <CartOutline />
+                              </n-icon>
                               Thêm vào giỏ hàng
                             </button>
                           </div>
@@ -1087,41 +1084,33 @@ watch(visibleMessages, (msgs) => {
                   </template>
 
                   <!-- Outro Text -->
-                  <div
-                    v-if="getMessageParts(msg.noiDung).outro"
-                    class="markdown-body outro-body"
-                    v-html="marked.parse(getMessageParts(msg.noiDung).outro)"
-                  ></div>
+                  <div v-if="getMessageParts(msg.noiDung).outro" class="markdown-body outro-body"
+                    v-html="marked.parse(getMessageParts(msg.noiDung).outro)"></div>
                 </template>
                 <template v-else>
                   {{ msg.noiDung }}
                 </template>
               </div>
             </div>
-            
+
             <div v-if="shouldShowStaffHandoff" class="handoff-panel">
-              <button
-                v-if="conversationMode === 'NHAN_VIEN'"
-                class="handoff-button auto-button"
-                type="button"
-                :disabled="isCreatingSession"
-                @click="handleReturnToAi"
-              >
-                <n-icon><FlashOutline /></n-icon>
+              <button v-if="conversationMode === 'NHAN_VIEN'" class="handoff-button auto-button" type="button"
+                :disabled="isCreatingSession" @click="handleReturnToAi">
+                <n-icon>
+                  <FlashOutline />
+                </n-icon>
                 Hỗ trợ tự động
               </button>
-              <button
-                class="handoff-button staff-button"
-                :class="{ active: conversationMode === 'NHAN_VIEN' }"
-                type="button"
-                :disabled="conversationMode === 'NHAN_VIEN' || isTransferringToStaff"
-                @click="handleTransferToStaff"
-              >
-                <n-icon><PeopleOutline /></n-icon>
+              <button class="handoff-button staff-button" :class="{ active: conversationMode === 'NHAN_VIEN' }"
+                type="button" :disabled="conversationMode === 'NHAN_VIEN' || isTransferringToStaff"
+                @click="handleTransferToStaff">
+                <n-icon>
+                  <PeopleOutline />
+                </n-icon>
                 {{ isTransferringToStaff ? 'Đang kết nối...' : conversationMode === 'NHAN_VIEN' ? (isStaffConnected ? 'Nhân viên đang hỗ trợ' : 'Đang chờ nhân viên') : 'Gặp nhân viên' }}
               </button>
             </div>
-            
+
             <div ref="messagesEndRef"></div>
           </div>
         </template>
@@ -1130,12 +1119,8 @@ watch(visibleMessages, (msgs) => {
       <div class="faq-section" v-if="!isRating">
         <div class="faq-header">
           <span class="faq-title">CÂU HỎI THƯỜNG GẶP</span>
-          <button
-            type="button"
-            class="faq-toggle"
-            :aria-expanded="showSuggestions"
-            @click="showSuggestions = !showSuggestions"
-          >
+          <button type="button" class="faq-toggle" :aria-expanded="showSuggestions"
+            @click="showSuggestions = !showSuggestions">
             {{ showSuggestions ? 'Ẩn ▲' : 'Hiện ▼' }}
           </button>
         </div>
@@ -1149,15 +1134,14 @@ watch(visibleMessages, (msgs) => {
 
       <!-- Footer input -->
       <div class="chat-footer" v-if="!isRating">
-        <n-input
-          v-model:value="inputMessage"
-          placeholder="Nhập câu hỏi của bạn..."
-          @keyup.enter="handleSendMessage"
-          :disabled="isCreatingSession"
-        >
+        <n-input v-model:value="inputMessage" placeholder="Nhập câu hỏi của bạn..." @keyup.enter="handleSendMessage"
+          :disabled="isCreatingSession">
           <template #suffix>
-            <n-button text type="primary" @click="handleSendMessage" :disabled="!inputMessage.trim() || isCreatingSession">
-              <template #icon><n-icon><SendOutline /></n-icon></template>
+            <n-button text type="primary" @click="handleSendMessage"
+              :disabled="!inputMessage.trim() || isCreatingSession">
+              <template #icon><n-icon>
+                  <SendOutline />
+                </n-icon></template>
             </n-button>
           </template>
         </n-input>
@@ -1168,20 +1152,15 @@ watch(visibleMessages, (msgs) => {
     </div>
 
     <!-- Modal chọn Size & Màu sắc -->
-    <n-modal
-      v-model:show="showVariantModal"
-      preset="card"
-      title="Chọn kích cỡ & màu sắc"
-      style="width: 380px; max-width: 92vw; border-radius: 16px;"
-    >
+    <n-modal v-model:show="showVariantModal" preset="card" title="Chọn kích cỡ & màu sắc"
+      style="width: 380px; max-width: 92vw; border-radius: 16px;">
       <div v-if="modalProductDetail" style="display: flex; flex-direction: column; gap: 14px">
         <!-- Thông tin sản phẩm -->
         <div style="display: flex; gap: 12px; padding-bottom: 12px; border-bottom: 1px solid #f3f4f6">
           <img
             :src="selectedVariantObj?.listHinhAnh?.[0] || modalProductDetail.listHinhAnh?.[0] || 'https://placehold.co/120x150'"
             :alt="modalProductDetail.tenSanPham"
-            style="width: 60px; height: 76px; object-fit: cover; border-radius: 8px; border: 1px solid #e5e7eb"
-          />
+            style="width: 60px; height: 76px; object-fit: cover; border-radius: 8px; border: 1px solid #e5e7eb" />
           <div style="flex: 1; display: flex; flex-direction: column; justify-content: center">
             <div style="font-weight: 600; font-size: 14px; color: #1f2937; line-height: 1.3">
               {{ modalProductDetail.tenSanPham }}
@@ -1190,7 +1169,9 @@ watch(visibleMessages, (msgs) => {
               {{ (selectedVariantObj?.giaBanSauGiam || selectedVariantObj?.giaBan || 0).toLocaleString('vi-VN') }}đ
             </div>
             <div style="font-size: 12px; color: #6b7280; margin-top: 2px">
-              Kho: <span :style="{ color: selectedVariantObj && selectedVariantObj.soLuong > 0 ? '#16a34a' : '#dc2626', fontWeight: 600 }">{{ selectedVariantObj?.soLuong ?? 0 }}</span> sản phẩm
+              Kho: <span
+                :style="{ color: selectedVariantObj && selectedVariantObj.soLuong > 0 ? '#16a34a' : '#dc2626', fontWeight: 600 }">{{
+                  selectedVariantObj?.soLuong ?? 0 }}</span> sản phẩm
             </div>
           </div>
         </div>
@@ -1199,22 +1180,17 @@ watch(visibleMessages, (msgs) => {
         <div>
           <div style="font-size: 12px; font-weight: 600; color: #374151; margin-bottom: 6px">MÀU SẮC:</div>
           <div style="display: flex; flex-wrap: wrap; gap: 6px">
-            <button
-              v-for="color in availableMauSacList"
-              :key="color.id"
-              type="button"
-              :style="{
-                padding: '5px 12px',
-                fontSize: '12px',
-                fontWeight: 500,
-                borderRadius: '8px',
-                cursor: 'pointer',
-                border: selectedMauSacId === color.id ? '1.5px solid #A88148' : '1px solid #e5e7eb',
-                backgroundColor: selectedMauSacId === color.id ? '#fdf8f0' : '#ffffff',
-                color: selectedMauSacId === color.id ? '#854d0e' : '#374151'
-              }"
-              @click="selectedMauSacId = color.id; selectedKichCoId = availableKichCoListForColor.find(s => s.soLuong > 0)?.id || availableKichCoListForColor[0]?.id || ''"
-            >
+            <button v-for="color in availableMauSacList" :key="color.id" type="button" :style="{
+              padding: '5px 12px',
+              fontSize: '12px',
+              fontWeight: 500,
+              borderRadius: '8px',
+              cursor: 'pointer',
+              border: selectedMauSacId === color.id ? '1.5px solid #A88148' : '1px solid #e5e7eb',
+              backgroundColor: selectedMauSacId === color.id ? '#fdf8f0' : '#ffffff',
+              color: selectedMauSacId === color.id ? '#854d0e' : '#374151'
+            }"
+              @click="selectedMauSacId = color.id; selectedKichCoId = availableKichCoListForColor.find(s => s.soLuong > 0)?.id || availableKichCoListForColor[0]?.id || ''">
               {{ color.ten }}
             </button>
           </div>
@@ -1224,11 +1200,7 @@ watch(visibleMessages, (msgs) => {
         <div>
           <div style="font-size: 12px; font-weight: 600; color: #374151; margin-bottom: 6px">KÍCH CỠ (SIZE):</div>
           <div style="display: flex; flex-wrap: wrap; gap: 6px">
-            <button
-              v-for="sz in availableKichCoListForColor"
-              :key="sz.id"
-              type="button"
-              :disabled="sz.soLuong <= 0"
+            <button v-for="sz in availableKichCoListForColor" :key="sz.id" type="button" :disabled="sz.soLuong <= 0"
               :style="{
                 padding: '5px 14px',
                 fontSize: '12px',
@@ -1240,9 +1212,7 @@ watch(visibleMessages, (msgs) => {
                 color: selectedKichCoId === sz.id ? '#ffffff' : sz.soLuong <= 0 ? '#9ca3af' : '#374151',
                 textDecoration: sz.soLuong <= 0 ? 'line-through' : 'none',
                 opacity: sz.soLuong <= 0 ? 0.5 : 1
-              }"
-              @click="selectedKichCoId = sz.id"
-            >
+              }" @click="selectedKichCoId = sz.id">
               {{ sz.ten }}
             </button>
           </div>
@@ -1251,34 +1221,27 @@ watch(visibleMessages, (msgs) => {
         <!-- Chọn Số lượng -->
         <div style="display: flex; align-items: center; justify-content: space-between; margin-top: 4px">
           <div style="font-size: 12px; font-weight: 600; color: #374151">SỐ LƯỢNG:</div>
-          <div style="display: flex; align-items: center; border: 1px solid #e5e7eb; border-radius: 8px; overflow: hidden">
-            <button
-              type="button"
+          <div
+            style="display: flex; align-items: center; border: 1px solid #e5e7eb; border-radius: 8px; overflow: hidden">
+            <button type="button"
               style="width: 32px; height: 32px; border: none; background: #f9fafb; font-weight: 700; cursor: pointer"
-              :disabled="selectQuantity <= 1"
-              @click="selectQuantity > 1 && selectQuantity--"
-            >-</button>
+              :disabled="selectQuantity <= 1" @click="selectQuantity > 1 && selectQuantity--">-</button>
             <span style="width: 36px; text-align: center; font-size: 13px; font-weight: 600">{{ selectQuantity }}</span>
-            <button
-              type="button"
+            <button type="button"
               style="width: 32px; height: 32px; border: none; background: #f9fafb; font-weight: 700; cursor: pointer"
               :disabled="!selectedVariantObj || selectQuantity >= selectedVariantObj.soLuong"
-              @click="selectedVariantObj && selectQuantity < selectedVariantObj.soLuong && selectQuantity++"
-            >+</button>
+              @click="selectedVariantObj && selectQuantity < selectedVariantObj.soLuong && selectQuantity++">+</button>
           </div>
         </div>
 
         <!-- Footer Buttons -->
-        <div style="display: flex; justify-content: flex-end; gap: 8px; margin-top: 8px; padding-top: 10px; border-top: 1px solid #f3f4f6">
+        <div
+          style="display: flex; justify-content: flex-end; gap: 8px; margin-top: 8px; padding-top: 10px; border-top: 1px solid #f3f4f6">
           <n-button size="small" @click="showVariantModal = false">
             Hủy
           </n-button>
-          <n-button
-            size="small"
-            type="primary"
-            :disabled="!selectedVariantObj || selectedVariantObj.soLuong <= 0"
-            @click="handleConfirmAddFromModal"
-          >
+          <n-button size="small" type="primary" :disabled="!selectedVariantObj || selectedVariantObj.soLuong <= 0"
+            @click="handleConfirmAddFromModal">
             Thêm vào giỏ hàng
           </n-button>
         </div>
@@ -1298,7 +1261,7 @@ watch(visibleMessages, (msgs) => {
 .chat-toggle-btn {
   width: 56px;
   height: 56px;
-  box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
   transition: transform 0.3s ease;
 }
 
@@ -1311,11 +1274,11 @@ watch(visibleMessages, (msgs) => {
   height: 580px;
   background: white;
   border-radius: 16px;
-  box-shadow: 0 12px 32px rgba(0,0,0,0.15);
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.15);
   display: flex;
   flex-direction: column;
   overflow: hidden;
-  border: 1px solid rgba(0,0,0,0.06);
+  border: 1px solid rgba(0, 0, 0, 0.06);
 }
 
 .bg-primary {
@@ -1602,7 +1565,8 @@ watch(visibleMessages, (msgs) => {
   margin: 0;
 }
 
-.markdown-body :deep(ul), .markdown-body :deep(ol) {
+.markdown-body :deep(ul),
+.markdown-body :deep(ol) {
   margin: 4px 0 8px 0;
   padding-left: 20px;
 }
@@ -1627,12 +1591,12 @@ watch(visibleMessages, (msgs) => {
   border: 1px solid #f0ede8;
   border-radius: 10px;
   padding: 8px;
-  box-shadow: 0 1px 4px rgba(0,0,0,0.06);
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.06);
   transition: box-shadow 0.2s;
 }
 
 .chat-product-card:hover {
-  box-shadow: 0 3px 10px rgba(0,0,0,0.10);
+  box-shadow: 0 3px 10px rgba(0, 0, 0, 0.10);
 }
 
 /* Ảnh nhỏ bên trái */
@@ -1674,7 +1638,7 @@ watch(visibleMessages, (msgs) => {
 .card-thumb-overlay {
   position: absolute;
   inset: 0;
-  background: rgba(0,0,0,0.32);
+  background: rgba(0, 0, 0, 0.32);
   color: white;
   font-size: 11px;
   font-weight: 600;
@@ -1791,10 +1755,11 @@ watch(visibleMessages, (msgs) => {
 }
 
 /* markdown-body khi đứng sau card: bỏ margin-top */
-.chat-product-cards + .card-text-divider + .markdown-body,
-.card-text-divider + .markdown-body {
+.chat-product-cards+.card-text-divider+.markdown-body,
+.card-text-divider+.markdown-body {
   margin-top: 0;
 }
+
 .rating-container {
   padding: 16px;
   display: flex;

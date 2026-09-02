@@ -85,8 +85,7 @@ public class DBGenerator {
       nhanVien.setTrangThai(EntityStatus.ACTIVE);
       nhanVien.setSoDienThoai(userPhone);
       nhanVien.setHoVaTen(userName);
-      nhanVien.setDiaChi(
-          "{\"detail\":\"Số 10 TDH\",\"province\":{\"code\":\"24\",\"name\":\"Tỉnh Bắc Ninh\"},\"ward\":{\"code\":\"07462\",\"name\":\"Xã Bảo Đài\"}}");
+      nhanVien.setDiaChi("{\"detail\":\"B10 Hàng Khay\",\"province\":{\"code\":\"1\",\"name\":\"Thành phố Hà Nội\"},\"ward\":{\"code\":\"8\",\"name\":\"Phường Ngọc Hà\"}}");
       nhanVien.setAnhNhanVien(Helper.DEFAULT_AVATAR_URL);
       nhanVien.setGioiTinh(EntityGioiTinh.NAM);
       nhanVien.setNgaySinh(LocalDate.of(2000, 1, 15));
@@ -104,7 +103,7 @@ public class DBGenerator {
       nhanVien1.setSoDienThoai("0983993783");
       nhanVien1.setHoVaTen("Lê Đức Hòa");
       nhanVien1.setDiaChi(
-          "{\"detail\":\"Số 10 TDH\",\"province\":{\"code\":\"24\",\"name\":\"Tỉnh Bắc Ninh\"},\"ward\":{\"code\":\"07462\",\"name\":\"Xã Bảo Đài\"}}");
+          "{\"detail\":\"B10 Hàng Khay\",\"province\":{\"code\":\"1\",\"name\":\"Thành phố Hà Nội\"},\"ward\":{\"code\":\"8\",\"name\":\"Phường Ngọc Hà\"}}");
       nhanVien1.setAnhNhanVien(Helper.DEFAULT_AVATAR_URL);
       nhanVien1.setGioiTinh(EntityGioiTinh.NAM);
       nhanVien1.setNgaySinh(LocalDate.of(2000, 1, 15));
@@ -121,7 +120,7 @@ public class DBGenerator {
       nhanVien2.setSoDienThoai("0983783783");
       nhanVien2.setHoVaTen("Ngô Việt Hoàng");
       nhanVien2.setDiaChi(
-          "{\"detail\":\"Số 10 TDH\",\"province\":{\"code\":\"24\",\"name\":\"Tỉnh Bắc Ninh\"},\"ward\":{\"code\":\"07462\",\"name\":\"Xã Bảo Đài\"}}");
+          "{\"detail\":\"B10 Hàng Khay\",\"province\":{\"code\":\"1\",\"name\":\"Thành phố Hà Nội\"},\"ward\":{\"code\":\"8\",\"name\":\"Phường Ngọc Hà\"}}");
       nhanVien2.setAnhNhanVien(Helper.DEFAULT_AVATAR_URL);
       nhanVien2.setGioiTinh(EntityGioiTinh.NAM);
       nhanVien2.setNgaySinh(LocalDate.of(2000, 1, 15));
