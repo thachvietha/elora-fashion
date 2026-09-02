@@ -61,6 +61,8 @@ export const TRANG_THAI_MAP: Record<string, { label: string; color: string }> = 
   DA_GIAO_HANG:   { label: 'Đã giao hàng',   color: '#046847' },   // xanh lục
   DA_HOAN_THANH:  { label: 'Hoàn thành',     color: '#2ac061' },   // xanh lá tươi
   DA_HUY:         { label: 'Đã hủy',         color: '#ef4444' },   // đỏ
+  CHO_NHAP_HANG:  { label: 'Chờ nhập hàng',  color: '#eab308' },   // vàng
+  GAP_SU_CO:      { label: 'Gặp sự cố',      color: '#f43f5e' },   // đỏ hồng
 };
 
 // ==================== Helper: timestamp → yyyy-MM-dd ====================

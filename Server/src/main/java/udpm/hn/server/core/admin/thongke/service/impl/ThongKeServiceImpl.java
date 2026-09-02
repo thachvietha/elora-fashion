@@ -567,6 +567,10 @@ public class ThongKeServiceImpl implements ThongKeService {
         return "Yêu cầu hủy";
       case "DA_HOAN_TIEN":
         return "Đã hoàn tiền";
+      case "CHO_NHAP_HANG":
+        return "Chờ nhập hàng";
+      case "GAP_SU_CO":
+        return "Gặp sự cố";
       default:
         return trangThai;
     }
