@@ -9,6 +9,8 @@ import lombok.Setter;
 import lombok.experimental.FieldDefaults;
 import udpm.hn.server.infrastructure.constant.EntityTrangThaiHoaDon;
 
+import udpm.hn.server.infrastructure.constant.EntityLoaiHoaDon;
+
 @Setter
 @Getter
 @AllArgsConstructor
@@ -25,5 +27,5 @@ public class DanhSachHoaDonChoResponse {
   String diaChiKhachHang;
   String emailKhachHang;
   String idKhachHang;
-  udpm.hn.server.infrastructure.constant.EntityLoaiHoaDon loaiHoaDon;
+  EntityLoaiHoaDon loaiHoaDon;
 }

@@ -11,6 +11,10 @@ import udpm.hn.server.core.admin.giaoca.service.GiaoCaService;
 import udpm.hn.server.infrastructure.constant.MappingConstants;
 import udpm.hn.server.utils.Helper;
 
+import udpm.hn.server.core.admin.giaoca.model.request.ForceCloseRequest;
+import udpm.hn.server.core.admin.giaoca.model.request.LichSuHoatDongRequest;
+import udpm.hn.server.core.common.base.ResponseObject;
+
 @RestController
 @RequestMapping(MappingConstants.API_ADMIN_GIAO_CA)
 @RequiredArgsConstructor
@@ -38,16 +42,16 @@ public class GiaoCaController {
   public ResponseEntity<?> forceClose(
       @Valid
           @RequestBody
-          udpm.hn.server.core.admin.giaoca.model.request.ForceCloseRequest request) {
+          ForceCloseRequest request) {
     return ResponseEntity.ok(giaoCaService.forceClose(request));
   }
 
   @PreAuthorize("hasAuthority('ADMIN')")
   @GetMapping("/lich-su")
   public ResponseEntity<?> getLichSuHoatDong(
-      udpm.hn.server.core.admin.giaoca.model.request.LichSuHoatDongRequest request) {
+      LichSuHoatDongRequest request) {
     return ResponseEntity.ok(
-        udpm.hn.server.core.common.base.ResponseObject.successForward(
+        ResponseObject.successForward(
             giaoCaService.getLichSuHoatDong(request),
             "Lấy danh sách lịch sử hoạt động thành công"));
   }

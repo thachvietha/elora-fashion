@@ -12,6 +12,8 @@ import udpm.hn.server.core.customer.dto.response.CustomerSanPhamChiTietResponse;
 import udpm.hn.server.core.customer.dto.response.HienThiSanPhamOnlineResponse;
 import udpm.hn.server.repository.SanPhamRepository;
 
+import udpm.hn.server.core.customer.dto.response.CustomerSanPhamChiTietAiResponse;
+
 @Repository
 public interface CustomerSanPhamRepository extends SanPhamRepository {
 
@@ -119,6 +121,17 @@ public interface CustomerSanPhamRepository extends SanPhamRepository {
           AND (:#{#request.hasTayAoFilter()} = false OR sp.ong_tay_ao_id IN (:#{#request.getTayAoIdsForQuery()}))
           AND (:#{#request.hasKichCoFilter()} = false OR (spct.kich_co_id IN (:#{#request.getKichCoIdsForQuery()}) AND spct.so_luong > 0))
           AND (:#{#request.hasMauSacFilter()} = false OR (spct.mau_sac_id IN (:#{#request.getMauSacIdsForQuery()}) AND spct.so_luong > 0))
+          AND (
+              :#{#request.dotGiamGiaId} IS NULL
+              OR :#{#request.dotGiamGiaId} = ''
+              OR EXISTS (
+                  SELECT 1 FROM chi_tiet_dot_giam_gia c2
+                  JOIN san_pham_chi_tiet spct2 ON spct2.id = c2.san_pham_chi_tiet_id
+                  WHERE spct2.san_pham_id = sp.id
+                    AND c2.dot_giam_gia_id = :#{#request.dotGiamGiaId}
+                    AND c2.trang_thai = 0
+              )
+          )
           AND (:#{#request.hasKieuDangFilter()} = false OR sp.kieu_dang_id IN (:#{#request.getKieuDangIdsForQuery()}))
         GROUP BY
            sp.id,
@@ -150,6 +163,17 @@ public interface CustomerSanPhamRepository extends SanPhamRepository {
               AND (:#{#request.hasTayAoFilter()} = false OR sp.ong_tay_ao_id IN (:#{#request.getTayAoIdsForQuery()}))
               AND (:#{#request.hasKichCoFilter()} = false OR (spct.kich_co_id IN (:#{#request.getKichCoIdsForQuery()}) AND spct.so_luong > 0))
               AND (:#{#request.hasMauSacFilter()} = false OR (spct.mau_sac_id IN (:#{#request.getMauSacIdsForQuery()}) AND spct.so_luong > 0))
+              AND (
+                  :#{#request.dotGiamGiaId} IS NULL
+                  OR :#{#request.dotGiamGiaId} = ''
+                  OR EXISTS (
+                      SELECT 1 FROM chi_tiet_dot_giam_gia c2
+                      JOIN san_pham_chi_tiet spct2 ON spct2.id = c2.san_pham_chi_tiet_id
+                      WHERE spct2.san_pham_id = sp.id
+                        AND c2.dot_giam_gia_id = :#{#request.dotGiamGiaId}
+                        AND c2.trang_thai = 0
+                  )
+              )
               AND (:#{#request.hasKieuDangFilter()} = false OR sp.kieu_dang_id IN (:#{#request.getKieuDangIdsForQuery()}))
             GROUP BY sp.id
             HAVING (:minGia IS NULL OR COALESCE(
@@ -395,7 +419,7 @@ public interface CustomerSanPhamRepository extends SanPhamRepository {
             dgg.ngay_bat_dau AS ngayBatDau,
             dgg.ngay_ket_thuc AS ngayKetThuc,
             dgg.mo_ta AS moTa,
-            COUNT(DISTINCT ctdgg.san_pham_chi_tiet_id) AS soLuongSanPham,
+            COUNT(DISTINCT spctDem.san_pham_id) AS soLuongSanPham,
             (
                 SELECT ha.duong_dan_anh
                 FROM hinh_anh ha
@@ -406,6 +430,7 @@ public interface CustomerSanPhamRepository extends SanPhamRepository {
             ) AS duongDanAnh
         FROM dot_giam_gia dgg
         LEFT JOIN chi_tiet_dot_giam_gia ctdgg ON ctdgg.dot_giam_gia_id = dgg.id AND ctdgg.trang_thai = 0
+        LEFT JOIN san_pham_chi_tiet spctDem ON spctDem.id = ctdgg.san_pham_chi_tiet_id
         WHERE dgg.trang_thai = 0
           AND dgg.trang_thai_dot_giam_gia = 'ONGOING'
           AND CURRENT_TIMESTAMP BETWEEN dgg.ngay_bat_dau AND dgg.ngay_ket_thuc
@@ -435,4 +460,73 @@ public interface CustomerSanPhamRepository extends SanPhamRepository {
 
     String getDuongDanAnh();
   }
+
+  @Query(
+      value =
+          """
+        SELECT
+            sp.id AS sanPhamId,
+            sp.ten_san_pham AS tenSanPham,
+            sp.ma_san_pham AS maSanPham,
+            spct.id AS id,
+            spct.ma_san_pham_chi_tiet AS maSanPhamChiTiet,
+            spct.so_luong AS soLuong,
+            spct.gia_ban AS giaBan,
+            COALESCE(
+                (
+                    SELECT ROUND(AVG(ctdgg.gia_ban_sau_giam), 0)
+                    FROM chi_tiet_dot_giam_gia ctdgg
+                    JOIN dot_giam_gia dgg ON dgg.id = ctdgg.dot_giam_gia_id
+                    WHERE ctdgg.san_pham_chi_tiet_id = spct.id
+                      AND ctdgg.trang_thai = 0
+                      AND dgg.trang_thai = 0
+                      AND dgg.trang_thai_dot_giam_gia = 'ONGOING'
+                      AND CURRENT_TIMESTAMP BETWEEN dgg.ngay_bat_dau AND dgg.ngay_ket_thuc
+                ),
+                spct.gia_ban
+            ) AS giaBanSauGiam,
+            (
+                SELECT MAX(dgg.gia_tri_giam_gia)
+                FROM chi_tiet_dot_giam_gia ctdgg
+                JOIN dot_giam_gia dgg ON dgg.id = ctdgg.dot_giam_gia_id
+                WHERE ctdgg.san_pham_chi_tiet_id = spct.id
+                  AND ctdgg.trang_thai = 0
+                  AND dgg.trang_thai = 0
+                  AND dgg.trang_thai_dot_giam_gia = 'ONGOING'
+                  AND CURRENT_TIMESTAMP BETWEEN dgg.ngay_bat_dau AND dgg.ngay_ket_thuc
+            ) AS giaTriGiamGia,
+            ms.ten_mau_sac AS tenMauSac,
+            kc.ten_kich_co AS tenKichCo,
+            (
+                SELECT ha.duong_dan_anh
+                FROM hinh_anh ha
+                WHERE ha.san_pham_chi_tiet_id = spct.id AND ha.la_anh_chinh = true
+                LIMIT 1
+            ) AS duongDanAnh
+        FROM san_pham_chi_tiet spct
+        JOIN san_pham sp ON sp.id = spct.san_pham_id
+        LEFT JOIN mau_sac ms ON ms.id = spct.mau_sac_id
+        LEFT JOIN kich_co kc ON kc.id = spct.kich_co_id
+        WHERE spct.trang_thai = 0 AND sp.trang_thai = 0
+          AND (:maxGia IS NULL OR 
+               COALESCE(
+                   (
+                       SELECT ROUND(AVG(ctdgg.gia_ban_sau_giam), 0)
+                       FROM chi_tiet_dot_giam_gia ctdgg
+                       JOIN dot_giam_gia dgg ON dgg.id = ctdgg.dot_giam_gia_id
+                       WHERE ctdgg.san_pham_chi_tiet_id = spct.id
+                         AND ctdgg.trang_thai = 0
+                         AND dgg.trang_thai = 0
+                         AND dgg.trang_thai_dot_giam_gia = 'ONGOING'
+                         AND CURRENT_TIMESTAMP BETWEEN dgg.ngay_bat_dau AND dgg.ngay_ket_thuc
+                   ),
+                   spct.gia_ban
+               ) <= :maxGia)
+        ORDER BY spct.ngay_tao DESC
+        LIMIT :limit
+    """,
+      nativeQuery = true)
+  List<CustomerSanPhamChiTietAiResponse> getAllSanPhamChiTietForAi(
+      @Param("maxGia") java.math.BigDecimal maxGia, 
+      @Param("limit") int limit);
 }

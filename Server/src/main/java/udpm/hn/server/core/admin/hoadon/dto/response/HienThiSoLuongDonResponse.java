@@ -11,6 +11,8 @@ public interface HienThiSoLuongDonResponse {
 
   Long getSoLuongDangGiaoHang();
 
+  Integer getSoLuongGapSuCo();
+
   Long getSoLuongDaGiaoHang();
 
   Long getSoLuongDaHoanThanh();

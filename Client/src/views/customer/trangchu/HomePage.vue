@@ -456,7 +456,7 @@ onUnmounted(() => {
             v-for="dgg in dotGiamGiaList"
             :key="dgg.id"
             class="promo-card"
-            @click="router.push('/customer/products')"
+            @click="router.push({ path: '/customer/products', query: { dotGiamGia: dgg.id } })"
           >
             <div class="promo-img-wrap">
               <img

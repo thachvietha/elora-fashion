@@ -1,6 +1,7 @@
 import request from '@/service/request'
 import type { AxiosResponse } from 'axios'
 import type { DefaultResponse, PaginationParams } from '@/typings/api/api.common'
+import { headerVe } from './traCuuVe'
 
 export type TrangThaiDonHang =
   | 'CHO_XAC_NHAN'
@@ -9,6 +10,18 @@ export type TrangThaiDonHang =
   | 'DA_GIAO_HANG'
   | 'DA_HOAN_THANH'
   | 'DA_HUY'
+
+/**
+ * Trạng thái mà khách hàng còn được tự huỷ đơn.
+ * Khớp đúng rule của backend (CustomerHoaDonServiceImpl.huyDonHang / huyDonHangPublic):
+ * từ Đã xác nhận trở đi admin đã trừ kho và chuẩn bị hàng nên khách không tự huỷ được nữa.
+ * Mọi màn phía khách phải dùng chung hàm này để danh sách và chi tiết không lệch nhau.
+ */
+export const TRANG_THAI_CO_THE_HUY = ['CHO_XAC_NHAN', 'CHO_NHAP_HANG']
+
+export function coTheHuyDon(trangThai?: string | null): boolean {
+  return !!trangThai && TRANG_THAI_CO_THE_HUY.includes(trangThai)
+}
 
 export interface ParamsGetDonHangKhachHang extends PaginationParams {
   maHoaDon?: string
@@ -172,6 +185,7 @@ export async function getCheckoutDataPublic(id: string): Promise<CheckoutDataRes
   const res = await request({
     url: `/api/v1/public/hoa-don/${id}/checkout-data`,
     method: 'GET',
+    headers: headerVe(id),
   })
   return res.data.data as CheckoutDataResponse
 }
@@ -189,7 +203,8 @@ export async function taoLaiUrlThanhToanPublic(id: string, data?: SuaThongTinGia
   const res = (await request({
     url: `/api/v1/public/hoa-don/${id}/thanh-toan-lai`,
     method: 'PUT',
-    data
+    data,
+    headers: headerVe(id),
   })) as AxiosResponse<DefaultResponse<{ paymentUrl: string }>>
   return res.data.data
 }

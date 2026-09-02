@@ -10,6 +10,10 @@ import org.springframework.stereotype.Repository;
 import udpm.hn.server.entity.DanhGia;
 import udpm.hn.server.repository.DanhGiaRepository;
 
+import static udpm.hn.server.infrastructure.constant.TrangThaiDanhGia.AN;
+import static udpm.hn.server.infrastructure.constant.TrangThaiDanhGia.CHO_DUYET;
+import static udpm.hn.server.infrastructure.constant.TrangThaiDanhGia.HIEN_THI;
+
 @Repository
 public interface CustomerDanhGiaRepository extends DanhGiaRepository {
 
@@ -22,13 +26,13 @@ public interface CustomerDanhGiaRepository extends DanhGiaRepository {
             SELECT dg FROM DanhGia dg
             WHERE dg.sanPham.id = :sanPhamId
               AND (
-                dg.trangThaiDanhGia = udpm.hn.server.infrastructure.constant.TrangThaiDanhGia.HIEN_THI
+                dg.trangThaiDanhGia = HIEN_THI
                 OR (
                   :khachHangId IS NOT NULL
                   AND dg.khachHang.id = :khachHangId
                   AND dg.trangThaiDanhGia IN (
-                    udpm.hn.server.infrastructure.constant.TrangThaiDanhGia.CHO_DUYET,
-                    udpm.hn.server.infrastructure.constant.TrangThaiDanhGia.AN
+                    CHO_DUYET,
+                    AN
                   )
                 )
               )
@@ -47,7 +51,7 @@ public interface CustomerDanhGiaRepository extends DanhGiaRepository {
             SELECT AVG(dg.soSao), COUNT(dg.id)
             FROM DanhGia dg
             WHERE dg.sanPham.id = :sanPhamId
-              AND dg.trangThaiDanhGia = udpm.hn.server.infrastructure.constant.TrangThaiDanhGia.HIEN_THI
+              AND dg.trangThaiDanhGia = HIEN_THI
             """)
   Object[] getThongKeBySanPhamId(@Param("sanPhamId") String sanPhamId);
 
@@ -57,24 +61,28 @@ public interface CustomerDanhGiaRepository extends DanhGiaRepository {
             SELECT dg.soSao, COUNT(dg.id)
             FROM DanhGia dg
             WHERE dg.sanPham.id = :sanPhamId
-              AND dg.trangThaiDanhGia = udpm.hn.server.infrastructure.constant.TrangThaiDanhGia.HIEN_THI
+              AND dg.trangThaiDanhGia = HIEN_THI
             GROUP BY dg.soSao
             """)
   List<Object[]> getPhanBoSaoBySanPhamId(@Param("sanPhamId") String sanPhamId);
 
-  /** Kiểm tra khách hàng đã đánh giá sản phẩm chưa */
+  /** Kiểm tra khách hàng đã đánh giá sản phẩm này trong đúng đơn hàng này chưa */
   @Query(
       """
             SELECT CASE WHEN COUNT(dg) > 0 THEN TRUE ELSE FALSE END
             FROM DanhGia dg
             WHERE dg.khachHang.id = :khachHangId
               AND dg.sanPham.id = :sanPhamId
+              AND dg.hoaDon.id = :hoaDonId
             """)
-  Boolean existsByKhachHangIdAndSanPhamId(
-      @Param("khachHangId") String khachHangId, @Param("sanPhamId") String sanPhamId);
+  Boolean existsByKhachHangIdAndSanPhamIdAndHoaDonId(
+      @Param("khachHangId") String khachHangId,
+      @Param("sanPhamId") String sanPhamId,
+      @Param("hoaDonId") String hoaDonId);
 
-  /** Lấy đánh giá của khách hàng cho sản phẩm */
-  Optional<DanhGia> findByKhachHangIdAndSanPhamId(String khachHangId, String sanPhamId);
+  /** Lấy đánh giá của khách hàng cho sản phẩm trong một đơn cụ thể */
+  Optional<DanhGia> findByKhachHangIdAndSanPhamIdAndHoaDonId(
+      String khachHangId, String sanPhamId, String hoaDonId);
 
   /**
    * Kiểm tra khách hàng đã mua sản phẩm chưa Điều kiện: HoaDon.trangThaiHoaDon = DA_HOAN_THANH AND
@@ -89,11 +97,15 @@ public interface CustomerDanhGiaRepository extends DanhGiaRepository {
             JOIN san_pham_chi_tiet spct ON spct.id = hdct.san_pham_chi_tiet_id
             WHERE hd.khach_hang_id = :khachHangId
               AND spct.san_pham_id = :sanPhamId
+              AND hd.id = :hoaDonId
               AND hd.trang_thai_hoa_don = 'DA_HOAN_THANH'
               AND hd.trang_thai = 0
             LIMIT 1
             """,
       nativeQuery = true)
-  String kiemTraDaMua(
-      @Param("khachHangId") String khachHangId, @Param("sanPhamId") String sanPhamId);
+  String kiemTraDaMuaTrongDon(
+      @Param("khachHangId") String khachHangId,
+      @Param("sanPhamId") String sanPhamId,
+      @Param("hoaDonId") String hoaDonId);
 }
+

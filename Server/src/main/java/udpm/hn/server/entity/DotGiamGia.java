@@ -20,6 +20,8 @@ import org.hibernate.annotations.DynamicUpdate;
 import udpm.hn.server.entity.base.PrimaryEntity;
 import udpm.hn.server.infrastructure.constant.EntityTrangThaiDotGiamGia;
 
+import udpm.hn.server.infrastructure.listener.CreateMaDotGiamGiaEntityListener;
+
 @Getter
 @Setter
 @Entity
@@ -29,7 +31,7 @@ import udpm.hn.server.infrastructure.constant.EntityTrangThaiDotGiamGia;
 @Table(name = "dot_giam_gia")
 @Data
 @FieldDefaults(level = AccessLevel.PRIVATE)
-@EntityListeners(udpm.hn.server.infrastructure.listener.CreateMaDotGiamGiaEntityListener.class)
+@EntityListeners(CreateMaDotGiamGiaEntityListener.class)
 public class DotGiamGia extends PrimaryEntity implements Serializable {
 
   @Column(name = "ma_dot_giam_gia")

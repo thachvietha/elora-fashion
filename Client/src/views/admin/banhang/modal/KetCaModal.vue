@@ -55,7 +55,7 @@ async function loadGiaoCaInfo() {
     if (data) {
       giaoCaInfo.value = data
       tienMatThucTe.value = data.tienMatHeThong || 0
-      tienChuyenKhoanThucTe.value = (data.tienChuyenKhoanBanGiaoCaTruoc || 0) + (data.tongTienChuyenKhoan || 0)
+      tienChuyenKhoanThucTe.value = (data.tienChuyenKhoanBanGiaoCaTruoc || 0) + (data.tongTienChuyenKhoan || 0) - (data.tongTienHoanChuyenKhoan || 0)
     }
   }
   catch {
@@ -79,7 +79,7 @@ async function onSubmit() {
     message.warning('Vui lòng nhập số tiền chuyển khoản thực tế!')
     return
   }
-  const tongChuyenKhoan = (giaoCaInfo.value?.tienChuyenKhoanBanGiaoCaTruoc || 0) + (giaoCaInfo.value?.tongTienChuyenKhoan || 0)
+  const tongChuyenKhoan = (giaoCaInfo.value?.tienChuyenKhoanBanGiaoCaTruoc || 0) + (giaoCaInfo.value?.tongTienChuyenKhoan || 0) - (giaoCaInfo.value?.tongTienHoanChuyenKhoan || 0)
   if (tienChuyenKhoanThucTe.value !== tongChuyenKhoan) {
     message.warning(`Số tiền chuyển khoản thực tế phải khớp với tổng tiền chuyển khoản (${fmtVND(tongChuyenKhoan)})!`)
     return

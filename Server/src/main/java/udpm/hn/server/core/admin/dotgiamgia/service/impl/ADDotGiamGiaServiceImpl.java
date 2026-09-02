@@ -47,6 +47,8 @@ import udpm.hn.server.repository.MauSacRepository;
 import udpm.hn.server.repository.SanPhamChiTietRepository;
 import udpm.hn.server.utils.Helper;
 
+import udpm.hn.server.entity.SanPham;
+
 @Slf4j
 @Service
 @RequiredArgsConstructor
@@ -170,6 +172,10 @@ public class ADDotGiamGiaServiceImpl implements ADDotGiamGiaService {
       return ResponseObject.errorForward(validationError, HttpStatus.BAD_REQUEST);
     }
 
+    // Giá sau giảm của từng sản phẩm được tính sẵn và lưu trong chi tiết đợt, nên đổi % ở đợt
+    // mà không tính lại thì % mới không có tác dụng gì. Nhớ % cũ để biết có cần tính lại không.
+    BigDecimal phanTramCu = dgg.getGiaTriGiamGia();
+
     if (request.getMaDotGiamGia() != null && !request.getMaDotGiamGia().trim().isEmpty()) {
       dgg.setMaDotGiamGia(request.getMaDotGiamGia().trim());
     }
@@ -219,6 +225,30 @@ public class ADDotGiamGiaServiceImpl implements ADDotGiamGiaService {
             dotGiamGiaGioHangService.addDotUpdateGiaGioHang(spctId, ctdgg, true);
           }
         }
+      }
+    }
+
+    boolean phanTramDaDoi =
+        phanTramCu == null
+            ? dgg.getGiaTriGiamGia() != null
+            : dgg.getGiaTriGiamGia() == null || phanTramCu.compareTo(dgg.getGiaTriGiamGia()) != 0;
+
+    if (phanTramDaDoi) {
+      List<ChiTietDotGiamGia> dsCanTinhLai = chiTietRepository.findByDotGiamGiaId(id);
+      List<ChiTietDotGiamGia> daTinhLai = new ArrayList<>();
+      for (ChiTietDotGiamGia ct : dsCanTinhLai) {
+        SanPhamChiTiet spct = ct.getSanPhamChiTiet();
+        if (spct == null) {
+          continue;
+        }
+        ganGiaTruocVaSauGiam(ct, dgg, spct, null);
+        daTinhLai.add(ct);
+      }
+      chiTietRepository.saveAll(daTinhLai);
+      // Đồng bộ lại giá cho các hoá đơn tại quầy đang mở
+      for (ChiTietDotGiamGia ct : daTinhLai) {
+        dotGiamGiaGioHangService.addDotUpdateGiaGioHang(
+            ct.getSanPhamChiTiet().getId(), ct, true);
       }
     }
 
@@ -603,7 +633,7 @@ public class ADDotGiamGiaServiceImpl implements ADDotGiamGiaService {
   @Override
   public ResponseObject<?> getDanhSachSanPham(ADSearchSanPhamTrongDotGiamGiaRequest request) {
     Pageable pageable = Helper.createPageable(request, "ngayTao", "DESC");
-    Page<udpm.hn.server.entity.SanPham> page =
+    Page<SanPham> page =
         sanPhamRepository.searchSanPham(request.getKeyword(), pageable);
     Page<ADSanPhamTrongDotGiamGiaResponse> responsePage =
         page.map(

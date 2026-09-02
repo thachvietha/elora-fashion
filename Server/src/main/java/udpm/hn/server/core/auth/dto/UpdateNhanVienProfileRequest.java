@@ -6,6 +6,8 @@ import java.time.LocalDate;
 import lombok.Getter;
 import lombok.Setter;
 
+import udpm.hn.server.infrastructure.constant.EntityGioiTinh;
+
 @Getter
 @Setter
 public class UpdateNhanVienProfileRequest {
@@ -15,7 +17,7 @@ public class UpdateNhanVienProfileRequest {
   @Pattern(regexp = "^0[35789][0-9]{8}$", message = "Số điện thoại không hợp lệ")
   private String soDienThoai;
   private String anhNhanVien;
-  private udpm.hn.server.infrastructure.constant.EntityGioiTinh gioiTinh;
+  private EntityGioiTinh gioiTinh;
   private LocalDate ngaySinh;
   private String diaChi;
 }

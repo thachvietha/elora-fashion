@@ -12,6 +12,7 @@ import {
   type HienThiSanPhamOnlineResponse,
   type CustomerFilterOptionsResponse,
 } from '@/service/api/customer/sanpham'
+import { getDotGiamGiaActive } from '@/service/api/customer/giohang'
 import { useCartStore } from '@/store/customer/useCart'
 import { flyToCart } from '@/composables/useCartFly'
 
@@ -82,6 +83,7 @@ async function fetchProducts() {
       page: currentPage.value,
       size: 10,
       tenOrMa: (route.query.search as string) || undefined,
+      dotGiamGiaId: (route.query.dotGiamGia as string) || undefined,
       thuongHieuIds: selectedBrands.value.length ? selectedBrands.value : undefined,
       chatLieuIds: selectedMaterials.value.length ? selectedMaterials.value : undefined,
       coAoIds: selectedCollars.value.length ? selectedCollars.value : undefined,
@@ -112,6 +114,31 @@ function setSortMode(mode: 'newest' | 'ban-chay' | 'price-asc' | 'price-desc') {
   if (sortMode.value === mode) return
   sortMode.value = mode
   applyFilters()
+}
+
+const dotGiamGiaId = computed(() => (route.query.dotGiamGia as string) || '')
+const tenDotGiamGia = ref('')
+
+/** Lấy tên đợt để hiển thị, đường dẫn chỉ mang id. */
+async function layTenDot() {
+  if (!dotGiamGiaId.value) {
+    tenDotGiamGia.value = ''
+    return
+  }
+  try {
+    const ds = await getDotGiamGiaActive()
+    tenDotGiamGia.value =
+      ds?.find((d: any) => d.id === dotGiamGiaId.value)?.tenDotGiamGia || 'Đợt giảm giá'
+  } catch {
+    tenDotGiamGia.value = 'Đợt giảm giá'
+  }
+}
+
+/** Bỏ lọc theo đợt: gỡ tham số khỏi đường dẫn, watch ở trên sẽ tải lại danh sách. */
+function boLocDot() {
+  const query = { ...route.query }
+  delete query.dotGiamGia
+  router.replace({ path: '/customer/products', query })
 }
 
 function resetFilters() {
@@ -166,11 +193,13 @@ async function handleAddToCart(product: ProductCardData, e?: MouseEvent) {
 watch(currentPage, fetchProducts)
 watch([selectedBrands, selectedMaterials, selectedCollars, selectedSleeves, selectedStyles], applyFilters)
 watch(() => route.query.search, () => { currentPage.value = 1; fetchProducts() })
+watch(() => route.query.dotGiamGia, () => { currentPage.value = 1; fetchProducts(); layTenDot() })
 
 onMounted(() => {
   document.addEventListener('click', handleOutsideClick, true)
   fetchFilters()
   fetchProducts()
+  layTenDot()
 })
 
 onUnmounted(() => {
@@ -271,6 +300,15 @@ onUnmounted(() => {
 
           <!-- ── Main ── -->
           <main class="pp-main">
+
+            <!-- Đang lọc theo một đợt giảm giá cụ thể -->
+            <div v-if="dotGiamGiaId" class="pp-dot-banner">
+              <span>
+                Đang xem sản phẩm trong đợt giảm giá
+                <strong>{{ tenDotGiamGia }}</strong>
+              </span>
+              <button class="pp-dot-clear" @click="boLocDot">Xem tất cả sản phẩm</button>
+            </div>
 
             <!-- Toolbar -->
             <div class="pp-toolbar">
@@ -593,5 +631,40 @@ onUnmounted(() => {
 @media (max-width: 480px) {
   .pp-grid { grid-template-columns: 1fr; }
   .pp-toolbar { flex-direction: column; align-items: flex-start; }
+}
+
+.pp-dot-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-bottom: 16px;
+  padding: 12px 16px;
+  border: 1px solid #ecd9b0;
+  border-left: 3px solid #A88148;
+  border-radius: 8px;
+  background: #fdf8ef;
+  font-size: 14px;
+  color: #5c4a2e;
+}
+
+.pp-dot-banner strong {
+  color: #A88148;
+}
+
+.pp-dot-clear {
+  border: none;
+  background: none;
+  padding: 0;
+  font-size: 13px;
+  font-weight: 600;
+  color: #A88148;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.pp-dot-clear:hover {
+  color: #8f6d3a;
 }
 </style>

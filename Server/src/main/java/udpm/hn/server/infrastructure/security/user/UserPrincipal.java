@@ -15,6 +15,8 @@ import udpm.hn.server.entity.KhachHang;
 import udpm.hn.server.entity.NhanVien;
 import udpm.hn.server.infrastructure.constant.EntityStatus;
 
+import static udpm.hn.server.infrastructure.constant.Role.CUSTOMER;
+
 @Slf4j
 @ToString
 public class UserPrincipal implements UserDetails, OAuth2User {
@@ -63,7 +65,7 @@ public class UserPrincipal implements UserDetails, OAuth2User {
     List<SimpleGrantedAuthority> authorities =
         java.util.Collections.singletonList(
             new SimpleGrantedAuthority(
-                udpm.hn.server.infrastructure.constant.Role.CUSTOMER.name()));
+                CUSTOMER.name()));
 
     return new UserPrincipal(
         khachHang.getId(),
@@ -103,3 +105,4 @@ public class UserPrincipal implements UserDetails, OAuth2User {
     return attributes;
   }
 }
+

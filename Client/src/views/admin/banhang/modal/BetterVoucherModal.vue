@@ -184,7 +184,7 @@ const modalMessage = computed(() => {
           <span>Tổng tiền hàng:</span>
           <span class="font-bold text-gray-800">{{ fmt(tongTienHang) }}</span>
         </div>
-        <div v-if="giamGiaMoi > 0 && !errorMessage" class="flex justify-between text-gray-500">
+        <div v-if="giamGiaMoi > 0" class="flex justify-between text-gray-500">
           <span>Giảm giá:</span>
           <span class="font-bold" style="color: #A88148;">-{{ fmt(giamGiaMoi) }}</span>
         </div>
@@ -194,7 +194,7 @@ const modalMessage = computed(() => {
       
       <div class="flex justify-between items-center">
         <span class="font-bold text-gray-800">Tổng thanh toán:</span>
-        <span class="font-bold text-lg" style="color: #A88148;">{{ fmt(errorMessage ? tongTienHang : tongThanhToanMoi) }}</span>
+        <span class="font-bold text-lg" style="color: #A88148;">{{ fmt(tongThanhToanMoi) }}</span>
       </div>
     </div>
 

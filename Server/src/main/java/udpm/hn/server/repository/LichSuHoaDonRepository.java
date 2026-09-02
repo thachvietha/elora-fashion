@@ -21,7 +21,7 @@ public interface LichSuHoaDonRepository extends JpaRepository<LichSuHoaDon, Stri
           + "l.loaiNguoiThucHien AS loaiNguoiThucHien "
           + "FROM LichSuHoaDon l "
           + "WHERE l.hoaDon = :hoaDon "
-          + "AND l.hanhDong IN ('Chờ xác nhận', 'Đã xác nhận', 'Chờ nhập hàng','Chờ giao hàng', 'Đang giao hàng', 'Đã giao hàng', 'Đã hoàn thành', 'Đã hủy') "
+          + "AND l.hanhDong IN ('Chờ xác nhận', 'Đã xác nhận', 'Chờ nhập hàng','Chờ giao hàng', 'Đang giao hàng', 'Gặp sự cố', 'Đã giao hàng', 'Đã hoàn thành', 'Đã hủy') "
           + "ORDER BY l.ngayTao ASC")
   List<LichSuTrangThaiHoaDonResponse> findThoiGianByHoaDon(@Param("hoaDon") HoaDon hoaDon);
 }

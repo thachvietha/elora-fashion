@@ -13,11 +13,13 @@ interface Props {
     anhUrls: string[]
   }
   uploading?: boolean
+  submitting?: boolean
 }
 
 const props = withDefaults(defineProps<Props>(), {
   editMode: false,
   uploading: false,
+  submitting: false,
 })
 
 const emit = defineEmits<{
@@ -169,10 +171,11 @@ defineExpose({
       </button>
       <button
         class="rf-btn rf-btn-submit"
-        :disabled="!isValid || uploading"
+        :disabled="!isValid || uploading || submitting"
         @click="handleSubmit"
       >
-        {{ editMode ? 'Cập nhật đánh giá' : 'Gửi đánh giá' }} →
+        <span v-if="submitting" class="rf-upload-spinner" style="border-color: #fff; border-right-color: transparent; width: 14px; height: 14px; display: inline-block; margin-right: 8px; vertical-align: text-bottom;"></span>
+        {{ submitting ? 'Đang xử lý...' : (editMode ? 'Cập nhật đánh giá →' : 'Gửi đánh giá →') }}
       </button>
     </div>
   </div>

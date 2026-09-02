@@ -48,6 +48,7 @@ import udpm.hn.server.repository.LichSuHoaDonRepository;
 import udpm.hn.server.repository.SanPhamChiTietRepository;
 import udpm.hn.server.entity.PhieuGiamGia;
 import udpm.hn.server.infrastructure.constant.EntityLoaiGiamGia;
+import udpm.hn.server.infrastructure.security.TraCuuTokenService;
 import udpm.hn.server.repository.PhieuGiamGiaRepository;
 
 @Service
@@ -64,6 +65,7 @@ public class CustomerHoaDonServiceImpl implements CustomerHoaDonService {
   PhieuGiamGiaRepository phieuGiamGiaRepository;
   VNPayService vnPayService;
   EmailService emailService;
+  TraCuuTokenService traCuuTokenService;
 
   // ─── helpers ──────────────────────────────────────────────────────────────
 
@@ -314,19 +316,6 @@ public class CustomerHoaDonServiceImpl implements CustomerHoaDonService {
       throw new AppException(
           HttpStatus.BAD_REQUEST, "Đơn hàng đang ở trạng thái " + getTenTrangThai(hd.getTrangThaiHoaDon()) + ", không thể hủy");
 
-    // Hoàn tồn kho nếu đã trừ (từ DA_XAC_NHAN trở đi)
-    EntityTrangThaiHoaDon trangThai = hd.getTrangThaiHoaDon();
-    if (trangThai == EntityTrangThaiHoaDon.DA_XAC_NHAN
-        || trangThai == EntityTrangThaiHoaDon.CHO_GIAO_HANG
-        || trangThai == EntityTrangThaiHoaDon.DANG_GIAO_HANG) {
-      List<HoaDonChiTiet> dsCt = hoaDonChiTietRepository.findByHoaDon(hd);
-      for (HoaDonChiTiet ct : dsCt) {
-        SanPhamChiTiet spct = ct.getSanPhamChiTiet();
-        spct.setSoLuong(spct.getSoLuong() + ct.getSoLuong());
-        sanPhamChiTietRepository.save(spct);
-      }
-    }
-
     hd.setTrangThaiHoaDon(EntityTrangThaiHoaDon.DA_HUY);
     customerHoaDonRepository.save(hd);
 
@@ -528,20 +517,34 @@ public class CustomerHoaDonServiceImpl implements CustomerHoaDonService {
     return new ResponseObject<>(data, HttpStatus.OK, "Tạo URL thanh toán thành công");
   }
 
+  /** Dùng chung cho mọi trường hợp không tra cứu được, để không lộ đơn nào có thật. */
+  private static final String LOI_TRA_CUU = "Không tìm thấy đơn hàng với mã đơn đã nhập";
+
   @Override
   public ResponseObject<?> traCuuDonHang(TraCuuDonHangRequest request) {
-    String searchTerm = request.getSearchTerm();
-    if (searchTerm == null || searchTerm.isBlank()) {
-      return new ResponseObject<>(
-          null, HttpStatus.BAD_REQUEST, "Vui lòng nhập số điện thoại hoặc mã đơn hàng");
+    String maHoaDon = request.getMaHoaDon() == null ? "" : request.getMaHoaDon().trim();
+
+    if (maHoaDon.isBlank()) {
+      return new ResponseObject<>(null, HttpStatus.BAD_REQUEST, "Vui lòng nhập mã đơn hàng");
     }
-    int page = Math.max(1, request.getPage()) - 1;
-    int size = request.getSize() > 0 ? request.getSize() : 10;
-    PageRequest pageable = PageRequest.of(page, size);
-    Page<CustomerDonHangResponse> result =
-        customerHoaDonRepository.timKiemDonHangPublic(pageable, searchTerm.trim());
-    return new ResponseObject<>(
-        PageableObject.of(result), HttpStatus.OK, "Tra cứu đơn hàng thành công");
+
+    CustomerDonHangResponse donHang =
+        customerHoaDonRepository.timKiemDonHangPublic(maHoaDon).orElse(null);
+    if (donHang == null) {
+      return new ResponseObject<>(null, HttpStatus.NOT_FOUND, LOI_TRA_CUU);
+    }
+
+    // Đơn của tài khoản đã đăng ký thì phải đăng nhập mới xem được, không đi đường tra cứu vãng
+    // lai. Trả về cùng thông điệp với trường hợp không tìm thấy để không tiết lộ đơn có tồn tại.
+    HoaDon hd = customerHoaDonRepository.findById(donHang.getId()).orElse(null);
+    if (hd == null || hd.getKhachHang() != null) {
+      return new ResponseObject<>(null, HttpStatus.NOT_FOUND, LOI_TRA_CUU);
+    }
+
+    Map<String, Object> data = new HashMap<>();
+    data.put("donHang", donHang);
+    data.put("traCuuToken", traCuuTokenService.phatVe(donHang.getId()));
+    return new ResponseObject<>(data, HttpStatus.OK, "Tra cứu đơn hàng thành công");
   }
 
   @Override
@@ -704,19 +707,6 @@ public class CustomerHoaDonServiceImpl implements CustomerHoaDonService {
         && hd.getTrangThaiHoaDon() != EntityTrangThaiHoaDon.CHO_NHAP_HANG)
       throw new AppException(
           HttpStatus.BAD_REQUEST, "Đơn hàng đang ở trạng thái " + getTenTrangThai(hd.getTrangThaiHoaDon()) + ", không thể hủy");
-
-    // Hoàn tồn kho nếu đã trừ (từ DA_XAC_NHAN trở đi)
-    EntityTrangThaiHoaDon trangThai = hd.getTrangThaiHoaDon();
-    if (trangThai == EntityTrangThaiHoaDon.DA_XAC_NHAN
-        || trangThai == EntityTrangThaiHoaDon.CHO_GIAO_HANG
-        || trangThai == EntityTrangThaiHoaDon.DANG_GIAO_HANG) {
-      List<HoaDonChiTiet> dsCt = hoaDonChiTietRepository.findByHoaDon(hd);
-      for (HoaDonChiTiet ct : dsCt) {
-        SanPhamChiTiet spct = ct.getSanPhamChiTiet();
-        spct.setSoLuong(spct.getSoLuong() + ct.getSoLuong());
-        sanPhamChiTietRepository.save(spct);
-      }
-    }
 
     hd.setTrangThaiHoaDon(EntityTrangThaiHoaDon.DA_HUY);
     customerHoaDonRepository.save(hd);

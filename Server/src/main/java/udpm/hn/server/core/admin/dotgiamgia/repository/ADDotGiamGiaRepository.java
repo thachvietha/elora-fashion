@@ -11,6 +11,11 @@ import org.springframework.stereotype.Repository;
 import udpm.hn.server.entity.DotGiamGia;
 import udpm.hn.server.infrastructure.constant.EntityStatus;
 
+import static udpm.hn.server.infrastructure.constant.EntityStatus.ACTIVE;
+import udpm.hn.server.infrastructure.constant.EntityTrangThaiDotGiamGia;
+import static udpm.hn.server.infrastructure.constant.EntityTrangThaiDotGiamGia.COMING_SOON;
+import static udpm.hn.server.infrastructure.constant.EntityTrangThaiDotGiamGia.ONGOING;
+
 @Repository
 public interface ADDotGiamGiaRepository extends JpaRepository<DotGiamGia, String> {
 
@@ -31,7 +36,7 @@ public interface ADDotGiamGiaRepository extends JpaRepository<DotGiamGia, String
       @Param("ngayBatDau") LocalDateTime ngayBatDau,
       @Param("ngayKetThuc") LocalDateTime ngayKetThuc,
       @Param("trangThai")
-          udpm.hn.server.infrastructure.constant.EntityTrangThaiDotGiamGia trangThai);
+          EntityTrangThaiDotGiamGia trangThai);
 
   @Query("SELECT dgg FROM DotGiamGia dgg WHERE dgg.id = :id")
   DotGiamGia findDetailById(@Param("id") String id);
@@ -51,8 +56,8 @@ public interface ADDotGiamGiaRepository extends JpaRepository<DotGiamGia, String
         SELECT dgg FROM DotGiamGia dgg
         WHERE dgg.ngayBatDau <= :now
           AND dgg.ngayKetThuc > :now
-          AND dgg.trangThai = udpm.hn.server.infrastructure.constant.EntityStatus.ACTIVE
-          AND dgg.trangThaiDotGiamGia = udpm.hn.server.infrastructure.constant.EntityTrangThaiDotGiamGia.COMING_SOON
+          AND dgg.trangThai = ACTIVE
+          AND dgg.trangThaiDotGiamGia = EntityTrangThaiDotGiamGia.COMING_SOON
     """)
   List<DotGiamGia> findDiscountsToStart(@Param("now") LocalDateTime now);
 
@@ -60,10 +65,11 @@ public interface ADDotGiamGiaRepository extends JpaRepository<DotGiamGia, String
       """
         SELECT dgg FROM DotGiamGia dgg
         WHERE dgg.ngayKetThuc <= :now
-          AND dgg.trangThai = udpm.hn.server.infrastructure.constant.EntityStatus.ACTIVE
-          AND dgg.trangThaiDotGiamGia = udpm.hn.server.infrastructure.constant.EntityTrangThaiDotGiamGia.ONGOING
+          AND dgg.trangThai = ACTIVE
+          AND dgg.trangThaiDotGiamGia = EntityTrangThaiDotGiamGia.ONGOING
     """)
   List<DotGiamGia> findDiscountsToExpire(@Param("now") LocalDateTime now);
 
   List<DotGiamGia> findByTrangThai(EntityStatus trangThai);
 }
+

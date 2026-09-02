@@ -2,7 +2,7 @@
 import { ref, onMounted } from 'vue'
 import { useRouter, useRoute } from 'vue-router'
 import CustomerLayout from '@/components/customer/CustomerLayout.vue'
-import { NButton, NIcon, NSpin, NEmpty, NPagination, NInput, NTag } from 'naive-ui'
+import { NButton, NIcon, NSpin, NEmpty, NInput, NTag } from 'naive-ui'
 import {
   SearchOutline,
   ReceiptOutline,
@@ -22,18 +22,17 @@ import { traCuuDonHang, type DonHangTraCuuItem } from '@/service/api/customer/tr
 const router = useRouter()
 const route = useRoute()
 
-const searchTerm = ref('')
+const maHoaDon = ref('')
 const loading = ref(false)
 const searched = ref(false)
+// Tra cứu trả về đúng một đơn khớp chính xác mã đơn, không còn là danh sách
 const orders = ref<DonHangTraCuuItem[]>([])
-const totalItems = ref(0)
-const totalPages = ref(0)
-const currentPage = ref(1)
 
 onMounted(() => {
-  const maDonHang = route.query.maDonHang as string
-  if (maDonHang) {
-    searchTerm.value = maDonHang
+  // Vào từ link có sẵn mã đơn thì tra luôn cho khách
+  const maTuLink = route.query.maDonHang as string
+  if (maTuLink) {
+    maHoaDon.value = maTuLink
     handleSearch()
   }
 })
@@ -69,34 +68,23 @@ function getStatusInfo(status: string): StatusInfo {
 }
 
 async function handleSearch() {
-  const term = searchTerm.value.trim()
-  if (!term) {
-    window.$message?.warning('Vui lòng nhập số điện thoại hoặc mã đơn hàng')
+  const ma = maHoaDon.value.trim()
+  if (!ma) {
+    window.$message?.warning('Vui lòng nhập mã đơn hàng')
     return
   }
-  currentPage.value = 1
-  searched.value = true
-  await fetchOrders()
-}
 
-async function fetchOrders() {
+  searched.value = true
   loading.value = true
   try {
-    const res = await traCuuDonHang(searchTerm.value.trim(), currentPage.value, 10)
-    orders.value = res.items
-    totalItems.value = res.totalItems
-    totalPages.value = res.totalPages
+    const donHang = await traCuuDonHang(ma)
+    orders.value = donHang ? [donHang] : []
   } catch (e: any) {
     window.$message?.error(e.message || 'Không thể tra cứu đơn hàng')
     orders.value = []
   } finally {
     loading.value = false
   }
-}
-
-function handlePageChange(page: number) {
-  currentPage.value = page
-  fetchOrders()
 }
 
 function openDetail(order: DonHangTraCuuItem) {
@@ -120,8 +108,9 @@ function openDetail(order: DonHangTraCuuItem) {
       <div class="search-section">
         <div class="search-box">
           <NInput
-            v-model:value="searchTerm"
-            placeholder="Nhập số điện thoại hoặc mã đơn hàng..."
+            v-model:value="maHoaDon"
+            class="search-input"
+            placeholder="Mã đơn hàng (VD: HD-2OS-3KDB1M)"
             size="large"
             clearable
             @keyup.enter="handleSearch"
@@ -134,6 +123,9 @@ function openDetail(order: DonHangTraCuuItem) {
             Tra cứu
           </NButton>
         </div>
+        <p class="search-hint">
+          Mã đơn hàng có trong email xác nhận được gửi lúc bạn đặt hàng.
+        </p>
       </div>
 
       <NSpin :show="loading" class="spin-wrap">
@@ -197,15 +189,6 @@ function openDetail(order: DonHangTraCuuItem) {
           </div>
         </div>
 
-        <div v-if="totalPages > 1" class="pagination-wrap">
-          <NPagination
-            v-model:page="currentPage"
-            :page-count="totalPages"
-            :item-count="totalItems"
-            :page-size="10"
-            @update:page="handlePageChange"
-          />
-        </div>
       </NSpin>
     </div>
   </CustomerLayout>
@@ -267,13 +250,28 @@ function openDetail(order: DonHangTraCuuItem) {
 
 .search-box {
   display: flex;
+  align-items: center;
   gap: 12px;
-  max-width: 600px;
+  max-width: 720px;
   margin: 0 auto;
 }
 
-.search-box .n-input-wrapper {
+.search-hint {
+  max-width: 720px;
+  margin: 10px auto 0;
+  text-align: center;
+  font-size: 13px;
+  color: #8a8a8a;
+  line-height: 1.6;
+}
+
+.search-input {
   flex: 1;
+  min-width: 0;
+}
+
+.search-btn {
+  flex: none;
 }
 
 .search-btn {

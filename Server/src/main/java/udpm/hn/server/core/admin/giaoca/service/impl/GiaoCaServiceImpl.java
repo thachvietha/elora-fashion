@@ -43,6 +43,14 @@ import udpm.hn.server.repository.PhienChatRepository;
 import udpm.hn.server.repository.TinNhanAnhRepository;
 import udpm.hn.server.repository.TinNhanRepository;
 
+import udpm.hn.server.core.admin.giaoca.model.request.ForceCloseRequest;
+import udpm.hn.server.core.admin.giaoca.model.request.LichSuHoatDongRequest;
+import udpm.hn.server.core.admin.giaoca.model.response.LichSuHoatDongResponse;
+import udpm.hn.server.core.common.base.PageableObject;
+import udpm.hn.server.entity.CaLam;
+import static udpm.hn.server.infrastructure.constant.EntityLoaiPhienChat.AI;
+import static udpm.hn.server.infrastructure.constant.PaginationConstant.DEFAULT_SIZE;
+
 @Service
 @RequiredArgsConstructor
 @Slf4j
@@ -346,7 +354,7 @@ public class GiaoCaServiceImpl implements GiaoCaService {
   @Override
   @Transactional
   public ResponseObject<?> forceClose(
-      udpm.hn.server.core.admin.giaoca.model.request.ForceCloseRequest request) {
+      ForceCloseRequest request) {
     GiaoCa giaoCa =
         giaoCaRepository
             .findById(request.getGiaoCaId())
@@ -511,7 +519,7 @@ public class GiaoCaServiceImpl implements GiaoCaService {
     List<String> aiChatIds =
         phienChatRepository
             .findByLoaiPhienChatAndThoiGianBatDauGreaterThanEqualAndThoiGianBatDauLessThan(
-                udpm.hn.server.infrastructure.constant.EntityLoaiPhienChat.AI,
+                AI,
                 batDauNgay,
                 batDauNgayHomSau)
             .stream()
@@ -619,12 +627,28 @@ public class GiaoCaServiceImpl implements GiaoCaService {
     BigDecimal tongTienChuyenKhoan =
         hoaDonRepository.sumTienThanhToanByTimeRangeAndHinhThucThucTe(
             tuThoiGian, denThoiGian, EntityHinhThucThucTe.CHUYEN_KHOAN);
-    BigDecimal tongTienHoan = BigDecimal.ZERO; // Refund logic can be added later
+            
+    long tuThoiGianMillis = tuThoiGian.atZone(STORE_ZONE).toInstant().toEpochMilli();
+    long denThoiGianMillis = denThoiGian.atZone(STORE_ZONE).toInstant().toEpochMilli();
+
+    BigDecimal tongTienHoanMat = hoaDonRepository.sumTienHoanPhiByTimeRangeAndHinhThucThucTe(
+            tuThoiGianMillis, denThoiGianMillis, EntityHinhThucThucTe.TIEN_MAT);
+    tongTienHoanMat = tongTienHoanMat != null ? tongTienHoanMat : BigDecimal.ZERO;
+            
+    BigDecimal tongTienHoanChuyenKhoan = hoaDonRepository.sumTienHoanPhiByTimeRangeAndHinhThucThucTe(
+            tuThoiGianMillis, denThoiGianMillis, EntityHinhThucThucTe.CHUYEN_KHOAN);
+    tongTienHoanChuyenKhoan = tongTienHoanChuyenKhoan != null ? tongTienHoanChuyenKhoan : BigDecimal.ZERO;
+
+    BigDecimal tongTienHoan = tongTienHoanMat.add(tongTienHoanChuyenKhoan);
 
     response.setTongTienMat(tongTienMat != null ? tongTienMat : BigDecimal.ZERO);
     response.setTongTienChuyenKhoan(
         tongTienChuyenKhoan != null ? tongTienChuyenKhoan : BigDecimal.ZERO);
     response.setTongTienHoan(tongTienHoan);
+    
+    // Set separate refund fields so we can use them in other calculate methods
+    response.setTongTienHoanMat(tongTienHoanMat);
+    response.setTongTienHoanChuyenKhoan(tongTienHoanChuyenKhoan);
 
     BigDecimal doanhThuTamTinh =
         response
@@ -639,9 +663,9 @@ public class GiaoCaServiceImpl implements GiaoCaService {
         giaoCa.getTienDauCa() != null ? giaoCa.getTienDauCa() : BigDecimal.ZERO;
     BigDecimal tongTienMat =
         response.getTongTienMat() != null ? response.getTongTienMat() : BigDecimal.ZERO;
-    BigDecimal tongTienHoan =
-        response.getTongTienHoan() != null ? response.getTongTienHoan() : BigDecimal.ZERO;
-    return tienDauCa.add(tongTienMat).subtract(tongTienHoan);
+    BigDecimal tongTienHoanMat =
+        response.getTongTienHoanMat() != null ? response.getTongTienHoanMat() : BigDecimal.ZERO;
+    return tienDauCa.add(tongTienMat).subtract(tongTienHoanMat);
   }
 
   private BigDecimal calculateTongTienChuyenKhoanHeThong(GiaoCa giaoCa, GiaoCaResponse response) {
@@ -653,7 +677,8 @@ public class GiaoCaServiceImpl implements GiaoCaService {
         giaoCa.getThoiGianNhanCa() != null ? giaoCa.getThoiGianNhanCa() : currentDateTime());
     BigDecimal tienChuyenKhoanDauCa = handoverAmounts.tienChuyenKhoan();
     BigDecimal tongTienChuyenKhoan = response.getTongTienChuyenKhoan() != null ? response.getTongTienChuyenKhoan() : BigDecimal.ZERO;
-    return tienChuyenKhoanDauCa.add(tongTienChuyenKhoan);
+    BigDecimal tongTienHoanChuyenKhoan = response.getTongTienHoanChuyenKhoan() != null ? response.getTongTienHoanChuyenKhoan() : BigDecimal.ZERO;
+    return tienChuyenKhoanDauCa.add(tongTienChuyenKhoan).subtract(tongTienHoanChuyenKhoan);
   }
 
   private LocalDateTime getScheduledShiftEndTime(GiaoCa giaoCa) {
@@ -716,16 +741,16 @@ public class GiaoCaServiceImpl implements GiaoCaService {
   }
 
   @Override
-  public udpm.hn.server.core.common.base.PageableObject<
-          udpm.hn.server.core.admin.giaoca.model.response.LichSuHoatDongResponse>
+  public PageableObject<
+          LichSuHoatDongResponse>
       getLichSuHoatDong(
-          udpm.hn.server.core.admin.giaoca.model.request.LichSuHoatDongRequest request) {
+          LichSuHoatDongRequest request) {
     org.springframework.data.domain.Pageable pageable =
         org.springframework.data.domain.PageRequest.of(
             Math.max(request.getPage() - 1, 0),
             request.getSize() > 0
                 ? Math.min(request.getSize(), 100)
-                : udpm.hn.server.infrastructure.constant.PaginationConstant.DEFAULT_SIZE,
+                : DEFAULT_SIZE,
             org.springframework.data.domain.Sort.by(
                     org.springframework.data.domain.Sort.Direction.DESC, "ngayTao")
                 .and(
@@ -750,12 +775,12 @@ public class GiaoCaServiceImpl implements GiaoCaService {
             request.getKeyword(), tuNgay, denNgay, request.getTrangThai(), pageable);
 
     org.springframework.data.domain.Page<
-            udpm.hn.server.core.admin.giaoca.model.response.LichSuHoatDongResponse>
+            LichSuHoatDongResponse>
         responsePage =
             page.map(
                 giaoCa -> {
-                  udpm.hn.server.core.admin.giaoca.model.response.LichSuHoatDongResponse res =
-                      new udpm.hn.server.core.admin.giaoca.model.response.LichSuHoatDongResponse();
+                  LichSuHoatDongResponse res =
+                      new LichSuHoatDongResponse();
                   res.setGiaoCaId(giaoCa.getId());
                   if (giaoCa.getNhanVien() != null) {
                     res.setTenNhanVien(giaoCa.getNhanVien().getHoVaTen());
@@ -764,7 +789,7 @@ public class GiaoCaServiceImpl implements GiaoCaService {
                   }
                   if (giaoCa.getLichLamViec() != null
                       && giaoCa.getLichLamViec().getCaLam() != null) {
-                    udpm.hn.server.entity.CaLam cl = giaoCa.getLichLamViec().getCaLam();
+                    CaLam cl = giaoCa.getLichLamViec().getCaLam();
                     res.setTenCaLam(cl.getTenCaLam());
                     if (cl.getThoiGianBatDau() != null && cl.getThoiGianKetThuc() != null) {
                       String timeString =
@@ -842,7 +867,7 @@ public class GiaoCaServiceImpl implements GiaoCaService {
                   return res;
                 });
 
-    return new udpm.hn.server.core.common.base.PageableObject<>(responsePage);
+    return new PageableObject<>(responsePage);
   }
 
   @Scheduled(fixedDelay = 60000)
@@ -976,3 +1001,4 @@ public class GiaoCaServiceImpl implements GiaoCaService {
     return LocalTime.now(STORE_ZONE);
   }
 }
+

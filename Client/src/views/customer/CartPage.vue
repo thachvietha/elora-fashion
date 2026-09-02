@@ -1,13 +1,15 @@
 <script setup lang="ts">
 import { computed, ref, onMounted } from 'vue'
 import { useRouter } from 'vue-router'
-import { useCartStore } from '@/store/customer/useCart'
+import { useCartStore, thayDoiGia, dongIdCuaMuc, donGiaDong, giaNiemYetDong, type CartItem } from '@/store/customer/useCart'
 import { useCustomerAuthStore } from '@/store/customerAuth'
 import CustomerLayout from '@/components/customer/CustomerLayout.vue'
-import { NButton, NEmpty, NInputNumber, NIcon, NCheckbox } from 'naive-ui'
+import { NButton, NEmpty, NInputNumber, NIcon, NCheckbox, NTooltip } from 'naive-ui'
 import { TrashOutline, ChevronForwardOutline, ArrowBackOutline, AlertCircleOutline } from '@vicons/ionicons5'
 import { getChiTietSanPham } from '@/service/api/customer/sanpham'
+import { getVariantStock } from '@/service/api/customer/giohang'
 import { getPendingCheckoutPublic } from '@/service/api/customer/traCuuDonHang'
+import { luuVe } from '@/service/api/customer/traCuuVe'
 import request from '@/service/request'
 
 const router = useRouter()
@@ -37,6 +39,9 @@ onMounted(async () => {
       if (raw) {
         const parsed = JSON.parse(raw)
         if (parsed?.id) {
+          // Vé nằm ở sessionStorage nên mất khi khách mở lại trình duyệt; nạp lại từ
+          // pending_checkout để banner "đơn chờ thanh toán" vẫn hiện được trong 5 phút chờ.
+          luuVe(parsed.id, parsed.traCuuToken)
           const data = await getPendingCheckoutPublic(parsed.id)
           if (data?.id) {
             pendingOrderId.value = data.id
@@ -48,18 +53,33 @@ onMounted(async () => {
   }
 })
 
+/**
+ * Mở đơn đang chờ thanh toán ở màn chi tiết đơn hàng.
+ *
+ * <p>Trước đây đẩy sang `/checkout?retryOrderId=`, mà màn đó là biểu mẫu đặt đơn mới: vẫn bày ra
+ * chọn COD / VNPay và chọn phiếu giảm giá trong khi đơn đã tạo xong, hai thứ đó không hề được áp
+ * dụng nữa. Màn chi tiết đơn đã có sẵn nút "Thanh toán lại" đúng nghĩa nên dùng lại chỗ đó.
+ */
+function moDonDangCho() {
+  if (!pendingOrderId.value) return
+  router.push({
+    path: `/customer/donhang/${pendingOrderId.value}`,
+    query: authStore.isLogin ? {} : { public: '1' },
+  })
+}
+
 const items = computed(() => cartStore.items)
 const totalItemsCount = computed(() => cartStore.totalItemsCount)
 const totalPriceBeforeDiscount = computed(() => cartStore.totalPriceBeforeDiscount)
 const totalPriceAfterDiscount = computed(() => cartStore.totalPriceAfterDiscount)
 const totalDiscountAmount = computed(() => cartStore.totalDiscountAmount)
 
-const selectedIds = ref<string[]>(items.value.map(i => i.variantId))
+const selectedIds = ref<string[]>(items.value.map(i => dongIdCuaMuc(i)))
 
 watch(items, (val) => {
-  selectedIds.value = selectedIds.value.filter(id => val.some(i => i.variantId === id))
+  selectedIds.value = selectedIds.value.filter(id => val.some(i => dongIdCuaMuc(i) === id))
   if (selectedIds.value.length === 0 && val.length > 0) {
-    selectedIds.value = val.map(i => i.variantId)
+    selectedIds.value = val.map(i => dongIdCuaMuc(i))
   }
 }, { deep: true })
 
@@ -72,18 +92,16 @@ const someSelected = computed(() =>
 )
 
 const selectedItemsForCheckout = computed(() =>
-  items.value.filter(i => selectedIds.value.includes(i.variantId))
+  items.value.filter(i => selectedIds.value.includes(dongIdCuaMuc(i)))
 )
 
+// Tổng tiền của các dòng đang chọn, tính theo giá đã chốt lúc thêm vào giỏ
 const selectedTotalBeforeDiscount = computed(() =>
-  selectedItemsForCheckout.value.reduce((sum, item) => sum + item.giaBan * item.soLuong, 0)
+  selectedItemsForCheckout.value.reduce((sum, item) => sum + giaNiemYetDong(item) * item.soLuong, 0)
 )
 
 const selectedTotalAfterDiscount = computed(() =>
-  selectedItemsForCheckout.value.reduce((sum, item) => {
-    const p = item.giaSauGiam !== null && item.giaSauGiam !== undefined ? item.giaSauGiam : item.giaBan
-    return sum + p * item.soLuong
-  }, 0)
+  selectedItemsForCheckout.value.reduce((sum, item) => sum + donGiaDong(item) * item.soLuong, 0)
 )
 
 const selectedDiscountAmount = computed(() =>
@@ -94,23 +112,29 @@ function toggleSelectAll() {
   if (allSelected.value) {
     selectedIds.value = []
   } else {
-    selectedIds.value = items.value.map(i => i.variantId)
+    selectedIds.value = items.value.map(i => dongIdCuaMuc(i))
   }
 }
 
-function toggleSelect(variantId: string) {
-  const idx = selectedIds.value.indexOf(variantId)
+function toggleSelect(dongId: string) {
+  const idx = selectedIds.value.indexOf(dongId)
   if (idx >= 0) {
-    selectedIds.value = selectedIds.value.filter(id => id !== variantId)
+    selectedIds.value = selectedIds.value.filter(id => id !== dongId)
   } else {
-    selectedIds.value = [...selectedIds.value, variantId]
+    selectedIds.value = [...selectedIds.value, dongId]
   }
 }
 
-// variantId → true means price has changed since add-to-cart
-const priceChangedIds = ref<Set<string>>(new Set())
+/** Dòng đang hỏi lại server, dùng để hiện spinner trên ô số lượng. */
+const dongDangLamMoi = ref<string | null>(null)
+
 // variantId → quantity that was in the cart before it got auto-clamped to live stock
 const qtyAdjustedFrom = ref<Map<string, number>>(new Map())
+
+// Tính sẵn một lần cho mỗi biến thể để template khỏi gọi lặp lại
+const thayDoiGiaTheoBienThe = computed(
+  () => new Map(cartStore.items.map((i: any) => [dongIdCuaMuc(i), thayDoiGia(i)]))
+)
 
 onMounted(async () => {
   const sanPhamIds = [...new Set(
@@ -131,48 +155,143 @@ onMounted(async () => {
           // If the quantity already in the cart no longer fits the live stock, clamp it
           // down and remember the original value so we can show a clear warning below.
           if (cartItem.soLuong > fresh.soLuong) {
-            qtyAdjustedFrom.value = new Map(qtyAdjustedFrom.value).set(cartItem.variantId, cartItem.soLuong)
+            qtyAdjustedFrom.value = new Map(qtyAdjustedFrom.value).set(dongIdCuaMuc(cartItem), cartItem.soLuong)
             cartItem.soLuong = Math.max(1, fresh.soLuong)
             if (fresh.soLuong <= 0) {
               // Out of stock entirely — can't be checked out, drop it from the selection.
-              selectedIds.value = selectedIds.value.filter(id => id !== cartItem.variantId)
+              selectedIds.value = selectedIds.value.filter(id => id !== dongIdCuaMuc(cartItem))
             }
           }
-          // Detect price change vs snapshot at add-to-cart
-          const snapshotGia = cartItem.giaBanKhiThem ?? cartItem.giaBan
-          const snapshotSauGiam = cartItem.giaSauGiamKhiThem !== undefined
-            ? cartItem.giaSauGiamKhiThem
-            : cartItem.giaSauGiam
-          const changed =
-            fresh.giaBan !== snapshotGia ||
-            fresh.giaBanSauGiam !== snapshotSauGiam
-          if (changed) {
-            priceChangedIds.value = new Set([...priceChangedIds.value, cartItem.variantId])
-            // Update current price in cart to fresh price
-            cartItem.giaBan = fresh.giaBan
-            cartItem.giaSauGiam = fresh.giaBanSauGiam
-          }
+          // Đồng bộ giá mới nhất từ server; việc so sánh với giá lúc thêm giỏ
+          // để cảnh báo do thayDoiGia() lo, không cần đánh dấu riêng ở đây.
+          cartItem.giaBan = fresh.giaBan
+          cartItem.giaSauGiam = fresh.giaBanSauGiam
         })
     } catch (_) { /* network fail — silently skip */ }
   }))
 })
 
+/**
+ * Phần trăm giảm của đợt giảm giá đang áp cho dòng hàng, làm tròn như badge bên bán tại quầy.
+ * Trả về 0 khi không có giảm giá để template khỏi hiện badge.
+ */
+function phanTramGiam(item: any) {
+  const niemYet = giaNiemYetDong(item)
+  const donGia = donGiaDong(item)
+  if (!niemYet || donGia >= niemYet) return 0
+  return Math.round((1 - donGia / niemYet) * 100)
+}
+
+/** Dòng hàng đang giữ mức giá cũ, không cho tăng thêm số lượng ở mức giá đó. */
+function giaDaDoi(item: any) {
+  return thayDoiGiaTheoBienThe.value.get(dongIdCuaMuc(item)) != null
+}
+
+function giaDaTang(item: any) {
+  const td = thayDoiGiaTheoBienThe.value.get(dongIdCuaMuc(item))
+  return !!td && td.giaMoi > td.giaCu
+}
+
+/**
+ * Hỏi lại server giá và tồn kho mới nhất của đúng một biến thể, rồi ghi vào dòng giỏ hàng.
+ *
+ * Trước đây giá chỉ được đồng bộ một lần lúc mở trang, nên admin đổi giá xong khách phải F5 mới
+ * thấy. Giờ mỗi lần bấm tăng số lượng đều hỏi lại, giống cách màn bán tại quầy luôn làm việc trên
+ * số liệu mới.
+ */
+async function lamMoiDong(item: any) {
+  try {
+    const fresh = await getVariantStock(item.variantId)
+    item.stock = fresh.soLuong
+    item.giaBan = fresh.giaBan
+    item.giaSauGiam = fresh.giaBanSauGiam
+  } catch {
+    // Mất mạng thì giữ nguyên số cũ; lúc bấm đặt hàng vẫn còn lớp kiểm tra lại ở server
+  }
+}
+
 function formatPrice(val: number) {
   return new Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND' }).format(val)
 }
 
-function handleQuantityChange(variantId: string, val: number | null) {
-  if (val !== null) {
-    cartStore.updateQuantity(variantId, val)
-  }
+function xacNhan(noiDung: string): Promise<boolean> {
+  return new Promise((resolve) => {
+    window.$dialog?.warning({
+      title: 'Xoá khỏi giỏ hàng',
+      content: noiDung,
+      positiveText: 'Xoá',
+      negativeText: 'Giữ lại',
+      onPositiveClick: () => resolve(true),
+      onNegativeClick: () => resolve(false),
+      onClose: () => resolve(false),
+    })
+  })
 }
 
-function handleRemoveItem(variantId: string) {
-  cartStore.removeItem(variantId)
+async function handleQuantityChange(dongId: string, val: number | null) {
+  if (val === null) return
+  const item = cartStore.items.find((i: any) => dongIdCuaMuc(i) === dongId)
+  if (!item) return
+
+  // Tăng số lượng thì hỏi lại server trước: giá hoặc tồn kho có thể đã đổi kể từ lúc mở trang.
+  // Nạp xong mới xét, nên nút + tự khoá lại ngay mà khách không phải tải lại trang.
+  if (val > item.soLuong) {
+    dongDangLamMoi.value = dongId
+    try {
+      await lamMoiDong(item)
+    } finally {
+      dongDangLamMoi.value = null
+    }
+
+    if (val > item.stock) {
+      window.$message?.warning(
+        item.stock > 0
+          ? `Sản phẩm này chỉ còn ${item.stock} sản phẩm trong kho`
+          : 'Sản phẩm này đã hết hàng',
+      )
+      return
+    }
+  }
+
+  // Dòng đang giữ mức giá cũ: chỉ cho giảm hoặc xoá, không cho mua thêm ở mức giá đó nữa.
+  // Muốn mua thêm thì thêm lại từ trang sản phẩm, khi đó sinh dòng mới theo giá hiện tại.
+  if (giaDaDoi(item) && val > item.soLuong) {
+    window.$message?.warning('Giá đã thay đổi không thể tăng số lượng')
+    return
+  }
+
+  // Giảm hết số lượng nghĩa là bỏ sản phẩm khỏi giỏ, hỏi lại cho chắc
+  if (val <= 0) {
+    const dongY = await xacNhan(`Bỏ "${item.productName}" khỏi giỏ hàng?`)
+    if (!dongY) return
+    cartStore.removeItem(dongId)
+    return
+  }
+
+  cartStore.updateQuantity(dongId, val)
+}
+
+async function handleRemoveItem(dongId: string) {
+  const item = cartStore.items.find((i: any) => dongIdCuaMuc(i) === dongId)
+  const dongY = await xacNhan(`Bỏ "${item?.productName ?? 'sản phẩm này'}" khỏi giỏ hàng?`)
+  if (!dongY) return
+  cartStore.removeItem(dongId)
 }
 
 function goToProducts() {
   router.push('/customer/products')
+}
+
+/**
+ * Mở trang chi tiết của đúng sản phẩm trong dòng giỏ hàng.
+ *
+ * <p>Trước đây đẩy thẳng `variantId` vào đường dẫn — mà route `products/:id` cần id sản phẩm cha,
+ * nên bấm vào là lạc sang trang báo không tìm thấy. Kèm `bienThe` để trang chi tiết chọn sẵn
+ * đúng màu và size khách đã bỏ vào giỏ.
+ */
+function moChiTiet(item: CartItem) {
+  if (!item.sanPhamId) return
+  router.push(`/customer/products/${item.sanPhamId}?bienThe=${item.variantId}`)
 }
 
 function goToCheckout() {
@@ -181,7 +300,7 @@ function goToCheckout() {
     return
   }
   const outOfStockSelected = items.value.some(
-    i => selectedIds.value.includes(i.variantId) && i.stock <= 0
+    i => selectedIds.value.includes(dongIdCuaMuc(i)) && i.stock <= 0
   )
   if (outOfStockSelected) {
     window.$message?.warning('Có sản phẩm đã hết hàng trong lựa chọn của bạn, vui lòng bỏ chọn trước khi thanh toán')
@@ -205,7 +324,7 @@ function goToCheckout() {
         <div class="banner-text">
           <span>Bạn có đơn hàng <strong>{{ pendingOrderCode }}</strong> đang chờ thanh toán.</span>
         </div>
-        <NButton size="small" color="#A98248" @click="router.push(`/customer/checkout?retryOrderId=${pendingOrderId}`)">
+        <NButton size="small" color="#A98248" @click="moDonDangCho">
           Thanh toán ngay
         </NButton>
       </div>
@@ -231,19 +350,20 @@ function goToCheckout() {
               Chọn tất cả ({{ items.length }} sản phẩm)
             </NCheckbox>
           </div>
-          <div v-for="item in items" :key="item.variantId" class="cart-item-card" :class="{ 'item-dimmed': !selectedIds.includes(item.variantId), 'item-outofstock': item.stock <= 0 }">
+          <div v-for="item in items" :key="dongIdCuaMuc(item)" class="cart-item-card" :class="{ 'item-dimmed': !selectedIds.includes(dongIdCuaMuc(item)), 'item-outofstock': item.stock <= 0 }">
             <NCheckbox
-              :checked="selectedIds.includes(item.variantId)"
+              :checked="selectedIds.includes(dongIdCuaMuc(item))"
               :disabled="item.stock <= 0"
-              @update:checked="toggleSelect(item.variantId)"
+              @update:checked="toggleSelect(dongIdCuaMuc(item))"
               class="item-checkbox"
             />
-            <div class="item-image">
+            <div class="item-image" @click="moChiTiet(item)">
               <img :src="item.image || 'https://placehold.co/120x150'" :alt="item.productName" />
+              <span v-if="phanTramGiam(item)" class="discount-badge">-{{ phanTramGiam(item) }}%</span>
             </div>
 
             <div class="item-details">
-              <h3 class="product-name" @click="router.push(`/customer/products/${item.variantId}`)">
+              <h3 class="product-name" @click="moChiTiet(item)">
                 {{ item.productName }}
               </h3>
 
@@ -253,12 +373,15 @@ function goToCheckout() {
                 <span class="spec-badge stock-badge">Kho: {{ item.stock }}</span>
               </div>
 
-              <div v-if="priceChangedIds.has(item.variantId)" class="price-changed-notice">
-                <NIcon :component="AlertCircleOutline" :size="14" style="flex-shrink:0" />
-                <span>
-                  Giá đã thay đổi từ
-                  <s>{{ formatPrice(item.giaBanKhiThem ?? item.giaBan) }}</s>
-                  sang {{ formatPrice(item.giaSauGiam !== null ? item.giaSauGiam : item.giaBan) }}
+              <div v-if="thayDoiGiaTheoBienThe.get(dongIdCuaMuc(item))" class="price-changed-notice"
+                :class="giaDaTang(item) ? 'price-up' : 'price-down'">
+                <span class="price-change-label">
+                  {{ giaDaTang(item) ? '▲ Giá đã tăng' : '▼ Giá đã giảm' }}
+                </span>
+                <span class="price-change-values">
+                  {{ formatPrice(thayDoiGiaTheoBienThe.get(dongIdCuaMuc(item))!.giaCu) }}
+                  <span class="arrow">→</span>
+                  {{ formatPrice(thayDoiGiaTheoBienThe.get(dongIdCuaMuc(item))!.giaMoi) }}
                 </span>
               </div>
 
@@ -266,44 +389,53 @@ function goToCheckout() {
                 <NIcon :component="AlertCircleOutline" :size="14" style="flex-shrink:0" />
                 <span>Sản phẩm này đã hết hàng. Vui lòng xóa khỏi giỏ hoặc quay lại sau.</span>
               </div>
-              <div v-else-if="qtyAdjustedFrom.has(item.variantId)" class="qty-changed-notice">
+              <div v-else-if="qtyAdjustedFrom.has(dongIdCuaMuc(item))" class="qty-changed-notice">
                 <NIcon :component="AlertCircleOutline" :size="14" style="flex-shrink:0" />
                 <span>
                   Kho chỉ còn {{ item.stock }} sản phẩm, số lượng đã được tự động điều chỉnh từ
-                  <s>{{ qtyAdjustedFrom.get(item.variantId) }}</s>
+                  <s>{{ qtyAdjustedFrom.get(dongIdCuaMuc(item)) }}</s>
                   xuống còn {{ item.soLuong }}.
                 </span>
               </div>
 
               <div class="item-price-quantity">
                 <div class="price-box">
-                  <template v-if="item.giaSauGiam !== null && item.giaSauGiam < item.giaBan">
-                    <span class="price-current">{{ formatPrice(item.giaSauGiam) }}</span>
-                    <span class="price-old">{{ formatPrice(item.giaBan) }}</span>
+                  <template v-if="phanTramGiam(item) > 0">
+                    <span class="price-current">{{ formatPrice(donGiaDong(item)) }}</span>
+                    <span class="price-old">{{ formatPrice(giaNiemYetDong(item)) }}</span>
+                    <span class="price-discount-tag">-{{ phanTramGiam(item) }}%</span>
                   </template>
                   <template v-else>
-                    <span class="price-current">{{ formatPrice(item.giaBan) }}</span>
+                    <span class="price-current">{{ formatPrice(donGiaDong(item)) }}</span>
                   </template>
                 </div>
 
                 <div v-if="item.stock > 0" class="qty-selector">
-                  <NInputNumber
-                    v-model:value="item.soLuong"
-                    :min="1"
-                    :max="item.stock"
-                    size="small"
-                    style="width: 100px;"
-                    @update:value="(val) => handleQuantityChange(item.variantId, val)"
-                  />
+                  <NTooltip trigger="hover" :disabled="!giaDaDoi(item)">
+                    <template #trigger>
+                      <div :style="giaDaDoi(item) ? 'cursor: not-allowed; display: inline-flex;' : 'display: inline-flex;'">
+                        <NInputNumber
+                          :value="item.soLuong"
+                          :min="0"
+                          :max="giaDaDoi(item) ? item.soLuong : item.stock"
+                          :loading="dongDangLamMoi === dongIdCuaMuc(item)"
+                          size="small"
+                          style="width: 100px;"
+                          @update:value="(val) => handleQuantityChange(dongIdCuaMuc(item), val)"
+                        />
+                      </div>
+                    </template>
+                    Giá đã thay đổi không thể tăng số lượng
+                  </NTooltip>
                 </div>
               </div>
             </div>
 
             <div class="item-actions">
               <div class="subtotal-item">
-                Thành tiền: <b>{{ formatPrice((item.giaSauGiam !== null ? item.giaSauGiam : item.giaBan) * item.soLuong) }}</b>
+                Thành tiền: <b>{{ formatPrice(donGiaDong(item) * item.soLuong) }}</b>
               </div>
-              <NButton circle type="error" ghost size="small" @click="handleRemoveItem(item.variantId)">
+              <NButton circle type="error" ghost size="small" @click="handleRemoveItem(dongIdCuaMuc(item))">
                 <template #icon>
                   <NIcon><TrashOutline /></NIcon>
                 </template>
@@ -479,7 +611,32 @@ function goToCheckout() {
   font-size: 14px;
 }
 
+.discount-badge {
+  position: absolute;
+  top: -6px;
+  right: -6px;
+  background: #ef4444;
+  color: #fff;
+  font-size: 10px;
+  font-weight: 700;
+  padding: 2px 5px;
+  border-radius: 4px;
+  line-height: 1.3;
+  z-index: 1;
+}
+
+.price-discount-tag {
+  font-size: 11px;
+  font-weight: 700;
+  color: #ef4444;
+  background: #fee2e2;
+  padding: 1px 5px;
+  border-radius: 4px;
+}
+
 .item-image {
+  cursor: pointer;
+  position: relative;
   flex-shrink: 0;
 }
 
@@ -528,6 +685,27 @@ function goToCheckout() {
 .stock-badge {
   background: #fdf6ec;
   color: #e6a23c;
+}
+
+.price-change-label {
+  font-weight: 600;
+}
+
+.price-changed-notice.price-down .price-change-label {
+  color: #dc2626;
+}
+
+.price-changed-notice.price-up .price-change-label {
+  color: #16a34a;
+}
+
+.price-change-values {
+  color: #1f2937;
+}
+
+.price-change-values .arrow {
+  margin: 0 4px;
+  color: #9ca3af;
 }
 
 .price-changed-notice {

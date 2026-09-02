@@ -50,6 +50,7 @@ import {
   chuyenTTDangGiaoHangSangDaGiaoHang,
   chuyenTTDaGiaoHangSangDaHoanThanh,
   chuyenTTChoXacNhanSangHuy,
+  chuyenTTSangGapSuCo,
   muaLaiAPI
 } from '@/service/api/admin/hoadon'
 import { getMaxGiaBan } from '@/service/api/admin/sanpham'
@@ -161,19 +162,12 @@ const formatAddress = (addressString: string | undefined | null) => {
 
 const fetchOptions = async () => {
   try {
-    const [res1, res2, max] = await Promise.all([
+    const [res1, res2] = await Promise.all([
       getAllMauSacCombobox(),
-      getAllKichCoCombobox(),
-      getMaxGiaBan()
+      getAllKichCoCombobox()
     ])
     mauSacOptions.value = res1
     kichCoOptions.value = res2
-    if (max > 0) {
-      maxDonGia.value = max
-      if (isFirstLoad.value) {
-        filterParams.value.donGiaRange = [0, max]
-      }
-    }
   } catch (error) {
     console.error('Lỗi khi tải combobox:', error)
   }
@@ -192,7 +186,17 @@ const fetchSanPham = async () => {
     }, hoaDonId)
     sanPhamHoaDon.value = sanPham.items
     sanPhamTotalItems.value = sanPham.totalItems
-    isFirstLoad.value = false
+    
+    if (isFirstLoad.value) {
+      if (sanPham.items && sanPham.items.length > 0 && sanPham.items[0].maxDonGia != null) {
+        const max = Number(sanPham.items[0].maxDonGia);
+        if (max > 0) {
+          maxDonGia.value = max;
+          filterParams.value.donGiaRange = [0, max];
+        }
+      }
+      isFirstLoad.value = false;
+    }
   } catch (error) {
     console.error('Lỗi khi tải sản phẩm hóa đơn:', error)
   }
@@ -281,6 +285,7 @@ const handleInHoaDon = () => {
 const productColumns = [
   { title: 'STT', key: 'stt', width: 60, align: 'center', titleAlign: 'center', render: (row: any) => row.orderNumber },
   { title: 'Mã sản phẩm', key: 'maSanPham', align: 'center', titleAlign: 'center', render: (row: any) => row.maSanPham },
+  { title: 'Mã SPCT', key: 'maSanPhamChiTiet', align: 'center', titleAlign: 'center', render: (row: any) => row.maSanPhamChiTiet },
   { title: 'Tên sản phẩm', key: 'tenSanPham', align: 'center', titleAlign: 'center', render: (row: any) => row.tenSanPham },
   { title: 'Kích cỡ', key: 'tenKichCo', align: 'center', titleAlign: 'center' },
   { title: 'Màu sắc', key: 'tenMauSac', align: 'center', titleAlign: 'center' },
@@ -297,6 +302,7 @@ const getTrangThaiText = (status: string) => {
     'DA_XAC_NHAN': 'Đã xác nhận',
     'CHO_GIAO_HANG': 'Chờ giao hàng',
     'DANG_GIAO_HANG': 'Đang giao hàng',
+    'GAP_SU_CO': 'Gặp sự cố',
     'DA_GIAO_HANG': 'Đã giao hàng',
     'DA_HOAN_THANH': 'Đã hoàn thành',
     'DA_HUY': 'Đã hủy',
@@ -317,6 +323,8 @@ const getTrangThaiStyle = (status: string) => {
       return { backgroundColor: '#fed7aa', color: '#ea580c', border: 'none' }
     case 'DANG_GIAO_HANG':
       return { backgroundColor: '#e0f2fe', color: '#0284c7', border: 'none' }
+    case 'GAP_SU_CO':
+      return { backgroundColor: '#fef3c7', color: '#b45309', border: 'none' }
     case 'DA_GIAO_HANG':
       return { backgroundColor: '#dcfce7', color: '#16a34a', border: 'none' }
     case 'DA_HOAN_THANH':
@@ -374,34 +382,62 @@ const isCancelledOrRefunded = computed(() => {
 const visibleFlow = computed(() => {
   if (!hoaDonDetail.value) return []
   if (hoaDonDetail.value.loaiHoaDon === 'TAI_QUAY') return COUNTER_FLOW
-  const status = hoaDonDetail.value.trangThaiHoaDon
-
-  if (isCancelledOrRefunded.value && status !== 'DA_HOAN_THANH') {
-    const flow = DELIVERY_FLOW.filter(step => {
-      return hoaDonDetail.value!.thoiGianHanhDong?.some((t: any) => t.hanhDong === step.label || t.hanhDong === getTrangThaiText(step.key))
-    })
-    if (flow.length === 0) {
-      flow.push({ key: 'CHO_XAC_NHAN', label: 'Chờ xác nhận', icon: HourglassOutline })
-    }
-    if (flow[flow.length - 1].key !== status) {
-      flow.push({ key: status, label: getTrangThaiText(status), icon: CloseCircleOutline })
-    }
-    return flow
+  
+  const flow: any[] = []
+  const tList = hoaDonDetail.value.thoiGianHanhDong || []
+  
+  const map: Record<string, string> = {
+    'TAO_MOI': 'Tạo mới',
+    'CHO_NHAP_HANG': 'Chờ nhập hàng',
+    'CHO_XAC_NHAN': 'Chờ xác nhận',
+    'DA_XAC_NHAN': 'Đã xác nhận',
+    'CHO_GIAO_HANG': 'Chờ giao hàng',
+    'DANG_GIAO_HANG': 'Đang giao hàng',
+    'GAP_SU_CO': 'Gặp sự cố',
+    'DA_GIAO_HANG': 'Đã giao hàng',
+    'DA_HOAN_THANH': 'Đã hoàn thành',
+    'DA_HUY': 'Đã hủy',
+    'YEU_CAU_HUY': 'Yêu cầu hủy',
+    'DA_HOAN_TIEN': 'Đã hoàn tiền',
+    'SU_CO_GIAO_HANG': 'Sự cố giao hàng'
   }
 
-  const hasChoNhapHang = status === 'CHO_NHAP_HANG' || hoaDonDetail.value?.thoiGianHanhDong?.some((t: any) => t.hanhDong === 'Chờ nhập hàng' || t.hanhDong === 'CHO_NHAP_HANG')
-  const baseFlow = DELIVERY_FLOW.filter(s => hasChoNhapHang ? true : s.key !== 'CHO_NHAP_HANG')
+  tList.forEach((t: any) => {
+    let key = Object.keys(map).find(k => map[k] === t.hanhDong)
+    
+    let icon = CubeOutline
+    const baseFlowItem = DELIVERY_FLOW.find(x => x.key === key)
+    if (baseFlowItem) icon = baseFlowItem.icon
+    else if (key === 'GAP_SU_CO' || key === 'DA_HUY' || key === 'YEU_CAU_HUY' || key === 'SU_CO_GIAO_HANG') icon = CloseCircleOutline
+    else if (key === 'TAO_MOI') icon = HourglassOutline
 
-  const idx = baseFlow.findIndex(s => s.key === status)
-  if (idx === -1) return baseFlow
-  return baseFlow.slice(0, idx + 1)
+    flow.push({
+      key: key || t.hanhDong,
+      label: t.hanhDong,
+      icon: icon,
+      time: t.thoiGianHanhDong
+    })
+  })
+
+  if (flow.length === 0) {
+      flow.push({ 
+          key: hoaDonDetail.value.trangThaiHoaDon, 
+          label: getTrangThaiText(hoaDonDetail.value.trangThaiHoaDon), 
+          icon: HourglassOutline, 
+          time: new Date().toISOString() 
+      })
+  }
+
+  flow.sort((a, b) => new Date(a.time).getTime() - new Date(b.time).getTime())
+
+  return flow
 })
 
 const getThoiGianHanhDongItem = (step: any) => {
-  if (!hoaDonDetail.value?.thoiGianHanhDong) return null;
-  return hoaDonDetail.value.thoiGianHanhDong.find(
-    (t: any) => t.hanhDong === step.label || t.hanhDong === getTrangThaiText(step.key)
-  );
+  if (!hoaDonDetail.value?.thoiGianHanhDong) return null
+  return hoaDonDetail.value.thoiGianHanhDong.find((t: any) => 
+    t.hanhDong && t.hanhDong.toLowerCase() === step.label.toLowerCase()
+  ) || null
 }
 
 // --- Lịch sử thao tác Modal ---
@@ -418,10 +454,25 @@ const nextStatusInfoToApply = ref<{ label: string; action: (data: any) => Promis
 const isCanceling = ref(false)
 const isUpdatingStatus = ref(false)
 
+const hasSuCoGiaoHangHistory = computed(() => {
+  if (!hoaDonDetail.value?.thoiGianHanhDong) return false;
+  return hoaDonDetail.value.thoiGianHanhDong.some(
+    (t: any) => t.hanhDong === 'Sự cố giao hàng' || t.hanhDong === 'Gặp sự cố' || t.hanhDong === 'GAP_SU_CO'
+  );
+})
+
 const nextStatusInfo = computed(() => {
   if (!hoaDonDetail.value) return null
   const current = hoaDonDetail.value.trangThaiHoaDon
   if (current === 'CHO_XAC_NHAN' || current === 'CHO_NHAP_HANG') {
+    if (current === 'CHO_NHAP_HANG' && hasSuCoGiaoHangHistory.value) {
+      return {
+        label: 'Chờ giao hàng',
+        action: (data: any) => chuyenTTDaXacNhanSangChoGiaoHang(hoaDonId, data),
+        nextState: 'CHO_GIAO_HANG',
+        icon: CubeOutline
+      }
+    }
     return {
       label: 'Xác nhận đơn hàng',
       action: (data: any) => chuyenTTChoXacNhanSangDaXacNhan(hoaDonId, data),
@@ -484,6 +535,28 @@ const handleChoNhapHang = () => {
   showStatusModal.value = true
 }
 
+const handleChoGiaoHang = () => {
+  nextStatusInfoToApply.value = {
+    label: 'Chờ giao hàng',
+    action: (data: any) => chuyenTTDaXacNhanSangChoGiaoHang(hoaDonId, data),
+    nextState: 'CHO_GIAO_HANG'
+  }
+  isCanceling.value = false
+  statusNote.value = ''
+  showStatusModal.value = true
+}
+
+const handleSuCoGiaoHang = () => {
+  nextStatusInfoToApply.value = {
+    label: 'Gặp sự cố giao hàng',
+    action: (data: any) => chuyenTTSangGapSuCo(hoaDonId, data),
+    nextState: 'GAP_SU_CO'
+  }
+  isCanceling.value = false
+  statusNote.value = ''
+  showStatusModal.value = true
+}
+
 const handleHuyDonHang = () => {
   nextStatusInfoToApply.value = {
     label: 'Hủy đơn hàng',
@@ -497,6 +570,13 @@ const handleHuyDonHang = () => {
 
 const confirmStatusChange = async () => {
   if (!nextStatusInfoToApply.value) return
+
+  const nextState = nextStatusInfoToApply.value.nextState
+  if (nextState === 'GAP_SU_CO' && !statusNote.value.trim()) {
+    message.warning('Vui lòng nhập ghi chú sự cố giao hàng!')
+    return
+  }
+
   isUpdatingStatus.value = true
   try {
     await nextStatusInfoToApply.value.action({ ghiChu: statusNote.value })
@@ -655,7 +735,7 @@ const handleSavedInfo = () => {
                 <div class="absolute h-[2px] z-0 top-6 transition-all duration-500"
                   :style="{ left: '24px', right: '24px', background: PRIMARY }"></div>
 
-                <div v-for="(step, idx) in visibleFlow" :key="step.key"
+                <div v-for="(step, idx) in visibleFlow" :key="step.key + '_' + idx"
                   class="relative z-10 flex flex-col items-center gap-1 flex-1">
                   <div
                     class="w-12 h-12 rounded-full flex items-center justify-center text-xl border-4 border-white shadow transition-all duration-300"
@@ -668,10 +748,10 @@ const handleSavedInfo = () => {
                     :style="`color:${PRIMARY};`">
                     {{ step.label }}
                   </div>
-                  <div v-if="getThoiGianHanhDongItem(step)"
+                  <div v-if="step.time"
                     class="text-[10px] text-center leading-tight transition-all duration-300 whitespace-nowrap"
                     :style="`color:${PRIMARY}99;`">
-                    {{ formatStepTime(getThoiGianHanhDongItem(step)?.thoiGianHanhDong as string) }}
+                    {{ formatStepTime(step.time) }}
                   </div>
                 </div>
               </div>
@@ -691,7 +771,7 @@ const handleSavedInfo = () => {
 
               <!-- Nút hủy đơn hàng -->
               <NButton
-                v-if="['CHO_XAC_NHAN', 'CHO_NHAP_HANG', 'DA_XAC_NHAN', 'CHO_GIAO_HANG', 'DANG_GIAO_HANG'].includes(hoaDonDetail?.trangThaiHoaDon || '') && canEdit"
+                v-if="['CHO_XAC_NHAN', 'CHO_NHAP_HANG', 'DA_XAC_NHAN', 'CHO_GIAO_HANG', 'DANG_GIAO_HANG', 'GAP_SU_CO'].includes(hoaDonDetail?.trangThaiHoaDon || '') && canEdit"
                 class="shift-guard-mutate" color="#A88148" ghost
                 style="border-radius: 6px; font-weight: 600; padding: 0 14px; font-size: 14px; height: 34px;"
                 @click="handleHuyDonHang">
@@ -704,7 +784,7 @@ const handleSavedInfo = () => {
               </NButton>
 
               <!-- Nút chờ nhập hàng -->
-              <NButton v-if="hoaDonDetail?.trangThaiHoaDon === 'CHO_XAC_NHAN' && canEdit" class="shift-guard-mutate" color="#A88148" ghost
+              <NButton v-if="['CHO_XAC_NHAN', 'GAP_SU_CO'].includes(hoaDonDetail?.trangThaiHoaDon || '') && canEdit" class="shift-guard-mutate" color="#A88148" ghost
                 style="border-radius: 6px; font-weight: 600; padding: 0 14px; font-size: 14px; height: 34px;"
                 @click="handleChoNhapHang">
                 <template #icon>
@@ -713,6 +793,30 @@ const handleSavedInfo = () => {
                   </NIcon>
                 </template>
                 Chờ nhập hàng
+              </NButton>
+
+              <!-- Nút chờ giao hàng (từ sự cố) -->
+              <NButton v-if="hoaDonDetail?.trangThaiHoaDon === 'GAP_SU_CO' && canEdit" class="shift-guard-mutate" color="#A88148" ghost
+                style="border-radius: 6px; font-weight: 600; padding: 0 14px; font-size: 14px; height: 34px;"
+                @click="handleChoGiaoHang">
+                <template #icon>
+                  <NIcon>
+                    <CubeOutline />
+                  </NIcon>
+                </template>
+                Chờ giao hàng
+              </NButton>
+
+              <!-- Nút Gặp sự cố giao hàng -->
+              <NButton v-if="hoaDonDetail?.trangThaiHoaDon === 'DANG_GIAO_HANG' && canEdit" class="shift-guard-mutate" color="#A88148" ghost
+                style="border-radius: 6px; font-weight: 600; padding: 0 14px; font-size: 14px; height: 34px;"
+                @click="handleSuCoGiaoHang">
+                <template #icon>
+                  <NIcon>
+                    <CloseCircleOutline />
+                  </NIcon>
+                </template>
+                Sự cố giao hàng
               </NButton>
 
               <!-- Nút chuyển trạng thái tiếp theo -->

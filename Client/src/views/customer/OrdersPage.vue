@@ -16,19 +16,20 @@ import {
   HourglassOutline,
   BagCheckOutline,
   AlertCircleOutline,
+  CubeOutline,
 } from '@vicons/ionicons5'
 import {
   getDonHangKhachHang,
   getChiTietDonHang,
   huyDonHang,
+  coTheHuyDon,
   getSoLuongTheoTrangThai,
   type DonHangKhachHangResponse,
   type TrangThaiDonHang,
 } from '@/service/api/customer/donhang'
-import { useCartStore } from '@/store/customer/useCart'
+import { themNhieuVaoGioTheoGiaMoi, baoKetQuaMuaLai } from '@/utils/gio-hang'
 
 const router = useRouter()
-const cartStore = useCartStore()
 
 // Tab counts
 const tabCounts = ref<Record<string, number>>({})
@@ -85,11 +86,11 @@ async function muaLai(orderId: string) {
       window.$message?.warning('Đơn hàng không có sản phẩm nào')
       return
     }
-    let added = 0
-    for (const sp of detail.sanPhamList) {
-      cartStore.addToCart({
+    // Giá trong đơn cũ là giá lúc đặt, phải lấy giá hiện tại chứ không bê nguyên vào giỏ
+    baoKetQuaMuaLai(await themNhieuVaoGioTheoGiaMoi(detail.sanPhamList.map(sp => ({
+      muc: {
         variantId: sp.sanPhamChiTietId,
-        sanPhamId: sp.sanPhamChiTietId,
+        sanPhamId: sp.sanPhamId,
         productName: sp.tenSanPham,
         maSanPhamChiTiet: '',
         mauSac: sp.tenMauSac,
@@ -100,12 +101,9 @@ async function muaLai(orderId: string) {
         giaSauGiamKhiThem: null,
         image: sp.anhSanPham ?? '',
         stock: sp.soLuongTonKho ?? 999,
-      }, sp.soLuong, true)
-      added++
-    }
-    if (added > 0) {
-      window.$message?.success(`Đã thêm ${added} sản phẩm vào giỏ hàng`)
-    }
+      },
+      soLuong: sp.soLuong,
+    }))))
   } catch (e: any) {
     window.$message?.error(e.message || 'Không thể mua lại đơn hàng')
   } finally {
@@ -118,7 +116,10 @@ const tabs = [
   { key: 'CHO_XAC_NHAN', label: 'Chờ xác nhận' },
   { key: 'CHO_NHAP_HANG', label: 'Chờ nhập hàng' },
   { key: 'DA_XAC_NHAN', label: 'Đã xác nhận' },
+  { key: 'CHO_GIAO_HANG', label: 'Chờ giao hàng' },
   { key: 'DANG_GIAO_HANG', label: 'Đang vận chuyển' },
+  { key: 'GAP_SU_CO', label: 'Gặp sự cố' },
+  { key: 'DA_GIAO_HANG', label: 'Đã giao hàng' },
   { key: 'DA_HOAN_THANH', label: 'Hoàn thành' },
   { key: 'DA_HUY', label: 'Đã hủy' },
 ] as const
@@ -215,7 +216,9 @@ function getStatusInfo(status: string): StatusInfo {
     CHO_XAC_NHAN:   { label: 'Chờ xác nhận',     color: 'warning', icon: HourglassOutline },
     CHO_NHAP_HANG:  { label: 'Chờ nhập hàng',    color: 'warning', icon: HourglassOutline },
     DA_XAC_NHAN:    { label: 'Đã xác nhận',      color: 'info',    icon: CheckmarkCircleOutline },
+    CHO_GIAO_HANG:  { label: 'Chờ giao hàng',    color: 'warning', icon: CubeOutline },
     DANG_GIAO_HANG: { label: 'Đang vận chuyển',  color: 'primary', icon: CarOutline },
+    GAP_SU_CO:      { label: 'Gặp sự cố',        color: 'error',   icon: CloseCircleOutline },
     DA_GIAO_HANG:   { label: 'Đã giao hàng',     color: 'success', icon: BagCheckOutline },
     DA_HOAN_THANH:  { label: 'Hoàn thành',       color: 'success', icon: CheckmarkCircleOutline },
     DA_HUY:         { label: 'Đã hủy',           color: 'error',   icon: CloseCircleOutline },
@@ -223,9 +226,6 @@ function getStatusInfo(status: string): StatusInfo {
   return map[status] || { label: status, color: 'default', icon: AlertCircleOutline }
 }
 
-function canCancel(status: string) {
-  return status === 'CHO_XAC_NHAN' || status === 'CHO_NHAP_HANG' || status === 'DA_XAC_NHAN' || status === 'DANG_GIAO_HANG'
-}
 </script>
 
 <template>
@@ -350,7 +350,7 @@ function canCancel(status: string) {
             </div>
             <div class="footer-right">
               <NButton
-                v-if="canCancel(order.trangThaiHoaDon)"
+                v-if="coTheHuyDon(order.trangThaiHoaDon)"
                 size="small"
                 class="btn-cancel"
                 @click="openCancelModal(order.id)"
@@ -412,7 +412,7 @@ function canCancel(status: string) {
 
 <style scoped>
 .orders-page {
-  max-width: 1100px;
+  max-width: 1300px;
   margin: 0 auto;
   padding: 48px 20px 80px;
   font-family: 'Outfit', 'Inter', sans-serif;
@@ -466,12 +466,18 @@ function canCancel(status: string) {
 .tabs-wrap {
   border-bottom: 1px solid #ebebeb;
   margin-bottom: 24px;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.tabs-wrap::-webkit-scrollbar {
+  display: none;
 }
 
 .tabs {
   display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
+  flex-wrap: nowrap;
+  justify-content: flex-start;
+  min-width: max-content;
   gap: 0;
 }
 

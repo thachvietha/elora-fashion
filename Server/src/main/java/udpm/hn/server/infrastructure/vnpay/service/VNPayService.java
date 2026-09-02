@@ -32,6 +32,11 @@ import udpm.hn.server.repository.HoaDonRepository;
 import udpm.hn.server.repository.LichSuHoaDonRepository;
 import udpm.hn.server.repository.PhuongThucThanhToanRepository;
 
+import udpm.hn.server.entity.LichSuHoaDon;
+import udpm.hn.server.entity.SanPhamChiTiet;
+import static udpm.hn.server.infrastructure.constant.EntityDaHoanPhi.DA_HOAN_PHI;
+import static udpm.hn.server.infrastructure.constant.EntityLoaiNguoiThucHien.HE_THONG;
+
 @Slf4j
 @Service
 @RequiredArgsConstructor
@@ -383,6 +388,12 @@ public class VNPayService {
               .orElseThrow(() -> new RuntimeException("Không tìm thấy giao dịch: " + txnRef));
       HoaDon hoaDon = thanhToan.getHoaDon();
 
+      // VNPay bắn cả /return lẫn /ipn, người dùng lại có thể tải lại URL trả về, nên hàm này
+      // chạy nhiều lần cho cùng một giao dịch. Ghi nhớ trạng thái trước khi ghi đè để phân biệt
+      // lần ghi nhận đầu tiên với các lần gọi lặp.
+      boolean daGhiNhanThanhToanTruocDo =
+          EntityTrangThaiThanhToan.SUCCESS.equals(thanhToan.getTrangThaiThanhToan());
+
       // 2. Update
       thanhToan.setMaGiaoDich(transactionNo);
       thanhToan.setTrangThaiThanhToan(EntityTrangThaiThanhToan.SUCCESS);
@@ -392,16 +403,35 @@ public class VNPayService {
       thanhToan.setThoiGianThanhToan(thoiGianThanhToan);
       hinhThucThanhToanRepository.save(thanhToan);
 
-      // Chuyển hóa đơn từ TAO_MOI sang CHO_XAC_NHAN
-      if (hoaDon.getTrangThaiHoaDon() == EntityTrangThaiHoaDon.TAO_MOI) {
+      // Chuyển hoá đơn sang CHO_XAC_NHAN.
+      // Nhận cả đơn đang DA_HUY: đơn quá hạn có thể bị scheduler tự huỷ ngay trong lúc khách
+      // đang trả tiền trên trang VNPay. Tiền đã bị trừ nên phải khôi phục đơn, nếu bỏ qua thì
+      // khách mất tiền mà đơn vẫn hiện "Đã huỷ" và admin không hề được báo.
+      EntityTrangThaiHoaDon trangThaiTruocThanhToan = hoaDon.getTrangThaiHoaDon();
+      // Chỉ khôi phục đơn đã huỷ ở đúng lần ghi nhận thanh toán đầu tiên, và khi admin chưa
+      // hoàn tiền. Nếu khách đã thanh toán xong rồi mới bấm huỷ thì lần gọi lặp sau đó không
+      // được phép dựng đơn dậy, nếu không sẽ phá luồng huỷ đơn và hoàn tiền bên quản lý hoá đơn.
+      boolean duocKhoiPhucDonDaHuy =
+          trangThaiTruocThanhToan == EntityTrangThaiHoaDon.DA_HUY
+              && !daGhiNhanThanhToanTruocDo
+              && !DA_HOAN_PHI.equals(
+                  hoaDon.getDaHoanPhi());
+      if (trangThaiTruocThanhToan == EntityTrangThaiHoaDon.TAO_MOI || duocKhoiPhucDonDaHuy) {
         hoaDon.setTrangThaiHoaDon(EntityTrangThaiHoaDon.CHO_XAC_NHAN);
         hoaDonRepository.save(hoaDon);
-        udpm.hn.server.entity.LichSuHoaDon ls = new udpm.hn.server.entity.LichSuHoaDon();
+        LichSuHoaDon ls = new LichSuHoaDon();
         ls.setHoaDon(hoaDon);
         ls.setHanhDong("Chờ xác nhận");
+        if (trangThaiTruocThanhToan == EntityTrangThaiHoaDon.DA_HUY) {
+          ls.setGhiChu(
+              "Đơn đã bị huỷ trước đó nhưng khách thanh toán VNPay thành công, khôi phục lại đơn");
+          log.warn(
+              "VNPay - đơn {} đang ở trạng thái Đã huỷ nhưng thanh toán thành công, đã khôi phục",
+              hoaDon.getMaHoaDon());
+        }
         ls.setThoiGianHanhDong(java.time.LocalDateTime.now());
         ls.setLoaiNguoiThucHien(
-            udpm.hn.server.infrastructure.constant.EntityLoaiNguoiThucHien.HE_THONG);
+            HE_THONG);
         ls.setTenNguoiThucHien("VNPay");
         lichSuHoaDonRepository.save(ls);
 
@@ -437,6 +467,12 @@ public class VNPayService {
 
       List<HoaDonChiTiet> chiTietPhieuDatLichList = hoaDonChiTietRepository.findByHoaDon(hoaDon);
 
+      // Kiểm tra lại đơn ở bước cuối của VNPay (sau khi khách nhập OTP và thanh toán xong):
+      // số tiền VNPay thực thu phải khớp tổng tiền đơn, và hàng phải còn bán được. Tiền đã bị
+      // trừ nên không chặn giao dịch ở đây, nhưng phải ghi lại rõ để admin xử lý trước khi
+      // xác nhận đơn.
+      ghiNhanSaiLechSauThanhToan(hoaDon, chiTietPhieuDatLichList, amount);
+
       // Gửi email xác nhận thanh toán
       if (hoaDon.getEmailKhachHang() != null && !hoaDon.getEmailKhachHang().isBlank()) {
         accountEmailService.sendOrderConfirmationEmail(
@@ -450,6 +486,83 @@ public class VNPayService {
 
     } catch (Exception e) {
       log.error("❌ Update payment failed - txnRef: {}", txnRef, e);
+    }
+  }
+
+  /**
+   * Đối chiếu đơn hàng với dữ liệu mới nhất ngay sau khi VNPay báo thanh toán thành công. Ghi một
+   * dòng lịch sử cảnh báo nếu số tiền thực thu lệch với tổng tiền đơn, hoặc nếu sản phẩm đã ngừng
+   * kinh doanh / không còn đủ tồn kho trong lúc khách đang thanh toán.
+   */
+  private void ghiNhanSaiLechSauThanhToan(
+      HoaDon hoaDon, List<HoaDonChiTiet> chiTietList, long amount) {
+    try {
+      List<String> canhBao = new ArrayList<>();
+
+      java.math.BigDecimal tienPhaiTra =
+          (hoaDon.getTongTienSauGiam() != null
+                  ? hoaDon.getTongTienSauGiam()
+                  : java.math.BigDecimal.ZERO)
+              .add(
+                  hoaDon.getPhiVanChuyen() != null
+                      ? hoaDon.getPhiVanChuyen()
+                      : java.math.BigDecimal.ZERO);
+      java.math.BigDecimal tienDaTra = java.math.BigDecimal.valueOf(amount);
+      if (tienPhaiTra.compareTo(tienDaTra) != 0) {
+        canhBao.add(
+            "Số tiền VNPay thu được ("
+                + tienDaTra.toPlainString()
+                + ") lệch so với tổng tiền đơn hàng ("
+                + tienPhaiTra.toPlainString()
+                + ")");
+      }
+
+      for (HoaDonChiTiet ct : chiTietList) {
+        SanPhamChiTiet spct = ct.getSanPhamChiTiet();
+        if (spct == null) {
+          continue;
+        }
+        String tenSanPham =
+            spct.getSanPham() != null
+                ? spct.getSanPham().getTenSanPham()
+                : spct.getMaSanPhamChiTiet();
+        boolean ngungKinhDoanh =
+            EntityStatus.INACTIVE.equals(spct.getTrangThai())
+                || (spct.getSanPham() != null
+                    && EntityStatus.INACTIVE.equals(spct.getSanPham().getTrangThai()));
+        if (ngungKinhDoanh) {
+          canhBao.add(
+              "Sản phẩm " + tenSanPham + " đã ngừng kinh doanh trong lúc khách thanh toán");
+        } else if (spct.getSoLuong() != null
+            && ct.getSoLuong() != null
+            && spct.getSoLuong() < ct.getSoLuong()) {
+          canhBao.add(
+              "Sản phẩm "
+                  + tenSanPham
+                  + " chỉ còn "
+                  + spct.getSoLuong()
+                  + " trong kho nhưng đơn đặt "
+                  + ct.getSoLuong());
+        }
+      }
+
+      if (canhBao.isEmpty()) {
+        return;
+      }
+
+      log.warn(
+          "VNPay - đơn {} có sai lệch sau khi thanh toán: {}", hoaDon.getMaHoaDon(), canhBao);
+      LichSuHoaDon lichSu = new LichSuHoaDon();
+      lichSu.setHoaDon(hoaDon);
+      lichSu.setHanhDong("Cảnh báo sau thanh toán");
+      lichSu.setGhiChu(String.join("; ", canhBao));
+      lichSu.setThoiGianHanhDong(LocalDateTime.now());
+      lichSu.setLoaiNguoiThucHien(
+          HE_THONG);
+      lichSu.setTenNguoiThucHien("VNPay");
+      lichSuHoaDonRepository.save(lichSu);
+    } catch (Exception e) {
+      log.error("Lỗi đối chiếu đơn sau thanh toán VNPay: {}", e.getMessage());
     }
   }
 
@@ -476,12 +589,12 @@ public class VNPayService {
       if (hoaDon.getTrangThaiHoaDon() == EntityTrangThaiHoaDon.TAO_MOI) {
         hoaDon.setTrangThaiHoaDon(EntityTrangThaiHoaDon.DA_HUY);
         hoaDonRepository.save(hoaDon);
-        udpm.hn.server.entity.LichSuHoaDon ls = new udpm.hn.server.entity.LichSuHoaDon();
+        LichSuHoaDon ls = new LichSuHoaDon();
         ls.setHoaDon(hoaDon);
         ls.setHanhDong("Đã hủy");
         ls.setThoiGianHanhDong(java.time.LocalDateTime.now());
         ls.setLoaiNguoiThucHien(
-            udpm.hn.server.infrastructure.constant.EntityLoaiNguoiThucHien.HE_THONG);
+            HE_THONG);
         ls.setTenNguoiThucHien("VNPay");
         ls.setGhiChu("Khách hàng hủy thanh toán VNPay");
         lichSuHoaDonRepository.save(ls);
@@ -515,12 +628,12 @@ public class VNPayService {
       if (hoaDon.getTrangThaiHoaDon() == EntityTrangThaiHoaDon.TAO_MOI) {
         hoaDon.setTrangThaiHoaDon(EntityTrangThaiHoaDon.DA_HUY);
         hoaDonRepository.save(hoaDon);
-        udpm.hn.server.entity.LichSuHoaDon ls = new udpm.hn.server.entity.LichSuHoaDon();
+        LichSuHoaDon ls = new LichSuHoaDon();
         ls.setHoaDon(hoaDon);
         ls.setHanhDong("Đã hủy");
         ls.setThoiGianHanhDong(java.time.LocalDateTime.now());
         ls.setLoaiNguoiThucHien(
-            udpm.hn.server.infrastructure.constant.EntityLoaiNguoiThucHien.HE_THONG);
+            HE_THONG);
         ls.setTenNguoiThucHien("VNPay");
         ls.setGhiChu("Thanh toán VNPay thất bại");
         lichSuHoaDonRepository.save(ls);
@@ -531,3 +644,4 @@ public class VNPayService {
     }
   }
 }
+

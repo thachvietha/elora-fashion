@@ -3,7 +3,7 @@ import { ref, computed, onMounted, onBeforeUnmount, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import CustomerLayout from '@/components/customer/CustomerLayout.vue'
 import { NButton, NIcon, NSpin, NDivider, NTag, NSelect } from 'naive-ui'
-import { useCartStore } from '@/store/customer/useCart'
+import { themNhieuVaoGioTheoGiaMoi, baoKetQuaMuaLai } from '@/utils/gio-hang'
 import { fetchTinhThanhPho, fetchPhuongXaQuanHuyen } from '@/service/api/admin/khachhang'
 import { getShippingFee } from '@/service/api/customer/checkout'
 import {
@@ -29,10 +29,13 @@ import {
   BusinessOutline,
   SettingsOutline,
   CubeOutline,
+  CashOutline,
+  CardOutline,
 } from '@vicons/ionicons5'
 import {
   getChiTietDonHang,
   huyDonHang,
+  coTheHuyDon,
   suaThongTinGiaoHang,
   taoLaiUrlThanhToan,
   type ChiTietDonHangResponse,
@@ -115,14 +118,68 @@ watch(() => deliveryForm.value.maPhuongXa, async (newVal) => {
   finally { loadingShipFee.value = false }
 })
 
-const activeOrderSteps = computed(() => {
-  const baseSteps = ['CHO_XAC_NHAN', 'DA_XAC_NHAN', 'CHO_GIAO_HANG', 'DANG_GIAO_HANG', 'DA_GIAO_HANG', 'DA_HOAN_THANH']
-  const hasChoNhapHang = detail.value?.trangThaiHoaDon === 'CHO_NHAP_HANG' || detail.value?.lichSuList?.some((ls: any) => ls.hanhDong === 'Chờ nhập hàng' || ls.hanhDong === 'CHO_NHAP_HANG')
+interface OrderStep {
+  key: string;
+  time: number | null;
+  isDone: boolean;
+  isActive: boolean;
+}
 
-  if (hasChoNhapHang) {
-    return ['CHO_XAC_NHAN', 'CHO_NHAP_HANG', 'DA_XAC_NHAN', 'CHO_GIAO_HANG', 'DANG_GIAO_HANG', 'DA_GIAO_HANG', 'DA_HOAN_THANH']
+const activeOrderSteps = computed(() => {
+  const steps: OrderStep[] = []
+  const history = detail.value?.lichSuList || [] // chronological
+  
+  // 1. Add all historical steps
+  let lastHistoricalKey = ''
+  for (const ls of history) {
+    const key = stepHanhDongMap[ls.hanhDong]
+    if (key) {
+      steps.push({
+        key,
+        time: ls.thoiGian ?? null,
+        isDone: true,
+        isActive: false
+      })
+      lastHistoricalKey = key
+    }
   }
-  return baseSteps
+  
+  // 2. Determine future steps
+  const STANDARD_FLOW = ['CHO_XAC_NHAN', 'DA_XAC_NHAN', 'CHO_GIAO_HANG', 'DANG_GIAO_HANG', 'DA_GIAO_HANG', 'DA_HOAN_THANH']
+  let futureSteps: string[] = []
+  
+  if (lastHistoricalKey === 'GAP_SU_CO') {
+    futureSteps = ['CHO_GIAO_HANG', 'DANG_GIAO_HANG', 'DA_GIAO_HANG', 'DA_HOAN_THANH']
+  } else if (lastHistoricalKey === 'CHO_NHAP_HANG') {
+    futureSteps = ['DA_XAC_NHAN', 'CHO_GIAO_HANG', 'DANG_GIAO_HANG', 'DA_GIAO_HANG', 'DA_HOAN_THANH']
+  } else if (lastHistoricalKey === 'DA_HOAN_THANH') {
+    futureSteps = []
+  } else {
+    // find in standard flow
+    const idx = STANDARD_FLOW.indexOf(lastHistoricalKey)
+    if (idx !== -1 && idx < STANDARD_FLOW.length - 1) {
+      futureSteps = STANDARD_FLOW.slice(idx + 1)
+    } else if (lastHistoricalKey === 'TAO_MOI' || !lastHistoricalKey) {
+      futureSteps = STANDARD_FLOW
+    }
+  }
+  
+  for (const f of futureSteps) {
+    steps.push({
+      key: f,
+      time: null,
+      isDone: false,
+      isActive: false
+    })
+  }
+
+  // 3. Mark the active step
+  const lastDone = steps.slice().reverse().find(s => s.isDone)
+  if (lastDone) {
+    lastDone.isActive = true
+  }
+
+  return steps
 })
 
 const stepHanhDongMap: Record<string, string> = {
@@ -131,22 +188,9 @@ const stepHanhDongMap: Record<string, string> = {
   'Đã xác nhận': 'DA_XAC_NHAN',
   'Chờ giao hàng': 'CHO_GIAO_HANG',
   'Đang giao hàng': 'DANG_GIAO_HANG',
+  'Gặp sự cố': 'GAP_SU_CO',
   'Đã giao hàng': 'DA_GIAO_HANG',
   'Đã hoàn thành': 'DA_HOAN_THANH',
-}
-
-const stepTimes = computed(() => {
-  const map: Record<string, number> = {}
-  if (!detail.value?.lichSuList) return map
-  for (const ls of detail.value.lichSuList) {
-    const step = stepHanhDongMap[ls.hanhDong]
-    if (step && !map[step]) map[step] = ls.thoiGian ?? 0
-  }
-  return map
-})
-
-function isStepDone(currentStatus: string, step: string): boolean {
-  return activeOrderSteps.value.indexOf(step) <= activeOrderSteps.value.indexOf(currentStatus)
 }
 
 const canEditOrder = computed(() =>
@@ -161,7 +205,6 @@ const canRetryPayment = computed(() =>
 )
 
 const retryLoading = ref(false)
-const cartStore = useCartStore()
 
 function confirmMuaLai() {
   window.$dialog?.warning({
@@ -176,16 +219,16 @@ function confirmMuaLai() {
   })
 }
 
-function muaLai() {
+async function muaLai() {
   if (!detail.value?.sanPhamList || detail.value.sanPhamList.length === 0) {
     window.$message?.warning('Đơn hàng không có sản phẩm nào')
     return
   }
-  let added = 0
-  for (const sp of detail.value.sanPhamList) {
-    cartStore.addToCart({
+  // Giá trong đơn cũ là giá lúc đặt, phải lấy giá hiện tại chứ không bê nguyên vào giỏ
+  baoKetQuaMuaLai(await themNhieuVaoGioTheoGiaMoi(detail.value.sanPhamList.map(sp => ({
+    muc: {
       variantId: sp.sanPhamChiTietId,
-      sanPhamId: sp.sanPhamChiTietId,
+      sanPhamId: sp.sanPhamId,
       productName: sp.tenSanPham,
       maSanPhamChiTiet: '',
       mauSac: sp.tenMauSac,
@@ -196,16 +239,19 @@ function muaLai() {
       giaSauGiamKhiThem: null,
       image: sp.anhSanPham ?? '',
       stock: sp.soLuongTonKho ?? 999,
-    }, sp.soLuong, true)
-    added++
-  }
-  if (added > 0) {
-    window.$message?.success(`Đã thêm ${added} sản phẩm vào giỏ hàng`)
-  }
+    },
+    soLuong: sp.soLuong,
+  }))))
 }
 
 function goReview(sanPhamId: string) {
-  router.push({ name: 'customerProductDetail', params: { id: sanPhamId } })
+  // Mang theo mã đơn để trang sản phẩm biết đang đánh giá cho lần mua nào.
+  // Vào thẳng trang sản phẩm mà không qua đơn thì chỉ đọc được, không viết được.
+  router.push({
+    name: 'customerProductDetail',
+    params: { id: sanPhamId },
+    query: { hoaDonId: detail.value?.id },
+  })
 }
 
 function confirmRetryPayment() {
@@ -311,6 +357,18 @@ async function handleRetryPayment() {
 }
 
 const isPublic = computed(() => route.query.public === '1')
+
+/** Khách vãng lai không vào được lịch sử đơn hàng, đưa về trang tra cứu. */
+function quayLai() {
+  if (isPublic.value) {
+    router.push({
+      name: 'customerOrderLookup',
+      query: { maDonHang: detail.value?.maHoaDon },
+    })
+  } else {
+    router.push('/customer/donhang')
+  }
+}
 const isVnpayOrder = computed(() => detail.value?.loaiThanhToan === 'CHUYEN_KHOAN')
 
 onMounted(async () => {
@@ -318,6 +376,12 @@ onMounted(async () => {
   try {
     detail.value = isPublic.value ? await getPublicOrderDetail(id) : await getChiTietDonHang(id)
   } catch (e: any) {
+    // Vé tra cứu hết hạn hoặc không có: đưa khách về trang tra cứu thay vì back() lung tung
+    if (isPublic.value && e.response?.status === 403) {
+      window.$message?.warning('Phiên tra cứu đã hết hạn, vui lòng tra cứu lại đơn hàng')
+      router.replace({ name: 'customerOrderLookup' })
+      return
+    }
     window.$message?.error(e.response?.data?.message || e.message || 'Không thể tải chi tiết đơn hàng')
     router.back()
   } finally {
@@ -488,6 +552,7 @@ function getStatusInfo(status: string): StatusInfo {
     DA_XAC_NHAN:    { label: 'Đã xác nhận',     color: 'info',    icon: CheckmarkCircleOutline },
     CHO_GIAO_HANG:  { label: 'Chờ giao hàng',   color: 'warning', icon: CubeOutline },
     DANG_GIAO_HANG: { label: 'Đang giao hàng',  color: 'primary', icon: CarOutline },
+    GAP_SU_CO:      { label: 'Gặp sự cố',       color: 'error',   icon: CloseCircleOutline },
     DA_GIAO_HANG:   { label: 'Đã giao hàng',    color: 'success', icon: BagCheckOutline },
     DA_HOAN_THANH:  { label: 'Đã hoàn thành',   color: 'success', icon: CheckmarkCircleOutline },
     DA_HUY:         { label: 'Đã hủy',          color: 'error',   icon: CloseCircleOutline },
@@ -495,7 +560,6 @@ function getStatusInfo(status: string): StatusInfo {
   return map[status] || { label: status, color: 'default', icon: AlertCircleOutline }
 }
 
-function canCancel(status: string) { return status === 'CHO_XAC_NHAN' || status === 'CHO_NHAP_HANG' }
 
 </script>
 
@@ -504,9 +568,9 @@ function canCancel(status: string) { return status === 'CHO_XAC_NHAN' || status 
     <div class="detail-page">
       <!-- Back nav -->
       <div class="back-nav">
-        <NButton text @click="router.push('/customer/donhang')">
+        <NButton text @click="quayLai">
           <template #icon><NIcon><ArrowBackOutline /></NIcon></template>
-          Quay lại lịch sử đơn hàng
+          {{ isPublic ? 'Quay lại tra cứu đơn hàng' : 'Quay lại lịch sử đơn hàng' }}
         </NButton>
       </div>
 
@@ -521,7 +585,10 @@ function canCancel(status: string) { return status === 'CHO_XAC_NHAN' || status 
             </div>
             <div class="head-right">
               <NTag v-if="detail.loaiThanhToan" size="small" :bordered="false" class="payment-tag">
-                {{ detail.loaiThanhToan === 'TIEN_MAT' ? '💵 Tiền mặt' : '🏦 Chuyển khoản' }}
+                <template #icon>
+                  <NIcon :component="detail.loaiThanhToan === 'TIEN_MAT' ? CashOutline : CardOutline" />
+                </template>
+                {{ detail.loaiThanhToan === 'TIEN_MAT' ? 'COD' : 'Chuyển khoản' }}
               </NTag>
               <NTag :type="getStatusInfo(detail.trangThaiHoaDon).color" round size="large" class="status-badge">
                 <template #icon><NIcon :component="getStatusInfo(detail.trangThaiHoaDon).icon" /></template>
@@ -530,15 +597,14 @@ function canCancel(status: string) { return status === 'CHO_XAC_NHAN' || status 
             </div>
           </div>
 
-          <!-- Status progress bar -->
           <div v-if="detail.trangThaiHoaDon !== 'DA_HUY'" class="status-progress">
-            <div v-for="(step, i) in activeOrderSteps" :key="step" class="step-wrap">
-              <div class="step-dot" :class="{ done: isStepDone(detail.trangThaiHoaDon, step), active: detail.trangThaiHoaDon === step }">
-                <NIcon :component="getStatusInfo(step).icon" :size="14" />
+            <div v-for="(stepObj, i) in activeOrderSteps" :key="stepObj.key + '_' + i" class="step-wrap">
+              <div class="step-dot" :class="{ done: stepObj.isDone, active: stepObj.isActive }">
+                <NIcon :component="getStatusInfo(stepObj.key).icon" :size="14" />
               </div>
-              <div class="step-label">{{ getStatusInfo(step).label }}</div>
-              <div v-if="stepTimes[step]" class="step-time">{{ formatDate(stepTimes[step]) }}</div>
-              <div v-if="i < activeOrderSteps.length - 1" class="step-line" :class="{ done: isStepDone(detail.trangThaiHoaDon, step) && detail.trangThaiHoaDon !== step }" />
+              <div class="step-label">{{ getStatusInfo(stepObj.key).label }}</div>
+              <div v-if="stepObj.time" class="step-time">{{ formatDate(stepObj.time) }}</div>
+              <div v-if="i < activeOrderSteps.length - 1" class="step-line" :class="{ done: stepObj.isDone && !stepObj.isActive }" />
             </div>
           </div>
 
@@ -751,10 +817,12 @@ function canCancel(status: string) { return status === 'CHO_XAC_NHAN' || status 
                 <div v-if="detail.maPhieuGiamGia" class="meta-chip">
                   <span class="meta-label">Mã giảm giá:</span>
                   <span class="voucher-code">{{ detail.maPhieuGiamGia }}</span>
-                  <span v-if="detail.giaTriGiamGia" class="voucher-discount-badge">
-                    {{ detail.loaiGiamGia === 'PHAN_TRAM'
-                       ? `-${detail.giaTriGiamGia}%`
-                       : `-${formatPrice(detail.giaTriGiamGia)}` }}
+                  <!--
+                    Phải lấy số tiền đã giảm ĐÃ GHI VÀO ĐƠN, không lấy giá trị hiện tại của phiếu:
+                    admin sửa phiếu sau khi khách đặt là hai con số đá nhau ngay trên cùng màn hình.
+                  -->
+                  <span v-if="(detail.tongTienGiamGia ?? 0) > 0" class="voucher-discount-badge">
+                    -{{ formatPrice(detail.tongTienGiamGia) }}
                   </span>
                 </div>
 
@@ -766,15 +834,7 @@ function canCancel(status: string) { return status === 'CHO_XAC_NHAN' || status 
                     <span>{{ formatPrice(detail.tongTienTruocGiam) }}</span>
                   </div>
                   <div v-if="(detail.tongTienGiamGia ?? 0) > 0" class="total-row discount">
-                    <span>
-                      Giảm giá<template v-if="detail.giaTriGiamGia">
-                        <span class="discount-percent">
-                          ({{ detail.loaiGiamGia === 'PHAN_TRAM'
-                             ? `${detail.giaTriGiamGia}%`
-                             : formatPrice(detail.giaTriGiamGia) }})
-                        </span>
-                      </template>:
-                    </span>
+                    <span>Giảm giá:</span>
                     <span>-{{ formatPrice(detail.tongTienGiamGia) }}</span>
                   </div>
                   <div class="total-row">
@@ -812,7 +872,7 @@ function canCancel(status: string) { return status === 'CHO_XAC_NHAN' || status 
                   </div>
 
                   <!-- Cancel -->
-                  <div v-if="canCancel(detail.trangThaiHoaDon)" class="cancel-section">
+                  <div v-if="coTheHuyDon(detail.trangThaiHoaDon)" class="cancel-section">
                     <NDivider style="margin: 16px 0" />
                     <div v-if="!showCancelConfirm">
                       <NButton class="btn-open-cancel" block @click="showCancelConfirm = true">
@@ -888,13 +948,18 @@ function canCancel(status: string) { return status === 'CHO_XAC_NHAN' || status 
 .status-progress {
   display: flex;
   align-items: flex-start;
-  justify-content: center;
+  justify-content: flex-start;
   margin-bottom: 36px;
   overflow-x: auto;
   padding: 20px 16px 16px;
   background: #fafaf8;
   border-radius: 12px;
   border: 1px solid #f0ece4;
+  scrollbar-width: none;
+}
+
+.status-progress::-webkit-scrollbar {
+  display: none;
 }
 
 .step-wrap {

@@ -43,6 +43,11 @@ import udpm.hn.server.repository.SanPhamRepository;
 @Slf4j
 public class CustomerDanhGiaServiceImpl implements CustomerDanhGiaService {
 
+  /** Số ngày khách còn được gửi hoặc sửa đánh giá, tính từ lúc đơn hoàn thành. */
+  private static final int SO_NGAY_DUOC_DANH_GIA = 7;
+
+  private static final long HAN_DANH_GIA_MS = SO_NGAY_DUOC_DANH_GIA * 24L * 60 * 60 * 1000;
+
   CustomerDanhGiaRepository danhGiaRepository;
   KhachHangRepository khachHangRepository;
   SanPhamRepository sanPhamRepository;
@@ -76,18 +81,35 @@ public class CustomerDanhGiaServiceImpl implements CustomerDanhGiaService {
           "Chỉ có thể đánh giá đơn hàng đã hoàn thành", HttpStatus.BAD_REQUEST);
     }
 
-    // 3. Kiểm tra HoaDon có chứa SanPham không
-    String checkResult = danhGiaRepository.kiemTraDaMua(khachHangId, request.getSanPhamId());
-    if (checkResult == null) {
-      return ResponseObject.errorForward("Bạn chưa mua sản phẩm này", HttpStatus.BAD_REQUEST);
+    // Kiểm tra thời hạn được đánh giá
+    long now = System.currentTimeMillis();
+    if (hoaDon.getThoiGianHoanThanh() != null) {
+      long thoiGianHoanThanh = hoaDon.getThoiGianHoanThanh().atZone(java.time.ZoneId.systemDefault()).toInstant().toEpochMilli();
+      if (now - thoiGianHoanThanh > HAN_DANH_GIA_MS) {
+        return ResponseObject.errorForward("Đã quá hạn " + SO_NGAY_DUOC_DANH_GIA + " ngày để đánh giá sản phẩm này", HttpStatus.BAD_REQUEST);
+      }
+    } else if (hoaDon.getNgayTao() != null) {
+      if (now - hoaDon.getNgayTao() > HAN_DANH_GIA_MS) {
+        return ResponseObject.errorForward("Đã quá hạn " + SO_NGAY_DUOC_DANH_GIA + " ngày để đánh giá sản phẩm này", HttpStatus.BAD_REQUEST);
+      }
     }
 
-    // 4. Kiểm tra đã đánh giá chưa
+    // 3. Kiểm tra đúng đơn này có chứa SanPham không
+    String checkResult =
+        danhGiaRepository.kiemTraDaMuaTrongDon(
+            khachHangId, request.getSanPhamId(), request.getHoaDonId());
+    if (checkResult == null) {
+      return ResponseObject.errorForward(
+          "Đơn hàng này không có sản phẩm bạn muốn đánh giá", HttpStatus.BAD_REQUEST);
+    }
+
+    // 4. Mỗi lần mua chỉ đánh giá một lần, mua lại ở đơn khác thì vẫn đánh giá được
     Boolean daDanhGia =
-        danhGiaRepository.existsByKhachHangIdAndSanPhamId(khachHangId, request.getSanPhamId());
+        danhGiaRepository.existsByKhachHangIdAndSanPhamIdAndHoaDonId(
+            khachHangId, request.getSanPhamId(), request.getHoaDonId());
     if (Boolean.TRUE.equals(daDanhGia)) {
       return ResponseObject.errorForward(
-          "Bạn đã đánh giá sản phẩm này rồi", HttpStatus.BAD_REQUEST);
+          "Bạn đã đánh giá sản phẩm này trong đơn hàng này rồi", HttpStatus.BAD_REQUEST);
     }
 
     // 5. Load SanPham
@@ -181,6 +203,22 @@ public class CustomerDanhGiaServiceImpl implements CustomerDanhGiaService {
           "Bạn không có quyền sửa đánh giá này", HttpStatus.FORBIDDEN);
     }
 
+    // Kiểm tra thời hạn được đánh giá
+    HoaDon hoaDon = danhGia.getHoaDon();
+    if (hoaDon != null) {
+      long now = System.currentTimeMillis();
+      if (hoaDon.getThoiGianHoanThanh() != null) {
+        long thoiGianHoanThanh = hoaDon.getThoiGianHoanThanh().atZone(java.time.ZoneId.systemDefault()).toInstant().toEpochMilli();
+        if (now - thoiGianHoanThanh > HAN_DANH_GIA_MS) {
+          return ResponseObject.errorForward("Đã quá hạn " + SO_NGAY_DUOC_DANH_GIA + " ngày để sửa đánh giá sản phẩm này", HttpStatus.BAD_REQUEST);
+        }
+      } else if (hoaDon.getNgayTao() != null) {
+        if (now - hoaDon.getNgayTao() > HAN_DANH_GIA_MS) {
+          return ResponseObject.errorForward("Đã quá hạn " + SO_NGAY_DUOC_DANH_GIA + " ngày để sửa đánh giá sản phẩm này", HttpStatus.BAD_REQUEST);
+        }
+      }
+    }
+
     // 2. Cập nhật nội dung
     danhGia.setSoSao(request.getSoSao());
     danhGia.setNoiDung(request.getNoiDung());
@@ -272,14 +310,28 @@ public class CustomerDanhGiaServiceImpl implements CustomerDanhGiaService {
   }
 
   @Override
-  public ResponseObject<?> kiemTraDanhGia(String sanPhamId, String khachHangId) {
-    // Kiểm tra đã mua
-    String hoaDonId = danhGiaRepository.kiemTraDaMua(khachHangId, sanPhamId);
+  public ResponseObject<?> kiemTraDanhGia(
+      String sanPhamId, String khachHangId, String hoaDonIdYeuCau) {
+    // Không kèm mã đơn thì chỉ là xem đánh giá của người khác, không có quyền viết
+    if (hoaDonIdYeuCau == null || hoaDonIdYeuCau.isBlank()) {
+      KiemTraDanhGiaResponse chiXem = new KiemTraDanhGiaResponse();
+      chiXem.setDaMua(false);
+      chiXem.setDaDanhGia(false);
+      return ResponseObject.successForward(chiXem, "Kiểm tra đánh giá thành công");
+    }
+
+    // Đã mua đúng sản phẩm này trong đúng đơn này chưa
+    String hoaDonId =
+        danhGiaRepository.kiemTraDaMuaTrongDon(khachHangId, sanPhamId, hoaDonIdYeuCau);
     boolean daMua = hoaDonId != null;
 
-    // Kiểm tra đã đánh giá
+    // Đã đánh giá cho chính đơn này chưa
     DanhGia danhGia =
-        danhGiaRepository.findByKhachHangIdAndSanPhamId(khachHangId, sanPhamId).orElse(null);
+        daMua
+            ? danhGiaRepository
+                .findByKhachHangIdAndSanPhamIdAndHoaDonId(khachHangId, sanPhamId, hoaDonId)
+                .orElse(null)
+            : null;
     boolean daDanhGia = danhGia != null;
 
     KiemTraDanhGiaResponse response = new KiemTraDanhGiaResponse();
@@ -287,6 +339,23 @@ public class CustomerDanhGiaServiceImpl implements CustomerDanhGiaService {
     response.setDaDanhGia(daDanhGia);
     response.setDanhGiaId(daDanhGia ? danhGia.getId() : null);
     response.setHoaDonId(hoaDonId);
+
+    if (daMua && hoaDonId != null) {
+      hoaDonRepository
+          .findById(hoaDonId)
+          .ifPresent(
+              hd -> {
+                if (hd.getThoiGianHoanThanh() != null) {
+                  response.setNgayHoanThanh(
+                      hd.getThoiGianHoanThanh()
+                          .atZone(java.time.ZoneId.systemDefault())
+                          .toInstant()
+                          .toEpochMilli());
+                } else if (hd.getNgayTao() != null) {
+                  response.setNgayHoanThanh(hd.getNgayTao());
+                }
+              });
+    }
 
     return ResponseObject.successForward(response, "Kiểm tra thành công");
   }
@@ -298,6 +367,7 @@ public class CustomerDanhGiaServiceImpl implements CustomerDanhGiaService {
     response.setDaDanhGia(false);
     response.setDanhGiaId(null);
     response.setHoaDonId(null);
+    response.setNgayHoanThanh(null);
 
     return ResponseObject.successForward(response, "Kiểm tra thành công (anonymous)");
   }

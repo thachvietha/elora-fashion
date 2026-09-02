@@ -82,6 +82,8 @@ import udpm.hn.server.repository.MauSacRepository;
 import udpm.hn.server.repository.SanPhamChiTietRepository;
 import udpm.hn.server.utils.Helper;
 
+import udpm.hn.server.infrastructure.email.AccountEmailService;
+
 @Service
 @RequiredArgsConstructor
 @FieldDefaults(level = AccessLevel.PRIVATE, makeFinal = true)
@@ -98,7 +100,7 @@ public class HoaDonServiceImpl implements HoaDonService {
   SanPhamChiTietRepository sanPhamChiTietRepository;
   LichSuHoaDonService lichSuHoaDonService;
   DiaChiRepository diaChiRepository;
-  udpm.hn.server.infrastructure.email.AccountEmailService accountEmailService;
+  AccountEmailService accountEmailService;
   ADBanHangKhachHangRepository adBanHangKhachHangRepository;
   EmailService emailService;
   ChiTietDotGiamGiaRepository chiTietDotGiamGiaRepository;
@@ -179,6 +181,9 @@ public class HoaDonServiceImpl implements HoaDonService {
       CellStyle styleDangGiao =
           createColorStyle(
               workbook, new java.awt.Color(224, 242, 254), new java.awt.Color(2, 132, 199));
+      CellStyle styleGapSuCo =
+          createColorStyle(
+              workbook, new java.awt.Color(254, 226, 226), new java.awt.Color(220, 38, 38));
       CellStyle styleDaGiao =
           createColorStyle(
               workbook, new java.awt.Color(220, 252, 231), new java.awt.Color(22, 163, 74));
@@ -338,6 +343,10 @@ public class HoaDonServiceImpl implements HoaDonService {
               cellTrangThai.setCellValue("Đang giao hàng");
               cellTrangThai.setCellStyle(styleDangGiao);
               break;
+            case "GAP_SU_CO":
+              cellTrangThai.setCellValue("Gặp sự cố");
+              cellTrangThai.setCellStyle(styleGapSuCo);
+              break;
             case "DA_GIAO_HANG":
               cellTrangThai.setCellValue("Đã giao hàng");
               cellTrangThai.setCellStyle(styleDaGiao);
@@ -491,7 +500,7 @@ public class HoaDonServiceImpl implements HoaDonService {
       inThongTinHoaDonResponse.setDiaChiKhachHang(hoaDon.getDiaChiKhachHang());
     }
 
-    List<udpm.hn.server.entity.ThanhToan> thanhToanList = hinhThucThanhToanRepository.findAllByHoaDon(hoaDon).orElse(new ArrayList<>());
+    List<ThanhToan> thanhToanList = hinhThucThanhToanRepository.findAllByHoaDon(hoaDon).orElse(new ArrayList<>());
     String ptttNames = thanhToanList.stream()
         .filter(tt -> tt.getPhuongThucThanhToan() != null)
         .map(tt -> tt.getPhuongThucThanhToan().getTenPhuongThuc())
@@ -514,7 +523,8 @@ public class HoaDonServiceImpl implements HoaDonService {
       return new ResponseObject<>(null, HttpStatus.NOT_FOUND, "Không tìm thấy hóa đơn ");
     }
     HoaDon hoaDon = hoaDonOptional.get();
-    if (hoaDon.getTrangThaiHoaDon().equals(EntityTrangThaiHoaDon.CHO_XAC_NHAN)) {
+    if (hoaDon.getTrangThaiHoaDon().equals(EntityTrangThaiHoaDon.CHO_XAC_NHAN) || 
+        hoaDon.getTrangThaiHoaDon().equals(EntityTrangThaiHoaDon.GAP_SU_CO)) {
       String oldStatus = "Chờ xác nhận";
       String mes = "Chờ nhập hàng";
       hoaDon.setTrangThaiHoaDon(EntityTrangThaiHoaDon.CHO_NHAP_HANG);
@@ -544,11 +554,14 @@ public class HoaDonServiceImpl implements HoaDonService {
       List<HoaDonChiTiet> chiTietList = hoaDonChiTietRepository.findByHoaDon(hoaDon);
       for (HoaDonChiTiet hdct : chiTietList) {
         SanPhamChiTiet spct = hdct.getSanPhamChiTiet();
+        if (spct.getTrangThai().equals(EntityStatus.INACTIVE) || spct.getSanPham().getTrangThai().equals(EntityStatus.INACTIVE)) {
+            throw new AppException(HttpStatus.BAD_REQUEST, "Sản phẩm " + spct.getSanPham().getTenSanPham() + " đã ngưng hoạt động!");
+        }
         long soLuongMoi = spct.getSoLuong() - hdct.getSoLuong();
         if (soLuongMoi < 0) {
           throw new AppException(
               HttpStatus.BAD_REQUEST,
-              "Sản phẩm " + spct.getSanPham().getTenSanPham() + " không đủ số lượng trong kho!");
+              "Sản phẩm " + spct.getSanPham().getTenSanPham() + " (Mã: " + spct.getMaSanPhamChiTiet() + ") không đủ số lượng trong kho, hiện tại chỉ còn " + spct.getSoLuong() + " sản phẩm!");
         }
         spct.setSoLuong(soLuongMoi);
         sanPhamChiTietRepository.save(spct);
@@ -570,9 +583,37 @@ public class HoaDonServiceImpl implements HoaDonService {
       return new ResponseObject<>(null, HttpStatus.NOT_FOUND, "Không tìm thấy hóa đơn ");
     }
     HoaDon hoaDon = hoaDonOptional.get();
-    if (hoaDon.getTrangThaiHoaDon().equals(EntityTrangThaiHoaDon.DA_XAC_NHAN)) {
-      String oldStatus = "Đã xác nhận";
+    EntityTrangThaiHoaDon oldEnum = hoaDon.getTrangThaiHoaDon();
+    if (oldEnum.equals(EntityTrangThaiHoaDon.DA_XAC_NHAN) ||
+        oldEnum.equals(EntityTrangThaiHoaDon.CHO_NHAP_HANG) ||
+        oldEnum.equals(EntityTrangThaiHoaDon.GAP_SU_CO)) {
+      String oldStatus = "";
+      if (oldEnum.equals(EntityTrangThaiHoaDon.DA_XAC_NHAN)) oldStatus = "Đã xác nhận";
+      else if (oldEnum.equals(EntityTrangThaiHoaDon.CHO_NHAP_HANG)) oldStatus = "Chờ nhập hàng";
+      else if (oldEnum.equals(EntityTrangThaiHoaDon.GAP_SU_CO)) oldStatus = "Gặp sự cố";
+
       String mes = "Chờ giao hàng";
+      
+      if (oldEnum.equals(EntityTrangThaiHoaDon.GAP_SU_CO)) {
+        List<HoaDonChiTiet> chiTietList = hoaDonChiTietRepository.findByHoaDon(hoaDon);
+        for (HoaDonChiTiet hdct : chiTietList) {
+          SanPhamChiTiet spct = hdct.getSanPhamChiTiet();
+          if (spct.getSanPham().getTrangThai().equals(EntityStatus.INACTIVE) || spct.getTrangThai().equals(EntityStatus.INACTIVE)) {
+            throw new AppException(
+                HttpStatus.CONFLICT,
+                "Sản phẩm " + spct.getSanPham().getTenSanPham() + " đã ngưng hoạt động");
+          }
+          long soLuongMoi = spct.getSoLuong() - hdct.getSoLuong();
+          if (soLuongMoi < 0) {
+            throw new AppException(
+                HttpStatus.BAD_REQUEST,
+                "Sản phẩm " + spct.getSanPham().getTenSanPham() + " (Mã: " + spct.getMaSanPhamChiTiet() + ") không đủ số lượng trong kho, hiện tại chỉ còn " + spct.getSoLuong() + " sản phẩm!");
+          }
+          spct.setSoLuong(soLuongMoi);
+          sanPhamChiTietRepository.save(spct);
+        }
+      }
+
       hoaDon.setTrangThaiHoaDon(EntityTrangThaiHoaDon.CHO_GIAO_HANG);
       lichSuHoaDonService.luuLichSuHoaDon(hoaDon, mes, Helper.normalizeSpace(request.getGhiChu()));
       sendEmailStatusChange(hoaDon, oldStatus, mes, request.getGhiChu());
@@ -595,6 +636,27 @@ public class HoaDonServiceImpl implements HoaDonService {
       String oldStatus = "Chờ giao hàng";
       String mes = "Đang giao hàng";
       hoaDon.setTrangThaiHoaDon(EntityTrangThaiHoaDon.DANG_GIAO_HANG);
+      lichSuHoaDonService.luuLichSuHoaDon(hoaDon, mes, Helper.normalizeSpace(request.getGhiChu()));
+      sendEmailStatusChange(hoaDon, oldStatus, mes, request.getGhiChu());
+      return new ResponseObject<>(null, HttpStatus.OK, mes);
+    } else {
+      return new ResponseObject<>(
+          null, HttpStatus.BAD_REQUEST, "Không đúng trạng thái hóa đơn để chuyển trạng thái");
+    }
+  }
+
+  @Override
+  public ResponseObject<?> chuyenTTSangGapSuCo(
+      String id, ChuyenTrangThaiHoaDonRequest request) {
+    Optional<HoaDon> hoaDonOptional = aDHoaDonRepository.findById(id);
+    if (!hoaDonOptional.isPresent()) {
+      return new ResponseObject<>(null, HttpStatus.NOT_FOUND, "Không tìm thấy hóa đơn ");
+    }
+    HoaDon hoaDon = hoaDonOptional.get();
+    if (hoaDon.getTrangThaiHoaDon().equals(EntityTrangThaiHoaDon.DANG_GIAO_HANG)) {
+      String oldStatus = "Đang giao hàng";
+      String mes = "Gặp sự cố";
+      hoaDon.setTrangThaiHoaDon(EntityTrangThaiHoaDon.GAP_SU_CO);
       lichSuHoaDonService.luuLichSuHoaDon(hoaDon, mes, Helper.normalizeSpace(request.getGhiChu()));
       sendEmailStatusChange(hoaDon, oldStatus, mes, request.getGhiChu());
       return new ResponseObject<>(null, HttpStatus.OK, mes);
@@ -674,7 +736,8 @@ public class HoaDonServiceImpl implements HoaDonService {
     }
     HoaDon hoaDon = hoaDonOptional.get();
     if (hoaDon.getTrangThaiHoaDon().equals(EntityTrangThaiHoaDon.CHO_XAC_NHAN) ||
-        hoaDon.getTrangThaiHoaDon().equals(EntityTrangThaiHoaDon.CHO_NHAP_HANG)) {
+        hoaDon.getTrangThaiHoaDon().equals(EntityTrangThaiHoaDon.CHO_NHAP_HANG) ||
+        hoaDon.getTrangThaiHoaDon().equals(EntityTrangThaiHoaDon.GAP_SU_CO)) {
       String mes = "Đã hủy";
       hoaDon.setTrangThaiHoaDon(EntityTrangThaiHoaDon.DA_HUY);
       lichSuHoaDonService.luuLichSuHoaDon(hoaDon, mes, Helper.normalizeSpace(request.getGhiChu()));
@@ -700,6 +763,9 @@ public class HoaDonServiceImpl implements HoaDonService {
             throw new AppException(HttpStatus.NOT_FOUND, "Không tìm thấy sản phẩm chi tiết");
           }
           SanPhamChiTiet sanPhamChiTiet = sanPhamChiTietOptional.get();
+          if (sanPhamChiTiet.getTrangThai().equals(EntityStatus.INACTIVE) || sanPhamChiTiet.getSanPham().getTrangThai().equals(EntityStatus.INACTIVE)) {
+              throw new AppException(HttpStatus.BAD_REQUEST, "Sản phẩm " + sanPhamChiTiet.getSanPham().getTenSanPham() + " đang ngừng hoạt động. Vui lòng bật lại trạng thái sản phẩm để hoàn tất việc hủy đơn hàng!");
+          }
           sanPhamChiTiet.setSoLuong(sanPhamChiTiet.getSoLuong() + entry.getValue());
           sanPhamChiTietRepository.save(sanPhamChiTiet);
         }
@@ -984,8 +1050,9 @@ public class HoaDonServiceImpl implements HoaDonService {
             HttpStatus.BAD_REQUEST,
             "Sản phẩm "
                 + spct.getSanPham().getTenSanPham()
-                + " trong kho không đủ, chỉ còn "
-                + spct.getSoLuong());
+                + " (Mã: " + spct.getMaSanPhamChiTiet() + ")"
+                + " trong kho không đủ, hiện tại chỉ còn "
+                + spct.getSoLuong() + " sản phẩm!");
       }
       long soLuongToAdd = oldDetail.getSoLuong();
 
@@ -1042,8 +1109,8 @@ public class HoaDonServiceImpl implements HoaDonService {
       }
     }
     if (email != null && !email.trim().isEmpty()) {
-      java.util.List<udpm.hn.server.entity.HoaDonChiTiet> chiTietList = hoaDonChiTietRepository.findByHoaDon(hoaDon);
-      java.util.List<udpm.hn.server.entity.ThanhToan> htList = hinhThucThanhToanRepository.findAllByHoaDon(hoaDon).orElse(null);
+      java.util.List<HoaDonChiTiet> chiTietList = hoaDonChiTietRepository.findByHoaDon(hoaDon);
+      java.util.List<ThanhToan> htList = hinhThucThanhToanRepository.findAllByHoaDon(hoaDon).orElse(null);
       String phuongThuc = "Thanh toán khi nhận hàng";
       if (htList != null && !htList.isEmpty() && htList.get(0).getPhuongThucThanhToan() != null) {
         phuongThuc = htList.get(0).getPhuongThucThanhToan().getTenPhuongThuc();
@@ -1052,7 +1119,7 @@ public class HoaDonServiceImpl implements HoaDonService {
       String trangThaiInfo = oldStatus + " ➔ " + newStatus;
       String tieuDeH2 = "Cập nhật trạng thái đơn hàng";
       
-      accountEmailService.sendOrderStatusChangeDetailedEmail(hoaDon, chiTietList, phuongThuc, trangThaiInfo, tieuDeH2);
+      accountEmailService.sendOrderStatusChangeDetailedEmail(hoaDon, chiTietList, phuongThuc, trangThaiInfo, tieuDeH2, ghiChu);
     }
   }
 }

@@ -26,9 +26,16 @@ import udpm.hn.server.entity.*;
 import udpm.hn.server.exception.AppException;
 import udpm.hn.server.infrastructure.constant.*;
 import udpm.hn.server.infrastructure.email.EmailService;
+import udpm.hn.server.infrastructure.security.TraCuuTokenService;
 import udpm.hn.server.infrastructure.vnpay.service.VNPayService;
 import udpm.hn.server.infrastructure.vnpay.util.VNPayUtil;
 import udpm.hn.server.repository.*;
+
+import static udpm.hn.server.infrastructure.constant.EntityLoaiNguoiThucHien.KHACH_HANG;
+import static udpm.hn.server.infrastructure.constant.Role.CUSTOMER;
+import udpm.hn.server.infrastructure.email.AccountEmailService;
+import udpm.hn.server.infrastructure.security.user.UserPrincipal;
+import udpm.hn.server.repository.KhachHangRepository;
 
 @Slf4j
 @Service
@@ -45,11 +52,12 @@ public class CustomerCheckoutServiceImpl implements CustomerCheckoutService {
   CustomerVoucherRepository customerVoucherRepository;
   ChiTietDotGiamGiaRepository chiTietDotGiamGiaRepository;
   VNPayService vnPayService;
-  udpm.hn.server.repository.KhachHangRepository khachHangRepository;
+  KhachHangRepository khachHangRepository;
   EmailService emailService;
-  udpm.hn.server.infrastructure.email.AccountEmailService accountEmailService;
+  AccountEmailService accountEmailService;
   SimpMessagingTemplate messagingTemplate;
   ThongBaoRepository thongBaoRepository;
+  TraCuuTokenService traCuuTokenService;
 
   @Override
   @Transactional
@@ -71,8 +79,8 @@ public class CustomerCheckoutServiceImpl implements CustomerCheckoutService {
 
     // Link với KhachHang nếu user đang đăng nhập
     try {
-      udpm.hn.server.infrastructure.security.user.UserPrincipal up =
-          (udpm.hn.server.infrastructure.security.user.UserPrincipal)
+      UserPrincipal up =
+          (UserPrincipal)
               org.springframework.security.core.context.SecurityContextHolder.getContext()
                   .getAuthentication()
                   .getPrincipal();
@@ -147,14 +155,20 @@ public class CustomerCheckoutServiceImpl implements CustomerCheckoutService {
     hoaDonRepository.save(hoaDon);
     hoaDonChiTietRepository.saveAll(hoaDonChiTiets);
 
-    // 4. Lưu Lịch sử hoá đơn
+    // 4. Lưu Lịch sử hoá đơn.
+    // Ghi đúng trạng thái đơn vừa được tạo: đơn VNPay còn phải chờ khách thanh toán nên chỉ là
+    // "Tạo mới"; mốc "Chờ xác nhận" do VNPayService ghi khi thanh toán thành công. Nếu ở đây cũng
+    // ghi "Chờ xác nhận" thì đơn VNPay sẽ có hai mốc trùng nhau trên dòng thời gian.
     LichSuHoaDon lichSu = new LichSuHoaDon();
     lichSu.setHoaDon(hoaDon);
     lichSu.setThoiGianHanhDong(LocalDateTime.now());
-    lichSu.setHanhDong("Chờ xác nhận");
+    lichSu.setHanhDong(isVnpay ? "Tạo mới" : "Chờ xác nhận");
+    if (isVnpay) {
+      lichSu.setGhiChu("Đơn đã được tạo, đang chờ khách thanh toán VNPay");
+    }
     lichSu.setTenNguoiThucHien(request.getHoVaTen());
     lichSu.setLoaiNguoiThucHien(
-        udpm.hn.server.infrastructure.constant.EntityLoaiNguoiThucHien.KHACH_HANG);
+        KHACH_HANG);
     lichSuHoaDonRepository.save(lichSu);
 
     // 5. Xử lý phương thức thanh toán
@@ -279,12 +293,18 @@ ThanhToan httt = new ThanhToan();
     }
 
 
+    // Khách vãng lai cần vé để quay lại đơn ở giỏ hàng, màn kết quả và luồng thanh toán lại —
+    // những chỗ không đi qua trang tra cứu. Khách đã đăng nhập dùng token đăng nhập nên không cần.
+    String traCuuToken =
+        hoaDon.getKhachHang() == null ? traCuuTokenService.phatVe(hoaDon.getId()) : null;
+
     CustomerCheckoutResponse response =
         new CustomerCheckoutResponse(
             hoaDon.getId(),
             hoaDon.getMaHoaDon(),
             paymentUrl,
-            totalAmountAfterDiscount.add(hoaDon.getPhiVanChuyen()));
+            totalAmountAfterDiscount.add(hoaDon.getPhiVanChuyen()),
+            traCuuToken);
 
     return new ResponseObject<>(response, HttpStatus.OK, "Đặt hàng thành công!");
   }
@@ -323,6 +343,7 @@ ThanhToan httt = new ThanhToan();
               .thanhTien(dong.thanhTien)
               .conKinhDoanh(dong.conKinhDoanh)
               .duTonKho(dong.duTonKho)
+              .dotGiamGiaDangApDung(dong.tenDotGiamGiaList)
               .build());
     }
 
@@ -336,11 +357,39 @@ ThanhToan httt = new ThanhToan();
             .tienGiamVoucher(ketQua.tienGiamVoucher)
             .tongTienSauGiam(ketQua.tongTienTruocGiam.subtract(ketQua.tienGiamVoucher))
             .voucherHopLe(coChonVoucher && ketQua.phieuGiamGia != null)
+            .maPhieuGiamGia(
+                ketQua.phieuGiamGiaGoc != null ? ketQua.phieuGiamGiaGoc.getMaPhieuGiamGia() : null)
+            .moTaGiamGia(moTaCachGiamCuaPhieu(ketQua.phieuGiamGiaGoc))
             .voucherLyDo(ketQua.loiVoucher)
             .loiChanDon(ketQua.loiChanDon)
             .build();
 
     return new ResponseObject<>(data, HttpStatus.OK, "Kiểm tra đơn hàng thành công");
+  }
+
+  /**
+   * Diễn giải cách phiếu giảm giá tính tiền để cảnh báo nói được vì sao số tiền giảm đổi, ví dụ
+   * "giảm 10% tổng tiền hàng, tối đa 50.000đ".
+   */
+  private String moTaCachGiamCuaPhieu(PhieuGiamGia pgg) {
+    if (pgg == null || pgg.getGiaTriGiam() == null) {
+      return null;
+    }
+    if (EntityLoaiGiamGia.PHAN_TRAM.equals(pgg.getLoaiGiamGia())) {
+      String moTa =
+          "giảm " + pgg.getGiaTriGiam().stripTrailingZeros().toPlainString() + "% tổng tiền hàng";
+      if (pgg.getGiamToiDa() != null) {
+        moTa = moTa + ", tối đa " + dinhDangTien(pgg.getGiamToiDa());
+      }
+      return moTa;
+    }
+    return "giảm cố định " + dinhDangTien(pgg.getGiaTriGiam());
+  }
+
+  private String dinhDangTien(BigDecimal value) {
+    return String.format("%,d", value.setScale(0, RoundingMode.HALF_UP).longValue())
+            .replace(',', '.')
+        + "đ";
   }
 
   /** Một dòng hàng đã được tính giá theo dữ liệu mới nhất trong DB. */
@@ -351,11 +400,15 @@ ThanhToan httt = new ThanhToan();
     BigDecimal thanhTien;
     boolean conKinhDoanh = true;
     boolean duTonKho = true;
+    /** Tên các đợt giảm giá đang áp cho biến thể, rỗng nghĩa là đang bán giá gốc. */
+    List<String> tenDotGiamGiaList = new ArrayList<>();
   }
 
   /** Kết quả tính toán cả đơn, kèm vấn đề phát hiện được (nếu có). */
   private static class KetQuaTinhToan {
     List<DongTinhToan> dongList = new ArrayList<>();
+    /** Phiếu tìm được theo id, giữ lại kể cả khi không dùng được để còn mô tả cho khách. */
+    PhieuGiamGia phieuGiamGiaGoc;
     BigDecimal tongTienTruocGiam = BigDecimal.ZERO;
     BigDecimal tienGiamVoucher = BigDecimal.ZERO;
     PhieuGiamGia phieuGiamGia;
@@ -425,16 +478,22 @@ ThanhToan httt = new ThanhToan();
         dong.duTonKho = false;
         kq.ghiLoiChanDon(
             HttpStatus.BAD_REQUEST,
-            "Sản phẩm " + spct.getSanPham().getTenSanPham() + " không đủ số lượng trong kho!");
+            "Sản phẩm " + spct.getSanPham().getTenSanPham() + " (Mã: " + spct.getMaSanPhamChiTiet() + ") không đủ số lượng trong kho, hiện tại chỉ còn " + spct.getSoLuong() + " sản phẩm!");
       }
 
       // Tính đơn giá sau giảm. Nếu sản phẩm nằm trong nhiều đợt giảm giá cùng lúc thì lấy
       // trung bình cộng giá sau giảm của các đợt — đúng bằng công thức mà query hiển thị
       // giá cho khách (CustomerSanPhamRepository.getChiTietVariantsBySanPhamId) đang dùng,
       // để giá khách nhìn thấy và giá bị tính luôn bằng nhau.
-      List<BigDecimal> dsGiaSauGiam =
+      List<ChiTietDotGiamGia> dsChiTietDot =
           chiTietDotGiamGiaRepository.findActiveBySpct(spct.getId(), now).stream()
-              .map(ChiTietDotGiamGia::getGiaSauGiam)
+              .filter(ct -> ct.getGiaSauGiam() != null)
+              .toList();
+      List<BigDecimal> dsGiaSauGiam =
+          dsChiTietDot.stream().map(ChiTietDotGiamGia::getGiaSauGiam).toList();
+      dong.tenDotGiamGiaList =
+          dsChiTietDot.stream()
+              .map(ct -> ct.getDotGiamGia() != null ? ct.getDotGiamGia().getTenDotGiamGia() : null)
               .filter(Objects::nonNull)
               .toList();
 
@@ -457,6 +516,7 @@ ThanhToan httt = new ThanhToan();
     }
 
     PhieuGiamGia pgg = customerVoucherRepository.findById(phieuGiamGiaId).orElse(null);
+    kq.phieuGiamGiaGoc = pgg;
     BigDecimal toiThieu = BigDecimal.ZERO;
     if (pgg != null && pgg.getGiaTriGiamToiThieu() != null) {
       toiThieu = pgg.getGiaTriGiamToiThieu();
@@ -506,8 +566,8 @@ ThanhToan httt = new ThanhToan();
     List<PhieuGiamGia> list =
         new ArrayList<>(customerVoucherRepository.findActivePublicVouchers(now));
     try {
-      udpm.hn.server.infrastructure.security.user.UserPrincipal up =
-          (udpm.hn.server.infrastructure.security.user.UserPrincipal)
+      UserPrincipal up =
+          (UserPrincipal)
               org.springframework.security.core.context.SecurityContextHolder.getContext()
                   .getAuthentication()
                   .getPrincipal();
@@ -516,7 +576,7 @@ ThanhToan httt = new ThanhToan();
               .anyMatch(
                   a ->
                       a.getAuthority()
-                          .equals(udpm.hn.server.infrastructure.constant.Role.CUSTOMER.name()));
+                          .equals(CUSTOMER.name()));
       if (isCustomer && up.getId() != null) {
         list.addAll(customerVoucherRepository.findActivePersonalVouchers(now, up.getId()));
       }
@@ -526,3 +586,4 @@ ThanhToan httt = new ThanhToan();
     return new ResponseObject<>(list, HttpStatus.OK, "Lấy danh sách mã giảm giá thành công!");
   }
 }
+

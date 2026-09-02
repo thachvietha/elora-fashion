@@ -14,6 +14,9 @@ import udpm.hn.server.core.auth.dto.RegisterRequest;
 import udpm.hn.server.core.auth.dto.ResetPasswordRequest;
 import udpm.hn.server.core.auth.service.AuthService;
 
+import udpm.hn.server.core.auth.dto.ChangePasswordRequest;
+import udpm.hn.server.core.auth.dto.UpdateNhanVienProfileRequest;
+
 @RestController
 @RequestMapping("/api/v1/auth")
 @RequiredArgsConstructor
@@ -49,7 +52,7 @@ public class AuthLoginController {
   @org.springframework.web.bind.annotation.PutMapping("/change-password")
   public ResponseEntity<?> changePassword(
       java.security.Principal principal,
-      @RequestBody udpm.hn.server.core.auth.dto.ChangePasswordRequest request) {
+      @RequestBody ChangePasswordRequest request) {
 
     if (principal == null) {
       return ResponseEntity.status(org.springframework.http.HttpStatus.UNAUTHORIZED)
@@ -74,7 +77,7 @@ public class AuthLoginController {
       java.security.Principal principal,
       @jakarta.validation.Valid
           @RequestBody
-          udpm.hn.server.core.auth.dto.UpdateNhanVienProfileRequest request) {
+          UpdateNhanVienProfileRequest request) {
     if (principal == null) {
       return ResponseEntity.status(org.springframework.http.HttpStatus.UNAUTHORIZED)
           .body("Chưa đăng nhập");

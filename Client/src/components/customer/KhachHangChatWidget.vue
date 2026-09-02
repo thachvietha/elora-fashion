@@ -135,7 +135,7 @@ function detectRequestedSizeFromChat(msgs: TinNhanResponse[]): string | null {
   const customerMsgs = msgs.filter(m => m.loaiNguoiGui === 'KHACH_HANG')
   for (let i = customerMsgs.length - 1; i >= 0; i--) {
     const text = customerMsgs[i].noiDung.toLowerCase()
-
+    
     // Pattern 1: size L, cỡ L, sz L, size XL, sz 2XL
     const matchPrefix = text.match(/(?:size|cỡ|sz)\s*([a-z0-9]+)/i)
     if (matchPrefix && matchPrefix[1]) {

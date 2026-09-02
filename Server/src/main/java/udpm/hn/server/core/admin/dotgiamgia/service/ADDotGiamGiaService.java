@@ -8,6 +8,10 @@ import udpm.hn.server.core.admin.dotgiamgia.dto.request.ADUpdateDotGiamGiaReques
 import udpm.hn.server.core.common.base.ResponseObject;
 import udpm.hn.server.entity.SanPhamChiTiet;
 
+import udpm.hn.server.core.admin.dotgiamgia.dto.request.ADSearchSanPhamChiTietTrongDotGiamGiaRequest;
+import udpm.hn.server.core.admin.dotgiamgia.dto.request.ADSearchSanPhamTrongDotGiamGiaRequest;
+import udpm.hn.server.infrastructure.constant.EntityStatus;
+
 public interface ADDotGiamGiaService {
 
   ResponseObject<?> layTatCa(ADSearchDotGiamGiaRequest request);
@@ -21,7 +25,7 @@ public interface ADDotGiamGiaService {
   ResponseObject<?> xoaMemDotGiamGia(String id);
 
   ResponseObject<?> thayDoiTrangThai(
-      String id, udpm.hn.server.infrastructure.constant.EntityStatus status);
+      String id, EntityStatus status);
 
   ResponseObject<?> themChiTietDotGiamGia(
       String dotGiamGiaId, ADAddChiTietDotGiamGiaRequest request);
@@ -38,11 +42,11 @@ public interface ADDotGiamGiaService {
   List<SanPhamChiTiet> layDanhSachSanPhamChiTiet();
 
   ResponseObject<?> getDanhSachSanPham(
-      udpm.hn.server.core.admin.dotgiamgia.dto.request.ADSearchSanPhamTrongDotGiamGiaRequest
+      ADSearchSanPhamTrongDotGiamGiaRequest
           request);
 
   ResponseObject<?> getDanhSachSanPhamChiTiet(
-      udpm.hn.server.core.admin.dotgiamgia.dto.request.ADSearchSanPhamChiTietTrongDotGiamGiaRequest
+      ADSearchSanPhamChiTietTrongDotGiamGiaRequest
           request);
 
   ResponseObject<?> layDanhSachMauSac();

@@ -31,6 +31,8 @@ export interface CustomerCheckoutResponse {
   orderCode: string
   paymentUrl: string
   totalAmount: number
+  /** Vé tra cứu, chỉ có với đơn của khách vãng lai; khách đã đăng nhập thì null */
+  traCuuToken: string | null
 }
 
 export interface VoucherResponse {
@@ -58,6 +60,8 @@ export interface CheckoutPreviewItem {
   thanhTien: number
   conKinhDoanh: boolean
   duTonKho: boolean
+  /** Tên các đợt giảm giá đang áp cho biến thể; rỗng nghĩa là đang bán theo giá gốc */
+  dotGiamGiaDangApDung: string[] | null
 }
 
 export interface CheckoutPreviewResponse {
@@ -66,6 +70,10 @@ export interface CheckoutPreviewResponse {
   tienGiamVoucher: number
   tongTienSauGiam: number
   voucherHopLe: boolean
+  /** Mã phiếu giảm giá đang chọn, để cảnh báo nói rõ phiếu nào */
+  maPhieuGiamGia: string | null
+  /** Cách phiếu tính tiền, ví dụ "giảm 10% tổng tiền hàng, tối đa 50.000đ" */
+  moTaGiamGia: string | null
   voucherLyDo: string | null
   loiChanDon: string | null
 }
