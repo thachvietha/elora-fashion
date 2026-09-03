@@ -4,6 +4,7 @@ import { useRouter } from 'vue-router'
 import { NModal, NCard, NButton, NIcon, useMessage } from 'naive-ui'
 import { CloseOutline, QrCodeOutline, CameraReverseOutline } from '@vicons/ionicons5'
 import jsQR from 'jsqr'
+import { getHoaDonById } from '@/service/api/admin/hoadon'
 
 const router = useRouter()
 const message = useMessage()
@@ -88,27 +89,27 @@ function tick() {
 }
 
 // ─── Xử lý kết quả QR ──────────────────────────────────────────────────────
-function handleResult(rawData: string) {
+async function handleResult(rawData: string) {
   stopStream()
 
   const uuidRegex = /[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/i
   const matched = rawData.match(uuidRegex)
+  const idToCheck = matched ? matched[0] : rawData.trim()
 
-  if (matched) {
-    message.success('Quét thành công! Đang chuyển hướng...')
-    closeModal()
-    router.push(`/hoa-don/${matched[0]}`)
+  if (!idToCheck) {
+    message.error('Không đọc được thông tin hóa đơn từ mã QR này.')
+    errorMsg.value = 'Không đọc được thông tin hóa đơn từ mã QR này.'
     return
   }
 
-  const trimmed = rawData.trim()
-  if (trimmed) {
+  try {
+    await getHoaDonById(idToCheck)
     message.success('Quét thành công! Đang chuyển hướng...')
     closeModal()
-    router.push(`/hoa-don/${trimmed}`)
-  } else {
-    errorMsg.value = 'Không đọc được thông tin hóa đơn từ mã QR này.'
-    startCamera()
+    router.push(`/hoa-don/${idToCheck}`)
+  } catch (error: any) {
+    message.error(error.message || 'Hóa đơn không tồn tại hoặc đã bị xóa.')
+    errorMsg.value = error.message || 'Hóa đơn không tồn tại hoặc đã bị xóa.'
   }
 }
 

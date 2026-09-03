@@ -107,6 +107,7 @@ export interface HoaDonDetailResponse {
     | 'CHO_NHAP_HANG'
     | 'CHO_XAC_NHAN'
     | 'DA_XAC_NHAN'
+    | 'CHO_GIAO_HANG'
     | 'DANG_GIAO_HANG'
     | 'DA_GIAO_HANG'
     | 'DA_HOAN_THANH'
